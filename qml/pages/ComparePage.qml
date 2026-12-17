@@ -1,0 +1,361 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import "../components"
+
+Item {
+    id: page
+    property var rawSummary: app.rawSummary
+    property var structSummary: app.structSummary
+    property var detail: app.compareDetail
+
+    function kindColor(kind) {
+        if (kind === "changed") return app.theme.accent
+        if (kind === "removed") return app.theme.danger
+        if (kind === "inserted") return app.theme.secondary
+        if (kind === "equal") return app.theme.faint
+        if (kind === "moved") return app.theme.derived
+        return app.theme.secondary
+    }
+
+    PageHeader {
+        id: header
+        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+        eyebrow: qsTr("REVISION DIFF")
+        title: qsTr("Binary Compare")
+        subtitle: qsTr("Raw byte comparison with bounded lookahead resynchronization and structural UEFI comparison with conservative duplicate-GUID handling.")
+    }
+
+    ColumnLayout {
+        anchors.top: header.bottom
+        anchors.topMargin: 6
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: 8
+
+        // Image selectors and actions
+        Panel {
+            Layout.fillWidth: true
+            implicitHeight: selectorCol.implicitHeight + 26
+            ColumnLayout {
+                id: selectorCol
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                spacing: 8
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Text { text: "A"; color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold }
+                    ComboBox {
+                        id: comboA
+                        Layout.fillWidth: true
+                        model: app.images
+                        textRole: "tabLabel"
+                        currentIndex: app.compareAIndex
+                        displayText: currentIndex >= 0 ? currentText : qsTr("Select image A (old / reference)")
+                        font.family: app.theme.uiFont
+                        font.pixelSize: 11
+                        onActivated: app.compareAIndex = index
+                    }
+                    Text { text: "B"; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold }
+                    ComboBox {
+                        id: comboB
+                        Layout.fillWidth: true
+                        model: app.images
+                        textRole: "tabLabel"
+                        currentIndex: app.compareBIndex
+                        displayText: currentIndex >= 0 ? currentText : qsTr("Select image B (new / candidate)")
+                        font.family: app.theme.uiFont
+                        font.pixelSize: 11
+                        onActivated: app.compareBIndex = index
+                    }
+                    TechButton { text: qsTr("Run raw compare"); primary: true; enabled: app.compareAIndex >= 0 && app.compareBIndex >= 0 && app.rawCompareState !== "running"; onClicked: app.runRawCompare() }
+                    TechButton { text: qsTr("Run structural compare"); enabled: app.compareAIndex >= 0 && app.compareBIndex >= 0 && app.structCompareState !== "running"; onClicked: app.runStructuralCompare() }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Text {
+                        Layout.fillWidth: true
+                        text: app.compareAIndex < 0 || app.compareBIndex < 0 ? qsTr("Open at least two images. Select A and B to enable comparisons; comparing an image with itself yields no differences.") : qsTr("A: %1  ·  B: %2").arg(app.images[app.compareAIndex].sha256).arg(app.images[app.compareBIndex].sha256)
+                        color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle
+                    }
+                    TechButton { small: true; text: qsTr("Export JSON"); enabled: app.structCompareState === "done"; onClicked: app.exportStructuralComparison("json") }
+                    TechButton { small: true; text: qsTr("Export CSV"); enabled: app.structCompareState === "done"; onClicked: app.exportStructuralComparison("csv") }
+                    TechButton { small: true; text: qsTr("Export HTML"); enabled: app.structCompareState === "done"; onClicked: app.exportStructuralComparison("html") }
+                    TechButton { small: true; text: qsTr("Explain difference"); enabled: !!(app.rawSummary.equalBytes !== undefined || app.structSummary.comparable !== undefined); onClicked: app.askAssistant("comparison") }
+                }
+            }
+        }
+
+        // Raw summary strip
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 44
+            radius: 5
+            color: app.theme.surface
+            border.width: 1
+            border.color: app.rawCompareState === "failed" ? app.theme.danger : app.theme.border
+            RowLayout {
+                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 14
+                Text { text: qsTr("RAW BYTE DIFF"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                Text { visible: app.rawCompareState === "running"; text: qsTr("Comparing bytes in background…"); color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 11 }
+                Text { visible: app.rawCompareState === "failed"; Layout.fillWidth: true; text: app.rawCompareError; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                Text { visible: app.rawCompareState === "idle"; Layout.fillWidth: true; text: qsTr("Choose A and B and run a raw comparison. Identical regions, changed bytes, insertions and deletions are reported."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                Repeater {
+                    model: page.rawCompareState === "done" ? [
+                        { k: qsTr("EQUAL"), v: page.rawSummary.equalBytes || 0, c: app.theme.success },
+                        { k: qsTr("CHANGED A/B"), v: (page.rawSummary.changedBytesA || 0) + " / " + (page.rawSummary.changedBytesB || 0), c: app.theme.accent },
+                        { k: qsTr("ONLY IN A"), v: page.rawSummary.removedBytes || 0, c: app.theme.danger },
+                        { k: qsTr("ONLY IN B"), v: page.rawSummary.insertedBytes || 0, c: app.theme.secondary },
+                        { k: qsTr("SEGMENTS"), v: (page.rawSummary.segmentCount || 0) + (page.rawSummary.truncated ? " (capped)" : ""), c: app.theme.muted }
+                    ] : []
+                    RowLayout {
+                        spacing: 5
+                        Text { text: modelData.k; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; font.letterSpacing: 0.4 }
+                        Text { text: "" + modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    }
+                }
+            }
+        }
+
+        // Raw workspace
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 200
+            Layout.preferredHeight: 290
+            spacing: 8
+
+            Rectangle {
+                Layout.preferredWidth: 320
+                Layout.fillHeight: true
+                color: app.theme.surface
+                border.width: 1; border.color: app.theme.border; radius: 6; clip: true
+                ColumnLayout {
+                    anchors.fill: parent; spacing: 0
+                    Rectangle {
+                        Layout.fillWidth: true; Layout.preferredHeight: 26; color: app.theme.surface2
+                        RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                            Text { text: qsTr("DIFF SEGMENTS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                            Text { text: app.rawCompareState === "done" ? qsTr("%1 list / %2 total").arg(app.rawDiffModel.count).arg(page.rawSummary.segmentCount || 0) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                        }
+                        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
+                    }
+                    ListView {
+                        id: rawList
+                        Layout.fillWidth: true; Layout.fillHeight: true
+                        clip: true; model: app.rawDiffModel
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        delegate: Rectangle {
+                            width: rawList.width; height: 30
+                            property bool selected: page.detail.mode === "raw" && page.detail.index === model.index
+                            color: selected ? app.theme.selection : (rawMouse.containsMouse ? app.theme.surface2 : "transparent")
+                            MouseArea { id: rawMouse; anchors.fill: parent; hoverEnabled: true; onClicked: app.selectRawDiffRow(model.index) }
+                            RowLayout {
+                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 6
+                                Rectangle { width: 3; height: 16; radius: 1; color: page.kindColor(model.kind) }
+                                Text { text: model.kindLabel; color: page.kindColor(model.kind); font.family: app.theme.uiFont; font.pixelSize: 10; Layout.preferredWidth: 128; elide: Text.ElideRight }
+                                Text { text: "A " + model.offsetA + "  B " + model.offsetB; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.fillWidth: true }
+                            }
+                        }
+                    }
+                    Text {
+                        visible: app.rawCompareState !== "done" || app.rawDiffModel.count === 0
+                        Layout.fillWidth: true; Layout.preferredHeight: 84
+                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                        text: app.rawCompareState === "done" ? qsTr("No diff segments.") : qsTr("Raw difference segments appear here after comparison.")
+                        color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                color: app.theme.surface
+                border.width: 1; border.color: app.theme.border; radius: 6; clip: true
+                ColumnLayout {
+                    anchors.fill: parent; spacing: 0
+                    Rectangle {
+                        Layout.fillWidth: true; Layout.preferredHeight: 26; color: app.theme.surface2
+                        RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                            Text { text: page.detail.mode === "raw" ? qsTr("SIDE-BY-SIDE HEX CONTEXT · %1").arg(page.detail.kindLabel) : qsTr("SIDE-BY-SIDE HEX CONTEXT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                            Text { visible: page.detail.mode === "raw"; text: page.detail.summary || ""; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 420 }
+                        }
+                        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
+                    }
+                    Item {
+                        Layout.fillWidth: true; Layout.fillHeight: true
+                        Text {
+                            visible: page.detail.mode !== "raw"
+                            anchors.centerIn: parent
+                            width: parent.width - 60
+                            horizontalAlignment: Text.AlignHCenter
+                            text: qsTr("Select a difference segment to load bounded hex excerpts from A and B. Changed bytes are highlighted; surrounding equal bytes provide offset context.")
+                            color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap
+                        }
+                        ScrollView {
+                            anchors.fill: parent
+                            visible: page.detail.mode === "raw"
+                            clip: true
+                            contentWidth: panes.implicitWidth + 24
+                            ScrollBar.horizontal.policy: ScrollBar.AsNeeded
+                            RowLayout {
+                                id: panes
+                                x: 10; y: 8
+                                spacing: 10
+                                Repeater {
+                                    model: page.detail.mode === "raw" ? [
+                                        { title: page.detail.leftTitle || "A", html: page.detail.leftHtml || "" },
+                                        { title: page.detail.rightTitle || "B", html: page.detail.rightHtml || "" }
+                                    ] : []
+                                    ColumnLayout {
+                                        spacing: 4
+                                        Text { text: modelData.title; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold }
+                                        Rectangle {
+                                            width: Math.min(590, Math.max(430, excerptText.implicitWidth + 16))
+                                            height: excerptText.implicitHeight + 14
+                                            color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 4
+                                            Text {
+                                                id: excerptText
+                                                x: 8; y: 7
+                                                textFormat: Text.RichText
+                                                text: modelData.html
+                                                color: app.theme.text
+                                                font.family: app.theme.monoFont
+                                                font.pixelSize: 11
+                                                wrapMode: Text.NoWrap
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        visible: app.rawCompareState === "done" && page.rawSummary.algorithmNote !== undefined
+                        Layout.fillWidth: true; Layout.preferredHeight: 24; color: app.theme.surface2
+                        Text { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: Text.AlignVCenter; text: page.rawSummary.algorithmNote || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                    }
+                }
+            }
+        }
+
+        // Structural summary and differences
+        Panel {
+            Layout.fillWidth: true
+            implicitHeight: structCol.implicitHeight + 26
+            ColumnLayout {
+                id: structCol
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                spacing: 8
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    Text { text: qsTr("STRUCTURAL FIRMWARE DIFF"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                    Text { visible: app.structCompareState === "running"; text: qsTr("Parsing and comparing firmware volumes…"); color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    Text { visible: app.structCompareState === "failed"; Layout.fillWidth: true; text: app.structCompareError; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                    Item { Layout.fillWidth: true; visible: app.structCompareState !== "failed" }
+                    Text { visible: app.structCompareState === "done"; text: qsTr("Total entries: %1%2").arg(page.structSummary.entriesTotal || 0).arg(page.structSummary.truncated ? qsTr(" (entry cap reached)") : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                }
+                RowLayout {
+                    visible: app.structCompareState === "done"
+                    Layout.fillWidth: true
+                    spacing: 7
+                    Repeater {
+                        model: [
+                            { k: qsTr("ADDED"), v: page.structSummary.added || 0, c: app.theme.secondary },
+                            { k: qsTr("REMOVED"), v: page.structSummary.removed || 0, c: app.theme.danger },
+                            { k: qsTr("CONTENT CHANGED"), v: page.structSummary.contentChanged || 0, c: app.theme.accent },
+                            { k: qsTr("METADATA CHANGED"), v: page.structSummary.metadataChanged || 0, c: app.theme.warning },
+                            { k: qsTr("MOVED / RELOCATED"), v: page.structSummary.moved || 0, c: app.theme.derived },
+                            { k: qsTr("UNCHANGED FILES"), v: page.structSummary.unchanged || 0, c: app.theme.success },
+                            { k: qsTr("FVs COMPARED"), v: page.structSummary.volumesCompared || 0, c: app.theme.muted }
+                        ]
+                        Rectangle {
+                            Layout.fillWidth: true; height: 46; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
+                            ColumnLayout { anchors.centerIn: parent; spacing: 0
+                                Text { text: "" + modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
+                                Text { text: modelData.k; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.5; Layout.alignment: Qt.AlignHCenter }
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    visible: app.structCompareState === "done"
+                    Layout.fillWidth: true; spacing: 6
+                    Text { text: qsTr("Filter:"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    TextField {
+                        id: structSearch
+                        Layout.preferredWidth: 250
+                        placeholderText: qsTr("Search name, GUID, details, offsets…")
+                        font.family: app.theme.monoFont; font.pixelSize: 11; color: app.theme.text; placeholderTextColor: app.theme.faint
+                        onTextChanged: app.structDiffProxy.filterText = text
+                        background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: structSearch.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
+                    }
+                    ComboBox {
+                        Layout.preferredWidth: 152
+                        model: [qsTr("All changes"), qsTr("Added"), qsTr("Removed"), qsTr("Content changed"), qsTr("Metadata changed"), qsTr("Moved") ]
+                        property var kinds: ["", "added", "removed", "content-changed", "metadata-changed", "moved"]
+                        onActivated: app.structDiffProxy.filterKind = kinds[index]
+                    }
+                    Text { Layout.fillWidth: true; text: app.structCompareState === "done" ? qsTr("%1 row(s) shown").arg(app.structDiffProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    Text { visible: app.structCompareState === "done" && page.structSummary.comparable === false; text: qsTr("No parsed UEFI firmware volumes were available for structural matching — use raw comparison."); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                }
+                Rectangle {
+                    visible: app.structCompareState === "done"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(180, Math.max(64, app.structDiffProxy.count * 27 + 28))
+                    color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 4; clip: true
+                    ColumnLayout {
+                        anchors.fill: parent; spacing: 0
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 25; color: app.theme.surface2
+                            RowLayout { anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
+                                Text { text: qsTr("CHANGE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.preferredWidth: 96 }
+                                Text { text: qsTr("NODE / NAME / DETAILS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.fillWidth: true }
+                                Text { text: qsTr("OFFSETS A → B"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.preferredWidth: 172 }
+                                Text { text: qsTr("CONFIDENCE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.preferredWidth: 70 }
+                            }
+                        }
+                        ListView {
+                            id: structList
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            clip: true; model: app.structDiffProxy
+                            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                            delegate: Rectangle {
+                                width: structList.width
+                                height: 27
+                                property bool selected: page.detail.mode === "structural" && page.detail.index === model.index
+                                color: selected ? app.theme.selection : (structMouse.containsMouse ? app.theme.surface2 : "transparent")
+                                MouseArea { id: structMouse; anchors.fill: parent; hoverEnabled: true; onClicked: app.selectStructDiffRow(model.index) }
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
+                                    Rectangle { Layout.preferredWidth: 88; height: 17; radius: 2; color: Qt.rgba(page.kindColor(model.kind).r, page.kindColor(model.kind).g, page.kindColor(model.kind).b, 0.16)
+                                        Text { anchors.centerIn: parent; text: model.kindLabel; color: page.kindColor(model.kind); font.family: app.theme.monoFont; font.pixelSize: 8; font.weight: Font.DemiBold }
+                                    }
+                                    Text { Layout.fillWidth: true; text: model.nodeType + " · " + (model.name.length > 0 ? model.name : "-") + (model.guid.length > 0 ? " [" + model.guid + "]" : ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                    Text { Layout.preferredWidth: 172; text: model.oldOffset + " → " + model.newOffset; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    Text { Layout.preferredWidth: 70; text: model.confidence; color: model.confidence === "uncertain" || model.confidence === "ambiguous" ? app.theme.warning : app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                }
+                            }
+                        }
+                    }
+                    Text { visible: app.structDiffProxy.count === 0; anchors.centerIn: parent; text: qsTr("No structural differences match the current filter."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11 }
+                }
+                Text {
+                    visible: app.structCompareState === "done" && page.structSummary.warnings !== undefined && page.structSummary.warnings.length > 0
+                    Layout.fillWidth: true
+                    text: app.structCompareState === "done" ? (page.structSummary.warnings || []).join("  ·  ") : ""
+                    color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
+                }
+                Text {
+                    visible: app.structCompareState !== "done"
+                    Layout.fillWidth: true
+                    text: qsTr("Structural comparison pairs firmware volumes by file-system GUID and files by GUID/type with deterministic duplicate handling. Content-identical files moved between volumes are labelled probable, not certain. Unsupported compressed payloads are compared as raw bytes.")
+                    color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap
+                }
+            }
+        }
+    }
+}

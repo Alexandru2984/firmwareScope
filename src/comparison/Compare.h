@@ -1,0 +1,121 @@
+#pragma once
+
+#include "binary/Binary.h"
+#include "core/Cancellation.h"
+#include "core/Hash.h"
+#include "firmware/FirmwareParser.h"
+
+#include <QString>
+#include <QStringList>
+
+#include <vector>
+
+namespace fs {
+
+// ---------------------------------------------------------------------------
+// Raw binary comparison
+// ---------------------------------------------------------------------------
+
+enum class RawChangeKind {
+    Equal,
+    Changed,    // bytes present in both, content differs
+    Removed,    // bytes present only in A (old)
+    Inserted,   // bytes present only in B (new)
+};
+
+struct RawDiffSegment {
+    RawChangeKind kind = RawChangeKind::Equal;
+    uint64_t offsetA = 0;
+    uint64_t offsetB = 0;
+    uint64_t lengthA = 0;
+    uint64_t lengthB = 0;
+};
+
+struct RawCompareOptions {
+    uint64_t lookahead = 64 * 1024;
+    uint32_t maxSegments = 200000;
+    bool includeEqualSegments = true;
+};
+
+struct RawCompareResult {
+    bool ok = false;
+    QString error;
+    uint64_t sizeA = 0;
+    uint64_t sizeB = 0;
+    uint64_t equalBytes = 0;
+    uint64_t changedBytesA = 0;
+    uint64_t changedBytesB = 0;
+    uint64_t removedBytes = 0;
+    uint64_t insertedBytes = 0;
+    uint64_t segmentCount = 0; // total segments before any cap
+    bool truncated = false;
+    bool approximate = false;
+    std::vector<RawDiffSegment> segments;
+    QString algorithmNote;
+};
+
+/// Bounded raw comparison with resynchronization by 32-byte window hashing.
+/// Memory use is linear in lookahead and segment count, not in file size.
+[[nodiscard]] RawCompareResult compareRaw(const ByteSource &a, const ByteSource &b, const RawCompareOptions &options = {},
+                                          const CancellationToken &token = {}, const ProgressFn &progress = {});
+
+[[nodiscard]] QString rawChangeKey(RawChangeKind kind);
+[[nodiscard]] QString rawChangeLabel(RawChangeKind kind);
+
+// ---------------------------------------------------------------------------
+// Structural firmware comparison
+// ---------------------------------------------------------------------------
+
+enum class StructuralChangeKind {
+    Added,
+    Removed,
+    ContentChanged,
+    MetadataChanged,
+    Moved,
+};
+
+struct StructuralDiffEntry {
+    StructuralChangeKind kind = StructuralChangeKind::ContentChanged;
+    QString nodeType; // localized
+    QString nodeTypeKey;
+    QString name;
+    QString guid;
+    QString key;
+    QString details;
+    QString oldIntegrity;
+    QString newIntegrity;
+    QString oldHash;
+    QString newHash;
+    uint64_t oldOffset = kInvalidOffset;
+    uint64_t newOffset = kInvalidOffset;
+    uint64_t oldSize = 0;
+    uint64_t newSize = 0;
+    QString confidence = QStringLiteral("confirmed"); // confirmed | probable | uncertain
+    bool parserUncertainty = false;
+    int depth = 0;
+};
+
+struct StructuralCompareResult {
+    bool ok = false;
+    QString error;
+    bool comparable = false;
+    bool truncated = false;
+    uint64_t entriesTotal = 0;
+    uint64_t unchangedCount = 0;
+    uint64_t added = 0;
+    uint64_t removed = 0;
+    uint64_t contentChanged = 0;
+    uint64_t metadataChanged = 0;
+    uint64_t moved = 0;
+    uint64_t firmwareVolumesCompared = 0;
+    uint64_t filesCompared = 0;
+    QStringList warnings;
+    std::vector<StructuralDiffEntry> entries;
+};
+
+[[nodiscard]] StructuralCompareResult compareStructures(const FirmwareImage &oldImage, const FirmwareImage &newImage,
+                                                        const CancellationToken &token = {});
+[[nodiscard]] QString structuralChangeKey(StructuralChangeKind kind);
+[[nodiscard]] QString structuralChangeLabel(StructuralChangeKind kind);
+
+} // namespace fs

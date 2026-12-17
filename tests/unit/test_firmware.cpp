@@ -1,0 +1,681 @@
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "comparison/Compare.h"
+#include "firmware/Depex.h"
+#include "firmware/FirmwareParser.h"
+
+#include "Fixtures.h"
+
+#include <QFile>
+#include <QTemporaryDir>
+
+#include <algorithm>
+#include <cstring>
+
+using namespace fs;
+using namespace fs::test;
+using Catch::Matchers::ContainsSubstring;
+
+namespace {
+
+void collectNodes(const FirmwareNode *node, std::vector<const FirmwareNode *> &out)
+{
+    if (!node)
+        return;
+    out.push_back(node);
+    for (const auto &c : node->children)
+        collectNodes(c.get(), out);
+}
+
+std::vector<const FirmwareNode *> allNodes(const FirmwareImage &img)
+{
+    std::vector<const FirmwareNode *> out;
+    collectNodes(img.root.get(), out);
+    return out;
+}
+
+const FirmwareNode *findFile(const FirmwareImage &img, const char *guid)
+{
+    const QByteArray g = guidBytes(guid);
+    for (const FirmwareNode *n : allNodes(img)) {
+        if (n->type == NodeType::File && n->guid) {
+            const auto &b = n->guid->bytes();
+            if (std::memcmp(b.data(), g.constData(), 16) == 0)
+                return n;
+        }
+    }
+    return nullptr;
+}
+
+const FirmwareNode *findSection(const FirmwareNode *file, NodeType type, int index = 0)
+{
+    if (!file)
+        return nullptr;
+    std::vector<const FirmwareNode *> out;
+    collectNodes(file, out);
+    int seen = 0;
+    for (const FirmwareNode *n : out) {
+        if (n->type == type) {
+            if (seen == index)
+                return n;
+            ++seen;
+        }
+    }
+    return nullptr;
+}
+
+QByteArray buildSampleFirmwareVolume()
+{
+    const QByteArray ui1 = makeUiSection("Driver One");
+    const QByteArray rawHello = makeSection(0x19, QByteArray("HELLO WORLD"));
+    QByteArray depex;
+    depex.append('\x02');
+    depex.append(guidBytes("AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"));
+    depex.append('\x02');
+    depex.append(guidBytes("11111111-2222-3333-4444-555555555555"));
+    depex.append('\x03');
+    depex.append('\x08');
+    const QByteArray depexSection = makeSection(0x13, depex);
+    const QByteArray file1 = makeFfsFile("0F0F0F0F-1111-2222-3333-444444444444", 0x07, 0x40, ui1 + rawHello + depexSection);
+    const QByteArray file2 = makeFfsFile("1F1F1F1F-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("RAW FILE PAYLOAD"));
+    const QByteArray nested = makeUiSection("Compressed Module") + makeSection(0x19, QByteArray("NESTED DATA"));
+    const QByteArray lzmaSection = makeLzmaGuidSection(nested);
+    const QByteArray file3 = makeFfsFile("2F2F2F2F-1111-2222-3333-444444444444", 0x02, 0x40, lzmaSection);
+    const QByteArray file4 = makeFfsFile("3F3F3F3F-1111-2222-3333-444444444444", 0x02, 0x00,
+                                         makeStandardCompressionSection(QByteArray("not-really-compressed"), 128));
+    const QByteArray file5 = makeFfsFile("4F4F4F4F-1111-2222-3333-444444444444", 0x02, 0x00,
+                                         makeUnsupportedGuidSection(QByteArray("VENDOR DATA")));
+    const QByteArray file6 = makeFfsFile("5F5F5F5F-1111-2222-3333-444444444444", 0x01, 0x40, QByteArray("LARGE HEADER RAW PAYLOAD"), true);
+    return makeFirmwareVolume({file1, file2, file3, file4, file5, file6}, "8C8CE578-8A3D-4F1C-9935-896185C32DD3", true, 0x1000, nullptr, 0x200);
+}
+
+} // namespace
+
+TEST_CASE("firmware volume, FFS files, sections and nested decompression", "[firmware][uefi]")
+{
+    const QByteArray imageBytes = buildSampleFirmwareVolume();
+    auto source = std::make_shared<VectorByteSource>(imageBytes, "sample-fv");
+    ParseOptions opts;
+    const auto img = parseFirmware(source, opts);
+    REQUIRE(img != nullptr);
+    REQUIRE(img->detection.kind == FormatKind::FirmwareVolume);
+    REQUIRE(img->root != nullptr);
+    REQUIRE(img->stats.firmwareVolumeCount == 1);
+    REQUIRE(img->stats.fileCount == 6);
+    REQUIRE(img->stats.nodeLimitReached == false);
+    REQUIRE_FALSE(img->stats.nodeLimitReached);
+    REQUIRE(img->stats.sectionCount >= 8);
+    REQUIRE(img->stats.compressedSectionCount == 1);
+    REQUIRE(img->stats.decodedSectionCount == 1);
+    REQUIRE(img->stats.unsupportedSectionCount == 2);
+    REQUIRE(img->stats.decompressedBytes > 0);
+    REQUIRE(img->stats.freeSpaceBytes > 0);
+
+    const FirmwareNode *fv = img->root->children.empty() ? nullptr : img->root->children.front().get();
+    REQUIRE(fv != nullptr);
+    REQUIRE(fv->type == NodeType::FirmwareVolume);
+    REQUIRE(fv->integrity == "valid");
+    REQUIRE(fv->guid.has_value());
+    REQUIRE(fv->guid->toString() == "8C8CE578-8A3D-4F1C-9935-896185C32DD3");
+    REQUIRE(fv->headerSize == 0x48);
+    REQUIRE(fv->warnings.isEmpty());
+
+    const FirmwareNode *file1 = findFile(*img, "0F0F0F0F-1111-2222-3333-444444444444");
+    REQUIRE(file1 != nullptr);
+    REQUIRE(file1->integrity == "valid");
+    REQUIRE(file1->warnings.isEmpty());
+    REQUIRE(file1->name == "Driver One");
+    REQUIRE(file1->fileType == 0x07);
+    REQUIRE(file1->attributes == 0x40);
+    const FirmwareNode *rawHello = findSection(file1, NodeType::Section, 1);
+    REQUIRE(rawHello != nullptr);
+    REQUIRE(rawHello->sectionType == 0x19);
+    REQUIRE(QByteArray(reinterpret_cast<const char *>(rawHello->source->read(rawHello->payloadOffset(), rawHello->payloadSize()).data()),
+                       static_cast<qsizetype>(rawHello->payloadSize())) == "HELLO WORLD");
+
+    const FirmwareNode *file2 = findFile(*img, "1F1F1F1F-1111-2222-3333-444444444444");
+    REQUIRE(file2 != nullptr);
+    REQUIRE(file2->children.empty());
+    REQUIRE(file2->fileType == 0x01);
+    REQUIRE(file2->integrity == "valid");
+
+    const FirmwareNode *file3 = findFile(*img, "2F2F2F2F-1111-2222-3333-444444444444");
+    REQUIRE(file3 != nullptr);
+    const FirmwareNode *lzma = findSection(file3, NodeType::GuidDefinedSection, 0);
+    REQUIRE(lzma != nullptr);
+    REQUIRE(lzma->supported);
+    REQUIRE(lzma->guid.has_value());
+    REQUIRE(lzma->guid->toString() == "EE4E5898-3914-4259-9D6E-DC7BD79403CF");
+    REQUIRE(lzma->decodedSource != nullptr);
+    REQUIRE(lzma->decodedSize > 0);
+    REQUIRE(lzma->children.size() == 2);
+    for (const auto &child : lzma->children) {
+        REQUIRE(child->derived);
+        REQUIRE(child->physicalOffset == lzma->physicalOffset);
+        REQUIRE(child->provenance.contains("LZMA-decoded"));
+        REQUIRE(child->source == lzma->decodedSource);
+        REQUIRE(child->sourceOffset < lzma->decodedSize);
+    }
+    REQUIRE(lzma->children[0]->type == NodeType::Section);
+    REQUIRE(lzma->children[0]->sectionType == 0x15);
+    REQUIRE(lzma->children[0]->name == "Compressed Module");
+    REQUIRE(lzma->children[1]->sectionType == 0x19);
+    REQUIRE((lzma->children[1]->logicalOffset > lzma->children[0]->logicalOffset || lzma->children[0]->logicalOffset == 0));
+
+    const FirmwareNode *file4 = findFile(*img, "3F3F3F3F-1111-2222-3333-444444444444");
+    REQUIRE(file4 != nullptr);
+    const FirmwareNode *stdComp = findSection(file4, NodeType::CompressedSection, 0);
+    REQUIRE(stdComp != nullptr);
+    REQUIRE_FALSE(stdComp->supported);
+    REQUIRE(stdComp->integrity == "unsupported");
+    REQUIRE(stdComp->children.empty());
+    REQUIRE_FALSE(stdComp->warnings.isEmpty());
+    REQUIRE_THAT(stdComp->warnings.first().toStdString(), ContainsSubstring("standard compression"));
+
+    const FirmwareNode *file5 = findFile(*img, "4F4F4F4F-1111-2222-3333-444444444444");
+    REQUIRE(file5 != nullptr);
+    const FirmwareNode *unsupportedGuid = findSection(file5, NodeType::GuidDefinedSection, 0);
+    REQUIRE(unsupportedGuid != nullptr);
+    REQUIRE_FALSE(unsupportedGuid->supported);
+    REQUIRE(unsupportedGuid->integrity == "unsupported");
+    REQUIRE(unsupportedGuid->children.empty());
+    REQUIRE_FALSE(unsupportedGuid->payloadSize() == 0);
+
+    const FirmwareNode *file6 = findFile(*img, "5F5F5F5F-1111-2222-3333-444444444444");
+    REQUIRE(file6 != nullptr);
+    REQUIRE(file6->headerSize == 32);
+    REQUIRE(file6->fileType == 0x01);
+    REQUIRE(file6->integrity == "valid");
+    REQUIRE(file6->warnings.isEmpty());
+
+    // There must be a free-space node at the end of the volume.
+    bool foundFree = false;
+    for (const auto &c : fv->children) {
+        if (c->type == NodeType::FreeSpace && c->size > 0) {
+            foundFree = true;
+            REQUIRE(c->integrity == "not-applicable");
+        }
+    }
+    REQUIRE(foundFree);
+}
+
+TEST_CASE("firmware parser reports confirmed corruption and keeps independent regions", "[firmware][malformed]")
+{
+    const QByteArray file = makeFfsFile("66000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("PAYLOAD"));
+    // Corrupt header checksum only.
+    QByteArray fv = makeFirmwareVolume({file}, "8C8CE578-8A3D-4F1C-9935-896185C32DD3", false);
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(fv));
+    FirmwareNode *fvNode = img->root->children.front().get();
+    REQUIRE(fvNode->integrity == "invalid");
+    REQUIRE_FALSE(fvNode->warnings.isEmpty());
+    REQUIRE(fvNode->children.size() >= 1);
+    REQUIRE(fvNode->children.front()->type == NodeType::File);
+    REQUIRE(fvNode->children.front()->integrity == "valid");
+
+    // Corrupt file data checksum by flipping a payload byte.
+    QByteArray checksumFv = makeFirmwareVolume({makeFfsFile("67000000-1111-2222-3333-444444444444", 0x01, 0x40, QByteArray("PAYLOAD"))});
+    const qsizetype fileStart = 0x48;
+    checksumFv[fileStart + 24 + 3] = static_cast<char>(checksumFv[fileStart + 24 + 3] ^ 0x01);
+    auto img2 = parseFirmware(std::make_shared<VectorByteSource>(checksumFv));
+    const FirmwareNode *badFile = findFile(*img2, "67000000-1111-2222-3333-444444444444");
+    REQUIRE(badFile != nullptr);
+    REQUIRE(badFile->integrity == "invalid");
+    bool checksumWarning = false;
+    for (const QString &w : badFile->warnings) {
+        if (w.contains("checksum", Qt::CaseInsensitive))
+            checksumWarning = true;
+    }
+    REQUIRE(checksumWarning);
+
+    // File size larger than the volume remainder: parse is clamped and marked invalid.
+    QByteArray truncFv = makeFirmwareVolume({makeFfsFile("68000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("PAYLOAD"))});
+    truncFv[fileStart + 20] = static_cast<char>(0xF0);
+    truncFv[fileStart + 21] = static_cast<char>(0xFF);
+    truncFv[fileStart + 22] = static_cast<char>(0x0F);
+    auto img3 = parseFirmware(std::make_shared<VectorByteSource>(truncFv));
+    const FirmwareNode *clamped = findFile(*img3, "68000000-1111-2222-3333-444444444444");
+    REQUIRE(clamped != nullptr);
+    REQUIRE(clamped->integrity == "invalid");
+    REQUIRE_FALSE(clamped->warnings.isEmpty());
+    REQUIRE(clamped->size <= truncFv.size());
+
+    // Malformed first section must not crash or prevent parsing a second independent file.
+    const QByteArray badSection("\x00\x00\x00\x19", 4);
+    const QByteArray badFileBytes = makeFfsFile("69000000-1111-2222-3333-444444444444", 0x07, 0x00, badSection + makeSection(0x19, QByteArray("OK")));
+    const QByteArray goodFileBytes = makeFfsFile("6A000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("STILL PARSED"));
+    auto img4 = parseFirmware(std::make_shared<VectorByteSource>(makeFirmwareVolume({badFileBytes, goodFileBytes})));
+    const FirmwareNode *bad = findFile(*img4, "69000000-1111-2222-3333-444444444444");
+    REQUIRE(bad != nullptr);
+    REQUIRE(bad->children.size() == 1);
+    REQUIRE(bad->children.front()->type == NodeType::Unknown);
+    REQUIRE(bad->children.front()->integrity == "invalid");
+    const FirmwareNode *good = findFile(*img4, "6A000000-1111-2222-3333-444444444444");
+    REQUIRE(good != nullptr);
+    REQUIRE(good->integrity == "valid");
+}
+
+TEST_CASE("parser recursion, node and decompression budgets", "[firmware][limits]")
+{
+    // Deeply nested uncompressed compression sections.
+    QByteArray nested = makeSection(0x19, QByteArray("DEEP"));
+    for (int i = 0; i < 12; ++i)
+        nested = makeUncompressedCompressionSection(nested);
+    const QByteArray fileBytes = makeFfsFile("71000000-1111-2222-3333-444444444444", 0x02, 0x00, nested);
+    const QByteArray fvBytes = makeFirmwareVolume({fileBytes});
+    ParseOptions shallow;
+    shallow.maxDepth = 4;
+    auto shallowImg = parseFirmware(std::make_shared<VectorByteSource>(fvBytes), shallow);
+    REQUIRE(shallowImg->stats.maxDepthReached <= 4);
+    REQUIRE(shallowImg->stats.nodeCount > 0);
+    bool depthWarning = false;
+    for (const FirmwareNode *n : allNodes(*shallowImg)) {
+        for (const QString &w : n->warnings) {
+            if (w.contains("depth", Qt::CaseInsensitive))
+                depthWarning = true;
+        }
+    }
+    REQUIRE(depthWarning);
+    auto deepImg = parseFirmware(std::make_shared<VectorByteSource>(fvBytes));
+    REQUIRE(deepImg->stats.nodeCount > shallowImg->stats.nodeCount);
+    REQUIRE(deepImg->stats.nodeLimitReached == false);
+    REQUIRE(deepImg->stats.maxDepthReached >= 10);
+
+    // Node limit.
+    ParseOptions nodeCap;
+    nodeCap.maxNodes = 6;
+    auto capped = parseFirmware(std::make_shared<VectorByteSource>(fvBytes), nodeCap);
+    REQUIRE(capped->stats.nodeLimitReached);
+    REQUIRE(capped->stats.nodeCount <= 6);
+    REQUIRE_FALSE(capped->warnings.isEmpty());
+
+    // Decompression size/ratio limit on a valid LZMA stream.
+    const QByteArray nestedLzma = makeLzmaGuidSection(makeSection(0x19, QByteArray(20000, 'A')));
+    const QByteArray lzmaFile = makeFfsFile("72000000-1111-2222-3333-444444444444", 0x02, 0x00, nestedLzma);
+    const QByteArray lzmaFv = makeFirmwareVolume({lzmaFile});
+    ParseOptions tinyDecompress;
+    tinyDecompress.maxDecompressedPerStream = 64;
+    tinyDecompress.maxTotalDecompressed = 64;
+    auto limitedImg = parseFirmware(std::make_shared<VectorByteSource>(lzmaFv), tinyDecompress);
+    const FirmwareNode *limitedFile = findFile(*limitedImg, "72000000-1111-2222-3333-444444444444");
+    REQUIRE(limitedFile != nullptr);
+    const FirmwareNode *limitedSec = findSection(limitedFile, NodeType::GuidDefinedSection, 0);
+    REQUIRE(limitedSec != nullptr);
+    REQUIRE_FALSE(limitedSec->supported);
+    REQUIRE(limitedSec->children.empty());
+    REQUIRE(limitedSec->decodedSource == nullptr);
+    REQUIRE_FALSE(limitedSec->warnings.isEmpty());
+
+    ParseOptions ratioCap;
+    ratioCap.maxDecompressionRatio = 2;
+    auto ratioImg = parseFirmware(std::make_shared<VectorByteSource>(lzmaFv), ratioCap);
+    const FirmwareNode *ratioFile = findFile(*ratioImg, "72000000-1111-2222-3333-444444444444");
+    const FirmwareNode *ratioSec = findSection(ratioFile, NodeType::GuidDefinedSection, 0);
+    REQUIRE(ratioSec != nullptr);
+    REQUIRE_FALSE(ratioSec->supported);
+    REQUIRE(ratioSec->children.empty());
+
+    // Corrupt LZMA data is reported as a failure, never silently treated as decoded.
+    const QByteArray corruptFile = makeFfsFile("73000000-1111-2222-3333-444444444444", 0x02, 0x00,
+                                               makeLzmaGuidSection(makeSection(0x19, QByteArray("X").repeated(500)), true));
+    auto corruptImg = parseFirmware(std::make_shared<VectorByteSource>(makeFirmwareVolume({corruptFile})));
+    const FirmwareNode *corruptSec = findSection(findFile(*corruptImg, "73000000-1111-2222-3333-444444444444"), NodeType::GuidDefinedSection, 0);
+    REQUIRE(corruptSec != nullptr);
+    REQUIRE_FALSE(corruptSec->supported);
+    REQUIRE(corruptSec->children.empty());
+    REQUIRE_FALSE(corruptSec->warnings.isEmpty());
+}
+
+TEST_CASE("empty, unknown and malformed inputs fail safely", "[firmware][malformed]")
+{
+    auto empty = parseFirmware(std::make_shared<VectorByteSource>(QByteArray()));
+    REQUIRE(empty->detection.kind == FormatKind::Unknown);
+    REQUIRE(empty->root != nullptr);
+    REQUIRE(empty->root->size == 0);
+    REQUIRE(empty->root->children.empty());
+
+    auto unknown = parseFirmware(std::make_shared<VectorByteSource>(QByteArray("just some bytes")));
+    REQUIRE(unknown->root->children.empty());
+
+    auto pe = parseFirmware(std::make_shared<VectorByteSource>(makePe64()));
+    REQUIRE(pe->detection.kind == FormatKind::Pe);
+    REQUIRE(pe->root->children.empty());
+
+    CancellationToken cancelled;
+    cancelled.cancel();
+    REQUIRE_THROWS_AS(parseFirmware(std::make_shared<VectorByteSource>(buildSampleFirmwareVolume()), {}, cancelled), Cancelled);
+
+    // Deterministic mutation smoke test over a valid firmware volume.
+    const QByteArray base = buildSampleFirmwareVolume();
+    ParseOptions opts;
+    opts.maxDepth = 8;
+    opts.maxNodes = 4000;
+    uint32_t state = 0x12345678u;
+    for (int iter = 0; iter < 250; ++iter) {
+        state = state * 1664525u + 1013904223u;
+        QByteArray mutated = base;
+        const int flips = 1 + int(state % 6);
+        for (int k = 0; k < flips; ++k) {
+            state = state * 1664525u + 1013904223u;
+            const qsizetype pos = static_cast<qsizetype>(state % static_cast<uint32_t>(mutated.size()));
+            mutated[pos] = static_cast<char>(mutated[pos] ^ static_cast<char>((iter * 37 + k * 13 + 1) & 0xFF));
+        }
+        if (iter % 7 == 0) {
+            state = state * 1664525u + 1013904223u;
+            mutated.truncate(1 + static_cast<qsizetype>(state % static_cast<uint32_t>(mutated.size())));
+        }
+        REQUIRE_NOTHROW([&]() {
+            auto img = parseFirmware(std::make_shared<VectorByteSource>(mutated), opts);
+            REQUIRE(img != nullptr);
+            REQUIRE(img->root != nullptr);
+            REQUIRE(img->stats.nodeCount <= opts.maxNodes);
+        }());
+    }
+}
+
+TEST_CASE("FMP capsule structure and nested firmware volume", "[firmware][capsule]")
+{
+    const QByteArray innerFv = makeFirmwareVolume({makeFfsFile("81000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("CAPSULE FILE"))});
+    QByteArray fmp(12, '\0');
+    putU32(fmp, 0, 1); // version
+    putU16(fmp, 4, 0);
+    putU16(fmp, 6, 1);
+    putU32(fmp, 8, 12); // item offset relative to FMP header
+    QByteArray item(32, '\0');
+    putU32(item, 0, 1); // image header version
+    const QByteArray typeGuid = guidBytes("11111111-2222-3333-4444-555555555555");
+    for (int i = 0; i < 16; ++i)
+        item[4 + i] = typeGuid[i];
+    item[20] = 1; // image index
+    putU32(item, 24, static_cast<quint32>(innerFv.size()));
+    putU32(item, 28, 0);
+    fmp.append(item);
+    fmp.append(innerFv);
+    QByteArray capsule;
+    capsule.append(guidBytes("6DCBD5ED-E82D-4C44-BDA1-7194199AD92A"));
+    capsule.resize(28);
+    putU32(capsule, 16, 28);
+    putU32(capsule, 20, 0x00010000);
+    putU32(capsule, 24, static_cast<quint32>(fmp.size()));
+    capsule.append(fmp);
+
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(capsule));
+    REQUIRE(img->detection.kind == FormatKind::FmpCapsule);
+    const FirmwareNode *cap = img->root->children.front().get();
+    REQUIRE(cap->type == NodeType::Capsule);
+    REQUIRE(cap->guid.has_value());
+    REQUIRE(cap->children.size() == 1);
+    const FirmwareNode *fmpImage = cap->children.front().get();
+    REQUIRE(fmpImage->type == NodeType::FmpImage);
+    REQUIRE(fmpImage->guid.has_value());
+    REQUIRE(fmpImage->guid->toString() == "11111111-2222-3333-4444-555555555555");
+    REQUIRE(fmpImage->children.size() == 1);
+    REQUIRE(fmpImage->children.front()->type == NodeType::FirmwareVolume);
+    REQUIRE(img->stats.fileCount == 1);
+
+    // A truncated FMP item must produce an invalid image or warning without crashing.
+    QByteArray bad = capsule;
+    putU32(bad, 28 + 12 + 24, 0xFFFFFFF0u);
+    REQUIRE_NOTHROW(parseFirmware(std::make_shared<VectorByteSource>(bad)));
+}
+
+TEST_CASE("dependency expression parser builds bounded static trees", "[firmware][depex]")
+{
+    const QByteArray g1 = guidBytes("AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE");
+    const QByteArray g2 = guidBytes("11111111-2222-3333-4444-555555555555");
+    const QByteArray g3 = guidBytes("99999999-8888-7777-6666-555555555555");
+    const QByteArray g4 = guidBytes("12345678-1234-5678-1234-567812345678");
+    QByteArray payload;
+    payload.append('\x00'); payload.append(g1); // BEFORE
+    payload.append('\x01'); payload.append(g2); // AFTER
+    payload.append('\x02'); payload.append(g3); // PUSH
+    payload.append('\x02'); payload.append(g4); // PUSH
+    payload.append('\x03');                     // AND
+    payload.append('\x05');                     // NOT
+    payload.append('\x08');                     // END
+    payload.append(QByteArray(8, '\0'));        // tolerated padding
+
+    const DepexParseResult r = parseDepex(payload);
+    REQUIRE(r.ok);
+    REQUIRE(r.complete);
+    REQUIRE(r.expressions.size() == 1);
+    REQUIRE(r.referencedGuids.size() == 4);
+    const auto &expr = r.expressions.front();
+    REQUIRE(expr.root >= 0);
+    REQUIRE(expr.nodes[static_cast<size_t>(expr.root)].kind == DepexNodeKind::Not);
+    const int andIdx = expr.nodes[static_cast<size_t>(expr.root)].left;
+    REQUIRE(andIdx >= 0);
+    REQUIRE(expr.nodes[static_cast<size_t>(andIdx)].kind == DepexNodeKind::And);
+    REQUIRE(expr.beforeGuid.has_value());
+    REQUIRE(expr.beforeGuid->toString() == "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE");
+    REQUIRE(expr.afterGuid.has_value());
+
+    // True expression.
+    const DepexParseResult t = parseDepex(QByteArray("\x06\x08", 2));
+    REQUIRE(t.ok);
+    REQUIRE(t.referencedGuids.empty());
+
+    // Stack underflow, unknown opcode and truncation are reported.
+    const DepexParseResult underflow = parseDepex(QByteArray("\x03\x08", 2));
+    REQUIRE_FALSE(underflow.ok);
+    REQUIRE_FALSE(underflow.warnings.isEmpty());
+    const DepexParseResult unknown = parseDepex(QByteArray("\x7F\x08", 2));
+    REQUIRE_FALSE(unknown.ok);
+    REQUIRE_FALSE(unknown.warnings.isEmpty());
+    QByteArray truncated;
+    truncated.append('\x02');
+    truncated.append(g1.left(5));
+    const DepexParseResult tr = parseDepex(truncated);
+    REQUIRE_FALSE(tr.ok);
+    REQUIRE(tr.truncated);
+    REQUIRE_FALSE(parseDepex(Bytes{}).ok);
+}
+
+TEST_CASE("raw binary comparison detects changes, insertions and deletions", "[comparison][raw]")
+{
+    QByteArray a(1024, '\0');
+    uint32_t seed = 0x12345678u;
+    for (int i = 0; i < a.size(); ++i) {
+        seed = seed * 1664525u + 1013904223u;
+        a[i] = static_cast<char>(seed >> 24);
+    }
+    auto same = compareRaw(*std::make_shared<VectorByteSource>(a), *std::make_shared<VectorByteSource>(a));
+    REQUIRE(same.ok);
+    REQUIRE(same.equalBytes == static_cast<uint64_t>(a.size()));
+    REQUIRE(same.changedBytesA == 0);
+    REQUIRE(same.removedBytes == 0);
+    REQUIRE(same.insertedBytes == 0);
+    REQUIRE(same.changedBytesB == 0);
+    bool hasNonEqual = false;
+    for (const auto &seg : same.segments) {
+        if (seg.kind != RawChangeKind::Equal)
+            hasNonEqual = true;
+    }
+    REQUIRE_FALSE(hasNonEqual);
+
+    QByteArray b = a;
+    b[333] = static_cast<char>(b[333] ^ 0x5A);
+    auto changed = compareRaw(*std::make_shared<VectorByteSource>(a), *std::make_shared<VectorByteSource>(b));
+    REQUIRE(changed.ok);
+    REQUIRE(changed.equalBytes == static_cast<uint64_t>(a.size() - 1));
+    REQUIRE(changed.changedBytesA == 1);
+    REQUIRE(changed.changedBytesB == 1);
+    REQUIRE(changed.removedBytes == 0);
+    REQUIRE(changed.insertedBytes == 0);
+    REQUIRE(changed.segmentCount == 3);
+
+    // Insertion in the middle.
+    QByteArray inserted = a.left(500) + QByteArray("INSERTED-BYTES-HERE") + a.mid(500);
+    auto ins = compareRaw(*std::make_shared<VectorByteSource>(a), *std::make_shared<VectorByteSource>(inserted));
+    REQUIRE(ins.ok);
+    REQUIRE(ins.equalBytes == static_cast<uint64_t>(a.size()));
+    REQUIRE(ins.insertedBytes == static_cast<uint64_t>(inserted.size() - a.size()));
+    REQUIRE(ins.removedBytes == 0);
+    REQUIRE(ins.changedBytesA == 0);
+    REQUIRE(ins.changedBytesB == 0);
+    bool hasInsert = false, hasRemove = false;
+    for (const auto &seg : ins.segments) {
+        if (seg.kind == RawChangeKind::Inserted) {
+            hasInsert = true;
+            REQUIRE(seg.offsetB == 500);
+            REQUIRE(seg.lengthA == 0);
+            REQUIRE(seg.lengthB == static_cast<uint64_t>(inserted.size() - a.size()));
+        }
+        if (seg.kind == RawChangeKind::Removed)
+            hasRemove = true;
+    }
+    REQUIRE(hasInsert);
+    REQUIRE_FALSE(hasRemove);
+
+    // Deletion from A.
+    QByteArray deleted = a.left(700) + a.mid(729);
+    auto del = compareRaw(*std::make_shared<VectorByteSource>(a), *std::make_shared<VectorByteSource>(deleted));
+    REQUIRE(del.ok);
+    REQUIRE(del.removedBytes == 29);
+    REQUIRE(del.insertedBytes == 0);
+    REQUIRE(del.equalBytes == static_cast<uint64_t>(deleted.size()));
+
+    // Completely different data still terminates with consistent totals.
+    QByteArray other(8192, '\0');
+    uint32_t state = 0xDEADBEEFu;
+    for (int i = 0; i < other.size(); ++i) {
+        state = state * 1664525u + 1013904223u;
+        other[i] = static_cast<char>(state >> 24);
+    }
+    auto diff = compareRaw(*std::make_shared<VectorByteSource>(a), *std::make_shared<VectorByteSource>(other));
+    REQUIRE(diff.ok);
+    REQUIRE(diff.equalBytes + diff.changedBytesA + diff.removedBytes == static_cast<uint64_t>(a.size()));
+    REQUIRE(diff.equalBytes + diff.changedBytesB + diff.insertedBytes == static_cast<uint64_t>(other.size()));
+
+    // Segment cap keeps summary totals exact while flagging truncation.
+    RawCompareOptions capOptions;
+    capOptions.maxSegments = 64;
+    auto capped = compareRaw(*std::make_shared<VectorByteSource>(a), *std::make_shared<VectorByteSource>(other), capOptions);
+    REQUIRE(capped.ok);
+    REQUIRE(capped.equalBytes + capped.changedBytesA + capped.removedBytes == static_cast<uint64_t>(a.size()));
+
+    auto emptyA = compareRaw(*std::make_shared<VectorByteSource>(QByteArray()), *std::make_shared<VectorByteSource>(QByteArray("abc")));
+    REQUIRE(emptyA.ok);
+    REQUIRE(emptyA.insertedBytes == 3);
+    REQUIRE(emptyA.removedBytes == 0);
+    auto emptyB = compareRaw(*std::make_shared<VectorByteSource>(QByteArray("abc")), *std::make_shared<VectorByteSource>(QByteArray()));
+    REQUIRE(emptyB.ok);
+    REQUIRE(emptyB.removedBytes == 3);
+
+    CancellationToken token;
+    token.cancel();
+    REQUIRE_THROWS_AS(compareRaw(*std::make_shared<VectorByteSource>(a), *std::make_shared<VectorByteSource>(b), {}, token), Cancelled);
+}
+
+TEST_CASE("structural firmware comparison classifies differences", "[comparison][structural]")
+{
+    const char *guidA = "A0000000-1111-2222-3333-444444444444";
+    const char *guidB = "B0000000-1111-2222-3333-444444444444";
+    const char *guidC = "C0000000-1111-2222-3333-444444444444";
+    const char *guidD = "D0000000-1111-2222-3333-444444444444";
+    const char *guidE = "E0000000-1111-2222-3333-444444444444";
+    const char *guidX = "F0000000-1111-2222-3333-444444444444";
+    const char *guidDup = "AB000000-1111-2222-3333-444444444444";
+    const char *fv1Guid = "8C8CE578-8A3D-4F1C-9935-896185C32DD3";
+    const char *fv2Guid = "5473C07A-3DCB-4DCA-BD6F-1E9689E7349A";
+
+    auto rawFile = [](const char *guid, const QByteArray &payload) {
+        return makeFfsFile(guid, 0x01, 0x00, payload);
+    };
+    auto driverFile = [](const char *guid, const QByteArray &payload) {
+        return makeFfsFile(guid, 0x07, 0x00, makeSection(0x19, payload));
+    };
+    const QByteArray oldFv1 = makeFirmwareVolume({
+        driverFile(guidA, "AAAA"),
+        rawFile(guidB, "MOVE ME"),
+        rawFile(guidC, "REMOVED"),
+        rawFile(guidD, "GONE"),
+        rawFile(guidDup, "DUP-ONE"),
+        rawFile(guidDup, "DUP-TWO"),
+    }, fv1Guid, true, 0x1000, nullptr, 0x100);
+    const QByteArray oldFv2 = makeFirmwareVolume({rawFile(guidX, "CONSTANT")}, fv2Guid, true, 0x1000, nullptr, 0x100);
+    QByteArray oldRaw(0x100, '\0');
+    oldRaw.append(oldFv1);
+    oldRaw.append(oldFv2);
+
+    const QByteArray newFv1 = makeFirmwareVolume({
+        driverFile(guidA, "AAAA-CHANGED"),
+        rawFile(guidE, "NEW FILE"),
+        rawFile(guidDup, "DUP-ONE"),
+        rawFile(guidDup, "DUP-TWO-CHANGED"),
+    }, fv1Guid, true, 0x1000, nullptr, 0x100);
+    const QByteArray newFv2 = makeFirmwareVolume({
+        rawFile(guidB, "MOVE ME"),
+        rawFile(guidX, "CONSTANT"),
+    }, fv2Guid, true, 0x1000, nullptr, 0x100);
+    QByteArray newRaw(0x200, '\0');
+    newRaw.append(newFv2);
+    newRaw.append(newFv1);
+
+    auto oldImg = parseFirmware(std::make_shared<VectorByteSource>(oldRaw));
+    auto newImg = parseFirmware(std::make_shared<VectorByteSource>(newRaw));
+    REQUIRE(oldImg->stats.firmwareVolumeCount == 2);
+    REQUIRE(newImg->stats.firmwareVolumeCount == 2);
+
+    const StructuralCompareResult cmp = compareStructures(*oldImg, *newImg);
+    REQUIRE(cmp.ok);
+    REQUIRE(cmp.firmwareVolumesCompared == 2);
+    REQUIRE(cmp.filesCompared >= 3);
+    REQUIRE(cmp.unchangedCount >= 2);
+    REQUIRE(cmp.added >= 1);
+    REQUIRE(cmp.removed >= 2);
+    REQUIRE(cmp.contentChanged >= 2);
+    REQUIRE(cmp.moved >= 2); // both FVs relocated, plus moved file B across volumes
+    REQUIRE_FALSE(cmp.entries.empty());
+
+    bool foundMovedFile = false;
+    bool foundChangedA = false;
+    bool foundDupChanged = false;
+    bool foundAddedE = false;
+    bool foundRemovedC = false;
+    bool foundFvMoved = false;
+    for (const auto &e : cmp.entries) {
+        if (e.kind == StructuralChangeKind::Moved && e.guid == guidB) {
+            foundMovedFile = true;
+            REQUIRE(e.confidence == "probable");
+            REQUIRE_THAT(e.details.toStdString(), ContainsSubstring("byte-identical"));
+        }
+        if (e.kind == StructuralChangeKind::ContentChanged && e.guid == guidA) {
+            foundChangedA = true;
+            REQUIRE(e.confidence == "confirmed");
+            REQUIRE_THAT(e.details.toStdString(), ContainsSubstring("Changed sections"));
+        }
+        if (e.kind == StructuralChangeKind::ContentChanged && e.guid == guidDup)
+            foundDupChanged = true;
+        if (e.kind == StructuralChangeKind::Added && e.guid == guidE)
+            foundAddedE = true;
+        if (e.kind == StructuralChangeKind::Removed && e.guid == guidC)
+            foundRemovedC = true;
+        if (e.kind == StructuralChangeKind::Moved && e.nodeTypeKey == "firmware-volume")
+            foundFvMoved = true;
+    }
+    REQUIRE(foundMovedFile);
+    REQUIRE(foundChangedA);
+    REQUIRE(foundDupChanged);
+    REQUIRE(foundAddedE);
+    REQUIRE(foundRemovedC);
+    REQUIRE(foundFvMoved);
+
+    // Comparing an image with itself reports no differences.
+    const StructuralCompareResult self = compareStructures(*oldImg, *oldImg);
+    REQUIRE(self.ok);
+    REQUIRE(self.entries.empty());
+    REQUIRE(self.unchangedCount > 0);
+    REQUIRE(self.added == 0);
+    REQUIRE(self.removed == 0);
+    REQUIRE(self.contentChanged == 0);
+    REQUIRE(self.moved == 0);
+
+    // Non-firmware images produce a warning and no fabricated matches.
+    auto unknownOld = parseFirmware(std::make_shared<VectorByteSource>(QByteArray("random A")));
+    auto unknownNew = parseFirmware(std::make_shared<VectorByteSource>(QByteArray("random B")));
+    const StructuralCompareResult none = compareStructures(*unknownOld, *unknownNew);
+    REQUIRE(none.ok);
+    REQUIRE_FALSE(none.warnings.isEmpty());
+    REQUIRE(none.entries.empty());
+}

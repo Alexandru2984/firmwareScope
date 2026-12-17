@@ -1,0 +1,68 @@
+find_package(Qt6 6.5 REQUIRED COMPONENTS Test Network)
+
+find_package(Catch2 3 QUIET)
+if(NOT Catch2_FOUND)
+    include(FetchContent)
+    FetchContent_Declare(
+        Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.8.1
+        GIT_SHALLOW TRUE
+        SYSTEM
+    )
+    set(CATCH_INSTALL_DOCS OFF CACHE BOOL "" FORCE)
+    set(CATCH_INSTALL_EXTRAS OFF CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(Catch2)
+    list(APPEND CMAKE_MODULE_PATH "${catch2_SOURCE_DIR}/extras")
+endif()
+
+add_executable(firmware_tests
+    test_main.cpp
+    fixtures/Fixtures.cpp
+    unit/test_core.cpp
+    unit/test_firmware.cpp
+    unit/test_analysis.cpp
+    integration/test_workflows.cpp
+)
+target_include_directories(firmware_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+target_link_libraries(firmware_tests PRIVATE firmware_core Catch2::Catch2)
+target_compile_options(firmware_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+
+include(Catch)
+catch_discover_tests(firmware_tests TEST_PREFIX "unit:" PROPERTIES TIMEOUT 120)
+
+if(FIRMWARESCOPE_BUILD_GUI)
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Test Quick Qml Concurrent Gui Widgets)
+    file(GLOB_RECURSE FIRMWARESCOPE_TEST_QML_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/qml/*.qml")
+    add_executable(tst_gui
+        qt/tst_gui.cpp
+        fixtures/Fixtures.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/AppController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/HexView.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/VisualItems.cpp
+    )
+    target_include_directories(tst_gui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    target_link_libraries(tst_gui PRIVATE firmware_core firmware_cli Qt6::Test Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
+    target_compile_options(tst_gui PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+    qt_add_resources(tst_gui "tst_gui_qml"
+        PREFIX "/"
+        BASE "${CMAKE_SOURCE_DIR}"
+        FILES ${FIRMWARESCOPE_TEST_QML_FILES})
+    if(EXISTS "${CMAKE_SOURCE_DIR}/translations/firmwareScope_ro.qm")
+        qt_add_resources(tst_gui "tst_gui_i18n"
+            PREFIX "/i18n"
+            BASE "${CMAKE_SOURCE_DIR}/translations"
+            FILES "${CMAKE_SOURCE_DIR}/translations/firmwareScope_ro.qm")
+    endif()
+    add_test(NAME gui:tst_gui COMMAND tst_gui)
+    set_tests_properties(gui:tst_gui PROPERTIES TIMEOUT 180 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
+add_executable(tst_ai qt/tst_ai.cpp)
+target_include_directories(tst_ai PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(tst_ai PRIVATE firmware_core Qt6::Test Qt6::Network Qt6::Core)
+target_compile_options(tst_ai PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+add_test(NAME integration:tst_ai COMMAND tst_ai)
+set_tests_properties(integration:tst_ai PROPERTIES TIMEOUT 120)

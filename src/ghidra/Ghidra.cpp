@@ -1,0 +1,1197 @@
+#include "ghidra/Ghidra.h"
+
+#include "acpi/Acpi.h"
+#include "extraction/Extraction.h"
+
+#include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QSaveFile>
+#include <QSet>
+#include <QStandardPaths>
+#include <QUuid>
+
+#include <algorithm>
+#include <cerrno>
+#include <cmath>
+#include <cstring>
+#include <fcntl.h>
+#include <map>
+#include <set>
+#include <unistd.h>
+
+static void ensureGhidraScriptResource()
+{
+    Q_INIT_RESOURCE(firmwareScope_ghidra);
+}
+
+namespace fs {
+namespace {
+
+QString tr(const char *text)
+{
+    return QCoreApplication::translate("Ghidra", text);
+}
+
+QString hexAddr(uint64_t v)
+{
+    return QStringLiteral("0x%1").arg(v, 0, 16).toUpper();
+}
+
+QString capText(const QString &s, int max)
+{
+    return s.size() <= max ? s : s.left(max);
+}
+
+QString listTail(const QByteArray &bytes, int max = 4000)
+{
+    if (bytes.size() <= max)
+        return QString::fromUtf8(bytes);
+    return QString::fromUtf8(bytes.right(max));
+}
+
+std::optional<uint64_t> mapAddress(const ExecutableInfo &exe, uint64_t address)
+{
+    if (!exe.valid)
+        return std::nullopt;
+    if (exe.hasImageBase && exe.imageBase != 0) {
+        if (auto off = exe.vaToOffset(address))
+            return off;
+        return std::nullopt;
+    }
+    return exe.rvaToOffset(address);
+}
+
+std::optional<uint64_t> rvaFor(const ExecutableInfo &exe, uint64_t address)
+{
+    if (exe.hasImageBase && address >= exe.imageBase)
+        return address - exe.imageBase;
+    return address;
+}
+
+bool parseAddressValue(const QJsonValue &v, uint64_t &out)
+{
+    if (v.isString()) {
+        QString s = v.toString().trimmed();
+        if (s.startsWith(QStringLiteral("0x"), Qt::CaseInsensitive))
+            s = s.mid(2);
+        if (s.isEmpty())
+            return false;
+        bool ok = false;
+        const qulonglong x = s.toULongLong(&ok, 16);
+        if (!ok)
+            return false;
+        out = static_cast<uint64_t>(x);
+        return true;
+    }
+    if (v.isDouble()) {
+        const double d = v.toDouble();
+        if (!std::isfinite(d) || d < 0 || d > 9007199254740991.0 || std::floor(d) != d)
+            return false;
+        out = static_cast<uint64_t>(d);
+        return true;
+    }
+    return false;
+}
+
+QString boundedString(const QJsonObject &o, const QString &key, int maxLen, bool *ok = nullptr)
+{
+    const QJsonValue v = o.value(key);
+    if (v.isUndefined() || v.isNull()) {
+        if (ok)
+            *ok = true;
+        return {};
+    }
+    if (!v.isString() || v.toString().size() > maxLen) {
+        if (ok)
+            *ok = false;
+        return {};
+    }
+    if (ok)
+        *ok = true;
+    return v.toString();
+}
+
+bool parseStringList(const QJsonObject &o, const QString &key, int maxCount, int maxLen, QStringList &out, QStringList &warnings,
+                     const QString &context)
+{
+    const QJsonValue v = o.value(key);
+    if (v.isUndefined() || v.isNull())
+        return true;
+    if (!v.isArray()) {
+        warnings.append(tr("%1: field '%2' is not an array and was ignored.").arg(context, key));
+        return false;
+    }
+    const QJsonArray arr = v.toArray();
+    if (arr.size() > maxCount) {
+        warnings.append(tr("%1: field '%2' exceeded %3 entries and was truncated.").arg(context, key).arg(maxCount));
+    }
+    for (int i = 0; i < arr.size() && i < maxCount; ++i) {
+        if (!arr[i].isString() || arr[i].toString().size() > maxLen) {
+            warnings.append(tr("%1: entry %2 in '%3' is invalid or oversized and was skipped.").arg(context).arg(i).arg(key));
+            continue;
+        }
+        out.append(arr[i].toString());
+    }
+    return true;
+}
+
+GhidraFunction parseFunction(const QJsonObject &o, const ExecutableInfo &exe, QStringList &warnings, int index, bool &truncated)
+{
+    GhidraFunction f;
+    const QString ctx = tr("Function %1").arg(index);
+    bool ok = true;
+    f.name = boundedString(o, QStringLiteral("name"), 512, &ok);
+    if (!ok || f.name.isEmpty()) {
+        warnings.append(tr("%1 has an invalid or empty name.").arg(ctx));
+        f.name = tr("unnamed_%1").arg(index);
+    }
+    f.signature = boundedString(o, QStringLiteral("signature"), 2048);
+    f.callingConvention = boundedString(o, QStringLiteral("callingConvention"), 128);
+    f.external = o.value(QStringLiteral("external")).toBool(false);
+    f.thunk = o.value(QStringLiteral("thunk")).toBool(false);
+    bool entryValid = true;
+    if (!parseAddressValue(o.value(QStringLiteral("entry")), f.entry)) {
+        warnings.append(tr("%1 has an invalid entry address and was skipped.").arg(ctx));
+        f.entry = 0;
+        f.fileOffset = std::nullopt;
+        entryValid = false;
+        f.name = QStringLiteral("__invalid_entry_%1").arg(index);
+    } else {
+        f.fileOffset = mapAddress(exe, f.entry);
+        f.rva = rvaFor(exe, f.entry);
+    }
+    if (o.value(QStringLiteral("bodySize")).isDouble()) {
+        const double bs = o.value(QStringLiteral("bodySize")).toDouble();
+        if (bs >= 0 && bs < 1e12)
+            f.bodySize = static_cast<uint64_t>(bs);
+    }
+    if (o.value(QStringLiteral("decompiled")).isString()) {
+        QString dec = o.value(QStringLiteral("decompiled")).toString();
+        if (dec.size() > 256 * 1024) {
+            dec = dec.left(256 * 1024);
+            truncated = true;
+            warnings.append(tr("%1 decompiled text exceeded 256 KiB and was truncated.").arg(ctx));
+        }
+        f.decompiled = dec;
+        f.decompilationAvailable = !f.decompiled.isEmpty();
+    }
+
+    const QJsonArray params = o.value(QStringLiteral("parameters")).toArray();
+    for (int i = 0; i < params.size() && i < 128; ++i) {
+        if (!params[i].isObject())
+            continue;
+        const QJsonObject po = params[i].toObject();
+        GhidraParameter p;
+        p.name = capText(boundedString(po, QStringLiteral("name"), 256), 256);
+        p.type = capText(boundedString(po, QStringLiteral("type"), 512), 512);
+        f.parameters.push_back(std::move(p));
+    }
+
+    const QJsonArray insns = o.value(QStringLiteral("instructions")).toArray();
+    if (insns.size() > 5000) {
+        truncated = true;
+        warnings.append(tr("%1: instructions exceeded 5000 entries and were truncated.").arg(ctx));
+    }
+    for (int i = 0; i < insns.size() && i < 5000; ++i) {
+        if (!insns[i].isObject())
+            continue;
+        const QJsonObject io = insns[i].toObject();
+        GhidraInstruction ins;
+        if (!parseAddressValue(io.value(QStringLiteral("address")), ins.address))
+            continue;
+        ins.fileOffset = mapAddress(exe, ins.address);
+        ins.mnemonic = capText(boundedString(io, QStringLiteral("mnemonic"), 128), 128);
+        ins.operands = capText(boundedString(io, QStringLiteral("operands"), 512), 512);
+        const QString bytesHex = boundedString(io, QStringLiteral("bytes"), 512);
+        bool hexOk = false;
+        const QByteArray raw = hexToBytes(bytesHex, &hexOk);
+        if (hexOk && raw.size() <= 64)
+            ins.bytes = raw;
+        f.instructions.push_back(std::move(ins));
+    }
+
+    const QJsonArray blocks = o.value(QStringLiteral("basicBlocks")).toArray();
+    if (blocks.size() > 2000) {
+        truncated = true;
+        warnings.append(tr("%1: basic blocks exceeded 2000 entries and were truncated.").arg(ctx));
+    }
+    for (int i = 0; i < blocks.size() && i < 2000; ++i) {
+        if (!blocks[i].isObject())
+            continue;
+        const QJsonObject bo = blocks[i].toObject();
+        GhidraBasicBlock bb;
+        if (!parseAddressValue(bo.value(QStringLiteral("start")), bb.start)
+            || !parseAddressValue(bo.value(QStringLiteral("end")), bb.end))
+            continue;
+        bb.startOffset = mapAddress(exe, bb.start);
+        bb.endOffset = mapAddress(exe, bb.end);
+        for (const QJsonValue &sv : bo.value(QStringLiteral("successors")).toArray()) {
+            uint64_t s = 0;
+            if (parseAddressValue(sv, s) && bb.successors.size() < 64)
+                bb.successors.append(s);
+        }
+        f.basicBlocks.push_back(std::move(bb));
+    }
+
+    auto parseRefs = [&](const QString &key, QVector<GhidraReference> &out) {
+        const QJsonArray arr = o.value(key).toArray();
+        for (int i = 0; i < arr.size() && i < 500; ++i) {
+            if (!arr[i].isObject())
+                continue;
+            const QJsonObject ro = arr[i].toObject();
+            GhidraReference ref;
+            if (!parseAddressValue(ro.value(QStringLiteral("address")), ref.address))
+                continue;
+            ref.fileOffset = mapAddress(exe, ref.address);
+            ref.name = capText(boundedString(ro, QStringLiteral("name"), 512), 512);
+            out.push_back(std::move(ref));
+        }
+        if (arr.size() > 500) {
+            truncated = true;
+            warnings.append(tr("%1: '%2' exceeded 500 entries and was truncated.").arg(ctx, key));
+        }
+    };
+    parseRefs(QStringLiteral("callers"), f.callers);
+    parseRefs(QStringLiteral("callees"), f.callees);
+
+    const QJsonArray xrefs = o.value(QStringLiteral("xrefs")).toArray();
+    for (int i = 0; i < xrefs.size() && i < 1000; ++i) {
+        if (!xrefs[i].isObject())
+            continue;
+        const QJsonObject xo = xrefs[i].toObject();
+        GhidraXRef xr;
+        if (!parseAddressValue(xo.value(QStringLiteral("from")), xr.from)
+            || !parseAddressValue(xo.value(QStringLiteral("to")), xr.to))
+            continue;
+        xr.fromOffset = mapAddress(exe, xr.from);
+        xr.toOffset = mapAddress(exe, xr.to);
+        xr.type = capText(boundedString(xo, QStringLiteral("type"), 128), 128);
+        f.xrefs.push_back(std::move(xr));
+    }
+    parseStringList(o, QStringLiteral("constants"), 256, 256, f.constants, warnings, ctx);
+    parseStringList(o, QStringLiteral("labels"), 64, 512, f.labels, warnings, ctx);
+    if (!entryValid)
+        f.name = QStringLiteral("__invalid_entry_%1").arg(index);
+    return f;
+}
+
+QString normalizeOperandPattern(const QString &operands)
+{
+    QString s = operands.toLower();
+    static const QRegularExpression hexRe(QStringLiteral("0x[0-9a-f]+"));
+    s.replace(hexRe, QStringLiteral("#"));
+    static const QRegularExpression decRe(QStringLiteral("(?<![a-z0-9_])[0-9]+(?![a-z0-9_])"));
+    s.replace(decRe, QStringLiteral("#"));
+    static const QRegularExpression autoSym(QStringLiteral("\\b(fun|sub|lab|unk|dat)_[0-9a-f]+\\b"));
+    s.replace(autoSym, QStringLiteral("?"));
+    s = s.simplified();
+    return s;
+}
+
+bool isAutoGeneratedName(const QString &name)
+{
+    static const QRegularExpression re(QStringLiteral("^(FUN|SUB|LAB|UNK|DAT|EXT|thunk_FUN|stop)_[0-9a-fA-F]+$"));
+    return re.match(name).hasMatch();
+}
+
+QString comparableName(const QString &name)
+{
+    return isAutoGeneratedName(name) ? QString() : name;
+}
+
+QString sequenceFingerprint(const GhidraFunction &f)
+{
+    QCryptographicHash hash(QCryptographicHash::Sha1);
+    for (const GhidraInstruction &ins : f.instructions) {
+        const QByteArray line = (ins.mnemonic.toLower() + QLatin1Char(' ') + normalizeOperandPattern(ins.operands) + QLatin1Char('\n')).toUtf8();
+        hash.addData(line);
+    }
+    return QString::fromLatin1(hash.result().toHex());
+}
+
+std::map<QString, int> mnemonicHistogram(const GhidraFunction &f)
+{
+    std::map<QString, int> hist;
+    for (const GhidraInstruction &ins : f.instructions)
+        ++hist[ins.mnemonic.toLower()];
+    return hist;
+}
+
+double histogramSimilarity(const std::map<QString, int> &a, const std::map<QString, int> &b)
+{
+    if (a.empty() && b.empty())
+        return 1.0;
+    if (a.empty() || b.empty())
+        return 0.0;
+    int intersection = 0, unionCount = 0;
+    auto ia = a.begin();
+    auto ib = b.begin();
+    while (ia != a.end() || ib != b.end()) {
+        if (ib == b.end() || (ia != a.end() && ia->first < ib->first)) {
+            unionCount += ia->second;
+            ++ia;
+        } else if (ia == a.end() || ib->first < ia->first) {
+            unionCount += ib->second;
+            ++ib;
+        } else {
+            intersection += std::min(ia->second, ib->second);
+            unionCount += std::max(ia->second, ib->second);
+            ++ia;
+            ++ib;
+        }
+    }
+    return unionCount == 0 ? 0.0 : static_cast<double>(intersection) / static_cast<double>(unionCount);
+}
+
+double nameSetSimilarity(const QVector<GhidraReference> &a, const QVector<GhidraReference> &b)
+{
+    QSet<QString> sa, sb;
+    for (const auto &r : a) {
+        const QString n = comparableName(r.name);
+        if (!n.isEmpty())
+            sa.insert(n);
+    }
+    for (const auto &r : b) {
+        const QString n = comparableName(r.name);
+        if (!n.isEmpty())
+            sb.insert(n);
+    }
+    if (sa.isEmpty() && sb.isEmpty())
+        return 0.0;
+    const QSet<QString> inter = sa & sb;
+    const QSet<QString> uni = sa | sb;
+    return uni.isEmpty() ? 0.0 : static_cast<double>(inter.size()) / static_cast<double>(uni.size());
+}
+
+
+} // namespace
+
+QString ghidraMatchKey(GhidraMatchKind kind)
+{
+    switch (kind) {
+    case GhidraMatchKind::SymbolIdentity: return QStringLiteral("symbol");
+    case GhidraMatchKind::NormalizedSequence: return QStringLiteral("normalized-sequence");
+    case GhidraMatchKind::StructuralApprox: return QStringLiteral("structural-approx");
+    case GhidraMatchKind::Ambiguous: return QStringLiteral("ambiguous");
+    case GhidraMatchKind::OnlyOld: return QStringLiteral("only-old");
+    case GhidraMatchKind::OnlyNew: return QStringLiteral("only-new");
+    }
+    return QStringLiteral("only-old");
+}
+
+QString ghidraMatchLabel(GhidraMatchKind kind)
+{
+    switch (kind) {
+    case GhidraMatchKind::SymbolIdentity: return tr("Symbol identity");
+    case GhidraMatchKind::NormalizedSequence: return tr("Normalized instruction sequence");
+    case GhidraMatchKind::StructuralApprox: return tr("Approximate structural match");
+    case GhidraMatchKind::Ambiguous: return tr("Ambiguous match");
+    case GhidraMatchKind::OnlyOld: return tr("Only in A");
+    case GhidraMatchKind::OnlyNew: return tr("Only in B");
+    }
+    return tr("Unknown");
+}
+
+GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
+{
+    GhidraInstallationInfo info;
+    QStringList candidates;
+    if (!explicitDir.trimmed().isEmpty())
+        candidates << explicitDir.trimmed();
+    const QString envDir = qEnvironmentVariable("GHIDRA_INSTALL_DIR").trimmed();
+    if (!envDir.isEmpty())
+        candidates << envDir;
+    const QString home = QDir::homePath();
+    candidates << QStringLiteral("/opt/ghidra") << QStringLiteral("/usr/share/ghidra")
+               << home + QStringLiteral("/ghidra") << home + QStringLiteral("/opt/ghidra");
+    QDir opt(QStringLiteral("/opt"));
+    if (opt.exists()) {
+        const QStringList entries = opt.entryList(QStringList() << QStringLiteral("ghidra*"), QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+        for (const QString &e : entries)
+            candidates << opt.absoluteFilePath(e);
+    }
+    candidates.removeDuplicates();
+
+    const QString javaPath = QStandardPaths::findExecutable(QStringLiteral("java"));
+    QString lastError;
+    for (const QString &raw : candidates) {
+        const QDir dir(raw);
+        if (!dir.exists()) {
+            lastError = tr("Directory does not exist: %1").arg(raw);
+            continue;
+        }
+        const QString headless = dir.absoluteFilePath(QStringLiteral("support/analyzeHeadless"));
+        const QString gui = dir.absoluteFilePath(QStringLiteral("ghidraRun"));
+        const QFileInfo hi(headless);
+        if (!hi.exists() || !hi.isFile() || !hi.isExecutable()) {
+            lastError = tr("Ghidra headless launcher was not found or is not executable: %1").arg(headless);
+            continue;
+        }
+        if (javaPath.isEmpty()) {
+            lastError = tr("Java was not found in PATH. Install a compatible JDK separately; FirmwareScope never installs Java automatically.");
+            break;
+        }
+        // Validate the Java runtime with an explicit argument list and bounded timeout.
+        QProcess javaProc;
+        javaProc.setProgram(javaPath);
+        javaProc.setArguments({QStringLiteral("-version")});
+        javaProc.start();
+        if (!javaProc.waitForStarted(3000) || !javaProc.waitForFinished(5000)) {
+            javaProc.kill();
+            javaProc.waitForFinished(1000);
+            lastError = tr("Java version validation failed or timed out.");
+            continue;
+        }
+        const QString versionText = QString::fromUtf8(javaProc.readAllStandardError() + javaProc.readAllStandardOutput());
+        static const QRegularExpression vr(QStringLiteral("version\\s+\"([^\"]+)\""));
+        const QRegularExpressionMatch m = vr.match(versionText);
+        if (!m.hasMatch()) {
+            lastError = tr("Could not determine the installed Java version.");
+            continue;
+        }
+        const QString javaVersion = m.captured(1);
+        const QStringList parts = javaVersion.split(QRegularExpression(QStringLiteral("[._-]")));
+        int major = 0;
+        if (!parts.isEmpty()) {
+            bool ok = false;
+            major = parts[0].toInt(&ok);
+            if (ok && major == 1 && parts.size() > 1)
+                major = parts[1].toInt();
+        }
+        if (major < 11) {
+            lastError = tr("Java %1 is too old for modern Ghidra versions (Java 11 or newer is required; 17 or 21 recommended).").arg(javaVersion);
+            continue;
+        }
+        QString ghidraVersion;
+        QFile props(dir.absoluteFilePath(QStringLiteral("Ghidra/application.properties")));
+        if (props.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            while (!props.atEnd()) {
+                const QByteArray line = props.readLine().trimmed();
+                if (line.startsWith("application.version="))
+                    ghidraVersion = QString::fromUtf8(line.mid(int(std::strlen("application.version=")))).trimmed();
+            }
+        }
+        info.valid = true;
+        info.installDir = dir.absolutePath();
+        info.headlessScript = headless;
+        info.guiLauncher = gui;
+        info.javaPath = javaPath;
+        info.ghidraVersion = ghidraVersion;
+        info.javaVersion = javaVersion;
+        info.error.clear();
+        return info;
+    }
+    info.valid = false;
+    info.error = explicitDir.trimmed().isEmpty()
+                     ? (lastError.isEmpty() ? tr("No Ghidra installation was found. Set GHIDRA_INSTALL_DIR or choose an installation directory in Settings.") : lastError)
+                     : tr("The configured Ghidra installation is not usable: %1").arg(lastError);
+    return info;
+}
+
+GhidraAnalysisResult parseGhidraExport(const QByteArray &json, const GhidraImportContext &context, QString *error)
+{
+    GhidraAnalysisResult result;
+    auto fail = [&](const QString &message) {
+        result.ok = false;
+        result.error = message;
+        if (error)
+            *error = message;
+        return result;
+    };
+    if (json.isEmpty())
+        return fail(tr("The Ghidra export is empty."));
+    if (json.size() > 64 * 1024 * 1024)
+        return fail(tr("The Ghidra export exceeds the 64 MiB import bound."));
+    QJsonParseError pe;
+    const QJsonDocument doc = QJsonDocument::fromJson(json, &pe);
+    if (pe.error != QJsonParseError::NoError || !doc.isObject())
+        return fail(tr("The Ghidra export is not valid JSON: %1").arg(pe.errorString()));
+    const QJsonObject root = doc.object();
+    if (root.value(QStringLiteral("schema")).toString() != QStringLiteral("firmwarescope.ghidra.export.v1"))
+        return fail(tr("Unsupported Ghidra export schema (expected firmwarescope.ghidra.export.v1)."));
+
+    result.executableName = context.executableName;
+    result.payloadSha256 = context.payloadSha256;
+    result.imageSha256 = context.imageSha256;
+    result.imageLabel = context.imageLabel;
+    result.moduleGuid = context.moduleGuid;
+    result.provenance = context.provenance;
+    result.nodeSourceKind = context.nodeSourceKind;
+    result.nodePhysicalOffset = context.nodePhysicalOffset;
+    result.nodeLogicalOffset = context.nodeLogicalOffset;
+    result.nodeSize = context.nodeSize;
+    result.architecture = context.executable.arch;
+    result.format = context.executable.format;
+
+    const QJsonObject program = root.value(QStringLiteral("program")).toObject();
+    result.programName = boundedString(program, QStringLiteral("name"), 512);
+    result.languageId = boundedString(program, QStringLiteral("language"), 256);
+    result.compilerSpec = boundedString(program, QStringLiteral("compiler"), 128);
+    result.executableFormat = boundedString(program, QStringLiteral("executableFormat"), 128);
+    if (!parseAddressValue(program.value(QStringLiteral("imageBase")), result.imageBase))
+        result.imageBase = context.executable.imageBase;
+
+    parseStringList(root, QStringLiteral("warnings"), 128, 1024, result.warnings, result.warnings, tr("Export warnings"));
+    parseStringList(root, QStringLiteral("errors"), 128, 1024, result.errors, result.warnings, tr("Export errors"));
+
+    const QJsonArray functions = root.value(QStringLiteral("functions")).toArray();
+    if (functions.size() > 10000) {
+        result.truncated = true;
+        result.warnings.append(tr("Function array exceeded 10000 entries and was truncated."));
+    }
+    int idx = 0;
+    for (int i = 0; i < functions.size() && i < 10000; ++i) {
+        ++idx;
+        if (!functions[i].isObject()) {
+            result.warnings.append(tr("Function entry %1 is not an object and was skipped.").arg(i));
+            continue;
+        }
+        GhidraFunction f = parseFunction(functions[i].toObject(), context.executable, result.warnings, idx, result.truncated);
+        if (f.name.startsWith(QStringLiteral("__invalid_entry_")))
+            continue;
+        result.functions.push_back(std::move(f));
+    }
+    std::stable_sort(result.functions.begin(), result.functions.end(), [](const GhidraFunction &a, const GhidraFunction &b) { return a.entry < b.entry; });
+
+    const QJsonArray symbols = root.value(QStringLiteral("symbols")).toArray();
+    for (int i = 0; i < symbols.size() && i < 20000; ++i) {
+        if (!symbols[i].isObject())
+            continue;
+        const QJsonObject so = symbols[i].toObject();
+        GhidraSymbol s;
+        if (!parseAddressValue(so.value(QStringLiteral("address")), s.address))
+            continue;
+        s.name = capText(boundedString(so, QStringLiteral("name"), 512), 512);
+        s.type = capText(boundedString(so, QStringLiteral("type"), 128), 128);
+        s.namespaceName = capText(boundedString(so, QStringLiteral("namespace"), 512), 512);
+        s.fileOffset = mapAddress(context.executable, s.address);
+        result.symbols.push_back(std::move(s));
+    }
+    if (symbols.size() > 20000) {
+        result.truncated = true;
+        result.warnings.append(tr("Symbol array exceeded 20000 entries and was truncated."));
+    }
+    const QJsonArray datatypes = root.value(QStringLiteral("dataTypes")).toArray();
+    for (int i = 0; i < datatypes.size() && i < 5000; ++i) {
+        if (!datatypes[i].isObject())
+            continue;
+        const QJsonObject d = datatypes[i].toObject();
+        GhidraDataType dt;
+        dt.name = capText(boundedString(d, QStringLiteral("name"), 512), 512);
+        dt.path = capText(boundedString(d, QStringLiteral("path"), 1024), 1024);
+        if (!dt.name.isEmpty() || !dt.path.isEmpty())
+            result.dataTypes.push_back(std::move(dt));
+    }
+    result.ok = true;
+    if (error)
+        error->clear();
+    return result;
+}
+
+bool launchGhidraProject(const GhidraAnalysisResult &analysis, QString *error)
+{
+    if (!analysis.ok || analysis.projectDir.isEmpty() || analysis.projectName.isEmpty()) {
+        if (error)
+            *error = tr("There is no completed Ghidra analysis project to open.");
+        return false;
+    }
+    const QString gui = QDir(analysis.installDir).absoluteFilePath(QStringLiteral("ghidraRun"));
+    const QFileInfo gi(gui);
+    if (!gi.exists() || !gi.isFile() || !gi.isExecutable()) {
+        if (error)
+            *error = tr("The Ghidra launcher was not found or is not executable: %1").arg(gui);
+        return false;
+    }
+    if (!QDir(analysis.projectDir).exists()) {
+        if (error)
+            *error = tr("The isolated Ghidra project directory no longer exists.");
+        return false;
+    }
+    const QStringList args = {analysis.projectDir, analysis.projectName};
+    if (!QProcess::startDetached(gui, args, analysis.projectDir)) {
+        if (error)
+            *error = tr("Could not launch the Ghidra GUI process.");
+        return false;
+    }
+    return true;
+}
+
+GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, const CancellationToken &token, const ProgressFn &progress)
+{
+    GhidraAnalysisResult op;
+    auto finishError = [&](const QString &message) {
+        op.ok = false;
+        op.error = message;
+        return op;
+    };
+    const GhidraInstallationInfo install = discoverGhidra(request.installDir);
+    if (!install.valid)
+        return finishError(install.error);
+    op.installDir = install.installDir;
+    op.headlessScript = install.headlessScript;
+    op.javaPath = install.javaPath;
+    op.ghidraVersion = install.ghidraVersion;
+
+    if (request.payload.isEmpty())
+        return finishError(tr("No executable payload bytes were supplied to Ghidra."));
+    if (request.payload.size() > 64 * 1024 * 1024)
+        return finishError(tr("The selected executable payload exceeds the 64 MiB Ghidra import bound."));
+    const QString payloadSha256 = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(request.payload.constData()),
+                                                 static_cast<size_t>(request.payload.size())));
+    if (!request.executable.valid)
+        return finishError(tr("Ghidra analysis requires a validated PE32, PE32+ or ELF executable image."));
+    const QString fk = request.executable.formatKey;
+    if (fk != QStringLiteral("pe32") && fk != QStringLiteral("pe32plus") && fk != QStringLiteral("elf32") && fk != QStringLiteral("elf64")) {
+        return finishError(tr("The Ghidra adapter does not implement headless import for %1 images. UEFI TE images remain available in the Capstone disassembly workspace.").arg(request.executable.format));
+    }
+    if (token.cancelled()) {
+        op.cancelled = true;
+        op.error = tr("Ghidra analysis was cancelled before it started.");
+        return op;
+    }
+
+    QElapsedTimer timer;
+    timer.start();
+    ensureGhidraScriptResource();
+    QFile scriptRes(QStringLiteral(":/ghidra/FirmwareScopeExport.java"));
+    if (!scriptRes.open(QIODevice::ReadOnly)) {
+        return finishError(tr("The packaged Ghidra export script resource is missing from this build."));
+    }
+    const QByteArray scriptBytes = scriptRes.readAll();
+    scriptRes.close();
+    if (scriptBytes.isEmpty())
+        return finishError(tr("The packaged Ghidra export script is empty."));
+
+    QString baseDir = request.baseDataDir.trimmed();
+    if (baseDir.isEmpty())
+        baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (baseDir.isEmpty())
+        return finishError(tr("No application data directory is available for isolated Ghidra projects."));
+    const QString analysisId = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss"))
+                               + QLatin1Char('-') + payloadSha256.left(12) + QLatin1Char('-')
+                               + QUuid::createUuid().toString(QUuid::Id128).left(8);
+    const QString projectsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/projects"));
+    const QString payloadsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/payloads"));
+    const QString scriptsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/scripts"));
+    for (const QString &d : {projectsRoot, payloadsRoot, scriptsRoot}) {
+        if (!QDir().mkpath(d))
+            return finishError(tr("Cannot create application-owned Ghidra directory: %1").arg(d));
+        const QFileInfo di(d);
+        if (di.isSymLink() || !di.isDir())
+            return finishError(tr("Application-owned Ghidra path is not a safe directory: %1").arg(d));
+    }
+    const QString projectDir = QDir(projectsRoot).absoluteFilePath(analysisId);
+    const QString payloadDir = QDir(payloadsRoot).absoluteFilePath(analysisId);
+    if (!QDir().mkpath(projectDir) || !QDir().mkpath(payloadDir))
+        return finishError(tr("Cannot create isolated Ghidra project directories."));
+    const QString projectName = QStringLiteral("FirmwareScope_") + payloadSha256.left(12);
+    const QString scriptPath = QDir(scriptsRoot).absoluteFilePath(QStringLiteral("FirmwareScopeExport.java"));
+    const QString exportPath = QDir(projectDir).absoluteFilePath(QStringLiteral("ghidra-export.json"));
+    const QString logPath = QDir(projectDir).absoluteFilePath(QStringLiteral("analysis.log"));
+
+    op.projectDir = projectDir;
+    op.projectName = projectName;
+    op.projectPath = QDir(projectDir).absoluteFilePath(projectName + QStringLiteral(".gpr"));
+    op.exportJsonPath = exportPath;
+    op.scriptPath = scriptPath;
+    op.logPath = logPath;
+
+    // Write the trusted packaged script into the application-owned scripts directory.
+    {
+        QSaveFile sf(scriptPath);
+        if (!sf.open(QIODevice::WriteOnly) || sf.write(scriptBytes) != scriptBytes.size() || !sf.commit())
+            return finishError(tr("Cannot write the trusted Ghidra export script to the application data directory."));
+    }
+
+    const QString ext = fk.startsWith(QStringLiteral("elf")) ? QStringLiteral(".elf") : QStringLiteral(".efi");
+    QString baseName = sanitizeFileName(request.executableName, QStringLiteral("executable"));
+    if (baseName.size() > 80)
+        baseName = baseName.left(80);
+    const QString payloadPath = QDir(payloadDir).absoluteFilePath(baseName + ext);
+    {
+        const QByteArray encoded = QFile::encodeName(payloadPath);
+        const int fd = ::open(encoded.constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+        if (fd < 0)
+            return finishError(tr("Cannot create isolated executable payload file: %1").arg(QString::fromLocal8Bit(std::strerror(errno))));
+        size_t done = 0;
+        bool writeOk = true;
+        while (done < static_cast<size_t>(request.payload.size())) {
+            const ssize_t n = ::write(fd, request.payload.constData() + done, static_cast<size_t>(request.payload.size()) - done);
+            if (n < 0) {
+                if (errno == EINTR)
+                    continue;
+                writeOk = false;
+                break;
+            }
+            done += static_cast<size_t>(n);
+        }
+        if (writeOk && ::fsync(fd) != 0)
+            writeOk = false;
+        ::close(fd);
+        if (!writeOk) {
+            ::unlink(encoded.constData());
+            return finishError(tr("Writing the isolated executable payload failed."));
+        }
+    }
+    op.payloadPath = payloadPath;
+
+    const int analysisTimeout = std::clamp(request.analysisTimeoutSec > 0 ? request.analysisTimeoutSec : 180, 5, 3600);
+    const QStringList args = {
+        projectDir,
+        projectName,
+        QStringLiteral("-import"), payloadPath,
+        QStringLiteral("-scriptPath"), scriptsRoot,
+        QStringLiteral("-postScript"), QStringLiteral("FirmwareScopeExport.java"), exportPath,
+        QStringLiteral("-analysisTimeoutPerFile"), QString::number(analysisTimeout),
+        QStringLiteral("-max-cpu"), QStringLiteral("1"),
+    };
+    QStringList redactedArgs;
+    for (const QString &a : args)
+        redactedArgs << (a == payloadPath ? QStringLiteral("<isolated-payload>") : a);
+    const QString commandLine = install.headlessScript + QLatin1Char(' ') + redactedArgs.join(QLatin1Char(' '));
+
+    QProcess proc;
+    proc.setProgram(install.headlessScript);
+    proc.setArguments(args);
+    proc.setWorkingDirectory(projectDir);
+    proc.setProcessChannelMode(QProcess::SeparateChannels);
+    proc.start();
+    if (!proc.waitForStarted(5000)) {
+        return finishError(tr("Ghidra headless process could not start: %1").arg(proc.errorString()));
+    }
+    QByteArray stdoutBytes, stderrBytes;
+    constexpr qsizetype kLogCap = 128 * 1024;
+    auto drain = [&]() {
+        stdoutBytes += proc.readAllStandardOutput();
+        stderrBytes += proc.readAllStandardError();
+        if (stdoutBytes.size() > kLogCap)
+            stdoutBytes = stdoutBytes.right(kLogCap);
+        if (stderrBytes.size() > kLogCap)
+            stderrBytes = stderrBytes.right(kLogCap);
+    };
+    const int timeoutMs = std::clamp(request.timeoutMs > 0 ? request.timeoutMs : 300000, 10000, 3600000);
+    bool processCancelled = false;
+    bool processTimedOut = false;
+    while (proc.state() != QProcess::NotRunning) {
+        if (token.cancelled()) {
+            processCancelled = true;
+            proc.kill();
+            proc.waitForFinished(3000);
+            break;
+        }
+        if (timer.elapsed() > timeoutMs) {
+            processTimedOut = true;
+            proc.kill();
+            proc.waitForFinished(3000);
+            break;
+        }
+        proc.waitForFinished(100);
+        drain();
+        if (progress) {
+            const qint64 elapsed = timer.elapsed();
+            progress(static_cast<uint64_t>(std::min<qint64>(elapsed, timeoutMs)), static_cast<uint64_t>(timeoutMs));
+        }
+    }
+    drain();
+    op.durationMs = timer.elapsed();
+    op.stdoutTail = listTail(stdoutBytes, 8000);
+    op.stderrTail = listTail(stderrBytes, 8000);
+
+    // Persist a bounded analysis log in the isolated project directory.
+    {
+        QFile logFile(logPath);
+        if (logFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            QString text = tr("Ghidra headless invocation\nTime (UTC): %1\nCommand: %2\nExit code: %3\nExit status: %4\n\n--- stdout (tail) ---\n%5\n\n--- stderr (tail) ---\n%6\n")
+                               .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODate), commandLine)
+                               .arg(proc.exitCode()).arg(int(proc.exitStatus()))
+                               .arg(QString::fromUtf8(stdoutBytes), QString::fromUtf8(stderrBytes));
+            logFile.write(text.toUtf8());
+        }
+    }
+
+    if (processCancelled) {
+        op.cancelled = true;
+        op.error = tr("Ghidra analysis was cancelled and the headless process was terminated.");
+        return op;
+    }
+    if (processTimedOut) {
+        return finishError(tr("Ghidra headless analysis exceeded the %1 ms timeout and was terminated.").arg(timeoutMs));
+    }
+    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
+        const QString tail = listTail(stderrBytes + stdoutBytes, 1200).trimmed();
+        return finishError(tr("Ghidra headless analysis failed (exit code %1). %2").arg(proc.exitCode()).arg(tail));
+    }
+    QFile exportFile(exportPath);
+    if (!exportFile.exists())
+        return finishError(tr("Ghidra finished without producing the expected structured export."));
+    if (exportFile.size() > 64 * 1024 * 1024)
+        return finishError(tr("The Ghidra structured export exceeds the 64 MiB import bound."));
+    if (!exportFile.open(QIODevice::ReadOnly))
+        return finishError(tr("Cannot open the Ghidra structured export: %1").arg(exportFile.errorString()));
+    const QByteArray exportBytes = exportFile.read(64 * 1024 * 1024 + 1);
+    exportFile.close();
+    if (exportBytes.size() > 64 * 1024 * 1024)
+        return finishError(tr("The Ghidra structured export exceeds the 64 MiB import bound."));
+
+    GhidraImportContext context;
+    context.executableName = request.executableName;
+    context.payloadSha256 = payloadSha256;
+    context.imageSha256 = request.imageSha256;
+    context.imageLabel = request.imageLabel;
+    context.moduleGuid = request.moduleGuid;
+    context.provenance = request.provenance;
+    context.nodeSourceKind = request.nodeSourceKind;
+    context.nodePhysicalOffset = request.nodePhysicalOffset;
+    context.nodeLogicalOffset = request.nodeLogicalOffset;
+    context.nodeSize = request.nodeSize;
+    context.executable = request.executable;
+    GhidraAnalysisResult parsed = parseGhidraExport(exportBytes, context);
+    if (!parsed.ok)
+        return parsed;
+    parsed.installDir = install.installDir;
+    parsed.headlessScript = install.headlessScript;
+    parsed.javaPath = install.javaPath;
+    parsed.ghidraVersion = install.ghidraVersion;
+    parsed.projectDir = projectDir;
+    parsed.projectName = projectName;
+    parsed.projectPath = op.projectPath;
+    parsed.payloadPath = payloadPath;
+    parsed.scriptPath = scriptPath;
+    parsed.exportJsonPath = exportPath;
+    parsed.logPath = logPath;
+    parsed.durationMs = op.durationMs;
+    parsed.stdoutTail = op.stdoutTail;
+    parsed.stderrTail = op.stderrTail;
+    return parsed;
+}
+
+GhidraComparisonResult compareGhidraAnalyses(const GhidraAnalysisResult &oldAnalysis, const GhidraAnalysisResult &newAnalysis)
+{
+    GhidraComparisonResult result;
+    if (!oldAnalysis.ok || !newAnalysis.ok) {
+        result.warnings.append(tr("Both executable analyses must be complete before comparison."));
+        return result;
+    }
+    if (oldAnalysis.functions.empty() && newAnalysis.functions.empty()) {
+        result.warnings.append(tr("Neither analysis contains functions."));
+        return result;
+    }
+    const auto &oldFns = oldAnalysis.functions;
+    const auto &newFns = newAnalysis.functions;
+    const size_t nOld = oldFns.size();
+    const size_t nNew = newFns.size();
+    std::vector<bool> oldUsed(nOld, false), newUsed(nNew, false);
+    std::vector<GhidraFunctionMatch> matches;
+    std::vector<size_t> matchOld;
+    std::vector<size_t> matchNew;
+    constexpr size_t kMaxEntries = 20000;
+
+    auto baseMatch = [&](GhidraMatchKind kind, const GhidraFunction &o, const GhidraFunction *n) {
+        GhidraFunctionMatch m;
+        m.kind = kind;
+        m.oldName = o.name;
+        m.oldEntry = o.entry;
+        m.oldFileOffset = o.fileOffset;
+        m.oldPseudocode = o.decompiled;
+        if (n) {
+            m.newName = n->name;
+            m.newEntry = n->entry;
+            m.newFileOffset = n->fileOffset;
+            m.newPseudocode = n->decompiled;
+        }
+        return m;
+    };
+
+    // 1. Symbol identity: unique, non-auto-generated names.
+    std::map<QString, std::vector<size_t>> oldByName, newByName;
+    for (size_t i = 0; i < nOld; ++i) {
+        const QString n = comparableName(oldFns[i].name);
+        if (!n.isEmpty())
+            oldByName[n].push_back(i);
+    }
+    for (size_t i = 0; i < nNew; ++i) {
+        const QString n = comparableName(newFns[i].name);
+        if (!n.isEmpty())
+            newByName[n].push_back(i);
+    }
+    for (const auto &[name, oldIdx] : oldByName) {
+        const auto it = newByName.find(name);
+        if (it == newByName.end() || oldIdx.size() != 1 || it->second.size() != 1)
+            continue;
+        const size_t oi = oldIdx.front();
+        const size_t ni = it->second.front();
+        if (oldUsed[oi] || newUsed[ni])
+            continue;
+        GhidraFunctionMatch m = baseMatch(GhidraMatchKind::SymbolIdentity, oldFns[oi], &newFns[ni]);
+        m.confidence = QStringLiteral("confirmed");
+        m.similarity = 1.0;
+        m.details = tr("Matched by unique non-generated symbol name '%1'.").arg(name);
+        oldUsed[oi] = true;
+        newUsed[ni] = true;
+        matches.push_back(std::move(m));
+        matchOld.push_back(oi);
+        matchNew.push_back(ni);
+    }
+
+    // 2. Normalized instruction-sequence fingerprint.
+    std::map<QString, std::vector<size_t>> oldBySeq, newBySeq;
+    for (size_t i = 0; i < nOld; ++i) {
+        if (!oldUsed[i] && !oldFns[i].instructions.isEmpty())
+            oldBySeq[sequenceFingerprint(oldFns[i])].push_back(i);
+    }
+    for (size_t i = 0; i < nNew; ++i) {
+        if (!newUsed[i] && !newFns[i].instructions.isEmpty())
+            newBySeq[sequenceFingerprint(newFns[i])].push_back(i);
+    }
+    for (const auto &[fp, oldIdx] : oldBySeq) {
+        const auto it = newBySeq.find(fp);
+        if (it == newBySeq.end())
+            continue;
+        // Only unique fingerprints are matched in this phase; ambiguous duplicates remain for structural scoring.
+        if (oldIdx.size() != 1 || it->second.size() != 1)
+            continue;
+        const size_t oi = oldIdx.front();
+        const size_t ni = it->second.front();
+        if (oldUsed[oi] || newUsed[ni])
+            continue;
+        GhidraFunctionMatch m = baseMatch(GhidraMatchKind::NormalizedSequence, oldFns[oi], &newFns[ni]);
+        m.confidence = QStringLiteral("probable");
+        m.similarity = 1.0;
+        m.details = tr("Unique normalized instruction-sequence fingerprint match (hex immediates and auto-generated symbols normalized).");
+        oldUsed[oi] = true;
+        newUsed[ni] = true;
+        matches.push_back(std::move(m));
+        matchOld.push_back(oi);
+        matchNew.push_back(ni);
+    }
+
+    // 3. Approximate structural matching for remaining functions.
+    struct Features {
+        std::map<QString, int> hist;
+        QStringList mnemonics;
+        double size = 0.0;
+    };
+    std::vector<Features> oldFeat(nOld), newFeat(nNew);
+    std::map<QString, std::vector<size_t>> mnemonicIndex;
+    for (size_t i = 0; i < nNew; ++i) {
+        if (newUsed[i])
+            continue;
+        newFeat[i].hist = mnemonicHistogram(newFns[i]);
+        for (const auto &h : newFeat[i].hist)
+            newFeat[i].mnemonics << h.first;
+        newFeat[i].size = static_cast<double>(std::max<size_t>(1, newFns[i].instructions.size()));
+        for (const QString &mn : newFeat[i].mnemonics)
+            mnemonicIndex[mn].push_back(i);
+    }
+    for (size_t oi = 0; oi < nOld; ++oi) {
+        oldFeat[oi].hist = mnemonicHistogram(oldFns[oi]);
+        oldFeat[oi].size = static_cast<double>(std::max<size_t>(1, oldFns[oi].instructions.size()));
+    }
+    struct Candidate { size_t oi; size_t ni; double score; double secondGap; double secondScore; };
+    std::vector<Candidate> candidates;
+    for (size_t oi = 0; oi < nOld && matches.size() + candidates.size() < kMaxEntries * 2; ++oi) {
+        if (oldUsed[oi] || oldFeat[oi].hist.empty())
+            continue;
+        // Choose the rarest mnemonic to gather candidates.
+        QString rare;
+        size_t rareCount = std::numeric_limits<size_t>::max();
+        for (const auto &h : oldFeat[oi].hist) {
+            const auto it = mnemonicIndex.find(h.first);
+            const size_t count = it == mnemonicIndex.end() ? 0 : it->second.size();
+            if (count < rareCount) {
+                rareCount = count;
+                rare = h.first;
+            }
+        }
+        std::set<size_t> candidateSet;
+        if (!rare.isEmpty() && rareCount > 0) {
+            for (size_t ni : mnemonicIndex[rare])
+                candidateSet.insert(ni);
+        }
+        if (candidateSet.size() > 400) {
+            // Deterministically bound very common mnemonic buckets.
+            std::set<size_t> trimmed;
+            size_t k = 0;
+            for (size_t ni : candidateSet) {
+                if (k++ >= 400)
+                    break;
+                trimmed.insert(ni);
+            }
+            candidateSet.swap(trimmed);
+        }
+        double bestScore = -1.0;
+        size_t bestNi = 0;
+        int bestCount = 0;
+        double secondScore = -1.0;
+        for (size_t ni : candidateSet) {
+            if (newUsed[ni] || newFeat[ni].hist.empty())
+                continue;
+            const double histSim = histogramSimilarity(oldFeat[oi].hist, newFeat[ni].hist);
+            const double sizeRatio = std::min(oldFeat[oi].size, newFeat[ni].size) / std::max(oldFeat[oi].size, newFeat[ni].size);
+            const double calleeSim = nameSetSimilarity(oldFns[oi].callees, newFns[ni].callees);
+            const double callerSim = nameSetSimilarity(oldFns[oi].callers, newFns[ni].callers);
+            const double constSim = histogramSimilarity([&]() {
+                std::map<QString, int> h;
+                for (const QString &c : oldFns[oi].constants)
+                    ++h[c];
+                return h;
+            }(), [&]() {
+                std::map<QString, int> h;
+                for (const QString &c : newFns[ni].constants)
+                    ++h[c];
+                return h;
+            }());
+            const double score = 0.52 * histSim + 0.18 * sizeRatio + 0.14 * calleeSim + 0.08 * callerSim + 0.08 * constSim;
+            if (score > bestScore + 1e-9) {
+                secondScore = bestScore;
+                bestScore = score;
+                bestNi = ni;
+                bestCount = 1;
+            } else if (std::abs(score - bestScore) <= 1e-9) {
+                ++bestCount;
+                secondScore = std::max(secondScore, score);
+            } else if (score > secondScore) {
+                secondScore = score;
+            }
+        }
+        if (bestScore >= 0.62 && bestCount == 1) {
+            candidates.push_back({oi, bestNi, bestScore, bestScore - std::max(0.0, secondScore), secondScore});
+        }
+    }
+    std::stable_sort(candidates.begin(), candidates.end(), [](const Candidate &a, const Candidate &b) { return a.score > b.score; });
+    for (const Candidate &cand : candidates) {
+        if (matches.size() >= kMaxEntries) {
+            result.warnings.append(tr("Comparison entry limit (%1) reached; remaining functions were not paired.").arg(kMaxEntries));
+            break;
+        }
+        if (oldUsed[cand.oi] || newUsed[cand.ni])
+            continue;
+        const bool ambiguous = cand.score >= 0.65 && cand.secondScore >= cand.score - 0.08;
+        const GhidraMatchKind kind = ambiguous ? GhidraMatchKind::Ambiguous : GhidraMatchKind::StructuralApprox;
+        GhidraFunctionMatch m = baseMatch(kind, oldFns[cand.oi], &newFns[cand.ni]);
+        m.similarity = cand.score;
+        m.confidence = ambiguous ? QStringLiteral("ambiguous") : QStringLiteral("heuristic");
+        m.details = ambiguous
+                        ? tr("Approximate structural similarity %1; another candidate scored %2 (gap %3), so this pairing is ambiguous and is not a confirmed identity match.")
+                              .arg(cand.score, 0, 'f', 3).arg(cand.secondScore, 0, 'f', 3).arg(cand.secondGap, 0, 'f', 3)
+                        : tr("Best structural similarity %1 (mnemonic histogram, size, call relationships and constants); heuristic pairing, second-best score %2.")
+                              .arg(cand.score, 0, 'f', 3).arg(std::max(0.0, cand.secondScore), 0, 'f', 3);
+        oldUsed[cand.oi] = true;
+        newUsed[cand.ni] = true;
+        matches.push_back(std::move(m));
+        matchOld.push_back(cand.oi);
+        matchNew.push_back(cand.ni);
+    }
+
+    // Fill in differences for matched functions and emit unmatched entries.
+    for (size_t mi = 0; mi < matches.size() && mi < matchOld.size() && mi < matchNew.size(); ++mi) {
+        GhidraFunctionMatch &m = matches[mi];
+        const GhidraFunction *o = &oldFns[matchOld[mi]];
+        const GhidraFunction *n = &newFns[matchNew[mi]];
+        m.pseudocodeChanged = (o->decompiled != n->decompiled);
+        m.constantsChanged = (o->constants != n->constants);
+        m.callRelationshipsChanged = [&]() {
+            const auto refNames = [](const QVector<GhidraReference> &refs) {
+                QStringList out;
+                for (const auto &r : refs)
+                    out << r.name + QLatin1Char('@') + hexAddr(r.address);
+                out.sort();
+                return out;
+            };
+            return refNames(o->callees) != refNames(n->callees) || refNames(o->callers) != refNames(n->callers);
+        }();
+        m.instructionsChanged = o->instructions.size() != n->instructions.size();
+        if (!m.instructionsChanged) {
+            for (size_t i = 0; i < o->instructions.size(); ++i) {
+                if (o->instructions[i].mnemonic != n->instructions[i].mnemonic
+                    || o->instructions[i].operands != n->instructions[i].operands) {
+                    m.instructionsChanged = true;
+                    break;
+                }
+            }
+        }
+        QStringList changes;
+        if (m.pseudocodeChanged)
+            changes << tr("decompiled text differs");
+        if (m.instructionsChanged)
+            changes << tr("instructions differ");
+        if (m.constantsChanged)
+            changes << tr("referenced constants differ");
+        if (m.callRelationshipsChanged)
+            changes << tr("call relationships differ");
+        QStringList evidence;
+        if (m.kind == GhidraMatchKind::SymbolIdentity)
+            evidence << tr("symbol identity");
+        else if (m.kind == GhidraMatchKind::NormalizedSequence)
+            evidence << tr("normalized sequence hash");
+        else
+            evidence << tr("structural similarity %1").arg(m.similarity, 0, 'f', 3);
+        m.details += QLatin1Char(' ') + tr("Evidence: %1.").arg(evidence.join(QStringLiteral(", ")));
+        if (changes.isEmpty())
+            m.details += QLatin1Char(' ') + tr("No differences were detected in the exported text, instructions, constants or call relationships.");
+        else
+            m.details += QLatin1Char(' ') + tr("Observed differences: %1.").arg(changes.join(QStringLiteral(", ")));
+    }
+    for (size_t oi = 0; oi < nOld && matches.size() < kMaxEntries; ++oi) {
+        if (oldUsed[oi])
+            continue;
+        GhidraFunctionMatch m = baseMatch(GhidraMatchKind::OnlyOld, oldFns[oi], nullptr);
+        m.confidence = QStringLiteral("confirmed");
+        m.details = tr("No matching function was identified in image B.");
+        matches.push_back(std::move(m));
+    }
+    for (size_t ni = 0; ni < nNew && matches.size() < kMaxEntries; ++ni) {
+        if (newUsed[ni])
+            continue;
+        GhidraFunctionMatch m;
+        m.kind = GhidraMatchKind::OnlyNew;
+        m.newName = newFns[ni].name;
+        m.newEntry = newFns[ni].entry;
+        m.newFileOffset = newFns[ni].fileOffset;
+        m.newPseudocode = newFns[ni].decompiled;
+        m.confidence = QStringLiteral("confirmed");
+        m.details = tr("No matching function was identified in image A.");
+        matches.push_back(std::move(m));
+    }
+
+    const auto rank = [](GhidraMatchKind k) {
+        switch (k) {
+        case GhidraMatchKind::SymbolIdentity: return 0;
+        case GhidraMatchKind::NormalizedSequence: return 1;
+        case GhidraMatchKind::StructuralApprox: return 2;
+        case GhidraMatchKind::Ambiguous: return 3;
+        case GhidraMatchKind::OnlyOld: return 4;
+        case GhidraMatchKind::OnlyNew: return 5;
+        }
+        return 6;
+    };
+    std::stable_sort(matches.begin(), matches.end(), [&](const GhidraFunctionMatch &a, const GhidraFunctionMatch &b) {
+        if (rank(a.kind) != rank(b.kind))
+            return rank(a.kind) < rank(b.kind);
+        return a.oldEntry ? a.oldEntry < b.oldEntry : a.newEntry < b.newEntry;
+    });
+    for (const auto &m : matches) {
+        switch (m.kind) {
+        case GhidraMatchKind::SymbolIdentity: ++result.symbolMatches; break;
+        case GhidraMatchKind::NormalizedSequence: ++result.normalizedMatches; break;
+        case GhidraMatchKind::StructuralApprox: ++result.structuralMatches; break;
+        case GhidraMatchKind::Ambiguous: ++result.ambiguousMatches; break;
+        case GhidraMatchKind::OnlyOld: ++result.onlyOld; break;
+        case GhidraMatchKind::OnlyNew: ++result.onlyNew; break;
+        }
+    }
+    result.entries = std::move(matches);
+    return result;
+}
+
+} // namespace fs

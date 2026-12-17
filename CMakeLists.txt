@@ -1,0 +1,141 @@
+cmake_minimum_required(VERSION 3.24)
+project(FirmwareScope VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+endif()
+
+option(FIRMWARESCOPE_BUILD_GUI "Build the Qt Quick desktop application" ON)
+option(FIRMWARESCOPE_BUILD_TESTS "Build automated tests" ON)
+option(FIRMWARESCOPE_BUILD_FUZZERS "Build libFuzzer targets (requires Clang)" OFF)
+option(FIRMWARESCOPE_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+set(FIRMWARESCOPE_DEPENDENCY_PREFIX "" CACHE PATH "Optional project-local extracted dependency prefix (headers and libraries)")
+
+if(FIRMWARESCOPE_ENABLE_SANITIZERS)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
+    add_link_options(-fsanitize=address,undefined)
+    add_compile_definitions(FIRMWARESCOPE_SANITIZERS=1)
+endif()
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Sql Network)
+if(FIRMWARESCOPE_BUILD_GUI)
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Qml Quick Concurrent)
+endif()
+find_package(LibLZMA REQUIRED)
+
+# Capstone: prefer an explicitly supplied project-local prefix, then the normal system search path.
+set(_fs_capstone_hints)
+if(FIRMWARESCOPE_DEPENDENCY_PREFIX)
+    list(APPEND _fs_capstone_hints
+        "${FIRMWARESCOPE_DEPENDENCY_PREFIX}"
+        "${FIRMWARESCOPE_DEPENDENCY_PREFIX}/lib/x86_64-linux-gnu"
+        "${FIRMWARESCOPE_DEPENDENCY_PREFIX}/lib64"
+        "${FIRMWARESCOPE_DEPENDENCY_PREFIX}/lib")
+endif()
+find_path(FIRMWARESCOPE_CAPSTONE_INCLUDE_DIR NAMES capstone/capstone.h HINTS ${_fs_capstone_hints} PATH_SUFFIXES include)
+find_library(FIRMWARESCOPE_CAPSTONE_LIBRARY NAMES capstone HINTS ${_fs_capstone_hints} PATH_SUFFIXES lib lib/x86_64-linux-gnu)
+if(NOT FIRMWARESCOPE_CAPSTONE_INCLUDE_DIR OR NOT FIRMWARESCOPE_CAPSTONE_LIBRARY)
+    message(FATAL_ERROR "Capstone development files were not found. Install libcapstone-dev or set FIRMWARESCOPE_DEPENDENCY_PREFIX.")
+endif()
+add_library(FirmwareScope::Capstone UNKNOWN IMPORTED)
+set_target_properties(FirmwareScope::Capstone PROPERTIES
+    IMPORTED_LOCATION "${FIRMWARESCOPE_CAPSTONE_LIBRARY}"
+    INTERFACE_INCLUDE_DIRECTORIES "${FIRMWARESCOPE_CAPSTONE_INCLUDE_DIR}")
+message(STATUS "Capstone: ${FIRMWARESCOPE_CAPSTONE_LIBRARY}")
+
+add_library(firmware_core STATIC
+    src/binary/Binary.cpp
+    src/core/Guid.cpp
+    src/core/Hash.cpp
+    src/core/FormatDetection.cpp
+    src/firmware/Decompress.cpp
+    src/firmware/FirmwareParser.cpp
+    src/firmware/Depex.cpp
+    src/acpi/Acpi.cpp
+    src/executables/Executable.cpp
+    src/executables/Disassembler.cpp
+    src/analysis/Analysis.cpp
+    src/search/Search.cpp
+    src/comparison/Compare.cpp
+    src/guid/GuidDatabase.cpp
+    src/extraction/Extraction.cpp
+    src/projects/ProjectStore.cpp
+    src/reporting/Reporting.cpp
+    src/ai/Ai.cpp
+    src/ghidra/Ghidra.cpp
+)
+target_include_directories(firmware_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_definitions(firmware_core PUBLIC FIRMWARESCOPE_VERSION="${PROJECT_VERSION}")
+target_compile_options(firmware_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+target_link_libraries(firmware_core PUBLIC
+    Qt6::Core Qt6::Gui Qt6::Sql Qt6::Network
+    LibLZMA::LibLZMA
+    FirmwareScope::Capstone)
+
+qt_add_resources(firmware_core "firmwareScope_ghidra"
+    PREFIX "/ghidra"
+    BASE "resources/ghidra"
+    FILES resources/ghidra/FirmwareScopeExport.java)
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/cli/Cli.cpp")
+    add_library(firmware_cli STATIC src/cli/Cli.cpp)
+    target_link_libraries(firmware_cli PUBLIC firmware_core)
+    target_compile_options(firmware_cli PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+endif()
+
+if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.cpp")
+    add_executable(firmwareScope
+        src/app/main.cpp
+        src/app/AppController.cpp
+        src/app/ImageDocument.cpp
+        src/app/Models.cpp
+        src/app/HexView.cpp
+        src/app/VisualItems.cpp
+    )
+    target_link_libraries(firmwareScope PRIVATE firmware_core firmware_cli Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
+    target_compile_definitions(firmwareScope PRIVATE FIRMWARESCOPE_GUI_ENABLED=1)
+    target_compile_options(firmwareScope PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+    set_target_properties(firmwareScope PROPERTIES WIN32_EXECUTABLE TRUE MACOSX_BUNDLE TRUE)
+    file(GLOB_RECURSE FIRMWARESCOPE_QML_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "qml/*.qml")
+    qt_add_resources(firmwareScope "firmwareScope_qml"
+        PREFIX "/"
+        BASE "${CMAKE_CURRENT_SOURCE_DIR}"
+        FILES ${FIRMWARESCOPE_QML_FILES})
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/translations/firmwareScope_ro.qm")
+        qt_add_resources(firmwareScope "firmwareScope_i18n"
+            PREFIX "/i18n"
+            BASE "${CMAKE_CURRENT_SOURCE_DIR}/translations"
+            FILES translations/firmwareScope_ro.qm)
+    endif()
+elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.cpp")
+    add_executable(firmwareScope src/app/main.cpp)
+    target_link_libraries(firmwareScope PRIVATE firmware_cli firmware_core Qt6::Core)
+    target_compile_options(firmwareScope PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+endif()
+if(TARGET firmwareScope)
+    install(TARGETS firmwareScope RUNTIME DESTINATION bin)
+endif()
+
+if(FIRMWARESCOPE_BUILD_FUZZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "FIRMWARESCOPE_BUILD_FUZZERS requires Clang for -fsanitize=fuzzer")
+    endif()
+    add_executable(fuzz_firmware tests/fuzz/fuzz_firmware.cpp)
+    target_link_libraries(fuzz_firmware PRIVATE firmware_core)
+    target_compile_options(fuzz_firmware PRIVATE -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer -g -O1)
+    target_link_options(fuzz_firmware PRIVATE -fsanitize=fuzzer,address,undefined)
+endif()
+
+if(FIRMWARESCOPE_BUILD_TESTS)
+    enable_testing()
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
+        add_subdirectory(tests)
+    endif()
+endif()

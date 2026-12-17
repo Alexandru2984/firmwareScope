@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check patch whitespace and conflict markers
+        run: |
+          git diff --check HEAD~1 HEAD 2>/dev/null || git diff --check
+          if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- . ':!docs' ':!*.md'; then
+            echo "Conflict marker found"; exit 1
+          fi
+      - name: Basic C++ style check (tabs in sources)
+        run: |
+          if grep -RPn '\t' --include='*.cpp' --include='*.h' src tests; then
+            echo "Tab character found in C++ source"; exit 1
+          fi
+
+  linux-debug:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and Qt Quick dependencies (Ubuntu packages)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build g++ pkg-config \
+            qt6-base-dev qt6-declarative-dev qt6-qpa-plugins \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates \
+            qml6-module-qtqml-workerscript qml6-module-qtquick-shapes \
+            libqt6sql6-sqlite libqt6network6 \
+            libcapstone-dev liblzma-dev catch2
+      - name: Configure debug
+        run: cmake -S . -B build/ci-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
+      - name: Build debug
+        run: cmake --build build/ci-debug --parallel 4
+      - name: Run Catch2, Qt Test and GUI tests (offscreen)
+        env:
+          QT_QPA_PLATFORM: offscreen
+          ASAN_OPTIONS: detect_leaks=0
+        run: ctest --test-dir build/ci-debug --output-on-failure
+      - name: CLI smoke tests
+        run: |
+          BIN=./build/ci-debug/firmwareScope
+          $BIN --version
+          $BIN hash README.md --json > /tmp/hash.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open('/tmp/hash.json'))
+          assert d['schema']=='firmwarescope.cli.hash.v1' and len(d['hashes']['sha256'])==64
+          PY
+          $BIN inspect README.md --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.inspect.v1'"
+          $BIN entropy README.md --window-size 512 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.entropy.v1' and d['summary']['windowCount']>0"
+          $BIN strings README.md --max-results 10 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.strings.v1'"
+          $BIN validate README.md --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.validate.v1'"
+          $BIN compare README.md AGENTS.md --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.compare.v1'"
+          $BIN report README.md --format html --output /tmp/ci-report.html
+          $BIN report README.md --format pdf --output /tmp/ci-report.pdf
+          test -s /tmp/ci-report.html && test -s /tmp/ci-report.pdf
+          head -c 5 /tmp/ci-report.pdf | grep -q '%PDF-'
+          if $BIN report README.md --format html --output /tmp/ci-report.html 2>/dev/null; then
+            echo 'Report overwrote existing output without --force'; exit 1
+          fi
+
+  linux-release:
+    runs-on: ubuntu-24.04
+    needs: linux-debug
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build g++ pkg-config \
+            qt6-base-dev qt6-declarative-dev qt6-qpa-plugins \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates \
+            qml6-module-qtqml-workerscript qml6-module-qtquick-shapes \
+            libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev catch2
+      - name: Configure release
+        run: cmake -S . -B build/ci-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
+      - name: Build release
+        run: cmake --build build/ci-release --parallel 4
+      - name: Test release build
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build/ci-release --output-on-failure
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    needs: linux-debug
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev catch2 libqt6sql6-sqlite
+      - name: Configure ASan/UBSan core build
+        run: cmake -S . -B build/ci-san -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_ENABLE_SANITIZERS=ON
+      - name: Build sanitizer build
+        run: cmake --build build/ci-san --parallel 4
+      - name: Run sanitizer tests
+        env:
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build/ci-san --output-on-failure
+
+  fuzz-smoke:
+    runs-on: ubuntu-24.04
+    needs: linux-debug
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang and core dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build clang pkg-config qt6-base-dev libcapstone-dev liblzma-dev libqt6sql6-sqlite
+      - name: Configure fuzzers
+        run: cmake -S . -B build/ci-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=clang++ -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=OFF -DFIRMWARESCOPE_BUILD_FUZZERS=ON
+      - name: Build fuzz_firmware
+        run: cmake --build build/ci-fuzz --target fuzz_firmware --parallel 4
+      - name: Bounded libFuzzer smoke run (20 seconds)
+        run: |
+          mkdir -p /tmp/fuzz-corpus
+          ./build/ci-fuzz/fuzz_firmware -max_total_time=20 -max_len=4096 -timeout=3 -rss_limit_mb=2048 /tmp/fuzz-corpus

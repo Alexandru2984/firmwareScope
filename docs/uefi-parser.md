@@ -1,0 +1,53 @@
+# UEFI Parser
+
+Source: `src/firmware/FirmwareParser.cpp`, `src/firmware/Decompress.cpp`. Core API in `src/firmware/FirmwareParser.h` is independent of Qt Widgets/QML.
+
+## Bounds and output model
+
+`FirmwareNode` distinguishes:
+
+- `physicalOffset`: for original nodes the real offset in the image; for derived nodes the physical anchor of the containing compressed section (never a fake decoded physical offset).
+- `logicalOffset` / `sourceOffset`: offset within the node's byte stream (`source`). For derived nodes this is an offset in the decoded stream.
+- `size`, `headerSize`, `payloadSize = size - headerSize`.
+- `derived`, `provenance` (`Original image bytes` or e.g. `LZMA-decoded stream from section at 0x...`).
+- `guid`, `attributes`, `attributesText`, `integrity` (`valid`, `invalid`, `unverified`, `unsupported`, `not-applicable`), `warnings`, `supported`, `detail`.
+- For compressed/GUID-defined nodes: `decodedSource`, `decodedSize`.
+
+Every node keeps a shared pointer to its byte source. The parser never copies whole images into new buffers.
+
+## Firmware volume
+
+Reads the fixed FV header (`0x00..0x37`), validates signature, file-system GUID, header length (`0x38..0x10000`), declared length, bounds and a 16-bit modular header checksum. Block map entries are validated (power-of-two block length, 64-entry cap, arithmetic overflow checks) and should cover the declared volume length. An extended header GUID/size is validated when present. Files begin at the 8-byte-aligned end of the header/extended header.
+
+A malformed volume or checksum mismatch is surfaced as `integrity=invalid` with explicit warnings. Available data is still examined within clamped bounds; parsing never continues outside the volume. Free space marked by erased `0xFF` bytes is represented as a `FreeSpace` node.
+
+## FFS files
+
+- Standard 24-byte header and `FFS_ATTRIB_LARGE_FILE` 32-byte header (`ExtendedSize`, 64-bit).
+- GUID, type, attributes, 24-bit or 64-bit size, state byte.
+- Header checksum verification follows the PI FFS definition (header words with State and both checksum bytes treated as zero must sum to zero). When `FFS_ATTRIB_CHECKSUM` is set, file-data bytes plus the file checksum byte must sum to zero; otherwise the file checksum byte must be `0xAA`.
+- File type labels cover RAW, Freeform, Security Core, PEI/DXE/SMM/MM cores and drivers, combined images, application, FV image, PAD and unknown vendor values.
+- RAW and PAD files carry no sections. Known section-bearing file types (and vendor file types where section headers validate) are passed to the section parser.
+- A declared size below the header size or an invalid all-`0xFFFFFF` size produces an explicit invalid placeholder and stops parsing that volume's remaining file area (the next boundary cannot be trusted). A file extending past the volume is clamped, marked invalid/truncated and parsed best-effort up to the volume end.
+- Warnings and invalid checksums are attached to the node; they do not abort independent volumes/files.
+
+## Sections
+
+- 4-byte common header (24-bit size + type) and extended header when size24 is `0xFFFFFF` (32-bit `ExtendedSize` at offset 4; 8-byte header).
+- Section types: compression, GUID-defined, disposable, PE32, PIC, TE, DXE depex, version, user-interface, 16-bit compatibility, firmware-volume image, freeform subtype GUID, raw, PEI depex/MM depex.
+- Sections are 4-byte aligned; advance cannot regress (loop protection). Padding/erased tails become padding nodes or warnings.
+- **Compression**: reads uncompressed length + type; type 0 parses nested sections at physical offsets, type 1 is recognized unsupported, other values are unsupported. Raw compressed bytes remain accessible on the node.
+- **GUID-defined**: reads definition GUID, `dataOffset`, attributes; validates data offset; supports LZMA GUID with bounded liblzma; Tiano GUID recognized unsupported; unknown GUID processing is unsupported and the raw payload remains available. Decoded children are parsed with a derived `StreamCtx` whose anchor is the compressed section's `physicalOffset`.
+- **Disposable**: parses nested sections in the same stream.
+- **Firmware-volume image**: invokes the FV parser on the payload with an invalid-node fallback.
+- **UI section**: extracts the first printable UCS-2 name candidate and applies it to the direct parent file when reliable.
+- **Freeform subtype GUID**: exposes the 16-byte subtype GUID.
+- **PE32/TE/PIC/RAW/Freeform/depex**: stored for specialized analysis tools.
+
+## Resources and limits
+
+Configurable `ParseOptions`: `maxDepth` (24), `maxNodes` (250000), `maxFilesPerVolume` (65536), `maxFirmwareVolumes` (64), `maxDecompressedPerStream` (96 MiB), `maxTotalDecompressed` (384 MiB), `maxDecompressionRatio` (512). Decompression adds liblzma memory limit (128 MiB) and cancellation checks. Tests exercise depth, node and decompression budgets.
+
+## Capsules
+
+FMP capsules validate version 1, driver/payload item counts, table bounds, item offsets, image-header versions (1..3), image/vendor-code sizes, and expose `FmpImage` nodes. Payloads that begin with a valid FV are parsed as nested volumes; embedded drivers are labelled separately. Generic vendor capsules validate only the documented capsule header.

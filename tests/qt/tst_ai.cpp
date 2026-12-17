@@ -1,0 +1,382 @@
+#include <QtTest>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPointer>
+#include <QSignalSpy>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QTimer>
+#include <QUrl>
+
+#include "ai/Ai.h"
+
+using namespace fs;
+
+class MockAiServer : public QObject {
+    Q_OBJECT
+public:
+    enum class Mode { OllamaStream, LlamaStream, OllamaJson, LlamaJson, HttpError, BadJson, Redirect, Slow, ModelsOllama, ModelsLlama };
+    Mode mode = Mode::OllamaStream;
+    int delayMs = 1500;
+    int connections = 0;
+    QByteArray lastRequest;
+    QString lastPath;
+    QTcpServer server;
+
+    MockAiServer() {
+        connect(&server, &QTcpServer::newConnection, this, [this]() {
+            while (QTcpSocket *sock = server.nextPendingConnection()) {
+                ++connections;
+                connect(sock, &QTcpSocket::readyRead, this, [this, sock]() {
+                    QByteArray &buf = buffers_[sock];
+                    buf += sock->readAll();
+                    const int hdrEnd = buf.indexOf("\r\n\r\n");
+                    if (hdrEnd < 0) return;
+                    const QByteArray headers = buf.left(hdrEnd);
+                    int contentLength = 0;
+                    for (const QByteArray &line : headers.split('\n')) {
+                        if (line.toLower().startsWith("content-length:"))
+                            contentLength = line.mid(15).trimmed().toInt();
+                    }
+                    if (buf.size() < hdrEnd + 4 + contentLength) return;
+                    lastRequest = buf.mid(hdrEnd + 4, contentLength);
+                    lastPath = headers.split('\r').first().split(' ').value(1);
+                    buf.clear();
+                    respond(sock);
+                });
+                connect(sock, &QTcpSocket::disconnected, this, [this, sock]() { buffers_.remove(sock); sock->deleteLater(); });
+            }
+        });
+        if (!server.listen(QHostAddress::LocalHost, 0))
+            qFatal("mock AI server failed to listen");
+    }
+    ~MockAiServer() override {
+        const auto sockets = server.findChildren<QTcpSocket *>();
+        for (QTcpSocket *s : sockets)
+            s->disconnect(this);
+    }
+    int port() const { return server.serverPort(); }
+    QString baseUrl() const { return QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()); }
+
+private:
+    QHash<QTcpSocket *, QByteArray> buffers_;
+    void send(QTcpSocket *sock, int status, const QByteArray &contentType, const QByteArray &body, const QByteArray &extra = {}) {
+        QByteArray resp = "HTTP/1.1 " + QByteArray::number(status) + (status == 200 ? " OK" : status == 302 ? " Found" : " Error") + "\r\n";
+        resp += "Content-Type: " + contentType + "\r\n";
+        resp += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
+        if (!extra.isEmpty()) resp += extra;
+        resp += "Connection: close\r\n\r\n" + body;
+        sock->write(resp);
+        sock->flush();
+    }
+    void respond(QTcpSocket *sock) {
+        switch (mode) {
+        case Mode::OllamaStream:
+            send(sock, 200, "application/x-ndjson",
+                 "{\"model\":\"test-model\",\"message\":{\"role\":\"assistant\",\"content\":\"Ana \"},\"done\":false}\n"
+                 "{\"model\":\"test-model\",\"message\":{\"role\":\"assistant\",\"content\":\"are mere.\"},\"done\":true,\"prompt_eval_count\":10,\"eval_count\":4}\n");
+            break;
+        case Mode::LlamaStream:
+            send(sock, 200, "text/event-stream",
+                 "data: {\"model\":\"llama-test\",\"choices\":[{\"delta\":{\"content\":\"Hello \"}}]}\n\n"
+                 "data: {\"model\":\"llama-test\",\"choices\":[{\"delta\":{\"content\":\"world\"},\"finish_reason\":\"stop\"}]}\n\n"
+                 "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":3}}\n\n"
+                 "data: [DONE]\n\n");
+            break;
+        case Mode::OllamaJson:
+            send(sock, 200, "application/json",
+                 "{\"model\":\"test-model\",\"message\":{\"role\":\"assistant\",\"content\":\"Non-streamed answer.\"},\"done\":true,\"prompt_eval_count\":7,\"eval_count\":4}");
+            break;
+        case Mode::LlamaJson:
+            send(sock, 200, "application/json",
+                 "{\"model\":\"llama-test\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"JSON answer.\"}}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":2}}");
+            break;
+        case Mode::HttpError:
+            send(sock, 500, "application/json", "{\"error\":\"model not loaded\"}");
+            break;
+        case Mode::BadJson:
+            send(sock, 200, "application/x-ndjson", "this is not json\n");
+            break;
+        case Mode::Redirect:
+            send(sock, 302, "text/plain", "moved", "Location: http://example.com/evil\r\n");
+            break;
+        case Mode::Slow: {
+            QPointer<QTcpSocket> s(sock);
+            QTimer::singleShot(delayMs, this, [this, s, sock]() { if (s) { mode = Mode::OllamaJson; respond(sock); } });
+            break;
+        }
+        case Mode::ModelsOllama:
+            send(sock, 200, "application/json", "{\"models\":[{\"name\":\"zeta:latest\"},{\"name\":\"alpha:latest\"}]}");
+            break;
+        case Mode::ModelsLlama:
+            send(sock, 200, "application/json", "{\"data\":[{\"id\":\"local-7b\"}]}");
+            break;
+        }
+    }
+};
+
+class AiNetworkTests : public QObject {
+    Q_OBJECT
+private:
+    AiRequest basicRequest(bool stream) const {
+        AiRequest r;
+        r.model = QStringLiteral("test-model");
+        r.messages.append({QStringLiteral("system"), QStringLiteral("test system")});
+        r.messages.append({QStringLiteral("user"), QStringLiteral("test question")});
+        r.maxTokens = 64;
+        r.temperature = 0.2;
+        r.stream = stream;
+        return r;
+    }
+    AiSettings settings(const MockAiServer &s, const QString &provider = QStringLiteral("ollama")) const {
+        AiSettings st;
+        st.provider = provider;
+        st.endpoint = s.baseUrl();
+        st.model = QStringLiteral("test-model");
+        st.maxTokens = 64;
+        st.timeoutMs = 5000;
+        st.streaming = true;
+        return st;
+    }
+
+private slots:
+    void ollamaStreamingParsesNdjsonAndStats() {
+        MockAiServer server;
+        server.mode = MockAiServer::Mode::OllamaStream;
+        AiClient client;
+        QSignalSpy finished(&client, &AiClient::finished);
+        QString streamed;
+        connect(&client, &AiClient::streamDelta, this, [&](const QString &d) { streamed += d; });
+        client.send(settings(server), basicRequest(true));
+        QVERIFY(finished.wait(3000));
+        const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+        QVERIFY2(resp.ok, qPrintable(resp.error));
+        QCOMPARE(resp.content, QStringLiteral("Ana are mere."));
+        QCOMPARE(streamed, QStringLiteral("Ana are mere."));
+        QCOMPARE(resp.model, QStringLiteral("test-model"));
+        QCOMPARE(resp.promptTokens, 10);
+        QCOMPARE(resp.completionTokens, 4);
+        QVERIFY(resp.durationMs >= 0);
+        QCOMPARE(server.lastPath, QStringLiteral("/api/chat"));
+        const QJsonObject body = QJsonDocument::fromJson(server.lastRequest).object();
+        QCOMPARE(body.value(QStringLiteral("model")).toString(), QStringLiteral("test-model"));
+        QVERIFY(body.value(QStringLiteral("stream")).toBool());
+        QCOMPARE(body.value(QStringLiteral("options")).toObject().value(QStringLiteral("num_predict")).toInt(), 64);
+        QCOMPARE(body.value(QStringLiteral("messages")).toArray().size(), 2);
+    }
+
+    void llamaCppStreamingParsesSseAndUsage() {
+        MockAiServer server;
+        server.mode = MockAiServer::Mode::LlamaStream;
+        AiClient client;
+        QSignalSpy finished(&client, &AiClient::finished);
+        client.send(settings(server, QStringLiteral("llamacpp")), basicRequest(true));
+        QVERIFY(finished.wait(3000));
+        const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+        QVERIFY2(resp.ok, qPrintable(resp.error));
+        QCOMPARE(resp.content, QStringLiteral("Hello world"));
+        QCOMPARE(resp.model, QStringLiteral("llama-test"));
+        QCOMPARE(resp.promptTokens, 12);
+        QCOMPARE(resp.completionTokens, 3);
+        QCOMPARE(server.lastPath, QStringLiteral("/v1/chat/completions"));
+        const QJsonObject body = QJsonDocument::fromJson(server.lastRequest).object();
+        QCOMPARE(body.value(QStringLiteral("max_tokens")).toInt(), 64);
+    }
+
+    void nonStreamingResponsesForBothProviders() {
+        {
+            MockAiServer server;
+            server.mode = MockAiServer::Mode::OllamaJson;
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            client.send(settings(server), basicRequest(false));
+            QVERIFY(finished.wait(3000));
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            QVERIFY(resp.ok);
+            QCOMPARE(resp.content, QStringLiteral("Non-streamed answer."));
+            QCOMPARE(resp.completionTokens, 4);
+        }
+        {
+            MockAiServer server;
+            server.mode = MockAiServer::Mode::LlamaJson;
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            client.send(settings(server, QStringLiteral("llamacpp")), basicRequest(false));
+            QVERIFY(finished.wait(3000));
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            QVERIFY(resp.ok);
+            QCOMPARE(resp.content, QStringLiteral("JSON answer."));
+            QCOMPARE(resp.promptTokens, 5);
+        }
+    }
+
+    void errorsAreReportedNotSilentlyDropped() {
+        {
+            MockAiServer server;
+            server.mode = MockAiServer::Mode::HttpError;
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            client.send(settings(server), basicRequest(true));
+            QVERIFY(finished.wait(3000));
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            QVERIFY(!resp.ok);
+            QVERIFY(resp.error.contains(QStringLiteral("500"), Qt::CaseInsensitive));
+        }
+        {
+            MockAiServer server;
+            server.mode = MockAiServer::Mode::BadJson;
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            client.send(settings(server), basicRequest(true));
+            QVERIFY(finished.wait(3000));
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            QVERIFY(!resp.ok);
+            QVERIFY(resp.error.contains(QStringLiteral("JSON"), Qt::CaseInsensitive));
+        }
+        {
+            // Endpoint validation rejects non-loopback hosts before any network call.
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            MockAiServer dummy;
+            AiSettings st = settings(dummy);
+            st.endpoint = QStringLiteral("http://192.0.2.1:11434");
+            client.send(st, basicRequest(true));
+            QCOMPARE(finished.count(), 1);
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            QVERIFY(!resp.ok);
+            QVERIFY(resp.error.contains(QStringLiteral("loopback"), Qt::CaseInsensitive));
+        }
+        {
+            // Redirects are refused and never followed to a non-loopback host.
+            MockAiServer server;
+            server.mode = MockAiServer::Mode::Redirect;
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            client.send(settings(server), basicRequest(true));
+            QVERIFY(finished.wait(3000));
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            QVERIFY(!resp.ok);
+            QCOMPARE(server.connections, 1);
+            QVERIFY(resp.error.contains(QStringLiteral("redirect"), Qt::CaseInsensitive) || resp.error.contains(QStringLiteral("302")));
+        }
+    }
+
+    void timeoutAndCancellation() {
+        {
+            MockAiServer server;
+            server.mode = MockAiServer::Mode::Slow;
+            server.delayMs = 1500;
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            AiSettings st = settings(server);
+            st.timeoutMs = 1000;
+            QElapsedTimer timer; timer.start();
+            client.send(st, basicRequest(true));
+            QVERIFY(finished.wait(2500));
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            QVERIFY(!resp.ok);
+            QVERIFY(resp.error.contains(QStringLiteral("timed out"), Qt::CaseInsensitive));
+            QVERIFY(timer.elapsed() >= 900 && timer.elapsed() < 2400);
+        }
+        {
+            MockAiServer server;
+            server.mode = MockAiServer::Mode::Slow;
+            server.delayMs = 1200;
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            client.send(settings(server), basicRequest(true));
+            QTimer::singleShot(120, &client, [&client]() { client.cancel(); });
+            QVERIFY(finished.wait(2000));
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            QVERIFY(!resp.ok);
+            QVERIFY(resp.cancelled);
+            QVERIFY(resp.error.contains(QStringLiteral("cancelled"), Qt::CaseInsensitive));
+        }
+    }
+
+    void concurrencyIsBoundedToOneAndModelsAreListed() {
+        MockAiServer server;
+        server.mode = MockAiServer::Mode::Slow;
+        server.delayMs = 400;
+        AiClient client;
+        QSignalSpy finished(&client, &AiClient::finished);
+        client.send(settings(server), basicRequest(true));
+        client.send(settings(server), basicRequest(true));
+        QCOMPARE(finished.count(), 1);
+        const auto second = finished.takeFirst().at(0).value<AiResponse>();
+        QVERIFY(!second.ok);
+        QVERIFY(second.error.contains(QStringLiteral("already in progress"), Qt::CaseInsensitive));
+        QVERIFY(finished.wait(2000));
+        const auto first = finished.takeFirst().at(0).value<AiResponse>();
+        QVERIFY(first.ok);
+
+        {
+            MockAiServer m;
+            m.mode = MockAiServer::Mode::ModelsOllama;
+            AiClient c;
+            QSignalSpy models(&c, &AiClient::modelsFetched);
+            c.requestModels(settings(m));
+            QVERIFY(models.wait(3000));
+            const QStringList list = models.takeFirst().at(0).toStringList();
+            QCOMPARE(list, QStringList({QStringLiteral("alpha:latest"), QStringLiteral("zeta:latest")}));
+            QCOMPARE(m.lastPath, QStringLiteral("/api/tags"));
+        }
+        {
+            MockAiServer m;
+            m.mode = MockAiServer::Mode::ModelsLlama;
+            AiClient c;
+            QSignalSpy models(&c, &AiClient::modelsFetched);
+            c.requestModels(settings(m, QStringLiteral("llamacpp")));
+            QVERIFY(models.wait(3000));
+            QCOMPARE(models.takeFirst().at(0).toStringList(), QStringList({QStringLiteral("local-7b")}));
+            QCOMPARE(m.lastPath, QStringLiteral("/v1/models"));
+        }
+    }
+
+    void optionalLiveOllamaIntegration() {
+        if (qEnvironmentVariable("FS_LIVE_OLLAMA") != QStringLiteral("1"))
+            QSKIP("Set FS_LIVE_OLLAMA=1 to run a bounded request against a real local Ollama instance");
+        QString model = qEnvironmentVariable("FS_LIVE_OLLAMA_MODEL");
+        if (model.isEmpty()) model = QStringLiteral("gemma3:4b");
+        AiSettings st;
+        st.provider = QStringLiteral("ollama");
+        st.endpoint = QStringLiteral("http://127.0.0.1:11434");
+        st.model = model;
+        st.maxTokens = 24;
+        st.temperature = 0.0;
+        st.timeoutMs = 90000;
+        st.streaming = true;
+        AiRequest r;
+        r.model = model;
+        r.maxTokens = 24;
+        r.temperature = 0.0;
+        r.stream = true;
+        r.messages.append({QStringLiteral("system"), QStringLiteral("Answer with one short English sentence.")});
+        r.messages.append({QStringLiteral("user"), QStringLiteral("What is the capital of France?")});
+        AiClient client;
+        QSignalSpy finished(&client, &AiClient::finished);
+        QString streamed;
+        connect(&client, &AiClient::streamDelta, this, [&](const QString &d) { streamed += d; });
+        client.send(st, r);
+        QVERIFY(finished.wait(100000));
+        const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+        QVERIFY2(resp.ok, qPrintable(resp.error));
+        QVERIFY(!resp.content.trimmed().isEmpty());
+        QCOMPARE(streamed, resp.content);
+        QVERIFY(resp.completionTokens >= 0);
+        qInfo() << "Live Ollama model" << resp.model << "replied with" << resp.completionTokens << "tokens in" << resp.durationMs << "ms";
+    }
+};
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    QCoreApplication::setOrganizationName(QStringLiteral("FirmwareScopeTests"));
+    QCoreApplication::setApplicationName(QStringLiteral("FirmwareScopeAiTests"));
+    AiNetworkTests tests;
+    return QTest::qExec(&tests, argc, argv);
+}
+
+#include "tst_ai.moc"

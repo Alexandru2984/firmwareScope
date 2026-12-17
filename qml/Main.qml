@@ -1,0 +1,606 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import FirmwareScope 1.0
+import "components"
+import "pages"
+
+ApplicationWindow {
+    id: win
+    visible: true
+    width: 1520
+    height: 950
+    minimumWidth: 1120
+    minimumHeight: 720
+    title: qsTr("FirmwareScope — Native Firmware Analysis Studio")
+    color: app.theme.bg
+    palette.window: app.theme.bg
+    palette.windowText: app.theme.text
+    palette.base: app.theme.surface2
+    palette.alternateBase: app.theme.surface
+    palette.text: app.theme.text
+    palette.button: app.theme.surface2
+    palette.buttonText: app.theme.text
+    palette.highlight: app.theme.accent
+    palette.highlightedText: app.theme.accentText
+    palette.mid: app.theme.border
+    palette.dark: app.theme.border
+    palette.light: app.theme.borderStrong
+    palette.placeholderText: app.theme.faint
+    palette.toolTipBase: app.theme.surface3
+    palette.toolTipText: app.theme.text
+
+    property var t: app.theme
+    property var navItems: [
+        { id: "overview", label: qsTr("Overview"), code: "OV" },
+        { id: "explorer", label: qsTr("Firmware Explorer"), code: "FW" },
+        { id: "hex", label: qsTr("Hex Viewer"), code: "HX" },
+        { id: "compare", label: qsTr("Binary Compare"), code: "CM" },
+        { id: "executables", label: qsTr("Executables"), code: "EX" },
+        { id: "disassembly", label: qsTr("Disassembly"), code: "DS" },
+        { id: "acpi", label: qsTr("ACPI Explorer"), code: "AC" },
+        { id: "graph", label: qsTr("Dependency Graph"), code: "DG" },
+        { id: "entropy", label: qsTr("Entropy"), code: "EN" },
+        { id: "strings", label: qsTr("Strings"), code: "ST" },
+        { id: "security", label: qsTr("Security Review"), code: "SR" },
+        { id: "reports", label: qsTr("Reports"), code: "RP" },
+        { id: "ghidra", label: qsTr("Ghidra"), code: "GH" },
+        { id: "assistant", label: qsTr("Assistant"), code: "AI" },
+        { id: "settings", label: qsTr("Settings"), code: "SET" }
+    ]
+    property bool dockOpen: true
+    property int dockTab: 0
+
+    function pageSource(id) {
+        switch (id) {
+        case "overview": return "pages/OverviewPage.qml"
+        case "explorer": return "pages/ExplorerPage.qml"
+        case "hex": return "pages/HexPage.qml"
+        case "compare": return "pages/ComparePage.qml"
+        case "executables": return "pages/ExecutablesPage.qml"
+        case "disassembly": return "pages/DisassemblyPage.qml"
+        case "acpi": return "pages/AcpiPage.qml"
+        case "graph": return "pages/GraphPage.qml"
+        case "entropy": return "pages/EntropyPage.qml"
+        case "strings": return "pages/StringsPage.qml"
+        case "security": return "pages/SecurityPage.qml"
+        case "reports": return "pages/ReportsPage.qml"
+        case "ghidra": return "pages/GhidraPage.qml"
+        case "assistant": return "pages/AssistantPage.qml"
+        case "settings": return "pages/SettingsPage.qml"
+        default: return "pages/OverviewPage.qml"
+        }
+    }
+    function syncNav() {
+        for (var i = 0; i < navItems.length; ++i) {
+            if (navItems[i].id === app.currentPage) {
+                navList.currentIndex = i
+                return
+            }
+        }
+        navList.currentIndex = 0
+    }
+    Component.onCompleted: syncNav()
+    Connections {
+        target: app
+        function onCurrentPageChanged() { win.syncNav() }
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // ------------------------------------------------------------------
+        // Sidebar
+        // ------------------------------------------------------------------
+        Rectangle {
+            Layout.preferredWidth: 214
+            Layout.fillHeight: true
+            color: app.theme.surface
+            border.width: 0
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                // Brand mark
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.margins: 16
+                    spacing: 11
+                    Rectangle {
+                        width: 34; height: 34; radius: 5
+                        color: app.theme.bg
+                        border.width: 1; border.color: app.theme.accent
+                        Text {
+                            anchors.centerIn: parent
+                            text: "F" + "\u0332"
+                            color: app.theme.accent
+                            font.family: app.theme.monoFont
+                            font.pixelSize: 19
+                            font.weight: Font.Bold
+                        }
+                        Rectangle { x: 4; y: 4; width: 5; height: 5; color: app.theme.secondary }
+                    }
+                    ColumnLayout {
+                        spacing: -1
+                        Text {
+                            text: "FirmwareScope"
+                            color: app.theme.text
+                            font.family: app.theme.uiFont
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            text: qsTr("OFFLINE FIRMWARE STUDIO")
+                            color: app.theme.faint
+                            font.family: app.theme.monoFont
+                            font.pixelSize: 8
+                            font.letterSpacing: 0.7
+                        }
+                    }
+                }
+                Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
+
+                ListView {
+                    id: navList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.topMargin: 8
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: win.navItems
+                    delegate: Item {
+                        width: navList.width
+                        height: 35
+                        property bool active: app.currentPage === modelData.id
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            radius: 4
+                            color: parent.active ? app.theme.selection : (navMouse.containsMouse ? app.theme.surface2 : "transparent")
+                            Rectangle {
+                                visible: parent.parent.active
+                                width: 3; height: parent.height - 10; y: 5
+                                color: app.theme.accent
+                                radius: 1
+                            }
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 8
+                                spacing: 10
+                                Text {
+                                    text: modelData.code
+                                    color: parent.parent.parent.active ? app.theme.accent : app.theme.faint
+                                    font.family: app.theme.monoFont
+                                    font.pixelSize: 9
+                                    font.weight: Font.DemiBold
+                                    Layout.preferredWidth: 28
+                                }
+                                Text {
+                                    text: modelData.label
+                                    color: parent.parent.parent.active ? app.theme.text : app.theme.muted
+                                    font.family: app.theme.uiFont
+                                    font.pixelSize: 13
+                                    font.weight: parent.parent.parent.active ? Font.DemiBold : Font.Normal
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+                        MouseArea {
+                            id: navMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                navList.currentIndex = index
+                                app.currentPage = modelData.id
+                            }
+                        }
+                    }
+                }
+
+                Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.margins: 14
+                    spacing: 6
+                    RowLayout {
+                        spacing: 6
+                        Rectangle { width: 6; height: 6; radius: 3; color: app.busy ? app.theme.accent : app.theme.success }
+                        Text {
+                            text: app.busy ? qsTr("BACKGROUND ANALYSIS ACTIVE") : qsTr("READ-ONLY · OFFLINE")
+                            color: app.busy ? app.theme.accent : app.theme.muted
+                            font.family: app.theme.monoFont
+                            font.pixelSize: 9
+                            font.letterSpacing: 0.5
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: app.projectOpen ? qsTr("Project · %1 image(s)").arg(app.projectImagesModel.count) : qsTr("No project open")
+                        color: app.theme.faint
+                        font.family: app.theme.uiFont
+                        font.pixelSize: 11
+                        elide: Text.ElideMiddle
+                    }
+                    RowLayout {
+                        spacing: 6
+                        TechButton {
+                            small: true
+                            text: app.theme.dark ? qsTr("Dark") : qsTr("Light")
+                            onClicked: app.themeMode = (app.themeMode === "dark" ? "light" : "dark")
+                        }
+                        TechButton {
+                            small: true
+                            text: app.language === "ro" ? "RO" : "EN"
+                            onClicked: app.language = (app.language === "ro" ? "en" : "ro")
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: "v" + "0.1.0"
+                            color: app.theme.faint
+                            font.family: app.theme.monoFont
+                            font.pixelSize: 9
+                        }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Main column
+        // ------------------------------------------------------------------
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 0
+
+            // Top bar with image tabs
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 52
+                color: app.theme.surface
+                border.width: 0
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 8
+                    TechButton {
+                        text: qsTr("Open image")
+                        primary: true
+                        onClicked: app.openImageDialog()
+                    }
+                    Rectangle { width: 1; height: 26; color: app.theme.border }
+                    ListView {
+                        id: tabList
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        orientation: ListView.Horizontal
+                        clip: true
+                        spacing: 4
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: app.images
+                        visible: count > 0
+                        delegate: Rectangle {
+                            width: Math.min(230, tabLabel.implicitWidth + 56)
+                            height: 34
+                            y: (tabList.height - height) / 2
+                            radius: 4
+                            color: modelData.index === app.activeImageIndex ? app.theme.surface2 : "transparent"
+                            border.width: 1
+                            border.color: modelData.index === app.activeImageIndex ? app.theme.borderStrong : "transparent"
+                            Rectangle {
+                                visible: modelData.index === app.activeImageIndex
+                                anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
+                                height: 2; color: app.theme.accent
+                            }
+                            Text {
+                                id: tabLabel
+                                anchors.left: parent.left
+                                anchors.leftMargin: 11
+                                anchors.right: closeArea.left
+                                anchors.rightMargin: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: modelData.tabLabel
+                                color: modelData.index === app.activeImageIndex ? app.theme.text : app.theme.muted
+                                font.family: app.theme.uiFont
+                                font.pixelSize: 12
+                                elide: Text.ElideMiddle
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.rightMargin: 24
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: app.activeImageIndex = modelData.index
+                            }
+                            Item {
+                                id: closeArea
+                                anchors.right: parent.right
+                                width: 24; height: parent.height
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "×"
+                                    color: closeMouse.containsMouse ? app.theme.danger : app.theme.faint
+                                    font.pixelSize: 16
+                                }
+                                MouseArea {
+                                    id: closeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: app.closeImage(modelData.index)
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        visible: app.imageCount === 0
+                        Layout.fillWidth: true
+                        text: qsTr("No images open · Open a firmware or binary image to begin")
+                        color: app.theme.faint
+                        font.family: app.theme.uiFont
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        Layout.maximumWidth: 330
+                        text: app.statusText
+                        color: app.theme.muted
+                        font.family: app.theme.monoFont
+                        font.pixelSize: 10
+                        elide: Text.ElideMiddle
+                    }
+                }
+            }
+
+            // Central + inspector
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: app.theme.bg
+                    Loader {
+                        id: pageLoader
+                        anchors.fill: parent
+                        anchors.margins: 18
+                        anchors.bottomMargin: 10
+                        source: win.pageSource(app.currentPage)
+                        asynchronous: false
+                        onLoaded: {
+                            if (item && item.forceActiveFocus)
+                                item.forceActiveFocus()
+                        }
+                    }
+                }
+                Rectangle {
+                    Layout.preferredWidth: 342
+                    Layout.fillHeight: true
+                    Layout.minimumWidth: 300
+                    color: app.theme.surface
+                    Rectangle { anchors.left: parent.left; width: 1; height: parent.height; color: app.theme.border }
+                    InspectorPanel {
+                        anchors.fill: parent
+                        anchors.leftMargin: 1
+                    }
+                }
+            }
+
+            // Bottom dock
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: win.dockOpen ? 164 : 28
+                color: app.theme.surface
+                border.width: 0
+                Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: app.theme.border }
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 0
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 28
+                        Layout.leftMargin: 12
+                        spacing: 4
+                        Repeater {
+                            model: [
+                                { label: qsTr("Jobs"), badge: app.jobs.length > 0 ? (" " + app.jobs.length) : "" },
+                                { label: qsTr("Messages"), badge: app.messages.length > 0 ? (" " + app.messages.length) : "" },
+                                { label: qsTr("Findings"), badge: app.activeDocument ? (" " + app.activeDocument.findingsSummary.total) : "" }
+                            ]
+                            Rectangle {
+                                implicitHeight: 22
+                                implicitWidth: dockLabel.implicitWidth + 18
+                                radius: 3
+                                color: win.dockTab === index && win.dockOpen ? app.theme.selection : (dockTabMouse.containsMouse ? app.theme.surface2 : "transparent")
+                                Text {
+                                    id: dockLabel
+                                    anchors.centerIn: parent
+                                    text: modelData.label + modelData.badge
+                                    color: win.dockTab === index && win.dockOpen ? app.theme.text : app.theme.muted
+                                    font.family: app.theme.uiFont
+                                    font.pixelSize: 11
+                                    font.weight: win.dockTab === index ? Font.DemiBold : Font.Normal
+                                }
+                                MouseArea {
+                                    id: dockTabMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (win.dockTab === index) win.dockOpen = !win.dockOpen
+                                        else { win.dockTab = index; win.dockOpen = true }
+                                    }
+                                }
+                            }
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: app.busy ? qsTr("Workers active") : qsTr("Idle")
+                            color: app.busy ? app.theme.accent : app.theme.faint
+                            font.family: app.theme.monoFont
+                            font.pixelSize: 9
+                        }
+                        Text {
+                            text: win.dockOpen ? "▾" : "▴"
+                            color: app.theme.muted
+                            font.pixelSize: 13
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: win.dockOpen = !win.dockOpen
+                            }
+                        }
+                    }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
+
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        visible: win.dockOpen
+
+                        // Jobs
+                        ListView {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 4
+                            visible: win.dockTab === 0
+                            clip: true
+                            model: app.jobs
+                            spacing: 3
+                            delegate: RowLayout {
+                                width: parent.width
+                                height: 24
+                                spacing: 8
+                                Text {
+                                    text: modelData.state === "running" ? "●" : modelData.state === "done" ? "✓" : modelData.state === "failed" ? "!" : modelData.state === "cancelled" ? "×" : "…"
+                                    color: modelData.state === "running" ? app.theme.accent : modelData.state === "done" ? app.theme.success : modelData.state === "failed" ? app.theme.danger : app.theme.faint
+                                    font.pixelSize: 11
+                                }
+                                Text {
+                                    text: modelData.title
+                                    color: app.theme.text
+                                    font.family: app.theme.uiFont
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                    Layout.preferredWidth: 220
+                                }
+                                Rectangle {
+                                    Layout.preferredWidth: 150; height: 5; radius: 2
+                                    color: app.theme.surface3
+                                    Rectangle {
+                                        width: parent.width * Math.max(0, Math.min(100, modelData.progress)) / 100
+                                        height: parent.height; radius: 2
+                                        color: modelData.state === "failed" ? app.theme.danger : app.theme.secondary
+                                    }
+                                }
+                                Text {
+                                    text: modelData.message
+                                    color: app.theme.muted
+                                    font.family: app.theme.monoFont
+                                    font.pixelSize: 10
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                                TechButton {
+                                    visible: modelData.cancellable === true
+                                    small: true
+                                    text: qsTr("Cancel")
+                                    onClicked: app.cancelJob(modelData.id)
+                                }
+                            }
+                        }
+
+                        // Messages
+                        ListView {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 4
+                            visible: win.dockTab === 1
+                            clip: true
+                            model: app.messages
+                            spacing: 2
+                            delegate: RowLayout {
+                                width: parent.width
+                                height: 21
+                                spacing: 8
+                                Text {
+                                    text: modelData.time
+                                    color: app.theme.faint
+                                    font.family: app.theme.monoFont
+                                    font.pixelSize: 9
+                                    Layout.preferredWidth: 62
+                                }
+                                Text {
+                                    text: modelData.level.toUpperCase()
+                                    color: modelData.level === "error" ? app.theme.danger : modelData.level === "warning" ? app.theme.warning : modelData.level === "info" ? app.theme.secondary : app.theme.muted
+                                    font.family: app.theme.monoFont
+                                    font.pixelSize: 9
+                                    Layout.preferredWidth: 58
+                                }
+                                Text {
+                                    text: modelData.text
+                                    color: app.theme.text
+                                    font.family: app.theme.uiFont
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+
+                        // Findings summary
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            visible: win.dockTab === 2
+                            spacing: 10
+                            Text {
+                                visible: !app.activeDocument
+                                text: qsTr("Open an image to review integrity findings.")
+                                color: app.theme.muted
+                                font.family: app.theme.uiFont
+                                font.pixelSize: 12
+                            }
+                            Repeater {
+                                model: app.activeDocument ? [
+                                    { k: qsTr("HIGH"), v: app.activeDocument.findingsSummary.high || 0, c: app.theme.danger },
+                                    { k: qsTr("MEDIUM"), v: app.activeDocument.findingsSummary.medium || 0, c: app.theme.warning },
+                                    { k: qsTr("LOW"), v: app.activeDocument.findingsSummary.low || 0, c: app.theme.secondary },
+                                    { k: qsTr("INFO"), v: app.activeDocument.findingsSummary.info || 0, c: app.theme.muted }
+                                ] : []
+                                Rectangle {
+                                    width: 100; height: 62; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
+                                    ColumnLayout { anchors.centerIn: parent; spacing: 1
+                                        Text { text: modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 19; font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
+                                        Text { text: modelData.k; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.7; Layout.alignment: Qt.AlignHCenter }
+                                    }
+                                }
+                            }
+                            Text {
+                                visible: !!app.activeDocument
+                                Layout.fillWidth: true
+                                text: qsTr("Evidence-based offline observations. Signature verification is not performed. Open Security Review for descriptions, evidence and guidance.")
+                                color: app.theme.muted
+                                font.family: app.theme.uiFont
+                                font.pixelSize: 11
+                                wrapMode: Text.Wrap
+                            }
+                            TechButton {
+                                visible: !!app.activeDocument
+                                text: qsTr("Open Security Review")
+                                onClicked: app.currentPage = "security"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

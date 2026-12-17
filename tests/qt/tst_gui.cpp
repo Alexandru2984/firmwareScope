@@ -1,0 +1,486 @@
+#include <QtTest>
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickWindow>
+#include <QTemporaryDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+
+#include "app/AppController.h"
+#include "app/HexView.h"
+#include "app/Models.h"
+#include "app/VisualItems.h"
+#include "core/Version.h"
+#include "fixtures/Fixtures.h"
+
+#include <filesystem>
+
+using namespace fs;
+
+static QStringList gQmlWarnings;
+
+static void qmlMessageHandler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg)
+{
+    Q_UNUSED(ctx);
+    if (msg.contains(QStringLiteral("qrc:/qml")) || msg.contains(QStringLiteral("TypeError"))
+        || msg.contains(QStringLiteral("ReferenceError")) || msg.contains(QStringLiteral("Unable to assign"))
+        || msg.contains(QStringLiteral("Cannot assign")) || msg.contains(QStringLiteral("is not a type"))) {
+        gQmlWarnings.append(QStringLiteral("[%1] %2").arg(int(type)).arg(msg));
+    }
+}
+
+namespace {
+
+QByteArray buildImage(const QByteArray &rawPayload)
+{
+    using namespace fs::test;
+    const char *guidA = "A1000000-1111-2222-3333-444444444444";
+    const char *guidB = "B2000000-1111-2222-3333-444444444444";
+    const char *guidC = "C3000000-1111-2222-3333-444444444444";
+    QByteArray depex;
+    depex.append('\x02');
+    depex.append(guidBytes(guidB));
+    depex.append('\x08');
+    const QByteArray file1 = makeFfsFile(guidA, 0x07, 0x00,
+                                         makeUiSection("GUI Driver") + makeSection(0x19, rawPayload)
+                                             + makeSection(0x10, makePe64()) + makeSection(0x13, depex));
+    const QByteArray nested = makeSection(0x19, QByteArray("DECODED PAYLOAD"));
+    const QByteArray file2 = makeFfsFile(guidB, 0x02, 0x00, makeLzmaGuidSection(nested));
+    const QByteArray file3 = makeFfsFile(guidC, 0x01, 0x00, makeMadt());
+    return makeFirmwareVolume({file1, file2, file3}, "8C8CE578-8A3D-4F1C-9935-896185C32DD3", true, 0x1000, nullptr, 0x180);
+}
+
+} // namespace
+
+class GuiTests : public QObject {
+    Q_OBJECT
+private:
+    std::unique_ptr<QTemporaryDir> temp_;
+    std::unique_ptr<AppController> app_;
+    std::unique_ptr<QQmlApplicationEngine> engine_;
+
+    void reloadEngine()
+    {
+        const auto roots = engine_->rootObjects();
+        for (QObject *r : roots)
+            delete r;
+        engine_->clearComponentCache();
+        engine_->load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+        QCoreApplication::processEvents();
+    }
+
+    void checkQml(const char *where)
+    {
+        QTest::qWait(90);
+        QCoreApplication::processEvents();
+        QVERIFY2(gQmlWarnings.isEmpty(), qPrintable(QStringLiteral("QML warnings at %1:\n%2").arg(QString::fromLatin1(where), gQmlWarnings.join(QLatin1Char('\n')))));
+        gQmlWarnings.clear();
+    }
+
+private slots:
+    void initTestCase()
+    {
+        qInstallMessageHandler(qmlMessageHandler);
+        QCoreApplication::setOrganizationName(QStringLiteral("FirmwareScopeTests"));
+        QCoreApplication::setApplicationName(QStringLiteral("FirmwareScopeGuiTests"));
+        QCoreApplication::setApplicationVersion(QString::fromLatin1(kAppVersion));
+        temp_ = std::make_unique<QTemporaryDir>();
+        QVERIFY(temp_->isValid());
+
+        qmlRegisterUncreatableType<AppController>("FirmwareScope", 1, 0, "AppController", QStringLiteral("C++"));
+        qmlRegisterUncreatableType<ImageDocument>("FirmwareScope", 1, 0, "ImageDocument", QStringLiteral("C++"));
+        qmlRegisterUncreatableType<FirmwareTreeModel>("FirmwareScope", 1, 0, "FirmwareTreeModel", QStringLiteral("C++"));
+        qmlRegisterUncreatableType<RecordListModel>("FirmwareScope", 1, 0, "RecordListModel", QStringLiteral("C++"));
+        qmlRegisterUncreatableType<SearchFilterProxy>("FirmwareScope", 1, 0, "SearchFilterProxy", QStringLiteral("C++"));
+        qmlRegisterType<HexView>("FirmwareScope", 1, 0, "HexView");
+        qmlRegisterType<EntropyChart>("FirmwareScope", 1, 0, "EntropyChart");
+        qmlRegisterType<DependencyGraphView>("FirmwareScope", 1, 0, "DependencyGraphView");
+
+        app_ = std::make_unique<AppController>();
+        engine_ = std::make_unique<QQmlApplicationEngine>();
+        engine_->rootContext()->setContextProperty(QStringLiteral("app"), app_.get());
+        QObject::connect(app_.get(), &AppController::languageChangeRequested, this, [this]() {
+            QTimer::singleShot(0, this, [this]() { reloadEngine(); });
+        });
+        engine_->load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+        QVERIFY(!engine_->rootObjects().isEmpty());
+        QVERIFY(engine_->rootObjects().first()->isWindowType());
+        checkQml("initial load");
+    }
+
+    void qmlNavigatesEmptyPages()
+    {
+        const QStringList pages = {"overview", "explorer", "hex", "compare", "executables", "disassembly", "acpi",
+                                   "graph", "entropy", "strings", "security", "reports", "ghidra", "assistant", "settings"};
+        for (const QString &p : pages) {
+            gQmlWarnings.clear();
+            app_->setCurrentPage(p);
+            checkQml(qPrintable(QStringLiteral("empty page %1").arg(p)));
+        }
+    }
+
+    void opensFirmwareAndShowsActualTree()
+    {
+        const QString path = temp_->filePath(QStringLiteral("gui-fixture.bin"));
+        QVERIFY(test::writeFile(path, buildImage("HELLO GUI WORLD")));
+        gQmlWarnings.clear();
+        QVERIFY(app_->openImagePath(path));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == 1 && app_->activeDocument() != nullptr, 10000);
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc != nullptr);
+        QVERIFY(doc->image_ != nullptr);
+        QVERIFY(doc->image_->stats.firmwareVolumeCount == 1);
+        QVERIFY(doc->image_->stats.fileCount == 3);
+        QVERIFY(doc->treeModel()->rowCount() > 0);
+        QVERIFY(doc->stringsModel() != nullptr);
+        QVERIFY(doc->sha256_.size() == 64);
+        checkQml("open image overview");
+        app_->setCurrentPage(QStringLiteral("explorer"));
+        checkQml("explorer with tree");
+    }
+
+    void explorerHexAndDerivedStream()
+    {
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc);
+        const int fileA = doc->treeModel()->nodeIdForGuid(QStringLiteral("A1000000-1111-2222-3333-444444444444"));
+        QVERIFY(fileA >= 0);
+        app_->setCurrentPage(QStringLiteral("explorer"));
+        app_->selectTreeNode(fileA);
+        checkQml("select original node");
+        QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("node"));
+        QVERIFY(!app_->inspector().value(QStringLiteral("fields")).toList().isEmpty());
+        QVERIFY(!doc->hexDerived_);
+        QVERIFY(doc->hexHighlightLength_ > 0);
+        app_->setCurrentPage(QStringLiteral("hex"));
+        checkQml("hex page original");
+        HexView *hex = nullptr;
+        for (QObject *root : engine_->rootObjects()) {
+            hex = root->findChild<HexView *>();
+            if (hex) break;
+        }
+        QVERIFY(hex != nullptr);
+        QCOMPARE(hex->documentObject(), static_cast<QObject *>(doc));
+        QCOMPARE(hex->bytesPerRow(), app_->bytesPerRow());
+        app_->updateHexSelection(0, 16);
+        QCoreApplication::processEvents();
+        QVERIFY(!app_->hexInspection().value(QStringLiteral("fields")).toList().isEmpty());
+        QVERIFY(app_->hexInspection().value(QStringLiteral("fields")).toList().size() >= 5);
+
+        app_->searchHex(QStringLiteral("4D 5A ?? ??"), QStringLiteral("hex"));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->hexSearchHits().size() >= 1, 5000);
+        app_->hexNextHit();
+        app_->hexPrevHit();
+        checkQml("hex search results");
+        app_->searchHex(QStringLiteral("not-present-xyz"), QStringLiteral("text"));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->hexSearchHits().isEmpty(), 5000);
+        checkQml("hex search empty");
+
+        // Find the GUID-defined LZMA section and verify derived stream semantics in the UI.
+        doc->treeModel()->expandAll(1000);
+        int derivedNode = -1;
+        for (int row = 0; row < doc->treeModel()->rowCount(); ++row) {
+            const int id = doc->treeModel()->nodeIdForRow(row);
+            FirmwareNode *n = doc->treeModel()->node(id);
+            if (n && n->derived && n->provenance.contains(QStringLiteral("LZMA")) && n->type == NodeType::Section) {
+                derivedNode = id;
+                break;
+            }
+        }
+        QVERIFY(derivedNode >= 0);
+        app_->setCurrentPage(QStringLiteral("explorer"));
+        doc->treeModel()->revealNode(derivedNode);
+        app_->selectTreeNode(derivedNode);
+        checkQml("select derived section");
+        QVERIFY(doc->hexDerived_);
+        QVERIFY(doc->hexProvenance_.contains(QStringLiteral("LZMA")));
+        QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("node"));
+        app_->setCurrentPage(QStringLiteral("hex"));
+        checkQml("derived stream page");
+        app_->askAssistant(QStringLiteral("hex"));
+        checkQml("assistant prepared from hex");
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+        app_->setCurrentPage(QStringLiteral("settings"));
+        checkQml("settings page after context");
+    }
+
+    void runsOnDemandAnalyses()
+    {
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc);
+        app_->setCurrentPage(QStringLiteral("overview"));
+        app_->runStrings();
+        QTRY_VERIFY_WITH_TIMEOUT(doc->stringsState() == QStringLiteral("done"), 8000);
+        QVERIFY(doc->stringsModel()->rowCount() > 0);
+        app_->setCurrentPage(QStringLiteral("strings"));
+        checkQml("strings with results");
+
+        app_->runEntropy();
+        QTRY_VERIFY_WITH_TIMEOUT(doc->entropyState() == QStringLiteral("done"), 8000);
+        QVERIFY(doc->entropySummary().value(QStringLiteral("ok")).toBool());
+        QVERIFY(doc->entropyPoints().size() > 0);
+        app_->setCurrentPage(QStringLiteral("entropy"));
+        checkQml("entropy chart");
+
+        app_->runSignatures();
+        QTRY_VERIFY_WITH_TIMEOUT(doc->signaturesState() == QStringLiteral("done"), 8000);
+        QVERIFY(doc->signaturesModel()->rowCount() > 0);
+
+        app_->runStatistics();
+        QTRY_VERIFY_WITH_TIMEOUT(doc->statsState() == QStringLiteral("done"), 8000);
+        QVERIFY(doc->statsModel()->rowCount() > 5);
+
+        app_->setCurrentPage(QStringLiteral("security"));
+        checkQml("security review");
+        if (doc->findingsModel()->rowCount() > 0) {
+            app_->selectFindingRow(0);
+            checkQml("finding selected");
+            QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("finding"));
+        }
+        if (doc->stringsModel()->rowCount() > 0) {
+            app_->setCurrentPage(QStringLiteral("strings"));
+            app_->selectStringRow(0);
+            checkQml("string selected");
+            QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("string"));
+        }
+    }
+
+    void executablesDisassemblyAcpiGraph()
+    {
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc);
+        QVERIFY(doc->execRecords_.size() >= 1);
+        app_->setCurrentPage(QStringLiteral("executables"));
+        app_->selectExecutableRow(0);
+        checkQml("executable selected");
+        QVERIFY(!doc->executableDetail().isEmpty());
+        QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("executable"));
+
+        app_->runDisassembly(QStringLiteral("x64"), QStringLiteral("0x0"), QStringLiteral("48"), QStringLiteral("0x1000"));
+        QCoreApplication::processEvents();
+        QCOMPARE(app_->disasmState(), QStringLiteral("done"));
+        QVERIFY(app_->disasmModel()->rowCount() > 0);
+        app_->setCurrentPage(QStringLiteral("disassembly"));
+        checkQml("disassembly table");
+        app_->selectDisasmRow(0);
+        checkQml("instruction selected");
+        QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("disassembly"));
+        app_->showDisasmInstructionInHex();
+        checkQml("instruction hex jump");
+        QCOMPARE(app_->currentPage(), QStringLiteral("hex"));
+        app_->setCurrentPage(QStringLiteral("executables"));
+        app_->disassembleSelectedExecutable();
+        checkQml("auto disassembly from executable");
+        QCOMPARE(app_->currentPage(), QStringLiteral("disassembly"));
+
+        QVERIFY(doc->acpi_.tables.size() >= 1);
+        app_->setCurrentPage(QStringLiteral("acpi"));
+        app_->selectAcpiRow(0);
+        checkQml("acpi selected");
+        QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("acpi"));
+        QVERIFY(app_->inspector().value(QStringLiteral("fields")).toList().size() > 4);
+
+        QVERIFY(doc->dependencyGraph().value(QStringLiteral("nodeCount")).toInt() >= 2);
+        app_->setCurrentPage(QStringLiteral("graph"));
+        app_->selectGraphNode(QStringLiteral("B2000000-1111-2222-3333-444444444444"));
+        checkQml("graph with node selected");
+        QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("graph"));
+        app_->askAssistant(QStringLiteral("graph"));
+        checkQml("assistant graph context");
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+    }
+
+    void comparisonWorkspace()
+    {
+        const QString path2 = temp_->filePath(QStringLiteral("gui-fixture-v2.bin"));
+        QVERIFY(test::writeFile(path2, buildImage("HELLO GUI WORLD CHANGED")));
+        gQmlWarnings.clear();
+        QVERIFY(app_->openImagePath(path2));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == 2 && app_->activeImageIndex() == 1, 10000);
+        checkQml("second image open");
+        app_->setCompareAIndex(0);
+        app_->setCompareBIndex(1);
+        app_->setCurrentPage(QStringLiteral("compare"));
+        app_->runRawCompare();
+        QTRY_VERIFY_WITH_TIMEOUT(app_->rawCompareState() == QStringLiteral("done"), 12000);
+        QVERIFY(app_->rawDiffModel()->rowCount() > 0);
+        int nonEqual = -1;
+        auto *rawModel = qobject_cast<RecordListModel *>(app_->rawDiffModel());
+        QVERIFY(rawModel);
+        for (int i = 0; i < rawModel->count(); ++i) {
+            if (rawModel->recordAt(i).value(QStringLiteral("kind")).toString() != QStringLiteral("equal")) {
+                nonEqual = i;
+                break;
+            }
+        }
+        QVERIFY(nonEqual >= 0);
+        app_->selectRawDiffRow(nonEqual);
+        checkQml("raw diff selected");
+        QVERIFY(!app_->compareDetail().value(QStringLiteral("leftHtml")).toString().isEmpty());
+        QVERIFY(!app_->compareDetail().value(QStringLiteral("rightHtml")).toString().isEmpty());
+        app_->askAssistant(QStringLiteral("comparison"));
+        checkQml("assistant comparison context");
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+        app_->setCurrentPage(QStringLiteral("compare"));
+
+        app_->runStructuralCompare();
+        QTRY_VERIFY_WITH_TIMEOUT(app_->structCompareState() == QStringLiteral("done"), 12000);
+        QVERIFY(app_->structCompareState() == QStringLiteral("done"));
+        QVERIFY(app_->structDiffProxy()->rowCount() > 0);
+        app_->selectStructDiffRow(0);
+        checkQml("structural diff selected");
+        QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("comparison"));
+        app_->structDiffProxy()->setFilterText(QStringLiteral("no-such-firmware-node"));
+        QCoreApplication::processEvents();
+        QCOMPARE(app_->structDiffProxy()->rowCount(), 0);
+        app_->structDiffProxy()->setFilterText(QString());
+        app_->structDiffProxy()->setFilterKind(QStringLiteral("moved"));
+        QCoreApplication::processEvents();
+        checkQml("structural filter");
+        app_->structDiffProxy()->setFilterKind(QString());
+    }
+
+    void projectBookmarksNotesAndPersistence()
+    {
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc);
+        const QString projectPath = temp_->filePath(QStringLiteral("gui.fsproj"));
+        gQmlWarnings.clear();
+        QVERIFY(app_->createProjectAtPath(projectPath));
+        checkQml("project created");
+        app_->setCurrentPage(QStringLiteral("overview"));
+        checkQml("overview with project");
+        app_->addActiveImageToProject();
+        QTRY_VERIFY_WITH_TIMEOUT(app_->projectImagesModel()->rowCount() == 1, 3000);
+        QCOMPARE(doc->projectImageId > 0, true);
+        const int node = doc->treeModel()->nodeIdForGuid(QStringLiteral("A1000000-1111-2222-3333-444444444444"));
+        QVERIFY(node >= 0);
+        app_->setCurrentPage(QStringLiteral("explorer"));
+        app_->selectTreeNode(node);
+        checkQml("explorer with project node");
+        app_->inspectorAction(QStringLiteral("toggle_bookmark"));
+        checkQml("bookmark toggled");
+        QCOMPARE(app_->projectBookmarksModel()->rowCount(), 1);
+        QVERIFY(doc->treeModel()->bookmarkedKeys().size() == 1);
+        app_->saveInspectorNote(QStringLiteral("Inspect this module in the next firmware revision."));
+        checkQml("note saved");
+        QCOMPARE(app_->projectNotesModel()->rowCount(), 1);
+        app_->verifyProjectImage(0);
+        QCoreApplication::processEvents();
+        auto *piModel = qobject_cast<RecordListModel *>(app_->projectImagesModel());
+        QVERIFY(piModel);
+        QCOMPARE(piModel->recordAt(0).value(QStringLiteral("status")).toString(), QStringLiteral("ok"));
+
+        app_->addGuidLabelFromUi(QStringLiteral("A1000000-1111-2222-3333-444444444444"), QStringLiteral("GUI test module label"));
+        checkQml("guid label");
+        QCOMPARE(app_->projectGuidModel()->rowCount(), 1);
+
+        app_->setCurrentPage(QStringLiteral("reports"));
+        checkQml("reports page");
+        app_->closeProject();
+        checkQml("project closed");
+        QVERIFY(!app_->projectOpen());
+        QVERIFY(doc->chatHistory_.isEmpty());
+        QVERIFY(doc->treeModel()->bookmarkedKeys().isEmpty());
+        QVERIFY(app_->openProjectAtPath(projectPath));
+        checkQml("project reopened");
+        QVERIFY(app_->projectImagesModel()->rowCount() == 1);
+        QVERIFY(app_->projectBookmarksModel()->rowCount() == 1);
+        QVERIFY(app_->projectNotesModel()->rowCount() == 1);
+        QVERIFY(app_->projectGuidModel()->rowCount() == 1);
+        app_->setCurrentPage(QStringLiteral("overview"));
+        checkQml("overview after reopen");
+    }
+
+    void assistantSettingsAndGhidraStates()
+    {
+        app_->setCurrentPage(QStringLiteral("settings"));
+        app_->setThemeMode(QStringLiteral("light"));
+        QCOMPARE(app_->theme().value(QStringLiteral("dark")).toBool(), false);
+        checkQml("light theme settings");
+        app_->setThemeMode(QStringLiteral("dark"));
+        checkQml("dark theme settings");
+
+        app_->setAiProvider(QStringLiteral("ollamacpp-invalid")); // ignored
+        QCOMPARE(app_->aiProvider(), QStringLiteral("ollama"));
+        app_->setAiProvider(QStringLiteral("llamacpp"));
+        QCOMPARE(app_->aiProvider(), QStringLiteral("llamacpp"));
+        QCOMPARE(app_->aiEndpoint(), QStringLiteral("http://127.0.0.1:8080"));
+        app_->setAiEndpoint(QStringLiteral("http://192.168.1.50:11434"));
+        app_->setAiModel(QStringLiteral("local-test-model"));
+        app_->setAiContextBudget(512);
+        app_->setAiMaxTokens(64);
+        app_->setAiTemperature(0.1);
+        app_->setAiStreaming(false);
+        QCOMPARE(app_->aiContextBudget(), 512);
+
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc);
+        app_->askAssistant(QStringLiteral("summary"));
+        checkQml("assistant summary context");
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+        QVERIFY(!app_->assistantDraft().isEmpty());
+        app_->setCurrentPage(QStringLiteral("assistant"));
+        checkQml("assistant page with context");
+        app_->clearAssistantConversation();
+        checkQml("assistant cleared");
+        QVERIFY(doc->chatHistory_.isEmpty());
+
+        app_->checkGhidraInstallation();
+        app_->setCurrentPage(QStringLiteral("ghidra"));
+        checkQml("ghidra unavailable page");
+        app_->setGhidraInstallDir(temp_->filePath(QStringLiteral("no-ghidra-here")));
+        checkQml("ghidra invalid dir");
+        app_->setAiEndpoint(QStringLiteral("http://127.0.0.1:8080"));
+
+        app_->setLanguage(QStringLiteral("ro"));
+        QTRY_VERIFY_WITH_TIMEOUT(!engine_->rootObjects().isEmpty(), 3000);
+        checkQml("romanian reload");
+        QCOMPARE(app_->language(), QStringLiteral("ro"));
+        app_->setLanguage(QStringLiteral("en"));
+        QTRY_VERIFY_WITH_TIMEOUT(!engine_->rootObjects().isEmpty(), 3000);
+        checkQml("english reload");
+
+        // Close all images and confirm empty state without QML errors.
+        while (app_->imageCount() > 0) {
+            app_->closeImage(0);
+            QCoreApplication::processEvents();
+        }
+        QCOMPARE(app_->imageCount(), 0);
+        checkQml("all images closed");
+        app_->setCurrentPage(QStringLiteral("overview"));
+        checkQml("empty overview after close");
+    }
+
+    void cleanupTestCase()
+    {
+        engine_.reset();
+        app_.reset();
+        temp_.reset();
+        qInstallMessageHandler(nullptr);
+    }
+};
+
+int main(int argc, char **argv)
+{
+    const QString root = QStringLiteral("/tmp/opencode/firmwarescope-gui-test-%1").arg(QCoreApplication::applicationPid());
+    QDir().mkpath(root + QStringLiteral("/config"));
+    QDir().mkpath(root + QStringLiteral("/data"));
+    QDir().mkpath(root + QStringLiteral("/cache"));
+    qputenv("XDG_CONFIG_HOME", (root + QStringLiteral("/config")).toUtf8());
+    qputenv("XDG_DATA_HOME", (root + QStringLiteral("/data")).toUtf8());
+    qputenv("XDG_CACHE_HOME", (root + QStringLiteral("/cache")).toUtf8());
+    QApplication application(argc, argv);
+    QCoreApplication::setOrganizationName(QStringLiteral("FirmwareScopeTests"));
+    QCoreApplication::setApplicationName(QStringLiteral("FirmwareScopeGuiTests"));
+    GuiTests tests;
+    const int result = QTest::qExec(&tests, argc, argv);
+    QDir(root).removeRecursively();
+    return result;
+}
+
+#include "tst_gui.moc"

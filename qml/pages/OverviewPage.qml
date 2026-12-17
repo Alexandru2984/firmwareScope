@@ -1,0 +1,307 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import "../components"
+
+Item {
+    id: page
+    property var doc: app.activeDocument
+
+    PageHeader {
+        id: header
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        eyebrow: qsTr("ANALYSIS WORKSPACE")
+        title: qsTr("Overview")
+        subtitle: qsTr("Offline, read-only firmware exploration and evidence-based review. Every value below comes from the open image and its analysis results.")
+    }
+
+    ScrollView {
+        id: scroll
+        anchors.top: header.bottom
+        anchors.topMargin: 8
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        clip: true
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        contentWidth: availableWidth
+
+        ColumnLayout {
+            width: scroll.availableWidth - 10
+            spacing: 14
+
+            // Empty state
+            Panel {
+                visible: !page.doc
+                Layout.fillWidth: true
+                Layout.preferredHeight: 330
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 24
+                    spacing: 14
+                    Rectangle {
+                        width: 62; height: 62; radius: 8
+                        color: app.theme.surface2; border.width: 1; border.color: app.theme.accent
+                        Text { anchors.centerIn: parent; text: "0x"; color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 23; font.weight: Font.Bold }
+                    }
+                    Text { text: qsTr("No firmware image is open"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 22; font.weight: Font.DemiBold }
+                    Text {
+                        Layout.maximumWidth: 690
+                        text: qsTr("Open a raw firmware image, UEFI firmware volume, capsule, executable or ACPI table. FirmwareScope parses it read-only in the background, computes its SHA-256, discovers validated structures and builds an evidence-based integrity review.")
+                        color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 13; wrapMode: Text.Wrap
+                    }
+                    RowLayout {
+                        spacing: 10
+                        TechButton { text: qsTr("Open image"); primary: true; onClicked: app.openImageDialog() }
+                        Text { text: qsTr("or run: firmwareScope inspect image.bin --json"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 11 }
+                    }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
+                    RowLayout {
+                        spacing: 24
+                        Repeater {
+                            model: [
+                                { k: qsTr("NEVER FLASHES"), v: qsTr("No SPI, /dev/mem, NVRAM or block-device access") },
+                                { k: qsTr("NEVER EXECUTES"), v: qsTr("Imported modules, AML and strings stay data") },
+                                { k: qsTr("NEVER UPLOADS"), v: qsTr("Offline by default; only an explicit loopback AI request") }
+                            ]
+                            ColumnLayout {
+                                spacing: 2
+                                Text { text: modelData.k; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold }
+                                Text { Layout.maximumWidth: 230; text: modelData.v; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Active image
+            Panel {
+                visible: !!page.doc
+                accent: true
+                Layout.fillWidth: true
+                implicitHeight: activeCol.implicitHeight + 28
+                ColumnLayout {
+                    id: activeCol
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 10
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Rectangle {
+                            Layout.preferredWidth: 46; Layout.preferredHeight: 46; radius: 6
+                            color: app.theme.surface2; border.width: 1; border.color: app.theme.secondary
+                            Text { anchors.centerIn: parent; text: "FW"; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 14; font.weight: Font.Bold }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text { text: page.doc ? page.doc.name : ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 20; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
+                            Text { text: page.doc ? qsTr("%1 · detection confidence: %2 · parser %3").arg(page.doc.detectionDescription).arg(page.doc.detectionConfidence).arg(page.doc.parserVersion) : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
+                        }
+                        TechButton { text: qsTr("Open Explorer"); primary: true; onClicked: app.currentPage = "explorer" }
+                        TechButton { text: qsTr("Hex view"); onClicked: app.currentPage = "hex" }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: page.doc ? page.doc.sha256 : ""
+                        color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 11
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: page.doc ? page.doc.detectionEvidence : ""
+                        color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        TechButton { text: qsTr("Extract selected node…"); enabled: app.inspector.kind === "node"; onClicked: app.inspectorAction("extract_full") }
+                        TechButton { text: qsTr("Refresh baseline review"); onClicked: app.refreshBaseline() }
+                        TechButton { text: qsTr("Security Review"); onClicked: app.currentPage = "security" }
+                        TechButton { text: qsTr("Explain overview"); onClicked: app.askAssistant("summary") }
+                    }
+                }
+            }
+
+            GridLayout {
+                visible: !!page.doc
+                Layout.fillWidth: true
+                columns: 4
+                columnSpacing: 10
+                rowSpacing: 10
+                Repeater {
+                    model: page.doc ? [
+                        { k: qsTr("Firmware volumes"), v: "" + (page.doc.summary.firmwareVolumeCount || 0), s: qsTr("Parsed UEFI volumes"), c: app.theme.secondary },
+                        { k: qsTr("FFS files"), v: "" + (page.doc.summary.fileCount || 0), s: qsTr("Across matched volumes"), c: app.theme.text },
+                        { k: qsTr("Sections"), v: "" + (page.doc.summary.sectionCount || 0), s: qsTr("%1 unsupported").arg(page.doc.summary.unsupportedSectionCount || 0), c: app.theme.text },
+                        { k: qsTr("Decoded payload"), v: page.doc.summary.decompressedText || "0 B", s: qsTr("Bounded decompressed bytes"), c: app.theme.derived },
+                        { k: qsTr("Validated executables"), v: "" + (page.doc.summary.executableCount || 0), s: qsTr("PE32/PE32+, TE, ELF"), c: app.theme.text },
+                        { k: qsTr("ACPI tables"), v: "" + (page.doc.summary.acpiTableCount || 0), s: qsTr("Signature + checksum validated"), c: app.theme.text },
+                        { k: qsTr("Findings"), v: "" + (page.doc.summary.findingCount || 0), s: qsTr("%1 high · %2 medium").arg(page.doc.summary.findingsHigh || 0).arg(page.doc.summary.findingsMedium || 0), c: (page.doc.summary.findingsHigh || 0) > 0 ? app.theme.danger : app.theme.accent },
+                        { k: qsTr("Average entropy"), v: (page.doc.summary.entropyMean || 0).toFixed(2), s: qsTr("bits/byte (window based)"), c: app.theme.text }
+                    ] : []
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 200
+                        Layout.preferredHeight: 82
+                        radius: 5
+                        color: app.theme.surface2
+                        border.width: 1
+                        border.color: app.theme.border
+                        Rectangle { x: 0; y: 10; width: 2; height: parent.height - 20; color: modelData.c }
+                        ColumnLayout {
+                            anchors.fill: parent; anchors.leftMargin: 15; anchors.rightMargin: 10; anchors.topMargin: 10; spacing: 1
+                            Text { text: modelData.k.toUpperCase(); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Text { text: modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 23; font.weight: Font.DemiBold }
+                            Text { text: modelData.s; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
+                        }
+                    }
+                }
+            }
+
+            // On-demand analysis + quick links
+            Panel {
+                visible: !!page.doc
+                Layout.fillWidth: true
+                implicitHeight: quickCol.implicitHeight + 28
+                ColumnLayout {
+                    id: quickCol
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 9
+                    RowLayout {
+                        Text { text: qsTr("ANALYSIS WORKSPACES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                        Item { Layout.fillWidth: true }
+                        Text { text: qsTr("Runs in background workers; results are actual image data"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        TechButton { text: page.doc && page.doc.stringsState === "running" ? qsTr("Extracting strings…") : qsTr("Extract strings"); enabled: !page.doc ? false : page.doc.stringsState !== "running"; onClicked: { app.runStrings(); app.currentPage = "strings" } }
+                        TechButton { text: page.doc && page.doc.entropyState === "running" ? qsTr("Computing entropy…") : qsTr("Compute entropy"); enabled: !page.doc ? false : page.doc.entropyState !== "running"; onClicked: { app.runEntropy(); app.currentPage = "entropy" } }
+                        TechButton { text: page.doc && page.doc.signaturesState === "running" ? qsTr("Scanning signatures…") : qsTr("Scan signatures"); enabled: !page.doc ? false : page.doc.signaturesState !== "running"; onClicked: { app.runSignatures(); app.currentPage = "security" } }
+                        TechButton { text: page.doc && page.doc.statsState === "running" ? qsTr("Computing statistics…") : qsTr("Byte statistics"); enabled: !page.doc ? false : page.doc.statsState !== "running"; onClicked: { app.runStatistics(); app.currentPage = "security" } }
+                    }
+                    RowLayout {
+                        spacing: 8
+                        Text { text: page.doc ? (page.doc.analysisError.length > 0 ? qsTr("Last analysis error: %1").arg(page.doc.analysisError) : qsTr("Baseline review complete. Further heavy analyses run only when requested.")) : ""; color: page.doc && page.doc.analysisError.length > 0 ? app.theme.danger : app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                    }
+                }
+            }
+
+            // Project workspace
+            Panel {
+                Layout.fillWidth: true
+                implicitHeight: projCol.implicitHeight + 28
+                ColumnLayout {
+                    id: projCol
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 9
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { text: qsTr("PROJECT WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                        Item { Layout.fillWidth: true }
+                        Text { text: app.projectOpen ? app.projectPath : qsTr("Local SQLite project (optional)"); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideMiddle; Layout.maximumWidth: 420 }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: app.projectOpen
+                              ? qsTr("%1 image(s) · %2 bookmark(s) · %3 note(s) · %4 GUID label(s) · schema v%5. Firmware files are referenced by path and SHA-256, not copied into the database.").arg(app.projectImagesModel.count).arg(app.projectBookmarksModel.count).arg(app.projectNotesModel.count).arg(app.projectGuidModel.count).arg(app.projectInfo.schemaVersion || 0)
+                              : qsTr("Create or open a project to persist image references, bookmarks, notes, user GUID labels, saved searches, export history and — explicitly — AI conversations. Projects are never overwritten silently.")
+                        color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        TechButton { text: qsTr("New project…"); primary: !app.projectOpen; onClicked: app.newProjectDialog() }
+                        TechButton { text: qsTr("Open project…"); onClicked: app.openProjectDialog() }
+                        TechButton { text: qsTr("Add active image"); enabled: app.projectOpen && app.imageCount > 0; onClicked: app.addActiveImageToProject() }
+                        TechButton { text: qsTr("Export manifest…"); enabled: app.projectOpen; onClicked: app.exportManifestDialog() }
+                        TechButton { text: qsTr("Import manifest…"); onClicked: app.importManifestDialog() }
+                        TechButton { text: qsTr("Close project"); enabled: app.projectOpen; onClicked: app.closeProject() }
+                    }
+                    Text { visible: app.projectStatusText.length > 0; Layout.fillWidth: true; text: app.projectStatusText; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+
+                    // Project images
+                    ListView {
+                        visible: app.projectOpen && app.projectImagesModel.count > 0
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.min(190, count * 44 + 4)
+                        clip: true
+                        model: app.projectImagesModel
+                        spacing: 3
+                        delegate: Rectangle {
+                            width: ListView.view.width
+                            height: 42
+                            radius: 4
+                            color: app.theme.surface2
+                            border.width: 1
+                            border.color: app.theme.border
+                            RowLayout {
+                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 8; spacing: 8
+                                Rectangle {
+                                    width: 7; height: 7; radius: 4
+                                    color: model.status === "ok" || model.status === "relinked" ? app.theme.success : model.status === "modified" ? app.theme.warning : model.status === "missing" ? app.theme.danger : app.theme.faint
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: 0
+                                    Text { text: model.label + "  ·  " + model.shortSha + "…"; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
+                                    Text { text: model.path + "  ·  " + model.status; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                                }
+                                TechButton { small: true; text: qsTr("Verify"); onClicked: app.verifyProjectImage(model.index) }
+                                TechButton { small: true; text: qsTr("Relink…"); onClicked: app.relinkProjectImage(model.index) }
+                                TechButton { small: true; text: qsTr("Remove"); danger: true; onClicked: app.removeProjectImage(model.index) }
+                            }
+                        }
+                    }
+                    // Notes / bookmarks excerpt
+                    RowLayout {
+                        visible: app.projectOpen && (app.projectBookmarksModel.count > 0 || app.projectNotesModel.count > 0)
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
+                        spacing: 10
+                        Panel {
+                            Layout.fillWidth: true; flat: true; accent: false
+                            implicitHeight: bookCol.implicitHeight + 20
+                            ColumnLayout {
+                                id: bookCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 4
+                                Text { text: qsTr("BOOKMARKS (%1)").arg(app.projectBookmarksModel.count); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: app.projectBookmarksModel.count > 0 ? qsTr("%1 bookmark(s) stored. Select nodes in Firmware Explorer to add or remove bookmarks.").arg(app.projectBookmarksModel.count) : ""
+                                    color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap
+                                }
+                            }
+                        }
+                        Panel {
+                            Layout.fillWidth: true; flat: true
+                            implicitHeight: noteCol.implicitHeight + 20
+                            ColumnLayout {
+                                id: noteCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 4
+                                Text { text: qsTr("NOTES (%1)").arg(app.projectNotesModel.count); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: app.projectNotesModel.count > 0 ? qsTr("%1 project-local note(s) stored. Use the Inspector note editor on a firmware node to add notes.").arg(app.projectNotesModel.count) : ""
+                                    color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Scope and limitations
+            Panel {
+                Layout.fillWidth: true
+                implicitHeight: limitsCol.implicitHeight + 28
+                ColumnLayout {
+                    id: limitsCol
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 6
+                    Text { text: qsTr("SCOPE AND HONEST LIMITATIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    Text {
+                        Layout.fillWidth: true
+                        text: qsTr("• Parsing is defensive and offline; FirmwareScope never flashes, patches, executes or uploads firmware. • Signatures and trust chains are not verified: a present certificate table is only reported as present. • UEFI standard compression, Tiano-compatible compression and LZMA-F86 are recognized but not decoded in this version; LZMA GUID-defined sections are decoded with bounded liblzma limits. • ACPI AML is not decoded or executed. • High entropy may reflect compression, media data or randomness and is not proof of encryption. • Structural and heuristic observations are not vulnerability findings or a security certification.")
+                        color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap; lineHeight: 1.25
+                    }
+                }
+            }
+        }
+    }
+}

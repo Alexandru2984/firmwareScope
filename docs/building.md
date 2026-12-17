@@ -1,0 +1,66 @@
+# Building and Development
+
+## Requirements
+
+- Linux with a POSIX filesystem (read-only `mmap`, `openat`, `linkat`).
+- CMake ≥ 3.24, Ninja, a C++23 compiler (GCC 13+ or Clang 16+).
+- Qt 6 (minimum declared 6.5; verified locally with 6.10.2): Core, Gui, Widgets, Qml, Quick, Concurrent, Sql (`QSQLITE` plugin), Network, Test.
+- Capstone development files (headers + library; verified locally with 5.0.7, CI uses Ubuntu's `libcapstone-dev`).
+- liblzma development files.
+- Catch2 v3 if available; otherwise CMake fetches pinned tag `v3.8.1` with FetchContent.
+- Optional: Clang + compiler-rt for libFuzzer targets; Java 11+ only for Ghidra installation validation and real Ghidra runs. Java is not required for core/GUI/CLI operation.
+
+Ubuntu 24.04 CI installs: `cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtqml-workerscript qml6-module-qtquick-shapes libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev catch2`.
+
+## Project-local dependency prefix (no system modification)
+
+Development machines without system Qt QML/Capstone development packages can pass an extracted prefix. In this environment `qt6-declarative-dev`, `qt6-declarative-dev-tools` and `libcapstone-dev` `.deb` packages were extracted to `/tmp/opencode/qt-dev` (outside the repository and not committed), with Qt runtime libraries symlinked into that prefix. No system package or `sudo` was used.
+
+```sh
+cmake --preset debug \
+  -DFIRMWARESCOPE_DEPENDENCY_PREFIX=/path/to/extracted/usr \
+  -DCMAKE_PREFIX_PATH=/path/to/extracted/usr \
+  -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH=/path/to/extracted/usr
+cmake --build --preset debug
+QT_QPA_PLATFORM=offscreen ctest --preset debug --output-on-failure
+```
+
+CMake looks for Capstone under `FIRMWARESCOPE_DEPENDENCY_PREFIX` first. If Qt QML is in a non-system prefix, both `CMAKE_PREFIX_PATH` and `QT_ADDITIONAL_PACKAGES_PREFIX_PATH` are needed so `Qt6Qml`/`Qt6Quick` resolve.
+
+## Presets
+
+| Preset | Purpose |
+| --- | --- |
+| `debug` | Debug GUI + CLI + tests |
+| `release` | Release GUI + CLI + tests |
+| `cli-only` | Headless CLI + core/network tests (no Qt Quick/GUI sources) |
+| `sanitizers` | ASan + UBSan, CLI + core/network tests |
+| `fuzzing` | Clang libFuzzer target `fuzz_firmware` (GUI/tests off) |
+
+Build: `cmake --build --preset <name>`. Test: `ctest --preset debug|release|cli-only|sanitizers` (presets set `QT_QPA_PLATFORM=offscreen` and sanitizer options).
+
+## Translations
+
+Source strings use `qsTr`/`QCoreApplication::translate`. Romanian catalog: `translations/firmwareScope_ro.ts`, compiled to `firmwareScope_ro.qm` and embedded under `:/i18n`. Regenerate after source-string changes:
+
+```sh
+/usr/lib/qt6/bin/lupdate -locations none -no-obsolete src qml -ts translations/firmwareScope_ro.ts
+/usr/lib/qt6/bin/lrelease translations/firmwareScope_ro.ts -qm translations/firmwareScope_ro.qm
+```
+
+The translation catalog is intentionally partial (163 high-value messages); untranslated strings fall back to English. Application language switching reinstalls the translator and reloads the QML root while keeping open documents.
+
+## Running
+
+```sh
+./build/debug/firmwareScope                 # GUI
+./build/debug/firmwareScope image.bin       # GUI opening image
+./build/debug/firmwareScope --help          # CLI help
+QT_QPA_PLATFORM=offscreen ./build/debug/firmwareScope   # headless launch smoke test
+```
+
+The GUI links Qt Widgets only for native static `QFileDialog` dialogs; the interface itself is Qt Quick/QML. CLI commands use `QCoreApplication` and never load QML or Qt Quick.
+
+## Formatting and linting
+
+C++ follows Qt-style 4-space indentation, braces on the same line for functions/control blocks, English identifiers/comments and explicit ownership. CI enforces patch whitespace hygiene, absence of conflict markers and no tab characters in C++ sources. A clang-format configuration is not enforced because formatting tools were not installed in the development environment; this is noted as technical debt.

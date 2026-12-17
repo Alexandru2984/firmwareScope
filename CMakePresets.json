@@ -1,0 +1,97 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "FIRMWARESCOPE_BUILD_GUI": "ON",
+        "FIRMWARESCOPE_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "debug",
+      "inherits": "base",
+      "displayName": "Debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "release",
+      "inherits": "base",
+      "displayName": "Release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "cli-only",
+      "inherits": "base",
+      "displayName": "Debug (headless CLI only)",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIRMWARESCOPE_BUILD_GUI": "OFF",
+        "FIRMWARESCOPE_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "sanitizers",
+      "inherits": "base",
+      "displayName": "Debug + ASan/UBSan (CLI and core tests)",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "FIRMWARESCOPE_BUILD_GUI": "OFF",
+        "FIRMWARESCOPE_BUILD_TESTS": "ON",
+        "FIRMWARESCOPE_ENABLE_SANITIZERS": "ON"
+      }
+    },
+    {
+      "name": "fuzzing",
+      "inherits": "base",
+      "displayName": "Clang libFuzzer targets",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "FIRMWARESCOPE_BUILD_GUI": "OFF",
+        "FIRMWARESCOPE_BUILD_TESTS": "OFF",
+        "FIRMWARESCOPE_BUILD_FUZZERS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "cli-only", "configurePreset": "cli-only" },
+    { "name": "sanitizers", "configurePreset": "sanitizers" },
+    { "name": "fuzzing", "configurePreset": "fuzzing", "targets": ["fuzz_firmware"] }
+  ],
+  "testPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "output": { "outputOnFailure": true },
+      "environment": { "QT_QPA_PLATFORM": "offscreen" }
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "output": { "outputOnFailure": true },
+      "environment": { "QT_QPA_PLATFORM": "offscreen" }
+    },
+    {
+      "name": "cli-only",
+      "configurePreset": "cli-only",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "sanitizers",
+      "configurePreset": "sanitizers",
+      "output": { "outputOnFailure": true },
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=0:halt_on_error=1",
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
+      }
+    }
+  ]
+}

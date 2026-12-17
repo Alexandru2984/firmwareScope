@@ -1,0 +1,758 @@
+#pragma once
+
+#include "acpi/Acpi.h"
+#include "ai/Ai.h"
+#include "analysis/Analysis.h"
+#include "app/Models.h"
+#include "comparison/Compare.h"
+#include "core/Cancellation.h"
+#include "executables/Disassembler.h"
+#include "executables/Executable.h"
+#include "firmware/FirmwareParser.h"
+#include "ghidra/Ghidra.h"
+#include "projects/ProjectStore.h"
+
+#include <QObject>
+#include <QPointer>
+#include <QSettings>
+#include <QTranslator>
+#include <QStringList>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include <vector>
+
+namespace fs {
+
+class JobManager;
+
+struct ExecutableRecord {
+    FirmwareNode *node = nullptr; // null means the root image itself
+    ExecutableInfo info;
+};
+
+/// One open firmware image tab, owning its parse tree, analysis results and GUI models.
+class ImageDocument : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString name READ name CONSTANT)
+    Q_PROPERTY(QString path READ path CONSTANT)
+    Q_PROPERTY(QString sha256 READ sha256 CONSTANT)
+    Q_PROPERTY(double fileSize READ fileSize CONSTANT)
+    Q_PROPERTY(QString detectionDescription READ detectionDescription CONSTANT)
+    Q_PROPERTY(QString detectionConfidence READ detectionConfidence CONSTANT)
+    Q_PROPERTY(QString detectionId READ detectionId CONSTANT)
+    Q_PROPERTY(QString detectionEvidence READ detectionEvidence CONSTANT)
+    Q_PROPERTY(QString parserVersion READ parserVersion CONSTANT)
+    Q_PROPERTY(double nodeCount READ nodeCount CONSTANT)
+    Q_PROPERTY(int warningCount READ warningCount CONSTANT)
+    Q_PROPERTY(QVariantMap summary READ summary NOTIFY summaryChanged)
+    Q_PROPERTY(FirmwareTreeModel *treeModel READ treeModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *acpiModel READ acpiModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *executableModel READ executableModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *findingsModel READ findingsModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *stringsModel READ stringsModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *signaturesModel READ signaturesModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *statsModel READ statsModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *ghidraFunctionsModel READ ghidraFunctionsModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *ghidraAnalysesModel READ ghidraAnalysesModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *ghidraFunctionInstructionsModel READ ghidraFunctionInstructionsModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *findingsProxy READ findingsProxy CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *stringsProxy READ stringsProxy CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *executableProxy READ executableProxy CONSTANT)
+    Q_PROPERTY(QString acpiState READ acpiState NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString executablesState READ executablesState NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString findingsState READ findingsState NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString stringsState READ stringsState NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString entropyState READ entropyState NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString signaturesState READ signaturesState NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString statsState READ statsState NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString analysisError READ analysisError NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString stringsError READ stringsError NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString entropyError READ entropyError NOTIFY analysisStateChanged)
+    Q_PROPERTY(QVariantMap acpiSummary READ acpiSummary NOTIFY acpiChanged)
+    Q_PROPERTY(QVariantMap entropySummary READ entropySummary NOTIFY entropyChanged)
+    Q_PROPERTY(QVariantList entropyPoints READ entropyPoints NOTIFY entropyChanged)
+    Q_PROPERTY(QVariantMap stringsSummary READ stringsSummary NOTIFY stringsChanged)
+    Q_PROPERTY(QVariantMap signaturesSummary READ signaturesSummary NOTIFY signaturesChanged)
+    Q_PROPERTY(QVariantMap statsSummary READ statsSummary NOTIFY statsChanged)
+    Q_PROPERTY(QVariantMap findingsSummary READ findingsSummary NOTIFY findingsChanged)
+    Q_PROPERTY(QVariantMap dependencyGraph READ dependencyGraph NOTIFY dependencyGraphChanged)
+    Q_PROPERTY(int selectedExecutableIndex READ selectedExecutableIndex NOTIFY executableSelectionChanged)
+    Q_PROPERTY(QVariantMap executableDetail READ executableDetail NOTIFY executableSelectionChanged)
+    Q_PROPERTY(QString ghidraState READ ghidraState NOTIFY ghidraChanged)
+    Q_PROPERTY(QVariantMap ghidraInfo READ ghidraInfo NOTIFY ghidraChanged)
+    Q_PROPERTY(QVariantMap ghidraFunctionDetail READ ghidraFunctionDetail NOTIFY ghidraFunctionSelectionChanged)
+    Q_PROPERTY(int selectedGhidraFunction READ selectedGhidraFunction NOTIFY ghidraFunctionSelectionChanged)
+    Q_PROPERTY(int ghidraCurrentAnalysis READ ghidraCurrentAnalysis NOTIFY ghidraChanged)
+
+    friend class AppController;
+public:
+    ImageDocument(quint64 docId, const QString &path, std::shared_ptr<FileByteSource> fileSource,
+                  std::shared_ptr<FirmwareImage> image, QString sha256, QObject *parent = nullptr);
+    ~ImageDocument() override = default;
+
+    // Identity and core data (read by the controller and painted items).
+    quint64 docId = 0;
+    QString path_;
+    QString name_;
+    QString sha256_;
+    std::shared_ptr<FileByteSource> fileSource_;
+    std::shared_ptr<FirmwareImage> image_;
+    QString detectionConfidence_;
+    bool closed = false;
+    qint64 projectImageId = 0; // linked row in the open project database, 0 if not linked
+
+    QString name() const { return name_; }
+    QString path() const { return path_; }
+    QString sha256() const { return sha256_; }
+    double fileSize() const { return image_ ? static_cast<double>(image_->imageSize) : 0.0; }
+    QString detectionDescription() const { return image_ ? image_->detection.description : QString(); }
+    QString detectionConfidence() const { return detectionConfidence_; }
+    QString detectionId() const { return image_ ? image_->detection.id : QString(); }
+    QString detectionEvidence() const { return image_ ? image_->detection.evidence : QString(); }
+    QString parserVersion() const { return image_ ? image_->parserVersion : QString(); }
+    double nodeCount() const { return image_ ? static_cast<double>(image_->stats.nodeCount) : 0.0; }
+    int warningCount() const { return imageWarningCount_; }
+    QVariantMap summary() const { return summary_; }
+    FirmwareTreeModel *treeModel() const { return treeModel_; }
+    QAbstractItemModel *acpiModel() const { return acpiModel_; }
+    QAbstractItemModel *executableModel() const { return executableModel_; }
+    QAbstractItemModel *findingsModel() const { return findingsModel_; }
+    QAbstractItemModel *stringsModel() const { return stringsModel_; }
+    QAbstractItemModel *signaturesModel() const { return signaturesModel_; }
+    QAbstractItemModel *statsModel() const { return statsModel_; }
+    QAbstractItemModel *ghidraFunctionsModel() const { return ghidraFunctionsModel_; }
+    QAbstractItemModel *ghidraAnalysesModel() const { return ghidraAnalysesModel_; }
+    QAbstractItemModel *ghidraFunctionInstructionsModel() const { return ghidraInstructionsModel_; }
+    SearchFilterProxy *findingsProxy() const { return findingsProxy_; }
+    SearchFilterProxy *stringsProxy() const { return stringsProxy_; }
+    SearchFilterProxy *executableProxy() const { return executableProxy_; }
+    QString acpiState() const { return acpiState_; }
+    QString executablesState() const { return executablesState_; }
+    QString findingsState() const { return findingsState_; }
+    QString stringsState() const { return stringsState_; }
+    QString entropyState() const { return entropyState_; }
+    QString signaturesState() const { return signaturesState_; }
+    QString statsState() const { return statsState_; }
+    QString analysisError() const { return analysisError_; }
+    QString stringsError() const { return stringsError_; }
+    QString entropyError() const { return entropyError_; }
+    QVariantMap acpiSummary() const { return acpiSummary_; }
+    QVariantMap entropySummary() const { return entropySummary_; }
+    QVariantList entropyPoints() const { return entropyPoints_; }
+    QVariantMap stringsSummary() const { return stringsSummary_; }
+    QVariantMap signaturesSummary() const { return signaturesSummary_; }
+    QVariantMap statsSummary() const { return statsSummary_; }
+    QVariantMap findingsSummary() const { return findingsSummary_; }
+    QVariantMap dependencyGraph() const { return dependencyGraph_; }
+    int selectedExecutableIndex() const { return selectedExecutableIndex_; }
+    QVariantMap executableDetail() const { return executableDetail_; }
+    QString ghidraState() const { return ghidraState_; }
+    QVariantMap ghidraInfo() const { return ghidraInfo_; }
+    QVariantMap ghidraFunctionDetail() const { return ghidraFunctionDetail_; }
+    int selectedGhidraFunction() const { return selectedGhidraFunction_; }
+    int ghidraCurrentAnalysis() const { return ghidraCurrentAnalysis_; }
+
+    // Baseline results captured when the image is opened.
+    AcpiScanResult acpi_;
+    std::vector<ExecutableRecord> execRecords_;
+    std::vector<Finding> findings_;
+    bool acpiReady = false;
+    bool execReady = false;
+    bool findingsReady = false;
+
+    // Optional analysis results.
+    StringScanResult strings_;
+    EntropyResult entropy_;
+    SignatureScanResult signatures_;
+    StatisticsResult statistics_;
+    bool stringsReady = false;
+    bool entropyReady = false;
+    bool signaturesReady = false;
+    bool statsReady = false;
+
+    // Hex view state.
+    std::shared_ptr<const ByteSource> hexSource_;
+    QString hexProvenance_;
+    bool hexDerived_ = false;
+    uint64_t hexDisplayBase_ = 0;
+    uint64_t hexHighlightStart_ = kInvalidOffset;
+    uint64_t hexHighlightLength_ = 0;
+    QVector<QPair<uint64_t, uint64_t>> hexSearchHits_;
+    int hexActiveHit_ = -1;
+
+    // Ghidra state.
+    std::vector<GhidraAnalysisResult> ghidraAnalyses_;
+    int ghidraCurrentAnalysis_ = -1;
+    int selectedGhidraFunction_ = -1;
+    QVariantMap ghidraInfo_;
+    QVariantMap ghidraFunctionDetail_;
+    QHash<int, int> ghidraIndexByExecutable_;
+
+    // Assistant history for this image.
+    QList<QVariantMap> chatHistory_;
+
+    // Methods used by controller/models/hex view.
+    void setHexSource(std::shared_ptr<const ByteSource> source, const QString &provenance, bool derived, uint64_t displayBase);
+    void setHexHighlight(uint64_t start, uint64_t length);
+    void setHexSearchHits(const QVector<QPair<uint64_t, uint64_t>> &hits, int active = -1);
+    void requestHexJump(uint64_t offset, uint64_t length);
+    void setStateProperty(const char *name, const QString &value);
+    void replaceBaseline(AcpiScanResult acpi, std::vector<ExecutableInfo> infos, std::vector<ExecutableRecord> records,
+                         std::vector<Finding> findings);
+
+    // Setters for controller.
+    void setAcpiState(const QString &s) { acpiState_ = s; emit analysisStateChanged(); }
+    void setExecutablesState(const QString &s) { executablesState_ = s; emit analysisStateChanged(); }
+    void setFindingsState(const QString &s) { findingsState_ = s; emit analysisStateChanged(); }
+    void setStringsState(const QString &s) { stringsState_ = s; emit analysisStateChanged(); }
+    void setEntropyState(const QString &s) { entropyState_ = s; emit analysisStateChanged(); }
+    void setSignaturesState(const QString &s) { signaturesState_ = s; emit analysisStateChanged(); }
+    void setStatsState(const QString &s) { statsState_ = s; emit analysisStateChanged(); }
+    void setAnalysisError(const QString &s) { analysisError_ = s; emit analysisStateChanged(); }
+    void setStringsError(const QString &s) { stringsError_ = s; emit analysisStateChanged(); }
+    void setEntropyError(const QString &s) { entropyError_ = s; emit analysisStateChanged(); }
+
+    void applyAcpiResult(AcpiScanResult result);
+    void applyExecutablesResult(std::vector<ExecutableRecord> records);
+    void applyFindingsResult(std::vector<Finding> findings);
+    void applyEntropyResult(EntropyResult result, uint32_t windowSize);
+    void applyStringsResult(StringScanResult result);
+    void applySignaturesResult(SignatureScanResult result);
+    void applyStatisticsResult(StatisticsResult result);
+    void selectExecutable(int modelRow);
+    void applyGhidraResult(GhidraAnalysisResult result);
+    void selectGhidraFunction(int row);
+    void selectGhidraAnalysis(int index);
+    void setGhidraState(const QString &state, const QString &error, const QString &logPath = {});
+    void rebuildDependencyGraph();
+
+signals:
+    void summaryChanged();
+    void analysisStateChanged();
+    void acpiChanged();
+    void findingsChanged();
+    void stringsChanged();
+    void entropyChanged();
+    void signaturesChanged();
+    void statsChanged();
+    void dependencyGraphChanged();
+    void executableSelectionChanged();
+    void ghidraChanged();
+    void ghidraFunctionSelectionChanged();
+    void hexViewChanged();
+    void hexOverlaysChanged();
+    void hexJumpRequested(qulonglong offset, qulonglong length);
+
+private:
+    void buildSummary();
+    void buildDependencyGraph();
+    void buildGhidraModels();
+
+    FirmwareTreeModel *treeModel_ = nullptr;
+    RecordListModel *acpiModel_ = nullptr;
+    RecordListModel *executableModel_ = nullptr;
+    RecordListModel *findingsModel_ = nullptr;
+    RecordListModel *stringsModel_ = nullptr;
+    RecordListModel *signaturesModel_ = nullptr;
+    RecordListModel *statsModel_ = nullptr;
+    RecordListModel *ghidraFunctionsModel_ = nullptr;
+    RecordListModel *ghidraAnalysesModel_ = nullptr;
+    RecordListModel *ghidraInstructionsModel_ = nullptr;
+    SearchFilterProxy *findingsProxy_ = nullptr;
+    SearchFilterProxy *stringsProxy_ = nullptr;
+    SearchFilterProxy *executableProxy_ = nullptr;
+
+    QVariantMap summary_;
+    QVariantMap acpiSummary_;
+    QVariantMap entropySummary_;
+    QVariantList entropyPoints_;
+    QVariantMap stringsSummary_;
+    QVariantMap signaturesSummary_;
+    QVariantMap statsSummary_;
+    QVariantMap findingsSummary_;
+    QVariantMap dependencyGraph_;
+    QVariantMap executableDetail_;
+    QString acpiState_ = QStringLiteral("idle");
+    QString executablesState_ = QStringLiteral("idle");
+    QString findingsState_ = QStringLiteral("idle");
+    QString stringsState_ = QStringLiteral("idle");
+    QString entropyState_ = QStringLiteral("idle");
+    QString signaturesState_ = QStringLiteral("idle");
+    QString statsState_ = QStringLiteral("idle");
+    QString analysisError_;
+    QString stringsError_;
+    QString entropyError_;
+    QString ghidraState_ = QStringLiteral("idle");
+    int selectedExecutableIndex_ = -1;
+    int imageWarningCount_ = 0;
+    uint32_t entropyWindow_ = 4096;
+};
+
+/// Main native application controller exposed to QML. Owns documents, background jobs, project store,
+/// comparison state, Ghidra workflow and the local-only AI assistant.
+class AppController : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QVariantList images READ images NOTIFY imagesChanged)
+    Q_PROPERTY(int imageCount READ imageCount NOTIFY imagesChanged)
+    Q_PROPERTY(int activeImageIndex READ activeImageIndex WRITE setActiveImageIndex NOTIFY activeImageChanged)
+    Q_PROPERTY(ImageDocument *activeDocument READ activeDocument NOTIFY activeImageChanged)
+    Q_PROPERTY(QVariantMap theme READ theme NOTIFY themeChanged)
+    Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY themeModeChanged)
+    Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
+    Q_PROPERTY(int bytesPerRow READ bytesPerRow WRITE setBytesPerRow NOTIFY bytesPerRowChanged)
+    Q_PROPERTY(int grouping READ grouping WRITE setGrouping NOTIFY groupingChanged)
+    Q_PROPERTY(QVariantList jobs READ jobs NOTIFY jobsChanged)
+    Q_PROPERTY(QVariantList messages READ messages NOTIFY messagesChanged)
+    Q_PROPERTY(QVariantMap inspector READ inspector NOTIFY inspectorChanged)
+    Q_PROPERTY(QString currentPage READ currentPage WRITE setCurrentPage NOTIFY currentPageChanged)
+    Q_PROPERTY(QString statusText READ statusText NOTIFY statusTextChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(QVariantMap hexInspection READ hexInspection NOTIFY hexInspectionChanged)
+    Q_PROPERTY(QVariantList hexSearchHits READ hexSearchHits NOTIFY hexSearchChanged)
+    Q_PROPERTY(int hexSearchActive READ hexSearchActive NOTIFY hexSearchChanged)
+    Q_PROPERTY(QString hexSearchStatus READ hexSearchStatus NOTIFY hexSearchChanged)
+
+    // Comparison workspace.
+    Q_PROPERTY(int compareAIndex READ compareAIndex WRITE setCompareAIndex NOTIFY compareSelectionChanged)
+    Q_PROPERTY(int compareBIndex READ compareBIndex WRITE setCompareBIndex NOTIFY compareSelectionChanged)
+    Q_PROPERTY(QAbstractItemModel *rawDiffModel READ rawDiffModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *structDiffProxy READ structDiffProxy CONSTANT)
+    Q_PROPERTY(QVariantMap rawSummary READ rawSummary NOTIFY rawCompareChanged)
+    Q_PROPERTY(QVariantMap structSummary READ structSummary NOTIFY structCompareChanged)
+    Q_PROPERTY(QVariantMap compareDetail READ compareDetail NOTIFY compareDetailChanged)
+    Q_PROPERTY(QString rawCompareState READ rawCompareState NOTIFY rawCompareChanged)
+    Q_PROPERTY(QString structCompareState READ structCompareState NOTIFY structCompareChanged)
+    Q_PROPERTY(QString rawCompareError READ rawCompareError NOTIFY rawCompareChanged)
+    Q_PROPERTY(QString structCompareError READ structCompareError NOTIFY structCompareChanged)
+
+    // Disassembly workspace.
+    Q_PROPERTY(QAbstractItemModel *disasmModel READ disasmModel CONSTANT)
+    Q_PROPERTY(QVariantMap disasmSummary READ disasmSummary NOTIFY disasmChanged)
+    Q_PROPERTY(QString disasmState READ disasmState NOTIFY disasmChanged)
+    Q_PROPERTY(QString disasmError READ disasmError NOTIFY disasmChanged)
+
+    // Ghidra comparison workspace.
+    Q_PROPERTY(QAbstractItemModel *ghidraCompareModel READ ghidraCompareModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *ghidraCompareProxy READ ghidraCompareProxy CONSTANT)
+    Q_PROPERTY(QVariantMap ghidraCompareSummary READ ghidraCompareSummary NOTIFY ghidraCompareChanged)
+    Q_PROPERTY(QVariantMap ghidraCompareDetail READ ghidraCompareDetail NOTIFY ghidraCompareDetailChanged)
+    Q_PROPERTY(QString ghidraCompareState READ ghidraCompareState NOTIFY ghidraCompareChanged)
+    Q_PROPERTY(QString ghidraCompareError READ ghidraCompareError NOTIFY ghidraCompareChanged)
+
+    // Local AI assistant.
+    Q_PROPERTY(QAbstractItemModel *assistantModel READ assistantModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *assistantEvidenceModel READ assistantEvidenceModel CONSTANT)
+    Q_PROPERTY(QVariantMap assistantContextInfo READ assistantContextInfo NOTIFY assistantChanged)
+    Q_PROPERTY(QVariantMap assistantStatus READ assistantStatus NOTIFY assistantChanged)
+    Q_PROPERTY(QString assistantDraft READ assistantDraft WRITE setAssistantDraft NOTIFY assistantDraftChanged)
+    Q_PROPERTY(QString aiProvider READ aiProvider WRITE setAiProvider NOTIFY aiSettingsChanged)
+    Q_PROPERTY(QString aiEndpoint READ aiEndpoint WRITE setAiEndpoint NOTIFY aiSettingsChanged)
+    Q_PROPERTY(QString aiModel READ aiModel WRITE setAiModel NOTIFY aiSettingsChanged)
+    Q_PROPERTY(int aiContextBudget READ aiContextBudget WRITE setAiContextBudget NOTIFY aiSettingsChanged)
+    Q_PROPERTY(int aiMaxTokens READ aiMaxTokens WRITE setAiMaxTokens NOTIFY aiSettingsChanged)
+    Q_PROPERTY(double aiTemperature READ aiTemperature WRITE setAiTemperature NOTIFY aiSettingsChanged)
+    Q_PROPERTY(bool aiStreaming READ aiStreaming WRITE setAiStreaming NOTIFY aiSettingsChanged)
+    Q_PROPERTY(bool aiSaveToProject READ aiSaveToProject WRITE setAiSaveToProject NOTIFY aiSettingsChanged)
+    Q_PROPERTY(QVariantList aiModels READ aiModels NOTIFY aiModelsChanged)
+    Q_PROPERTY(bool aiBusy READ aiBusy NOTIFY aiBusyChanged)
+
+    // Ghidra installation settings.
+    Q_PROPERTY(QString ghidraInstallDir READ ghidraInstallDir WRITE setGhidraInstallDir NOTIFY ghidraSettingsChanged)
+    Q_PROPERTY(QVariantMap ghidraInstallation READ ghidraInstallation NOTIFY ghidraSettingsChanged)
+
+    // Project workspace.
+    Q_PROPERTY(bool projectOpen READ projectOpen NOTIFY projectChanged)
+    Q_PROPERTY(QString projectPath READ projectPath NOTIFY projectChanged)
+    Q_PROPERTY(QString projectStatusText READ projectStatusText NOTIFY projectStatusChanged)
+    Q_PROPERTY(QVariantMap projectInfo READ projectInfo NOTIFY projectChanged)
+    Q_PROPERTY(QAbstractItemModel *projectImagesModel READ projectImagesModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *projectBookmarksModel READ projectBookmarksModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *projectNotesModel READ projectNotesModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *projectGuidModel READ projectGuidModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *projectSearchesModel READ projectSearchesModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *exportHistoryModel READ exportHistoryModel CONSTANT)
+
+public:
+    explicit AppController(QObject *parent = nullptr);
+    ~AppController() override;
+
+    QVariantList images() const;
+    int imageCount() const { return static_cast<int>(documents_.size()); }
+    int activeImageIndex() const { return activeIndex_; }
+    void setActiveImageIndex(int index);
+    ImageDocument *activeDocument() const;
+    QVariantMap theme() const { return theme_; }
+    QString themeMode() const { return themeMode_; }
+    void setThemeMode(const QString &mode);
+    QString language() const { return language_; }
+    void setLanguage(const QString &language);
+    int bytesPerRow() const { return bytesPerRow_; }
+    void setBytesPerRow(int value);
+    int grouping() const { return grouping_; }
+    void setGrouping(int value);
+    QVariantList jobs() const;
+    QVariantList messages() const { return messages_; }
+    QVariantMap inspector() const { return inspector_; }
+    QString currentPage() const { return currentPage_; }
+    void setCurrentPage(const QString &page);
+    QString statusText() const { return statusText_; }
+    bool busy() const { return busyJobs_ > 0; }
+    QVariantMap hexInspection() const { return hexInspection_; }
+    QVariantList hexSearchHits() const;
+    int hexSearchActive() const { return hexSearchActive_; }
+    QString hexSearchStatus() const { return hexSearchStatus_; }
+
+    int compareAIndex() const { return compareAIndex_; }
+    int compareBIndex() const { return compareBIndex_; }
+    void setCompareAIndex(int index);
+    void setCompareBIndex(int index);
+    QAbstractItemModel *rawDiffModel() const { return rawDiffModel_; }
+    SearchFilterProxy *structDiffProxy() const { return structDiffProxy_; }
+    QVariantMap rawSummary() const { return rawSummary_; }
+    QVariantMap structSummary() const { return structSummary_; }
+    QVariantMap compareDetail() const { return compareDetail_; }
+    QString rawCompareState() const { return rawCompareState_; }
+    QString structCompareState() const { return structCompareState_; }
+    QString rawCompareError() const { return rawCompareError_; }
+    QString structCompareError() const { return structCompareError_; }
+
+    QAbstractItemModel *disasmModel() const { return disasmModel_; }
+    QVariantMap disasmSummary() const { return disasmSummary_; }
+    QString disasmState() const { return disasmState_; }
+    QString disasmError() const { return disasmError_; }
+
+    QAbstractItemModel *ghidraCompareModel() const { return ghidraCompareModel_; }
+    SearchFilterProxy *ghidraCompareProxy() const { return ghidraCompareProxy_; }
+    QVariantMap ghidraCompareSummary() const { return ghidraCompareSummary_; }
+    QVariantMap ghidraCompareDetail() const { return ghidraCompareDetail_; }
+    QString ghidraCompareState() const { return ghidraCompareState_; }
+    QString ghidraCompareError() const { return ghidraCompareError_; }
+
+    QAbstractItemModel *assistantModel() const { return assistantModel_; }
+    QAbstractItemModel *assistantEvidenceModel() const { return assistantEvidenceModel_; }
+    QVariantMap assistantContextInfo() const { return assistantContextInfo_; }
+    QVariantMap assistantStatus() const { return assistantStatus_; }
+    QString assistantDraft() const { return assistantDraft_; }
+    void setAssistantDraft(const QString &text);
+    QString aiProvider() const { return aiProvider_; }
+    void setAiProvider(const QString &provider);
+    QString aiEndpoint() const { return aiEndpoint_; }
+    void setAiEndpoint(const QString &endpoint);
+    QString aiModel() const { return aiModelName_; }
+    void setAiModel(const QString &model);
+    int aiContextBudget() const { return aiContextBudget_; }
+    void setAiContextBudget(int value);
+    int aiMaxTokens() const { return aiMaxTokens_; }
+    void setAiMaxTokens(int value);
+    double aiTemperature() const { return aiTemperature_; }
+    void setAiTemperature(double value);
+    bool aiStreaming() const { return aiStreaming_; }
+    void setAiStreaming(bool value);
+    bool aiSaveToProject() const { return aiSaveToProject_; }
+    void setAiSaveToProject(bool value);
+    QVariantList aiModels() const { return aiModels_; }
+    bool aiBusy() const { return aiBusy_; }
+
+    QString ghidraInstallDir() const { return ghidraInstallDir_; }
+    void setGhidraInstallDir(const QString &dir);
+    QVariantMap ghidraInstallation() const { return ghidraInstallation_; }
+
+    bool projectOpen() const { return project_.isOpen(); }
+    QString projectPath() const { return project_.path(); }
+    QString projectStatusText() const { return projectStatusText_; }
+    QVariantMap projectInfo() const { return projectInfo_; }
+    QAbstractItemModel *projectImagesModel() const { return projectImagesModel_; }
+    QAbstractItemModel *projectBookmarksModel() const { return projectBookmarksModel_; }
+    QAbstractItemModel *projectNotesModel() const { return projectNotesModel_; }
+    QAbstractItemModel *projectGuidModel() const { return projectGuidModel_; }
+    QAbstractItemModel *projectSearchesModel() const { return projectSearchesModel_; }
+    QAbstractItemModel *exportHistoryModel() const { return exportHistoryModel_; }
+
+    // Image tabs.
+    Q_INVOKABLE void openImageDialog();
+    Q_INVOKABLE bool openImagePath(const QString &path);
+    Q_INVOKABLE void closeImage(int index);
+    Q_INVOKABLE void showMessage(const QString &level, const QString &text);
+
+    // Firmware Explorer and inspector actions.
+    Q_INVOKABLE void selectTreeNode(int nodeId);
+    Q_INVOKABLE void inspectorAction(const QString &actionId);
+    Q_INVOKABLE void saveInspectorNote(const QString &text);
+    Q_INVOKABLE void copyText(const QString &text);
+
+    // Hex workspace.
+    Q_INVOKABLE void updateHexSelection(quint64 start, quint64 length);
+    Q_INVOKABLE void searchHex(const QString &query, const QString &mode);
+    Q_INVOKABLE void hexNextHit();
+    Q_INVOKABLE void hexPrevHit();
+    Q_INVOKABLE void saveHexSearch();
+
+    // Analysis triggers.
+    Q_INVOKABLE void runStrings();
+    Q_INVOKABLE void runEntropy();
+    Q_INVOKABLE void runSignatures();
+    Q_INVOKABLE void runStatistics();
+    Q_INVOKABLE void refreshBaseline();
+
+    // Table selections.
+    Q_INVOKABLE void selectAcpiRow(int row);
+    Q_INVOKABLE void selectExecutableRow(int row);
+    Q_INVOKABLE void selectFindingRow(int row);
+    Q_INVOKABLE void selectStringRow(int row);
+    Q_INVOKABLE void selectSignatureRow(int row);
+    Q_INVOKABLE void selectGraphNode(const QString &guid);
+    Q_INVOKABLE void selectRawDiffRow(int row);
+    Q_INVOKABLE void selectStructDiffRow(int row);
+    Q_INVOKABLE void selectDisasmRow(int row);
+    Q_INVOKABLE void selectGhidraFunctionRow(int row);
+    Q_INVOKABLE void selectGhidraCompareRow(int row);
+    Q_INVOKABLE void selectGhidraAnalysisRow(int row);
+
+    // Comparison.
+    Q_INVOKABLE void runRawCompare();
+    Q_INVOKABLE void runStructuralCompare();
+    Q_INVOKABLE void exportStructuralComparison(const QString &format);
+    Q_INVOKABLE void gotoNodeFromInspector();
+
+    // Disassembly.
+    Q_INVOKABLE void runDisassembly(const QString &arch, const QString &offsetText, const QString &lengthText,
+                                    const QString &baseText);
+    Q_INVOKABLE void disassembleSelectedExecutable();
+    Q_INVOKABLE void showDisasmInstructionInHex();
+
+    // Ghidra.
+    Q_INVOKABLE void checkGhidraInstallation();
+    Q_INVOKABLE void runGhidraOnSelectedExecutable();
+    Q_INVOKABLE void launchGhidraGui();
+    Q_INVOKABLE void compareGhidraAcrossImages();
+    Q_INVOKABLE void copyGhidraPseudocode();
+
+    // Assistant.
+    Q_INVOKABLE void refreshAiModels();
+    Q_INVOKABLE void askAssistant(const QString &scope);
+    Q_INVOKABLE void sendAssistantMessage(const QString &text);
+    Q_INVOKABLE void cancelAiRequest();
+    Q_INVOKABLE void clearAssistantConversation();
+    Q_INVOKABLE void navigateToEvidence(const QString &id);
+
+    // Project and reports.
+    Q_INVOKABLE void newProjectDialog();
+    Q_INVOKABLE bool createProjectAtPath(const QString &path);
+    Q_INVOKABLE void openProjectDialog();
+    Q_INVOKABLE bool openProjectAtPath(const QString &path);
+    Q_INVOKABLE void closeProject();
+    Q_INVOKABLE void addActiveImageToProject();
+    Q_INVOKABLE void verifyProjectImage(int row);
+    Q_INVOKABLE void relinkProjectImage(int row);
+    Q_INVOKABLE void removeProjectImage(int row);
+    Q_INVOKABLE void addGuidLabelFromUi(const QString &guid, const QString &label);
+    Q_INVOKABLE void removeGuidLabelRow(int row);
+    Q_INVOKABLE void exportReportDialog(const QString &format);
+    Q_INVOKABLE void exportManifestDialog();
+    Q_INVOKABLE void importManifestDialog();
+    Q_INVOKABLE void exportDependencyGraph(const QString &format);
+    Q_INVOKABLE void cancelJob(int id);
+    Q_INVOKABLE void goToHexOffset(qint64 offset, int length = 64);
+
+signals:
+    void imagesChanged();
+    void activeImageChanged();
+    void themeChanged();
+    void themeModeChanged();
+    void languageChanged();
+    void languageChangeRequested();
+    void bytesPerRowChanged();
+    void groupingChanged();
+    void jobsChanged();
+    void messagesChanged();
+    void inspectorChanged();
+    void currentPageChanged();
+    void statusTextChanged();
+    void busyChanged();
+    void hexInspectionChanged();
+    void hexSearchChanged();
+    void compareSelectionChanged();
+    void rawCompareChanged();
+    void structCompareChanged();
+    void compareDetailChanged();
+    void disasmChanged();
+    void ghidraCompareChanged();
+    void ghidraCompareDetailChanged();
+    void assistantChanged();
+    void assistantDraftChanged();
+    void aiSettingsChanged();
+    void aiModelsChanged();
+    void aiBusyChanged();
+    void ghidraSettingsChanged();
+    void projectChanged();
+    void projectStatusChanged();
+
+private:
+    ImageDocument *documentAt(int index) const;
+    ImageDocument *documentForSize(int index) const;
+    void setActiveIndexInternal(int index);
+    void refreshTheme();
+    void applyLanguageTranslator();
+    void updateInspector();
+    QVariantMap baseInspector(const QString &title, const QString &subtitle = {}) const;
+    QVariantMap makeNodeInspector(ImageDocument *doc, FirmwareNode *node, int nodeId);
+    QVariantMap makeHexInspector() const;
+    void refreshHexInspection();
+    void attachHexSourceFromNode(ImageDocument *doc, int nodeId, bool jump);
+    void loadSettings();
+    void saveSetting(const QString &key, const QVariant &value);
+    AiSettings currentAiSettings() const;
+    void updateAssistantStatus();
+    void appendAssistantMessage(const QString &role, const QString &text, const QString &model, const QString &evidenceJson = {},
+                                const QString &invalidJson = {}, const QString &status = QStringLiteral("done"));
+    QList<AiContextSection> buildAssistantSections(const QString &scope, QString &scopeTitle, QString &error);
+    void startLoadJob(const QString &path);
+    void startJob(const QString &title, const QString &tag, std::function<void(const CancellationToken &, const std::function<void(int, const QString &)> &)> work,
+                  std::function<void()> onSuccess, std::function<void(const QString &)> onError);
+    void cancelJobsByTag(const QString &tag);
+    void refreshProjectModels();
+    void refreshProjectInfo();
+    void refreshDocMarks(ImageDocument *doc);
+    void setProjectStatus(const QString &text);
+    QString mimeForFormat(const QString &format) const;
+    void exportReportToPath(const QString &format, const QString &path);
+    void setHexSearchState(const QVector<QPair<uint64_t, uint64_t>> &hits, int active, const QString &status);
+    void restoreChatForActiveDocument();
+    void writeChatToModel();
+    void applyGhidraComparison(const GhidraAnalysisResult &a, const GhidraAnalysisResult &b);
+    QVariantMap buildEffectiveInspector() const;
+    void handleInspectorAction(const QString &actionId);
+
+    std::vector<ImageDocument *> documents_;
+    int activeIndex_ = -1;
+    quint64 nextDocId_ = 1;
+    std::unique_ptr<JobManager> jobs_;
+    QSettings settings_;
+    QVariantMap theme_;
+    QString themeMode_ = QStringLiteral("dark");
+    QString language_ = QStringLiteral("en");
+    QTranslator *translator_ = nullptr;
+    int bytesPerRow_ = 16;
+    int grouping_ = 1;
+    QVariantList messages_;
+    QVariantMap inspector_;
+    QString currentPage_ = QStringLiteral("overview");
+    QString statusText_;
+    int busyJobs_ = 0;
+    QVariantMap hexInspection_;
+    QVariantMap pendingInspector_;
+    int inspectorNodeId_ = -1;
+    QString inspectorKey_;
+    QString inspectorScope_;
+    QVector<QPair<uint64_t, uint64_t>> hexSearchHits_;
+    int hexSearchActive_ = -1;
+    QString hexSearchStatus_;
+    QString lastHexQuery_;
+    QString lastHexMode_;
+
+    // Comparison state.
+    int compareAIndex_ = -1;
+    int compareBIndex_ = -1;
+    RecordListModel *rawDiffModel_ = nullptr;
+    RecordListModel *structDiffModel_ = nullptr;
+    SearchFilterProxy *structDiffProxy_ = nullptr;
+    QVariantMap rawSummary_;
+    QVariantMap structSummary_;
+    QVariantMap compareDetail_;
+    QString rawCompareState_ = QStringLiteral("idle");
+    QString structCompareState_ = QStringLiteral("idle");
+    QString rawCompareError_;
+    QString structCompareError_;
+    std::shared_ptr<const ByteSource> rawSourceA_, rawSourceB_;
+    QString rawNameA_, rawNameB_, rawShaA_, rawShaB_;
+    RawCompareResult rawResult_;
+    StructuralCompareResult structResult_;
+    QString structNameA_, structNameB_, structShaA_, structShaB_;
+    int selectedRawRow_ = -1;
+    int selectedStructRow_ = -1;
+    bool rawReady_ = false;
+    bool structReady_ = false;
+
+    // Disassembly state.
+    RecordListModel *disasmModel_ = nullptr;
+    QVariantMap disasmSummary_;
+    QString disasmState_ = QStringLiteral("idle");
+    QString disasmError_;
+    DisasmResult lastDisasm_;
+    QString lastDisasmContext_;
+
+    // Ghidra comparison.
+    RecordListModel *ghidraCompareModel_ = nullptr;
+    SearchFilterProxy *ghidraCompareProxy_ = nullptr;
+    QVariantMap ghidraCompareSummary_;
+    QVariantMap ghidraCompareDetail_;
+    QString ghidraCompareState_ = QStringLiteral("idle");
+    QString ghidraCompareError_;
+    GhidraComparisonResult ghidraComparison_;
+    QString ghidraCompareNameA_, ghidraCompareNameB_;
+
+    // Assistant.
+    AiClient *aiClient_ = nullptr;
+    RecordListModel *assistantModel_ = nullptr;
+    RecordListModel *assistantEvidenceModel_ = nullptr;
+    QVariantMap assistantContextInfo_;
+    QVariantMap assistantStatus_;
+    QString assistantDraft_;
+    AiContextBundle pendingBundle_;
+    bool hasPendingBundle_ = false;
+    QString pendingQuestion_;
+    int streamingRow_ = -1;
+    bool aiBusy_ = false;
+    QString aiProvider_ = QStringLiteral("ollama");
+    QString aiEndpoint_ = QStringLiteral("http://127.0.0.1:11434");
+    QString aiModelName_;
+    int aiContextBudget_ = 4096;
+    int aiMaxTokens_ = 512;
+    double aiTemperature_ = 0.2;
+    bool aiStreaming_ = true;
+    bool aiSaveToProject_ = false;
+    QVariantList aiModels_;
+
+    // Ghidra settings.
+    QString ghidraInstallDir_;
+    QVariantMap ghidraInstallation_;
+
+    // Project state.
+    ProjectStore project_;
+    QString projectStatusText_;
+    QVariantMap projectInfo_;
+    RecordListModel *projectImagesModel_ = nullptr;
+    RecordListModel *projectBookmarksModel_ = nullptr;
+    RecordListModel *projectNotesModel_ = nullptr;
+    RecordListModel *projectGuidModel_ = nullptr;
+    RecordListModel *projectSearchesModel_ = nullptr;
+    RecordListModel *exportHistoryModel_ = nullptr;
+    QVector<ProjectImage> cachedProjectImages_;
+
+    // Ephemeral selection / context state.
+    int selectedAcpiIndex_ = -1;
+    int selectedFindingIndex_ = -1;
+    int selectedStringIndex_ = -1;
+    int selectedSignatureIndex_ = -1;
+    QString selectedGraphGuid_;
+    uint64_t hexSelStart_ = 0;
+    uint64_t hexSelLength_ = 0;
+    uint64_t compareGeneration_ = 0;
+    int selectedDisasmRow_ = -1;
+    QVariantMap selectedDisasmInstruction_;
+    FirmwareNode *disasmNode_ = nullptr;
+    quint64 disasmDocId_ = 0;
+    uint64_t disasmPayloadBase_ = 0;
+    QString aiLastError_;
+    QString aiLastStats_;
+    void activateDocument(int index, bool force);
+    void rebuildDocFindings(ImageDocument *doc);
+    void setStatusText(const QString &text);
+    int selectedGhidraCompareRow_ = -1;
+};
+
+} // namespace fs
