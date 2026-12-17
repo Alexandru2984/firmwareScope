@@ -36,8 +36,7 @@ ccache/
 *.gcno
 *.profraw
 *.profdata
-core
-core.*
+core.[0-9]*
 *.dmp
 crash-*
 fuzz-*
