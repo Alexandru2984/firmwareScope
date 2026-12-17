@@ -4,7 +4,7 @@
 
 - Linux with a POSIX filesystem (read-only `mmap`, `openat`, `linkat`).
 - CMake ≥ 3.24, Ninja, a C++23 compiler (GCC 13+ or Clang 16+).
-- Qt 6 (minimum declared 6.5; verified locally with 6.10.2): Core, Gui, Widgets, Qml, Quick, Concurrent, Sql (`QSQLITE` plugin), Network, Test.
+- Qt 6 (minimum declared 6.4; verified locally with 6.10.2): Core, Gui, Widgets, Qml, Quick, Concurrent, Sql (`QSQLITE` plugin), Network, Test.
 - Capstone development files (headers + library; verified locally with 5.0.7, CI uses Ubuntu's `libcapstone-dev`).
 - liblzma development files.
 - Catch2 v3 if available; otherwise CMake fetches pinned tag `v3.8.1` with FetchContent.

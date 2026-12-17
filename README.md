@@ -41,7 +41,7 @@ No genuine screenshots are committed yet. The QML interface is exercised by auto
 ## Technology stack
 
 - **C++23**, CMake ≥ 3.24, Ninja
-- **Qt 6.10** locally (minimum declared 6.5): Core, Gui, Widgets (native file dialogs), Qml, Quick, Concurrent, Sql (SQLite), Network; Qt Test
+- **Qt 6.10** locally (minimum declared 6.4): Core, Gui, Widgets (native file dialogs), Qml, Quick, Concurrent, Sql (SQLite), Network; Qt Test
 - **Catch2 v3.8.1** (fetched via CMake if not installed)
 - **Capstone 5.0.7** (extracted project-local development package locally; Ubuntu package in CI)
 - **liblzma 5.8.3**

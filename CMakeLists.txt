@@ -24,9 +24,9 @@ if(FIRMWARESCOPE_ENABLE_SANITIZERS)
     add_compile_definitions(FIRMWARESCOPE_SANITIZERS=1)
 endif()
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Sql Network)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Sql Network)
 if(FIRMWARESCOPE_BUILD_GUI)
-    find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Qml Quick Concurrent)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Qml Quick Concurrent)
 endif()
 find_package(LibLZMA REQUIRED)
 

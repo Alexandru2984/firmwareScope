@@ -1,4 +1,4 @@
-find_package(Qt6 6.5 REQUIRED COMPONENTS Test Network)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Test Network)
 
 find_package(Catch2 3 QUIET)
 if(NOT Catch2_FOUND)
@@ -32,7 +32,7 @@ include(Catch)
 catch_discover_tests(firmware_tests TEST_PREFIX "unit:" PROPERTIES TIMEOUT 120)
 
 if(FIRMWARESCOPE_BUILD_GUI)
-    find_package(Qt6 6.5 REQUIRED COMPONENTS Test Quick Qml Concurrent Gui Widgets)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Test Quick Qml Concurrent Gui Widgets)
     file(GLOB_RECURSE FIRMWARESCOPE_TEST_QML_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/qml/*.qml")
     add_executable(tst_gui
         qt/tst_gui.cpp
