@@ -35,6 +35,7 @@ All notable changes to FirmwareScope. Dates are UTC. Versions are pre-1.0 engine
 - English/Romanian translation catalog (163 translated high-value messages) with dynamic QML reload.
 - GitHub Actions CI (hygiene, debug + CLI smoke, release, sanitizers, bounded Clang libFuzzer smoke), CMake presets, synthetic fixtures, fuzz harness, documentation set.
 - Performance measurements recorded for 16/64/256 MiB synthetic firmware; string-memory defaults reduced after measurement.
+- GitHub Actions CI run 50144295884 succeeded across hygiene, Qt 6.4.2 debug build/tests/CLI smoke, release build/tests, ASan/UBSan tests and bounded Clang libFuzzer smoke.
 
 ### Not implemented / not verified
 - Real Ghidra execution and script compilation against Ghidra APIs (Ghidra not installed locally).

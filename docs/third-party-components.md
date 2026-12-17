@@ -4,7 +4,7 @@ FirmwareScope's own source code is original. No project license has been selecte
 
 | Component | Version used/verified | Role | License / provenance | Selection notes |
 | --- | --- | --- | --- | --- |
-| Qt 6 (Core, Gui, Widgets, Qml, Quick, Concurrent, Sql, Network, Test) | 6.10.2 locally; minimum 6.4; Ubuntu 24.04 apt packages in CI | Application framework, QML runtime, SQLite driver, networking, tests | LGPLv3 / GPLv3 / commercial (Qt Company); system packages | No Qt source or binaries are vendored in this repository |
+| Qt 6 (Core, Gui, Widgets, Qml, Quick, Concurrent, Sql, Network, Test) | 6.10.2 locally; minimum 6.4; Ubuntu 24.04 Qt 6.4.2 apt packages verified in CI | Application framework, QML runtime, SQLite driver, networking, tests | LGPLv3 / GPLv3 / commercial (Qt Company); system packages | No Qt source or binaries are vendored in this repository |
 | SQLite | via Qt `QSQLITE` (system SQLite 3.46.1 locally) | Project persistence | Public domain (SQLite) | No vendored copy |
 | liblzma / XZ Utils | 5.8.3 locally | Bounded LZMA GUID-defined decoding | Public domain / 0BSD-style (XZ Utils); system library | Linked as `LibLZMA::LibLZMA` |
 | Capstone | 5.0.7 locally; Ubuntu `libcapstone-dev` in CI | Static disassembly (x86, ARM, AArch64) | BSD-3-Clause (capstone-engine) | Extracted `.deb` prefix in `/tmp/opencode` locally; not vendored |

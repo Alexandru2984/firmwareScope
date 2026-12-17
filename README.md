@@ -136,7 +136,8 @@ See [docs/limitations.md](docs/limitations.md) and [docs/implementation-report.m
 
 - Catch2: **30 test cases / 2,024 assertions** (unit, malformed-input, integration core).
 - Qt Test: **GUI 10 passed**; **AI network 8 passed + 1 optional live test skipped unless `FS_LIVE_OLLAMA=1`**.
-- CTest: **32/32 passed** in Debug and Release (Linux, offscreen Qt platform).
+- CTest: **32/32 passed** in Debug and Release locally (Qt 6.10.2, offscreen platform).
+- GitHub Actions: **success on commit `19ea331`** — [run 50144295884](https://github.com/Alexandru2984/firmwareScope/actions/runs/50144295884): hygiene, Ubuntu 24.04 Qt 6.4.2 debug build/tests/CLI smoke, release build/tests, ASan/UBSan tests, and Clang libFuzzer build + 20 s smoke run all passed. No real Ghidra or real firmware validation is implied.
 - Sanitizer, fuzzer and CI details: [docs/testing.md](docs/testing.md).
 
 ## Contributions and third-party provenance

@@ -4,9 +4,9 @@ Date: 2026-12-17 (UTC). Application version `0.1.0`; UEFI parser version `0.1.0`
 
 ## Final commit and CI status
 
-- **Verified code commit**: `{{VERIFIED_COMMIT}}`
-- **GitHub Actions run**: `{{CI_RUN}}`
-- **Actual CI status**: `{{CI_STATUS}}`
+- **Verified code commit**: `19ea331b7825f82832b4970012f0e3949f1b3f23` (code/tests/docs verified by CI; this report update is a follow-up documentation commit)
+- **GitHub Actions run**: [run 50144295884](https://github.com/Alexandru2984/firmwareScope/actions/runs/50144295884) (head `19ea331`)
+- **Actual CI status**: **success** — all 5 jobs passed: hygiene (6 s), linux-debug (1 m 11 s, Qt 6.4.2 apt packages, all CTest + CLI smoke + report no-overwrite checks), linux-release (2 m 4 s, build + CTest), sanitizers (59 s, ASan/UBSan tests), fuzz-smoke (1 m 23 s, Clang libFuzzer build + 20 s bounded smoke run). GitHub annotation only notes Node.js 20 deprecation for actions/checkout@v4, not a test failure.
 - Repository: `https://github.com/Alexandru2984/firmwareScope` (branch `main`). Git author identity preserved from the configured user (`Alexandru2984`).
 
 ## Implemented modules (actual)
@@ -42,7 +42,7 @@ UEFI standard compression (type 1), Tiano-compatible compression, LZMA-F86, unkn
 - CTest Debug (GUI build): **32/32 passed**; CTest Release (preset `release`): **32/32 passed** (last run 8.95 s total).
 - ASan+UBSan headless (preset `sanitizers`): build succeeded; **31/31 passed**. Leak detection disabled for Qt/platform internals; halt-on-error enabled.
 - Ghidra: mock headless lifecycle/comparison tests passed; **real Ghidra not installed → real integration unverified**.
-- Fuzz: libFuzzer target syntax-checked with GCC; **not built/run locally (no Clang/compiler-rt)**; configured in CI for a bounded 20 s smoke run.
+- Fuzz: libFuzzer target syntax-checked with GCC; **not built/run locally (no Clang/compiler-rt)**; CI job `fuzz-smoke` built it with Clang and completed the bounded 20 s run successfully.
 - Known failing tests: **none** in local runs. Skipped: optional live Ollama test by default (passed when enabled); no skipped tests in Debug/Release CTest runs.
 
 ## Performance measurements (Release, single runs, indicative)
@@ -69,9 +69,10 @@ Recorded in `docs/performance.md`: `hash` 64 MiB 0.69 s (~97 MB/s combined SHA-2
 ## Remaining technical debt
 
 - Romanian translation coverage is ~163 UI messages; generated technical/finding strings and many secondary labels remain English/fallback.
-- `docs/testing.md`/CI rely on Ubuntu 24.04 Qt 6.4 while local verification used Qt 6.10.2; CI run must confirm runtime compatibility (no Qt 6.4 execution was performed locally).
+- Local verification used Qt 6.10.2; Ubuntu 24.04 Qt 6.4.2 compatibility was verified by the successful CI debug/release/GUI/network/sanitizer/fuzz jobs (not executed locally under 6.4.2).
 - Real Ghidra script compilation/decompiler export and Ghidra GUI launch are unverified.
 - No clang-format gate; no installer/packaging/icon; no Windows/macOS backends.
+- `.gitignore` originally had an unanchored `core` pattern that hid `src/core/` from the first commit; CI configure caught it, the pattern was corrected to `core.[0-9]*`, and `src/core/` was committed in `19ea331`.
 - No LIEF integration was implemented; native bounded PE/TE/ELF parsers are used instead. (LIEF is in the requested mandatory stack; its value over the implemented parser was not established within this milestone and this omission is recorded as debt.)
 - ThreadSanitizer not run; fuzzer not run locally; performance harness is manual, not automated.
 - Some unused declarations/helpers and low-level warnings remain in non-Werror builds; broader cleanup desirable.
