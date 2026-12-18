@@ -29,7 +29,7 @@
 
 - Only loopback endpoints; no remote providers, cloud inference or automatic server/model management.
 - One active chat request at a time; token counts are estimates (4 chars/token budget with exact JSON sizing), not tokenizer-exact.
-- Requires the user to install/run a compatible local server and select a model. Settings currently do not expose request timeout in the UI (180 s default, 1–600 s accepted in core) or editable custom headers.
+- Requires the user to install/run a compatible local server and select a model. Request timeout (1,000–600,000 ms, default 180,000 ms), context budget, max generated tokens, temperature, streaming and model are editable in Settings; custom headers are not exposed.
 - Local model quality varies; output is shown as unverified AI text with citation validation but can still be wrong. No tool use is provided by design.
 - AI persistence is only opt-in and only for a linked open project; it is excluded from manifest export. Export history reflects reports/manifests/comparison exports, not every preview.
 - Live verification used one bounded request (`gemma3:4b` on local Ollama). llama.cpp was verified only with a mock HTTP server (no `llama-server` installed).

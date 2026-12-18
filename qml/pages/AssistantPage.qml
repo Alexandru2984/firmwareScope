@@ -86,8 +86,13 @@ Item {
                             text: {
                                 if (page.ctx.error !== undefined && page.ctx.error.length > 0) return qsTr("Context unavailable: ") + page.ctx.error
                                 if (page.ctx.title === undefined || page.ctx.title.length === 0) return qsTr("No context prepared yet. Choose a context above (or a contextual “Explain with Assistant” action in another workspace). The question input stays under your control — nothing is sent until you press Send.")
-                                return qsTr("Prepared: %1\nEvidence IDs: %2 · omitted: %3\nEstimated context: %4 tokens (budget %5)%6")
-                                    .arg(page.ctx.title).arg(page.ctx.evidenceCount || 0).arg(page.ctx.omittedCount || 0).arg(page.ctx.estimatedTokens || 0).arg(app.aiContextBudget).arg(page.ctx.truncated ? qsTr(" · truncated to fit") : "")
+                                return qsTr("Prepared: %1\nArtifact: %2 · SHA-256: %3\nEvidence IDs: %4 · omitted: %5\nEstimated context: %6 tokens (budget %7) · timeout %8 ms%9")
+                                    .arg(page.ctx.title)
+                                    .arg(page.ctx.artifactLabel || "firmware")
+                                    .arg((page.ctx.artifactSha256 || "").length > 0 ? (page.ctx.artifactSha256 || "").substring(0, 24) + "…" : qsTr("not available"))
+                                    .arg(page.ctx.evidenceCount || 0).arg(page.ctx.omittedCount || 0)
+                                    .arg(page.ctx.estimatedTokens || 0).arg(app.aiContextBudget).arg(app.aiTimeoutMs)
+                                    .arg(page.ctx.truncated ? qsTr(" · truncated to fit") : "")
                             }
                             color: page.ctx.error !== undefined && page.ctx.error.length > 0 ? app.theme.danger : app.theme.muted
                             font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
@@ -109,8 +114,8 @@ Item {
                         }
                         TechButton { small: true; text: qsTr("Refresh"); enabled: !app.aiBusy; onClicked: app.refreshAiModels() }
                     }
-                    Text { Layout.fillWidth: true; text: qsTr("%1 · %2").arg(app.aiProvider === "ollama" ? qsTr("Ollama") : qsTr("llama.cpp")).arg(app.aiEndpoint); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle; wrapMode: Text.WrapAnywhere }
-                    Text { Layout.fillWidth: true; text: qsTr("Provider, endpoint, model, context budget, max tokens and temperature are configured in Settings. Only loopback endpoints are accepted."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    Text { Layout.fillWidth: true; text: qsTr("%1 · %2 · timeout %3 ms").arg(app.aiProvider === "ollama" ? qsTr("Ollama") : qsTr("llama.cpp")).arg(app.aiEndpoint).arg(app.assistantStatus.timeoutMs || app.aiTimeoutMs); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle; wrapMode: Text.WrapAnywhere }
+                    Text { Layout.fillWidth: true; text: qsTr("Provider, endpoint, model, timeout, context budget, max tokens and temperature are configured in Settings. Only loopback endpoints are accepted."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
                     Rectangle {
                         visible: (app.assistantStatus.lastError || "").length > 0
                         Layout.fillWidth: true; implicitHeight: errText.implicitHeight + 18; radius: 4

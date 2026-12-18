@@ -651,6 +651,14 @@ AppController::AppController(QObject *parent) : QObject(parent)
                 rec.insert(QStringLiteral("status"), state);
                 rec.insert(QStringLiteral("error"), response.error);
                 rec.insert(QStringLiteral("durationText"), trApp("%1 ms").arg(response.durationMs));
+                if (!response.content.isEmpty()
+                    && (rec.value(QStringLiteral("text")).toString().isEmpty() || response.content.size() > rec.value(QStringLiteral("text")).toString().size())) {
+                    rec.insert(QStringLiteral("text"), response.content);
+                    QStringList invalidList;
+                    const QStringList valid = validateEvidenceReferences(response.content, pendingBundle_, &invalidList);
+                    rec.insert(QStringLiteral("evidenceValid"), valid);
+                    rec.insert(QStringLiteral("evidenceInvalid"), invalidList);
+                }
                 aiLastError_ = response.error;
                 aiLastStats_.clear();
             }
@@ -722,6 +730,7 @@ void AppController::loadSettings()
     aiModelName_ = settings_.value(QStringLiteral("ai/model"), QString()).toString();
     aiContextBudget_ = std::clamp(settings_.value(QStringLiteral("ai/contextBudget"), 4096).toInt(), 64, 32768);
     aiMaxTokens_ = std::clamp(settings_.value(QStringLiteral("ai/maxTokens"), 512).toInt(), 1, 8192);
+    aiTimeoutMs_ = std::clamp(settings_.value(QStringLiteral("ai/timeoutMs"), 180000).toInt(), 1000, 600000);
     aiTemperature_ = std::clamp(settings_.value(QStringLiteral("ai/temperature"), 0.2).toDouble(), 0.0, 2.0);
     aiStreaming_ = settings_.value(QStringLiteral("ai/streaming"), true).toBool();
     aiSaveToProject_ = settings_.value(QStringLiteral("ai/saveToProject"), false).toBool();
@@ -3277,7 +3286,7 @@ AiSettings AppController::currentAiSettings() const
     s.contextBudgetTokens = aiContextBudget_;
     s.maxTokens = aiMaxTokens_;
     s.temperature = aiTemperature_;
-    s.timeoutMs = 180000;
+    s.timeoutMs = aiTimeoutMs_;
     s.streaming = aiStreaming_;
     return s;
 }
@@ -3296,6 +3305,7 @@ void AppController::updateAssistantStatus()
     assistantStatus_.insert(QStringLiteral("loopbackOnly"), true);
     assistantStatus_.insert(QStringLiteral("contextBudgetTokens"), aiContextBudget_);
     assistantStatus_.insert(QStringLiteral("maxTokens"), aiMaxTokens_);
+    assistantStatus_.insert(QStringLiteral("timeoutMs"), aiTimeoutMs_);
     assistantStatus_.insert(QStringLiteral("temperature"), aiTemperature_);
     assistantStatus_.insert(QStringLiteral("streaming"), aiStreaming_);
     assistantStatus_.insert(QStringLiteral("saveToProject"), aiSaveToProject_);
@@ -3366,6 +3376,17 @@ void AppController::setAiMaxTokens(int value)
         return;
     aiMaxTokens_ = v;
     saveSetting(QStringLiteral("ai/maxTokens"), v);
+    updateAssistantStatus();
+    emit aiSettingsChanged();
+}
+
+void AppController::setAiTimeoutMs(int value)
+{
+    const int v = std::clamp(value, 1000, 600000);
+    if (v == aiTimeoutMs_)
+        return;
+    aiTimeoutMs_ = v;
+    saveSetting(QStringLiteral("ai/timeoutMs"), v);
     updateAssistantStatus();
     emit aiSettingsChanged();
 }
@@ -3736,6 +3757,8 @@ void AppController::askAssistant(const QString &scope)
         assistantContextInfo_.insert(QStringLiteral("scopeKey"), scope);
         assistantContextInfo_.insert(QStringLiteral("scope"), title);
         assistantContextInfo_.insert(QStringLiteral("title"), title);
+        assistantContextInfo_.insert(QStringLiteral("artifactLabel"), doc->name_);
+        assistantContextInfo_.insert(QStringLiteral("artifactSha256"), doc->sha256_);
         assistantContextInfo_.insert(QStringLiteral("evidenceCount"), static_cast<int>(pendingBundle_.evidenceIds.size()));
         assistantContextInfo_.insert(QStringLiteral("omittedCount"), static_cast<int>(pendingBundle_.omittedIds.size()));
         assistantContextInfo_.insert(QStringLiteral("estimatedTokens"), pendingBundle_.estimatedTokens);
@@ -3868,6 +3891,8 @@ void AppController::sendAssistantMessage(const QString &text)
         hasPendingBundle_ = true;
         assistantContextInfo_.insert(QStringLiteral("scope"), title);
         assistantContextInfo_.insert(QStringLiteral("title"), title);
+        assistantContextInfo_.insert(QStringLiteral("artifactLabel"), doc->name_);
+        assistantContextInfo_.insert(QStringLiteral("artifactSha256"), doc->sha256_);
         assistantContextInfo_.insert(QStringLiteral("evidenceCount"), static_cast<int>(pendingBundle_.evidenceIds.size()));
         assistantContextInfo_.insert(QStringLiteral("estimatedTokens"), pendingBundle_.estimatedTokens);
         assistantContextInfo_.insert(QStringLiteral("truncated"), pendingBundle_.truncated);

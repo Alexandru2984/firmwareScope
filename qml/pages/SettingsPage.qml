@@ -211,8 +211,20 @@ Item {
                             CheckBox { text: qsTr("Stream response"); checked: app.aiStreaming; onToggled: app.aiStreaming = checked }
                             CheckBox { text: qsTr("Save conversations to the open project (explicit opt-in)"); checked: app.aiSaveToProject; onToggled: app.aiSaveToProject = checked }
                         }
-                        Text { text: qsTr("Timeout"); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; Layout.preferredWidth: 150 }
-                        Text { Layout.fillWidth: true; Layout.columnSpan: 3; text: qsTr("180,000 ms request timeout · one active chat request · 2 MiB response cap · 8 MiB request cap · 2 MiB decompressed context text budget"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                        Text { text: qsTr("Request timeout (ms)"); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; Layout.preferredWidth: 170 }
+                        RowLayout {
+                            Layout.columnSpan: 3; spacing: 8
+                            TextField {
+                                id: timeoutField
+                                Layout.preferredWidth: 110
+                                text: "" + app.aiTimeoutMs
+                                validator: IntValidator { bottom: 1000; top: 600000 }
+                                font.family: app.theme.monoFont; font.pixelSize: 11; color: app.theme.text
+                                onEditingFinished: app.aiTimeoutMs = parseInt(text) || 180000
+                                background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: timeoutField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
+                            }
+                            Text { Layout.fillWidth: true; text: qsTr("1,000–600,000 ms (default 180,000) · one active chat request · 2 MiB response cap · 8 MiB request cap · 2 MiB decompressed context text budget"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        }
                     }
                     Text {
                         Layout.fillWidth: true
@@ -232,7 +244,7 @@ Item {
                     Text { text: qsTr("SAFETY MODEL AND LIMITATIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     Text {
                         Layout.fillWidth: true
-                        text: qsTr("FirmwareScope is an offline, read-only analysis application. It never flashes firmware, writes SPI flash, opens /dev/mem, modifies NVRAM/EFI variables or boot configuration, accesses raw block devices, installs kernel modules, executes imported modules/AML/scripts, downloads models or installs Ghidra/Java automatically. Firmware is treated as hostile binary input; offsets and sizes from headers are validated with checked arithmetic and bounds. Extraction never overwrites and rejects traversal, symlinks and unsafe names. Known limitations: no standard/Tiano/LZMA-F86 decompression; no AML decoding; no signature verification; PDF uses Latin-1 built-in fonts; raw diff resynchronization is bounded by a lookahead; structural pairing of duplicate GUIDs and moved content is conservative.")
+                        text: qsTr("FirmwareScope is an offline, read-only analysis application. It never flashes firmware, writes SPI flash, opens /dev/mem, modifies NVRAM/EFI variables or boot configuration, accesses raw block devices, installs kernel modules, executes imported modules/AML/scripts, downloads models or installs Ghidra/Java automatically. Firmware is treated as hostile binary input; offsets and sizes from headers are validated with checked arithmetic and bounds. Extraction never overwrites and rejects traversal, symlinks and unsafe names. Known limitations: LZMA-F86 and unknown GUID-defined processing are not decoded (UEFI standard and Tiano use bounded EDK2-derived decoders); no AML decoding; no signature verification; PDF uses Latin-1 built-in fonts; raw diff resynchronization is bounded by a lookahead; structural pairing of duplicate GUIDs and moved content is conservative.")
                         color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap; lineHeight: 1.25
                     }
                 }

@@ -354,6 +354,7 @@ class AppController : public QObject {
     Q_PROPERTY(QString aiModel READ aiModel WRITE setAiModel NOTIFY aiSettingsChanged)
     Q_PROPERTY(int aiContextBudget READ aiContextBudget WRITE setAiContextBudget NOTIFY aiSettingsChanged)
     Q_PROPERTY(int aiMaxTokens READ aiMaxTokens WRITE setAiMaxTokens NOTIFY aiSettingsChanged)
+    Q_PROPERTY(int aiTimeoutMs READ aiTimeoutMs WRITE setAiTimeoutMs NOTIFY aiSettingsChanged)
     Q_PROPERTY(double aiTemperature READ aiTemperature WRITE setAiTemperature NOTIFY aiSettingsChanged)
     Q_PROPERTY(bool aiStreaming READ aiStreaming WRITE setAiStreaming NOTIFY aiSettingsChanged)
     Q_PROPERTY(bool aiSaveToProject READ aiSaveToProject WRITE setAiSaveToProject NOTIFY aiSettingsChanged)
@@ -448,6 +449,8 @@ public:
     void setAiContextBudget(int value);
     int aiMaxTokens() const { return aiMaxTokens_; }
     void setAiMaxTokens(int value);
+    int aiTimeoutMs() const { return aiTimeoutMs_; }
+    void setAiTimeoutMs(int value);
     double aiTemperature() const { return aiTemperature_; }
     void setAiTemperature(double value);
     bool aiStreaming() const { return aiStreaming_; }
@@ -714,6 +717,7 @@ private:
     QString aiModelName_;
     int aiContextBudget_ = 4096;
     int aiMaxTokens_ = 512;
+    int aiTimeoutMs_ = 180000;
     double aiTemperature_ = 0.2;
     bool aiStreaming_ = true;
     bool aiSaveToProject_ = false;

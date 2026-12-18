@@ -414,6 +414,11 @@ private slots:
         app_->setAiModel(QStringLiteral("local-test-model"));
         app_->setAiContextBudget(512);
         app_->setAiMaxTokens(64);
+        app_->setAiTimeoutMs(90000);
+        QCOMPARE(app_->aiTimeoutMs(), 90000);
+        app_->setAiTimeoutMs(10); // clamped to minimum
+        QCOMPARE(app_->aiTimeoutMs(), 1000);
+        app_->setAiTimeoutMs(90000);
         app_->setAiTemperature(0.1);
         app_->setAiStreaming(false);
         QCOMPARE(app_->aiContextBudget(), 512);

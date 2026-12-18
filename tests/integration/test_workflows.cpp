@@ -873,6 +873,7 @@ TEST_CASE("AI context builder, prompt-injection containment and loopback validat
     for (const QJsonValue &v : evidence) {
         const QJsonObject o = v.toObject();
         REQUIRE(o.value("trust").toString() == "untrusted_data");
+        REQUIRE(o.value("artifact_sha256").toString() == QString(64, QLatin1Char('a')));
         sawTrustLabel = true;
     }
     REQUIRE(sawTrustLabel);
@@ -907,9 +908,12 @@ TEST_CASE("AI context builder, prompt-injection containment and loopback validat
     const QString enPrompt = buildAssistantSystemPrompt(false);
     REQUIRE_THAT(enPrompt.toStdString(), ContainsSubstring("untrusted_data"));
     REQUIRE_THAT(enPrompt.toStdString(), ContainsSubstring("[ev:<id>]"));
+    REQUIRE_THAT(enPrompt.toStdString(), ContainsSubstring("SHA-256"));
+    REQUIRE_THAT(enPrompt.toStdString(), ContainsSubstring("interpretations/hypotheses"));
     const QString roPrompt = buildAssistantSystemPrompt(true);
     REQUIRE_THAT(roPrompt.toStdString(), ContainsSubstring("untrusted_data"));
     REQUIRE_THAT(roPrompt.toStdString(), ContainsSubstring("[ev:<id>]"));
+    REQUIRE_THAT(roPrompt.toStdString(), ContainsSubstring("SHA-256"));
     const QString roUser = buildAssistantUserMessage(QStringLiteral("Explică nodul"), bundle, true);
     REQUIRE(roUser.contains(bundle.text));
     REQUIRE(roUser.contains("Explică nodul"));

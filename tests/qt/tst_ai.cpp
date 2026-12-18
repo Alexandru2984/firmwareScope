@@ -17,7 +17,7 @@ using namespace fs;
 class MockAiServer : public QObject {
     Q_OBJECT
 public:
-    enum class Mode { OllamaStream, LlamaStream, OllamaJson, LlamaJson, HttpError, BadJson, Redirect, Slow, ModelsOllama, ModelsLlama };
+    enum class Mode { OllamaStream, LlamaStream, OllamaJson, LlamaJson, HttpError, BadJson, Redirect, Slow, OllamaPartialSlow, ModelsOllama, ModelsLlama, ModelsHttpError, ModelsRedirect, ModelsBadJson };
     Mode mode = Mode::OllamaStream;
     int delayMs = 1500;
     int connections = 0;
@@ -107,11 +107,37 @@ private:
             QTimer::singleShot(delayMs, this, [this, s, sock]() { if (s) { mode = Mode::OllamaJson; respond(sock); } });
             break;
         }
+        case Mode::OllamaPartialSlow: {
+            const QByteArray first = "{\"model\":\"test-model\",\"message\":{\"role\":\"assistant\",\"content\":\"Partial \"},\"done\":false}\n";
+            const QByteArray second = "{\"model\":\"test-model\",\"message\":{\"role\":\"assistant\",\"content\":\"answer\"},\"done\":true,\"eval_count\":2}\n";
+            const QByteArray headers = "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nContent-Length: "
+                                       + QByteArray::number(first.size() + second.size()) + "\r\nConnection: close\r\n\r\n";
+            sock->write(headers + first);
+            sock->flush();
+            QPointer<QTcpSocket> s(sock);
+            QTimer::singleShot(delayMs, this, [s, second]() {
+                if (s) {
+                    s->write(second);
+                    s->flush();
+                    s->disconnectFromHost();
+                }
+            });
+            break;
+        }
         case Mode::ModelsOllama:
             send(sock, 200, "application/json", "{\"models\":[{\"name\":\"zeta:latest\"},{\"name\":\"alpha:latest\"}]}");
             break;
         case Mode::ModelsLlama:
             send(sock, 200, "application/json", "{\"data\":[{\"id\":\"local-7b\"}]}");
+            break;
+        case Mode::ModelsHttpError:
+            send(sock, 503, "application/json", "{\"error\":\"models unavailable\"}");
+            break;
+        case Mode::ModelsRedirect:
+            send(sock, 302, "text/plain", "moved", "Location: http://example.com/models\r\n");
+            break;
+        case Mode::ModelsBadJson:
+            send(sock, 200, "application/json", "not valid json");
             break;
         }
     }
@@ -294,6 +320,27 @@ private slots:
             QVERIFY(resp.cancelled);
             QVERIFY(resp.error.contains(QStringLiteral("cancelled"), Qt::CaseInsensitive));
         }
+        {
+            // Cancellation preserves already-streamed text as explicitly untrusted partial output.
+            MockAiServer server;
+            server.mode = MockAiServer::Mode::OllamaPartialSlow;
+            server.delayMs = 1000;
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            QString streamed;
+            connect(&client, &AiClient::streamDelta, this, [&](const QString &d) { streamed += d; });
+            client.send(settings(server), basicRequest(true));
+            // Allow readyRead/first line to arrive before cancelling.
+            QTRY_VERIFY_WITH_TIMEOUT(streamed.contains(QStringLiteral("Partial")), 1000);
+            client.cancel();
+            if (finished.isEmpty())
+                QVERIFY(finished.wait(2000));
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            QVERIFY(!resp.ok);
+            QVERIFY(resp.cancelled);
+            QVERIFY(streamed.contains(QStringLiteral("Partial")));
+            QVERIFY(resp.content.contains(QStringLiteral("Partial")));
+        }
     }
 
     void concurrencyIsBoundedToOneAndModelsAreListed() {
@@ -332,6 +379,22 @@ private slots:
             QVERIFY(models.wait(3000));
             QCOMPARE(models.takeFirst().at(0).toStringList(), QStringList({QStringLiteral("local-7b")}));
             QCOMPARE(m.lastPath, QStringLiteral("/v1/models"));
+        }
+        {
+            // Model-list HTTP/redirect/JSON errors are surfaced, not silently treated as empty success.
+            for (const auto &entry : {std::pair{MockAiServer::Mode::ModelsHttpError, QStringLiteral("503")},
+                                      std::pair{MockAiServer::Mode::ModelsRedirect, QStringLiteral("302")},
+                                      std::pair{MockAiServer::Mode::ModelsBadJson, QStringLiteral("JSON")}}) {
+                MockAiServer m;
+                m.mode = entry.first;
+                AiClient c;
+                QSignalSpy models(&c, &AiClient::modelsFetched);
+                c.requestModels(settings(m));
+                QVERIFY(models.wait(3000));
+                const QList<QVariant> args = models.takeFirst();
+                QVERIFY(args.at(0).toStringList().isEmpty());
+                QVERIFY2(args.at(1).toString().contains(entry.second, Qt::CaseInsensitive), qPrintable(args.at(1).toString()));
+            }
         }
     }
 
