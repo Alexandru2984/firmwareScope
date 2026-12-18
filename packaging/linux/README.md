@@ -79,4 +79,4 @@ Run on a real desktop only when the user chooses. No vendor firmware required; u
 
 ## 0.5.0 local package verification
 
-- CPack TGZ produced locally: `FirmwareScope-0.5.0-Linux-x86_64.tar.gz` (**3,656,444 bytes**), SHA-256 `2577b4f472d296830834ec4bd7f839019691583370a85ced652007124e4ded24`; checksum verification passed; extracted binary reports `FirmwareScope 0.5.0`; `doctor --json` reports `ok=true`, project schema 4, application/parser 0.5.0. Reproducible Release A/B hashes are recorded in `docs/checkpoint.md`. Remote CI for 0.5.0 has not run until the commit is pushed.
+- CPack TGZ produced locally: `FirmwareScope-0.5.0-Linux-x86_64.tar.gz` (**3,656,709 bytes**), SHA-256 `46289ebe818d14ce36af4831607cb71fe59df4909ff954c874a29f06c5392013`; checksum verification passed; extracted binary reports `FirmwareScope 0.5.0`; `doctor --json` reports `ok=true`, project schema 4, application/parser 0.5.0. Reproducible Release A/B hashes are recorded in `docs/checkpoint.md`. Remote CI run `50371016439` on code commit `fc9b383` passed all six jobs; the subsequent docs commit does not change code/tests.

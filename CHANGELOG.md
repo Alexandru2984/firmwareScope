@@ -27,7 +27,7 @@ All notable changes to FirmwareScope. Dates are UTC. Versions are pre-1.0 engine
 ### Verification and release
 - Local Debug CTest 71 passed + 1 skipped out of 72, Release 71 passed + 1 skipped out of 72 (real Ghidra gate skipped without env), GUI 12/12, ASan/UBSan 69 passed + 1 skipped out of 70, local TSan 68 passed + 1 skipped out of 69 excluding only `integration:tst_ai`; real Ghidra 12.2/JDK 25 acceptance **96 assertions passed**; fuzz smoke **64,300 runs/21 s** no findings; clang-format 18 clean on 100 C++/header files.
 - Synthetic repeated warm campaign (32/64/128/256/512 MiB, 3 repeats + 1 warmup): peak RSS **32.0–32.2 MiB**, parse median 26–31 ms, search 15–231 ms, raw compare 5–86 ms, structural compare 480–7,080 ms; FD 5→5; DB growth 225,280 B. Real ASUS 303 read-only benchmark: hash 129 ms, parse 233 ms, ACPI 73 ms, exec 1 ms, total 451 ms, peak RSS **96.8 MiB**, 809 files/74 tables/599 executables.
-- Reproducible Release hashes: `firmwareScope d47c3380...cf2ff`, `firmware_workload 989acf79...038d9`; CPack `FirmwareScope-0.5.0-Linux-x86_64.tar.gz` built and checksum-verified locally (archive size/SHA-256 recorded in `docs/checkpoint.md`), extracted binary reports `FirmwareScope 0.5.0` and `doctor --json` ok/schema 4.
+- Reproducible Release hashes: `firmwareScope d47c3380...cf2ff`, `firmware_workload 989acf79...038d9`; CPack `FirmwareScope-0.5.0-Linux-x86_64.tar.gz` built and checksum-verified locally (archive size/SHA-256 recorded in `docs/checkpoint.md`), extracted binary reports `FirmwareScope 0.5.0` and `doctor --json` ok/schema 4. Remote CI run [50371016439](https://github.com/Alexandru2984/firmwareScope/actions/runs/50371016439) on `fc9b383` passed all six jobs.
 
 ## [0.4.0] — 2026-12-18
 
