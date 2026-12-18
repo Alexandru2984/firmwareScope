@@ -1797,8 +1797,8 @@ bool extBuildBlockMap(ParseContext &ctx, const ExtFsShared &fs, const ExtInode &
         err = trFs("ext file block count exceeds parser bound.");
         return false;
     }
-    blocksOut.assign(static_cast<qsizetype>(neededBlocks), 0);
-    blockFlags.assign(static_cast<qsizetype>(neededBlocks), 0); // 0 hole, 1 data, 2 uninitialized
+    blocksOut = QVector<uint64_t>(static_cast<qsizetype>(neededBlocks), 0);
+    blockFlags = QVector<uint8_t>(static_cast<qsizetype>(neededBlocks), 0); // 0 hole, 1 data, 2 uninitialized
     constexpr uint32_t kExtentsFlag = 0x80000u;
     if (ino.flags & kExtentsFlag) {
         QByteArray rootNode;
