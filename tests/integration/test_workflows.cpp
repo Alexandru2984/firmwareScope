@@ -1110,6 +1110,149 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         REQUIRE_THAT(ambiguous.functions.front().offsetMappingNote.toStdString(), ContainsSubstring("overlapping"));
     }
 
+    SECTION("explicit batch workflow with bounded concurrency, profiles, cache invalidation and pause/cancel")
+    {
+        const QString batchRoot = temp.filePath("batch-ghidra");
+        REQUIRE(makeFakeGhidra(batchRoot, fakeGhidraBody(ghidraExportJson())));
+        const QByteArray elfBytes = makeElf64();
+        const ExecutableInfo elf = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(elfBytes.constData()), static_cast<size_t>(elfBytes.size())));
+        REQUIRE(elf.valid);
+        const QByteArray teBytes = makeTeImage();
+        const ExecutableInfo te = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(teBytes.constData()), static_cast<size_t>(teBytes.size())));
+        REQUIRE(te.valid);
+
+        auto makeItem = [&](const QString &name, const QByteArray &bytes, const ExecutableInfo &info) {
+            GhidraBatchItem item;
+            item.executableName = name;
+            item.payload = bytes;
+            item.executable = info;
+            item.moduleGuid = QStringLiteral("AA000000-1111-2222-3333-444444444444");
+            item.provenance = QStringLiteral("synthetic batch fixture");
+            item.nodeSize = static_cast<uint64_t>(bytes.size());
+            return item;
+        };
+
+        GhidraBatchRequest batchReq;
+        batchReq.installDir = batchRoot;
+        batchReq.imageSha256 = QString(64, QLatin1Char('c'));
+        batchReq.imageLabel = QStringLiteral("Batch fixture firmware");
+        batchReq.baseDataDir = temp.filePath("appdata-batch");
+        batchReq.profile.name = QStringLiteral("benign-deep");
+        batchReq.profile.analysisParameters = QStringLiteral("profile-a");
+        batchReq.profile.maxConcurrency = 2;
+        batchReq.profile.timeoutMs = 20000;
+        batchReq.profile.analysisTimeoutSec = 30;
+        batchReq.items = {makeItem(QStringLiteral("driver-pe.efi"), peBytes, exe),
+                          makeItem(QStringLiteral("driver-elf.efi"), elfBytes, elf),
+                          makeItem(QStringLiteral("driver-te.efi"), teBytes, te),
+                          makeItem(QStringLiteral("empty.bin"), QByteArray(), exe)};
+
+        const GhidraBatchResult first = runGhidraBatch(batchReq);
+        INFO(first.error.toStdString());
+        REQUIRE_FALSE(first.ok);
+        REQUIRE(first.profileName == "benign-deep");
+        REQUIRE(first.items.size() == 4);
+        REQUIRE(first.succeeded == 2);
+        REQUIRE(first.cached == 0);
+        REQUIRE(first.unsupported == 2);
+        REQUIRE(first.failed == 0);
+        REQUIRE(first.items[0].state == "done");
+        REQUIRE(first.items[1].state == "done");
+        REQUIRE(first.items[2].state == "unsupported");
+        REQUIRE(first.items[3].state == "unsupported");
+        REQUIRE(first.items[0].result.functions.size() == 2);
+        REQUIRE_THAT(first.items[2].stateDetail.toStdString(), ContainsSubstring("Unsupported executable format"));
+        REQUIRE_THAT(first.error.toStdString(), ContainsSubstring("failed or were unsupported"));
+
+        const GhidraBatchResult second = runGhidraBatch(batchReq);
+        REQUIRE(second.succeeded == 0);
+        REQUIRE(second.cached == 2);
+        REQUIRE(second.unsupported == 2);
+        REQUIRE(second.items[0].state == "cached");
+        REQUIRE(second.items[1].state == "cached");
+        REQUIRE(second.items[0].result.cacheHit);
+
+        GhidraBatchRequest otherProfile = batchReq;
+        otherProfile.profile.analysisParameters = QStringLiteral("profile-b");
+        const GhidraBatchResult profileResult = runGhidraBatch(otherProfile);
+        REQUIRE(profileResult.succeeded == 2);
+        REQUIRE(profileResult.cached == 0);
+        REQUIRE(profileResult.items[0].result.cacheKey != first.items[0].result.cacheKey);
+
+        const QString peSha = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(peBytes.constData()), static_cast<size_t>(peBytes.size())));
+        QString invErr;
+        REQUIRE_FALSE(invalidateGhidraCache(batchReq.baseDataDir, QStringLiteral("../../not-a-hash"), QString(), QString(), &invErr));
+        REQUIRE_FALSE(invErr.isEmpty());
+        REQUIRE(invalidateGhidraCache(batchReq.baseDataDir, peSha, QString(), QStringLiteral("profile-a"), &invErr));
+        const GhidraBatchResult afterInvalidate = runGhidraBatch(batchReq);
+        REQUIRE(afterInvalidate.succeeded == 1);
+        REQUIRE(afterInvalidate.cached == 1);
+        REQUIRE(afterInvalidate.items[0].state == "done");
+        REQUIRE(afterInvalidate.items[1].state == "cached");
+        REQUIRE(clearGhidraCache(batchReq.baseDataDir, &invErr) >= 2);
+        const GhidraBatchResult afterClear = runGhidraBatch(batchReq);
+        REQUIRE(afterClear.succeeded == 2);
+        REQUIRE(afterClear.cached == 0);
+
+        // Oversized explicit request is rejected before any process launch.
+        GhidraBatchRequest tooMany = batchReq;
+        tooMany.items.clear();
+        for (int i = 0; i < 513; ++i)
+            tooMany.items.push_back(makeItem(QStringLiteral("m%1.bin").arg(i), QByteArray(), exe));
+        const GhidraBatchResult rejected = runGhidraBatch(tooMany);
+        REQUIRE_FALSE(rejected.ok);
+        REQUIRE(rejected.items.isEmpty());
+        REQUIRE_THAT(rejected.error.toStdString(), ContainsSubstring("512"));
+
+        // Pause gate holds scheduling; resume completes; cancellation after pause marks pending as cancelled.
+        GhidraBatchRequest pauseReq = batchReq;
+        pauseReq.baseDataDir = temp.filePath("appdata-batch-pause");
+        pauseReq.items = {makeItem(QStringLiteral("driver-pe.efi"), peBytes, exe)};
+        auto pauseGate = std::make_shared<std::atomic_bool>(true);
+        std::atomic<int> maxCompleted{0};
+        GhidraBatchResult pausedResult;
+        std::thread pausedThread([&]() {
+            pausedResult = runGhidraBatch(pauseReq, CancellationToken{}, pauseGate,
+                                          [&](uint64_t done, uint64_t total) {
+                                              Q_UNUSED(total);
+                                              const int d = static_cast<int>(done);
+                                              int prev = maxCompleted.load();
+                                              while (d > prev && !maxCompleted.compare_exchange_weak(prev, d)) {}
+                                          });
+        });
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        REQUIRE(maxCompleted.load() == 0);
+        pauseGate->store(false);
+        pausedThread.join();
+        REQUIRE(maxCompleted.load() == 1);
+        REQUIRE(pausedResult.succeeded == 1);
+
+        const QString slowBatchRoot = temp.filePath("slow-batch-ghidra");
+        REQUIRE(makeFakeGhidra(slowBatchRoot, "#!/bin/sh\nsleep 30\nexit 0\n"));
+        GhidraBatchRequest cancelReq = batchReq;
+        cancelReq.installDir = slowBatchRoot;
+        cancelReq.baseDataDir = temp.filePath("appdata-batch-cancel");
+        cancelReq.items = {makeItem(QStringLiteral("driver-pe.efi"), peBytes, exe),
+                           makeItem(QStringLiteral("driver-elf.efi"), elfBytes, elf)};
+        cancelReq.profile.maxConcurrency = 1;
+        CancellationToken cancelToken;
+        std::thread batchCanceller([&]() {
+            std::this_thread::sleep_for(std::chrono::milliseconds(300));
+            cancelToken.cancel();
+        });
+        const auto cancelStart = std::chrono::steady_clock::now();
+        const GhidraBatchResult cancelResult = runGhidraBatch(cancelReq, cancelToken);
+        batchCanceller.join();
+        const auto cancelMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - cancelStart).count();
+        REQUIRE(cancelResult.cancelled);
+        REQUIRE(cancelResult.cancelledCount >= 1);
+        REQUIRE(cancelMs < 8000);
+        bool sawCancelled = false;
+        for (const auto &item : cancelResult.items)
+            sawCancelled = sawCancelled || item.state == "cancelled";
+        REQUIRE(sawCancelled);
+    }
+
     SECTION("process failure, cancellation and unsupported formats")
     {
         const QString failingRoot = temp.filePath("failing-ghidra");

@@ -53,7 +53,7 @@ target_link_libraries(firmware_tests PRIVATE firmware_core Catch2::Catch2)
 target_compile_options(firmware_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 
 include(Catch)
-catch_discover_tests(firmware_tests TEST_PREFIX "unit:" PROPERTIES TIMEOUT 120)
+catch_discover_tests(firmware_tests TEST_PREFIX "unit:" TEST_SPEC "~[real]" PROPERTIES TIMEOUT 120)
 
 if(FIRMWARESCOPE_BUILD_GUI)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Test Quick Qml Concurrent Gui Widgets)
@@ -108,6 +108,12 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME packaging:ghidra-portable-installer
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/test_ghidra_portable.py")
     set_tests_properties(packaging:ghidra-portable-installer PROPERTIES TIMEOUT 60)
+    add_test(NAME integration:real_ghidra_acceptance
+             COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_real_ghidra_acceptance.py"
+                     "$<TARGET_FILE:firmware_tests>")
+    set_tests_properties(integration:real_ghidra_acceptance PROPERTIES
+                         TIMEOUT 300 SKIP_RETURN_CODE 77
+                         LABELS "opt-in;ghidra")
     if(UNIX AND NOT APPLE AND NOT FIRMWARESCOPE_ENABLE_SANITIZERS AND NOT CMAKE_CXX_FLAGS MATCHES "sanitize")
         add_test(NAME packaging:relocatable
                  COMMAND ${CMAKE_SOURCE_DIR}/tools/check_relocatable_install.sh

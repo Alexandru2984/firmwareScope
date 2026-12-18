@@ -21,12 +21,15 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <cmath>
 #include <cstring>
 #include <fcntl.h>
 #include <map>
+#include <mutex>
 #include <set>
+#include <thread>
 #include <unistd.h>
 
 static void ensureGhidraScriptResource()
@@ -962,6 +965,284 @@ bool storeGhidraCache(const QString &baseDir, const QString &key, const QString 
 }
 
 } // namespace
+
+namespace {
+
+QString resolvedGhidraBase(const QString &baseDataDir)
+{
+    QString base = baseDataDir.trimmed();
+    if (base.isEmpty())
+        base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    return base;
+}
+
+bool safeCacheEntryName(const QString &name)
+{
+    static const QRegularExpression keyRe(QStringLiteral("^[0-9a-f]{64}$"));
+    return keyRe.match(name).hasMatch();
+}
+
+QStringList listCacheEntries(const QString &baseDir, QString *error)
+{
+    QStringList entries;
+    const QString cacheRoot = QDir(resolvedGhidraBase(baseDir)).absoluteFilePath(QStringLiteral("ghidra/cache"));
+    const QFileInfo rootInfo(cacheRoot);
+    if (!rootInfo.exists())
+        return entries;
+    if (rootInfo.isSymLink() || !rootInfo.isDir()) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Ghidra cache path is not a safe directory: %1").arg(cacheRoot);
+        return entries;
+    }
+    const QFileInfoList dirs = QDir(cacheRoot).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QFileInfo &di : dirs) {
+        if (entries.size() >= 4096)
+            break;
+        if (!di.isSymLink() && safeCacheEntryName(di.fileName()))
+            entries.append(di.absoluteFilePath());
+    }
+    return entries;
+}
+
+} // namespace
+
+bool invalidateGhidraCache(const QString &baseDataDir, const QString &payloadSha256, const QString &ghidraVersion,
+                           const QString &analysisParameters, QString *error)
+{
+    const QString sha = payloadSha256.trimmed().toLower();
+    static const QRegularExpression shaRe(QStringLiteral("^[0-9a-f]{64}$"));
+    if (!shaRe.match(sha).hasMatch()) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Cache invalidation requires a valid 64-hex-character payload SHA-256.");
+        return false;
+    }
+    const QString cacheRoot = QDir(resolvedGhidraBase(baseDataDir)).absoluteFilePath(QStringLiteral("ghidra/cache"));
+    const QString canonicalRoot = QFileInfo(cacheRoot).canonicalFilePath();
+    bool removedAny = false;
+    for (const QString &entryPath : listCacheEntries(baseDataDir, error)) {
+        QByteArray metaBytes;
+        QString readErr;
+        if (!readBoundedRegularFile(QDir(entryPath).absoluteFilePath(QStringLiteral("metadata.json")), 64 * 1024, metaBytes, &readErr))
+            continue;
+        const QJsonObject meta = QJsonDocument::fromJson(metaBytes).object();
+        if (meta.value(QStringLiteral("payloadSha256")).toString().compare(sha, Qt::CaseInsensitive) != 0)
+            continue;
+        if (!ghidraVersion.isEmpty() && meta.value(QStringLiteral("ghidraVersion")).toString() != ghidraVersion)
+            continue;
+        if (!analysisParameters.isEmpty()) {
+            const QString stored = meta.value(QStringLiteral("analysisParameters")).toString();
+            if (stored != analysisParameters && !stored.startsWith(analysisParameters + QLatin1Char('|')))
+                continue;
+        }
+        const QString canonicalEntry = QFileInfo(entryPath).canonicalFilePath();
+        if (canonicalRoot.isEmpty() || canonicalEntry.isEmpty() ||
+            !canonicalEntry.startsWith(canonicalRoot + QLatin1Char('/')) || QFileInfo(entryPath).isSymLink())
+            continue;
+        if (!QDir(entryPath).removeRecursively()) {
+            if (error)
+                *error = QCoreApplication::translate("Ghidra", "Could not remove the selected Ghidra cache entry.");
+            return false;
+        }
+        removedAny = true;
+    }
+    if (!removedAny && error)
+        error->clear();
+    return true;
+}
+
+int clearGhidraCache(const QString &baseDataDir, QString *error)
+{
+    const QString cacheRoot = QDir(resolvedGhidraBase(baseDataDir)).absoluteFilePath(QStringLiteral("ghidra/cache"));
+    const QString canonicalRoot = QFileInfo(cacheRoot).canonicalFilePath();
+    int removed = 0;
+    for (const QString &entryPath : listCacheEntries(baseDataDir, error)) {
+        const QString canonicalEntry = QFileInfo(entryPath).canonicalFilePath();
+        if (canonicalRoot.isEmpty() || canonicalEntry.isEmpty() ||
+            !canonicalEntry.startsWith(canonicalRoot + QLatin1Char('/')) || QFileInfo(entryPath).isSymLink()) {
+            if (error)
+                *error = QCoreApplication::translate("Ghidra", "Refusing to remove an unsafe Ghidra cache entry.");
+            return removed;
+        }
+        if (QDir(entryPath).removeRecursively())
+            ++removed;
+        else {
+            if (error)
+                *error = QCoreApplication::translate("Ghidra", "Could not remove a Ghidra cache entry.");
+            return removed;
+        }
+    }
+    return removed;
+}
+
+GhidraBatchResult runGhidraBatch(const GhidraBatchRequest &request, const CancellationToken &token,
+                                 const std::shared_ptr<std::atomic_bool> &pauseGate, const ProgressFn &progress)
+{
+    GhidraBatchResult batch;
+    QElapsedTimer timer;
+    timer.start();
+    batch.profileName = request.profile.name.trimmed().isEmpty() ? QStringLiteral("default") : request.profile.name.trimmed().left(64);
+    batch.profile = request.profile;
+    batch.profile.analysisParameters = request.profile.analysisParameters.trimmed().isEmpty() ? QStringLiteral("default") : request.profile.analysisParameters.trimmed().left(128);
+    batch.profile.maxConcurrency = std::clamp(request.profile.maxConcurrency <= 0 ? 1 : request.profile.maxConcurrency, 1, 4);
+    batch.profile.timeoutMs = std::clamp(request.profile.timeoutMs <= 0 ? 300000 : request.profile.timeoutMs, 1000, 3600000);
+    batch.profile.analysisTimeoutSec = std::clamp(request.profile.analysisTimeoutSec <= 0 ? 180 : request.profile.analysisTimeoutSec, 5, 3600);
+
+    if (request.items.size() > 512) {
+        batch.error = QCoreApplication::translate("Ghidra", "A Ghidra batch may analyze at most 512 explicit modules at once.");
+        batch.durationMs = timer.elapsed();
+        return batch;
+    }
+    const GhidraInstallationInfo install = discoverGhidra(request.installDir);
+    if (!install.valid && !request.items.isEmpty()) {
+        batch.error = install.error;
+        batch.durationMs = timer.elapsed();
+        return batch;
+    }
+    if (token.cancelled()) {
+        batch.cancelled = true;
+        batch.error = QCoreApplication::translate("Ghidra", "Ghidra batch analysis was cancelled before it started.");
+        batch.durationMs = timer.elapsed();
+        return batch;
+    }
+
+    const QString baseDir = resolvedGhidraBase(request.baseDataDir);
+    const int total = request.items.size();
+    std::vector<GhidraBatchItemResult> results(static_cast<size_t>(std::max(0, total)));
+    std::atomic<int> nextIndex{0};
+    std::atomic<int> completed{0};
+    std::mutex progressMutex;
+    auto emitProgress = [&]() {
+        if (!progress)
+            return;
+        std::lock_guard<std::mutex> lock(progressMutex);
+        progress(static_cast<uint64_t>(completed.load(std::memory_order_relaxed)), static_cast<uint64_t>(std::max(1, total)));
+    };
+    emitProgress();
+
+    auto worker = [&]() {
+        for (;;) {
+            const int index = nextIndex.fetch_add(1, std::memory_order_relaxed);
+            if (index >= total)
+                return;
+            const GhidraBatchItem &item = request.items[static_cast<qsizetype>(index)];
+            GhidraBatchItemResult slot;
+            slot.executableName = item.executableName;
+            slot.moduleGuid = item.moduleGuid;
+            if (token.cancelled()) {
+                slot.state = QStringLiteral("cancelled");
+                slot.stateDetail = QCoreApplication::translate("Ghidra", "Cancelled before this module started.");
+                results[static_cast<size_t>(index)] = std::move(slot);
+                ++completed;
+                emitProgress();
+                continue;
+            }
+            while (pauseGate && pauseGate->load(std::memory_order_relaxed) && !token.cancelled())
+                std::this_thread::sleep_for(std::chrono::milliseconds(15));
+            if (token.cancelled()) {
+                slot.state = QStringLiteral("cancelled");
+                slot.stateDetail = QCoreApplication::translate("Ghidra", "Cancelled while paused before this module started.");
+                results[static_cast<size_t>(index)] = std::move(slot);
+                ++completed;
+                emitProgress();
+                continue;
+            }
+            const QString fk = item.executable.formatKey;
+            const bool supportedFormat = fk == QStringLiteral("pe32") || fk == QStringLiteral("pe32plus") ||
+                                         fk == QStringLiteral("elf32") || fk == QStringLiteral("elf64");
+            if (item.payload.isEmpty() || item.payload.size() > 64 * 1024 * 1024 || !item.executable.valid || !supportedFormat) {
+                slot.state = QStringLiteral("unsupported");
+                slot.result.ok = false;
+                if (item.payload.isEmpty())
+                    slot.stateDetail = QCoreApplication::translate("Ghidra", "No executable payload bytes were supplied.");
+                else if (item.payload.size() > 64 * 1024 * 1024)
+                    slot.stateDetail = QCoreApplication::translate("Ghidra", "Payload exceeds the 64 MiB Ghidra import bound.");
+                else if (!item.executable.valid)
+                    slot.stateDetail = QCoreApplication::translate("Ghidra", "Payload is not a validated PE32, PE32+ or ELF executable image.");
+                else
+                    slot.stateDetail = QCoreApplication::translate("Ghidra", "Unsupported executable format for headless Ghidra import: %1").arg(item.executable.format);
+                slot.result.error = slot.stateDetail;
+                results[static_cast<size_t>(index)] = std::move(slot);
+                ++completed;
+                emitProgress();
+                continue;
+            }
+            GhidraAnalyzeRequest req;
+            req.installDir = request.installDir;
+            req.executableName = item.executableName;
+            req.payload = item.payload;
+            req.executable = item.executable;
+            req.imageSha256 = request.imageSha256;
+            req.imageLabel = request.imageLabel;
+            req.moduleGuid = item.moduleGuid;
+            req.provenance = item.provenance;
+            req.nodeSourceKind = item.nodeSourceKind;
+            req.nodePhysicalOffset = item.nodePhysicalOffset;
+            req.nodeLogicalOffset = item.nodeLogicalOffset;
+            req.nodeSize = item.nodeSize;
+            req.baseDataDir = baseDir;
+            req.timeoutMs = batch.profile.timeoutMs;
+            req.analysisTimeoutSec = batch.profile.analysisTimeoutSec;
+            req.useCache = batch.profile.useCache;
+            req.analysisParameters = batch.profile.analysisParameters;
+            GhidraAnalysisResult res = runGhidraHeadless(req, token);
+            slot.result = std::move(res);
+            if (token.cancelled() || slot.result.cancelled) {
+                slot.state = QStringLiteral("cancelled");
+                slot.stateDetail = slot.result.error.isEmpty() ? QCoreApplication::translate("Ghidra", "Cancelled.") : slot.result.error;
+            } else if (slot.result.ok && slot.result.cacheHit) {
+                slot.state = QStringLiteral("cached");
+                slot.stateDetail = QCoreApplication::translate("Ghidra", "Reused validated cache entry for payload hash, Ghidra version and profile parameters.");
+            } else if (slot.result.ok) {
+                slot.state = QStringLiteral("done");
+                slot.stateDetail = QCoreApplication::translate("Ghidra", "Completed and cached.");
+            } else {
+                slot.state = QStringLiteral("failed");
+                slot.stateDetail = slot.result.error.isEmpty() ? QCoreApplication::translate("Ghidra", "Ghidra headless analysis failed.") : slot.result.error;
+            }
+            results[static_cast<size_t>(index)] = std::move(slot);
+            ++completed;
+            emitProgress();
+        }
+    };
+
+    const int workerCount = std::min(batch.profile.maxConcurrency, std::max(1, total));
+    if (total <= 1 || workerCount <= 1) {
+        worker();
+    } else {
+        std::vector<std::thread> threads;
+        threads.reserve(static_cast<size_t>(workerCount));
+        for (int i = 0; i < workerCount; ++i)
+            threads.emplace_back(worker);
+        for (std::thread &t : threads)
+            t.join();
+    }
+
+    batch.items.reserve(total);
+    bool anyFailed = false;
+    for (const GhidraBatchItemResult &slot : results) {
+        if (slot.state == QStringLiteral("done"))
+            ++batch.succeeded;
+        else if (slot.state == QStringLiteral("cached"))
+            ++batch.cached;
+        else if (slot.state == QStringLiteral("failed"))
+            ++batch.failed;
+        else if (slot.state == QStringLiteral("unsupported"))
+            ++batch.unsupported;
+        else if (slot.state == QStringLiteral("cancelled"))
+            ++batch.cancelledCount;
+        if (slot.state == QStringLiteral("failed") || slot.state == QStringLiteral("unsupported"))
+            anyFailed = true;
+        batch.items.push_back(slot);
+    }
+    batch.cancelled = token.cancelled() || batch.cancelledCount > 0;
+    if (batch.cancelled)
+        batch.error = QCoreApplication::translate("Ghidra", "Ghidra batch analysis was cancelled; completed results are retained and incomplete modules are marked cancelled.");
+    else if (anyFailed)
+        batch.error = QCoreApplication::translate("Ghidra", "Some modules failed or were unsupported; inspect per-module states.");
+    batch.ok = batch.error.isEmpty() && batch.items.size() == total;
+    batch.durationMs = timer.elapsed();
+    return batch;
+}
 
 QVector<GhidraProjectRecord> listGhidraProjects(const QString &baseDataDir, QString *error)
 {

@@ -227,6 +227,70 @@ bool removeGhidraProject(const QString &baseDataDir, const QString &projectName,
 /// Compute the cache key for artifact hash, Ghidra version and analysis parameters.
 [[nodiscard]] QString ghidraCacheKey(const QString &payloadSha256, const QString &ghidraVersion,
                                      const QString &analysisParameters);
+/// Remove one application-owned cache entry after validating the key. Returns true when removed or absent.
+bool invalidateGhidraCache(const QString &baseDataDir, const QString &payloadSha256, const QString &ghidraVersion,
+                           const QString &analysisParameters, QString *error = nullptr);
+/// Remove all application-owned Ghidra cache entries while preserving isolated projects/payloads.
+int clearGhidraCache(const QString &baseDataDir, QString *error = nullptr);
+
+struct GhidraBatchProfile {
+    QString name = QStringLiteral("default");
+    QString analysisParameters = QStringLiteral("default");
+    int maxConcurrency = 2;
+    int timeoutMs = 300000;
+    int analysisTimeoutSec = 180;
+    bool useCache = true;
+};
+
+struct GhidraBatchItem {
+    QString executableName;
+    QString moduleGuid;
+    QByteArray payload;
+    ExecutableInfo executable;
+    QString provenance;
+    QString nodeSourceKind = QStringLiteral("original");
+    uint64_t nodePhysicalOffset = 0;
+    uint64_t nodeLogicalOffset = 0;
+    uint64_t nodeSize = 0;
+};
+
+struct GhidraBatchItemResult {
+    QString executableName;
+    QString moduleGuid;
+    QString state; // cached | done | failed | cancelled | unsupported
+    QString stateDetail;
+    GhidraAnalysisResult result;
+};
+
+struct GhidraBatchRequest {
+    QString installDir;
+    QString imageSha256;
+    QString imageLabel;
+    QString baseDataDir;
+    GhidraBatchProfile profile;
+    QVector<GhidraBatchItem> items;
+};
+
+struct GhidraBatchResult {
+    bool ok = false;
+    bool cancelled = false;
+    QString error;
+    QString profileName;
+    GhidraBatchProfile profile;
+    QVector<GhidraBatchItemResult> items;
+    int succeeded = 0;
+    int cached = 0;
+    int failed = 0;
+    int unsupported = 0;
+    int cancelledCount = 0;
+    qint64 durationMs = 0;
+};
+
+/// Run Ghidra headless analysis over an explicit module list with bounded concurrency, optional
+/// pause gate, cancellation and per-item explicit states (cached/done/failed/cancelled/unsupported).
+[[nodiscard]] GhidraBatchResult runGhidraBatch(const GhidraBatchRequest &request, const CancellationToken &token = {},
+                                               const std::shared_ptr<std::atomic_bool> &pauseGate = {},
+                                               const ProgressFn &progress = {});
 
 /// Run Ghidra's official headless analyzer in an isolated application-owned project directory.
 /// Requires explicit invocation by the user. No shell is used; argument arrays are passed to QProcess.
