@@ -31,7 +31,7 @@ FirmwareScope is an original Linux desktop workstation for inspecting untrusted 
 | Extraction | Full node, payload, decoded payload or selected bytes; sanitized names; collision-safe atomic publication; symlink/path-traversal protection | Never overwrites existing files |
 | Ghidra (optional) | Discovery/config, Java/headless validation, isolated app-owned projects, trusted packaged `FirmwareScopeExport.java`, timeout/cancel QProcess lifecycle, structured JSON import, function/call/xref/pseudocode views, analysis comparison | Real Ghidra was not installed in the development environment; lifecycle is verified with a fake headless installation and the report states this honestly |
 | Local AI assistant (optional) | Ollama and llama.cpp local API clients, loopback-only endpoints, redirect refusal, streaming/non-streaming, model listing, bounded JSON evidence bundles, prompt-injection containment, `[ev:id]` validation, evidence navigation, optional project persistence | A bounded live request against local Ollama `gemma3:4b` succeeded; mock HTTP integration tests run in CI |
-| Localization | English and Romanian `.ts`/`.qm`; dynamic translator reload | Romanian covers 163 high-value UI messages (navigation, page titles, primary controls); untranslated technical strings fall back to English |
+| Localization | English and Romanian `.ts`/`.qm`; dynamic translator reload; `localization:catalog` regression check | All 1,471 catalog messages translated (0 unfinished; local Ollama-assisted, placeholders/newlines validated); native-speaker review recommended |
 | CLI | `inspect`, `hash`, `strings`, `entropy`, `validate`, `compare`, `report` with `--json`, documented exit codes | Uses the same core engine without GUI initialization |
 
 ## Screenshots
@@ -123,7 +123,7 @@ Full details: [docs/security-model.md](docs/security-model.md), [docs/limitation
 - ACPI AML is not decoded; RSDT/XSDT physical addresses are not dereferenced.
 - Signatures/trust chains are never verified; a certificate table is only reported as present.
 - Ghidra was not installed in the development environment; real Ghidra runs are unverified (mock lifecycle tests pass).
-- Romanian translation coverage is partial (163 UI messages); technical/analysis strings fall back to English.
+- Romanian catalog covers all 1,471 current messages; translations are local-model-assisted and have not received full native-speaker review. PDF uses Latin-1 built-in fonts.
 - PDF reports are Latin-1 with built-in Helvetica/Courier fonts; non-Latin glyphs are transliterated/replaced.
 - Raw comparison resynchronization is bounded by a 64 KiB lookahead; completely different data is reported in replaced blocks.
 - Structural compare operand/export details are conservative and heuristic moves are labelled `probable`.

@@ -60,6 +60,7 @@ int main(int argc, char **argv)
         return fs::runCli(argc, argv);
     }
 
+    QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QString::fromLatin1(fs::kAppOrganization));
     QCoreApplication::setApplicationName(QString::fromLatin1(fs::kAppName));

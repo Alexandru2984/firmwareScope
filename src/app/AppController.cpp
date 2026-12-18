@@ -24,6 +24,7 @@
 #include <QStandardPaths>
 #include <QTranslator>
 #include <QUuid>
+#include <QWindow>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
@@ -36,6 +37,88 @@ namespace {
 QString trApp(const char *text)
 {
     return QCoreApplication::translate("AppController", text);
+}
+
+void attachDialogToActiveWindow(QFileDialog &dialog)
+{
+    if (QWindow *active = QGuiApplication::focusWindow()) {
+        dialog.setWindowModality(Qt::WindowModal);
+        (void)dialog.winId();
+        if (QWindow *dialogWindow = dialog.windowHandle())
+            dialogWindow->setTransientParent(active);
+    } else {
+        dialog.setWindowModality(Qt::ApplicationModal);
+    }
+}
+
+void setDialogInitialPath(QFileDialog &dialog, const QString &initial, bool selectSuggestedFile)
+{
+    const QString trimmed = initial.trimmed();
+    if (trimmed.isEmpty())
+        return;
+    const QFileInfo fi(trimmed);
+    if (fi.exists() && fi.isDir()) {
+        dialog.setDirectory(trimmed);
+        return;
+    }
+    const QString dir = fi.absolutePath();
+    if (!dir.isEmpty())
+        dialog.setDirectory(dir);
+    if (selectSuggestedFile && !fi.fileName().isEmpty())
+        dialog.selectFile(fi.fileName());
+}
+
+QString chooseOpenFile(const QString &title, const QString &initial, const QString &filter)
+{
+    QFileDialog dialog(nullptr, title);
+    dialog.setAcceptMode(QFileDialog::AcceptOpen);
+    dialog.setFileMode(QFileDialog::ExistingFile);
+    dialog.setNameFilter(filter);
+    setDialogInitialPath(dialog, initial, false);
+    attachDialogToActiveWindow(dialog);
+    if (dialog.exec() != QDialog::Accepted)
+        return {};
+    return dialog.selectedFiles().value(0);
+}
+
+QStringList chooseOpenFiles(const QString &title, const QString &initial, const QString &filter)
+{
+    QFileDialog dialog(nullptr, title);
+    dialog.setAcceptMode(QFileDialog::AcceptOpen);
+    dialog.setFileMode(QFileDialog::ExistingFiles);
+    dialog.setNameFilter(filter);
+    setDialogInitialPath(dialog, initial, false);
+    attachDialogToActiveWindow(dialog);
+    if (dialog.exec() != QDialog::Accepted)
+        return {};
+    return dialog.selectedFiles();
+}
+
+QString chooseSaveFile(const QString &title, const QString &initial, const QString &filter)
+{
+    QFileDialog dialog(nullptr, title);
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setFileMode(QFileDialog::AnyFile);
+    dialog.setNameFilter(filter);
+    dialog.setOption(QFileDialog::DontConfirmOverwrite, false);
+    setDialogInitialPath(dialog, initial, true);
+    attachDialogToActiveWindow(dialog);
+    if (dialog.exec() != QDialog::Accepted)
+        return {};
+    return dialog.selectedFiles().value(0);
+}
+
+QString chooseDirectory(const QString &title, const QString &initial)
+{
+    QFileDialog dialog(nullptr, title);
+    dialog.setFileMode(QFileDialog::Directory);
+    dialog.setOption(QFileDialog::ShowDirsOnly, true);
+    dialog.setAcceptMode(QFileDialog::AcceptOpen);
+    setDialogInitialPath(dialog, initial, false);
+    attachDialogToActiveWindow(dialog);
+    if (dialog.exec() != QDialog::Accepted)
+        return {};
+    return dialog.selectedFiles().value(0);
 }
 
 QString byteSizeText(uint64_t size)
@@ -945,7 +1028,7 @@ void AppController::setActiveIndexInternal(int index)
 
 void AppController::openImageDialog()
 {
-    const QStringList files = QFileDialog::getOpenFileNames(nullptr, trApp("Open firmware or binary image"), QString(),
+    const QStringList files = chooseOpenFiles(trApp("Open firmware or binary image"), QString(),
         trApp("Firmware and binary images (*.bin *.rom *.cap *.fd *.wph *.img *.efi *.exe *.dll *.elf *.so *.acpi *.dat);;All files (*)"));
     for (const QString &path : files)
         openImagePath(path);
@@ -1470,7 +1553,7 @@ void AppController::exportStructuralComparison(const QString &format)
         return;
     }
     const QString filter = fmt == ReportFormat::Json ? trApp("JSON files (*.json)") : fmt == ReportFormat::Csv ? trApp("CSV files (*.csv)") : trApp("HTML reports (*.html)");
-    QString path = QFileDialog::getSaveFileName(nullptr, trApp("Export structural comparison"), QDir::home().filePath(QStringLiteral("firmware-comparison.") + reportFormatKey(fmt)), filter);
+    QString path = chooseSaveFile(trApp("Export structural comparison"), QDir::home().filePath(QStringLiteral("firmware-comparison.") + reportFormatKey(fmt)), filter);
     if (path.isEmpty())
         return;
     QString err;
@@ -2589,7 +2672,7 @@ void AppController::inspectorAction(const QString &actionId)
             showMessage(QStringLiteral("warning"), trApp("This node has no extracted byte stream for that operation."));
             return;
         }
-        const QString dir = QFileDialog::getExistingDirectory(nullptr, trApp("Select existing extraction destination directory"), QDir::homePath());
+        const QString dir = chooseDirectory(trApp("Select existing extraction destination directory"), QDir::homePath());
         if (dir.isEmpty())
             return;
         const QString docTag = QStringLiteral("extract:%1").arg(doc->docId);
@@ -4143,7 +4226,7 @@ void AppController::refreshDocMarks(ImageDocument *doc)
 
 void AppController::newProjectDialog()
 {
-    const QString path = QFileDialog::getSaveFileName(nullptr, trApp("Create FirmwareScope project"), QDir::home().filePath(QStringLiteral("analysis.fsproj")), trApp("FirmwareScope projects (*.fsproj)"));
+    const QString path = chooseSaveFile(trApp("Create FirmwareScope project"), QDir::home().filePath(QStringLiteral("analysis.fsproj")), trApp("FirmwareScope projects (*.fsproj)"));
     if (path.isEmpty())
         return;
     createProjectAtPath(path);
@@ -4178,7 +4261,7 @@ bool AppController::createProjectAtPath(const QString &path)
 
 void AppController::openProjectDialog()
 {
-    const QString path = QFileDialog::getOpenFileName(nullptr, trApp("Open FirmwareScope project"), QDir::homePath(), trApp("FirmwareScope projects (*.fsproj);;SQLite databases (*.sqlite *.db);;All files (*)"));
+    const QString path = chooseOpenFile(trApp("Open FirmwareScope project"), QDir::homePath(), trApp("FirmwareScope projects (*.fsproj);;SQLite databases (*.sqlite *.db);;All files (*)"));
     if (path.isEmpty())
         return;
     openProjectAtPath(path);
@@ -4282,7 +4365,7 @@ void AppController::relinkProjectImage(int row)
     if (!project_.isOpen() || row < 0 || row >= cachedProjectImages_.size())
         return;
     const qint64 id = cachedProjectImages_[row].id;
-    const QString path = QFileDialog::getOpenFileName(nullptr, trApp("Relink missing or moved source image"), QDir::homePath(), trApp("Firmware and binary images (*.bin *.rom *.cap *.fd *.img *.efi *.exe *.dll *.elf);;All files (*)"));
+    const QString path = chooseOpenFile(trApp("Relink missing or moved source image"), QDir::homePath(), trApp("Firmware and binary images (*.bin *.rom *.cap *.fd *.img *.efi *.exe *.dll *.elf);;All files (*)"));
     if (path.isEmpty())
         return;
     QString err;
@@ -4377,7 +4460,7 @@ void AppController::exportReportDialog(const QString &format)
     case ReportFormat::Text: filter = trApp("Text reports (*.txt)"); break;
     }
     const QString suggested = QFileInfo(doc->name_).completeBaseName() + QStringLiteral("_report.") + ext;
-    const QString path = QFileDialog::getSaveFileName(nullptr, trApp("Export analysis report"), QDir::home().filePath(suggested), filter);
+    const QString path = chooseSaveFile(trApp("Export analysis report"), QDir::home().filePath(suggested), filter);
     if (path.isEmpty())
         return;
     exportReportToPath(format, path);
@@ -4434,7 +4517,7 @@ void AppController::exportManifestDialog()
         showMessage(QStringLiteral("warning"), trApp("Open a project before exporting a project manifest."));
         return;
     }
-    const QString path = QFileDialog::getSaveFileName(nullptr, trApp("Export project manifest (metadata only)"), QDir::home().filePath(QStringLiteral("project-manifest.json")), trApp("JSON manifests (*.json)"));
+    const QString path = chooseSaveFile(trApp("Export project manifest (metadata only)"), QDir::home().filePath(QStringLiteral("project-manifest.json")), trApp("JSON manifests (*.json)"));
     if (path.isEmpty())
         return;
     QString err;
@@ -4442,15 +4525,19 @@ void AppController::exportManifestDialog()
         showMessage(QStringLiteral("error"), trApp("Manifest export failed: %1").arg(err));
         return;
     }
+    QString dbErr;
+    if (!project_.addExportRecord(QString(), QStringLiteral("manifest"), path, &dbErr))
+        showMessage(QStringLiteral("warning"), trApp("Manifest exported, but export history could not be recorded: %1").arg(dbErr));
+    refreshProjectModels();
     showMessage(QStringLiteral("info"), trApp("Exported project manifest (no firmware bytes, no AI conversation history) to %1").arg(path));
 }
 
 void AppController::importManifestDialog()
 {
-    const QString manifest = QFileDialog::getOpenFileName(nullptr, trApp("Select project manifest to import"), QDir::homePath(), trApp("JSON manifests (*.json)"));
+    const QString manifest = chooseOpenFile(trApp("Select project manifest to import"), QDir::homePath(), trApp("JSON manifests (*.json)"));
     if (manifest.isEmpty())
         return;
-    const QString target = QFileDialog::getSaveFileName(nullptr, trApp("Create new project from manifest"), QDir::home().filePath(QStringLiteral("imported.fsproj")), trApp("FirmwareScope projects (*.fsproj)"));
+    const QString target = chooseSaveFile(trApp("Create new project from manifest"), QDir::home().filePath(QStringLiteral("imported.fsproj")), trApp("FirmwareScope projects (*.fsproj)"));
     if (target.isEmpty())
         return;
     if (project_.isOpen())
@@ -4489,7 +4576,7 @@ void AppController::exportDependencyGraph(const QString &format)
         showMessage(QStringLiteral("warning"), trApp("Dependency graph export supports SVG and structured JSON."));
         return;
     }
-    const QString path = QFileDialog::getSaveFileName(nullptr, trApp("Export dependency graph"), QDir::home().filePath(doc->name_ + QStringLiteral("_dependencies.") + fmt),
+    const QString path = chooseSaveFile(trApp("Export dependency graph"), QDir::home().filePath(doc->name_ + QStringLiteral("_dependencies.") + fmt),
                                                         fmt == QStringLiteral("svg") ? trApp("SVG vector graphics (*.svg)") : trApp("JSON files (*.json)"));
     if (path.isEmpty())
         return;

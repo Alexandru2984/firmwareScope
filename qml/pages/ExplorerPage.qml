@@ -32,6 +32,26 @@ Item {
         if (page.tree)
             page.tree.setFilter(searchField.text, page.filterTypeKey, page.onlyProblems)
     }
+    function scrollTreeToCurrent() {
+        if (!page.tree)
+            return
+        const row = page.tree.currentVisibleRow()
+        if (row >= 0 && treeList.count > 0)
+            treeList.positionViewAtIndex(row, ListView.Contain)
+    }
+    function moveTreeSelection(delta) {
+        if (!page.tree)
+            return
+        const row = page.tree.currentVisibleRow()
+        if (row < 0)
+            return
+        const next = row + delta
+        if (next < 0 || next >= page.tree.rowCount())
+            return
+        const id = page.tree.nodeIdForRow(next)
+        if (id >= 0)
+            app.selectTreeNode(id)
+    }
     function breadcrumb() {
         if (!page.doc || app.inspector.kind !== "node")
             return qsTr("Select a node to inspect its structure and provenance")
@@ -155,21 +175,49 @@ Item {
                 id: treeList
                 anchors.left: parent.left; anchors.right: parent.right; anchors.top: treeHeader.bottom; anchors.bottom: parent.bottom
                 clip: true
+                focus: true
+                activeFocusOnTab: true
+                Accessible.role: Accessible.List
+                Accessible.name: qsTr("Firmware structure tree")
                 boundsBehavior: Flickable.StopAtBounds
                 model: page.tree
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                Keys.onUpPressed: { page.moveTreeSelection(-1); event.accepted = true }
+                Keys.onDownPressed: { page.moveTreeSelection(1); event.accepted = true }
+                Keys.onRightPressed: {
+                    if (page.tree) {
+                        const id = page.tree.currentNodeId
+                        if (id >= 0) page.tree.setExpanded(id, true)
+                    }
+                    event.accepted = true
+                }
+                Keys.onLeftPressed: {
+                    if (page.tree) {
+                        const id = page.tree.currentNodeId
+                        if (id >= 0) page.tree.setExpanded(id, false)
+                    }
+                    event.accepted = true
+                }
+                Connections {
+                    target: page.tree
+                    function onCurrentNodeIdChanged() { Qt.callLater(page.scrollTreeToCurrent) }
+                    function onCountChanged() { Qt.callLater(page.scrollTreeToCurrent) }
+                }
                 delegate: Rectangle {
                     id: row
                     width: treeList.width
                     height: 27
                     property bool selected: page.tree && page.tree.currentNodeId === model.nodeId
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: model.type + " " + model.name + " at " + model.offsetHex
+                    Accessible.selected: selected
                     color: selected ? app.theme.selection : (rowMouse.containsMouse ? app.theme.surface2 : "transparent")
                     Rectangle { visible: row.selected; width: 2; height: parent.height; color: app.theme.accent }
                     MouseArea {
                         id: rowMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: app.selectTreeNode(model.nodeId)
+                        onClicked: { treeList.forceActiveFocus(); app.selectTreeNode(model.nodeId) }
                     }
                     RowLayout {
                         anchors.fill: parent

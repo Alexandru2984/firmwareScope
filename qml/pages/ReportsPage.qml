@@ -136,7 +136,7 @@ Item {
                         }
                         Text { visible: !app.projectOpen || app.exportHistoryModel.count === 0; anchors.centerIn: parent; text: qsTr("No export history records in the open project."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11 }
                     }
-                    Text { Layout.fillWidth: true; text: qsTr("Structural comparison results are exported as JSON, CSV or HTML from the Binary Compare workspace. Comparison reports include both image SHA-256 values, entry counts, warnings and limitations."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    Text { Layout.fillWidth: true; text: qsTr("Export history records project reports, structural comparison exports, dependency graph exports and project manifests. CLI runs do not modify projects."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
                 }
             }
         }

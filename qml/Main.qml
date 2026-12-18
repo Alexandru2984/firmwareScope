@@ -10,8 +10,8 @@ ApplicationWindow {
     visible: true
     width: 1520
     height: 950
-    minimumWidth: 1120
-    minimumHeight: 720
+    minimumWidth: 1024
+    minimumHeight: 680
     title: qsTr("FirmwareScope — Native Firmware Analysis Studio")
     color: app.theme.bg
     palette.window: app.theme.bg
@@ -148,12 +148,29 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     Layout.topMargin: 8
                     clip: true
+                    focus: true
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.List
+                    Accessible.name: qsTr("Workspaces")
                     boundsBehavior: Flickable.StopAtBounds
                     model: win.navItems
+                    Keys.onUpPressed: {
+                        if (currentIndex > 0) currentIndex = currentIndex - 1
+                        app.currentPage = win.navItems[Math.max(0, currentIndex)].id
+                        event.accepted = true
+                    }
+                    Keys.onDownPressed: {
+                        if (currentIndex + 1 < win.navItems.length) currentIndex = currentIndex + 1
+                        app.currentPage = win.navItems[Math.max(0, currentIndex)].id
+                        event.accepted = true
+                    }
                     delegate: Item {
                         width: navList.width
                         height: 35
                         property bool active: app.currentPage === modelData.id
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: modelData.label
+                        Accessible.selected: active
                         Rectangle {
                             anchors.fill: parent
                             anchors.leftMargin: 8
@@ -196,6 +213,7 @@ ApplicationWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                navList.forceActiveFocus()
                                 navList.currentIndex = index
                                 app.currentPage = modelData.id
                             }
@@ -496,14 +514,22 @@ ApplicationWindow {
                                     Layout.preferredWidth: 150; height: 5; radius: 2
                                     color: app.theme.surface3
                                     Rectangle {
-                                        width: parent.width * Math.max(0, Math.min(100, modelData.progress)) / 100
+                                        width: parent.width * Math.max(0, Math.min(100, modelData.progress || 0)) / 100
                                         height: parent.height; radius: 2
-                                        color: modelData.state === "failed" ? app.theme.danger : app.theme.secondary
+                                        color: modelData.state === "failed" ? app.theme.danger : modelData.state === "cancelled" ? app.theme.warning : modelData.state === "done" ? app.theme.success : app.theme.secondary
                                     }
                                 }
                                 Text {
+                                    text: ("" + Math.round(modelData.progress || 0)) + "%"
+                                    color: app.theme.faint
+                                    font.family: app.theme.monoFont
+                                    font.pixelSize: 9
+                                    Layout.preferredWidth: 34
+                                    horizontalAlignment: Text.AlignRight
+                                }
+                                Text {
                                     text: modelData.message
-                                    color: app.theme.muted
+                                    color: modelData.state === "failed" ? app.theme.danger : app.theme.muted
                                     font.family: app.theme.monoFont
                                     font.pixelSize: 10
                                     elide: Text.ElideRight

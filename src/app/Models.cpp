@@ -390,6 +390,15 @@ int FirmwareTreeModel::nodeIdForRow(int row) const
     return visible_[static_cast<size_t>(row)];
 }
 
+int FirmwareTreeModel::currentVisibleRow() const
+{
+    for (size_t row = 0; row < visible_.size(); ++row) {
+        if (visible_[row] == currentNodeId_)
+            return static_cast<int>(row);
+    }
+    return -1;
+}
+
 int FirmwareTreeModel::nodeIdForStableKey(const QString &key) const
 {
     return keyToId_.value(key, -1);

@@ -66,3 +66,12 @@ target_link_libraries(tst_ai PRIVATE firmware_core Qt6::Test Qt6::Network Qt6::C
 target_compile_options(tst_ai PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 add_test(NAME integration:tst_ai COMMAND tst_ai)
 set_tests_properties(integration:tst_ai PROPERTIES TIMEOUT 120)
+
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME localization:catalog
+             COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/check_localization.py"
+                     "${CMAKE_SOURCE_DIR}/translations/firmwareScope_ro.ts"
+                     "${CMAKE_SOURCE_DIR}/translations/firmwareScope_ro.qm")
+    set_tests_properties(localization:catalog PROPERTIES TIMEOUT 30)
+endif()

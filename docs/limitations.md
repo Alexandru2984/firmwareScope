@@ -36,8 +36,10 @@
 
 ## Localization
 
-- Romanian coverage is partial: 163 UI messages are translated (navigation, page titles and primary controls/settings labels); long technical descriptions, analysis finding text generated in C++, and many secondary controls remain English through Qt fallback. All are routed through Qt localization facilities except a few standards/format names and brand strings.
+- Romanian coverage is complete for the current catalog: all 1,471 extracted messages are translated (0 unfinished), with `tools/check_localization.py` validating placeholders and newline structure in CTest. Translations were produced with local Ollama assistance and terminology cleanup, not full native-speaker review; technical format names, brand strings and some loanwords remain intentional.
 - PDF reports use built-in Helvetica/Courier with Latin-1 text; Romanian diacritics are transliterated and other non-Latin glyphs are replaced.
+- QML uses logical pixel sizes and Qt 6 high-DPI handling with pass-through scale rounding; layouts were tested offscreen at scale factor 1.0 and 1.5, not manually on each desktop environment/DPI combination. Native file dialogs are attached to the active QML window as transient parent where available; manual dialog verification across desktop environments remains advisable.
+- Keyboard tab focus, button Enter/Space activation, tree Up/Down/Left/Right navigation, tree current-row auto-scroll and accessibility names/roles are implemented; full screen-reader verification with Orca/NVDA was not performed.
 
 ## Platform, packaging, tests
 

@@ -115,6 +115,7 @@ public:
     [[nodiscard]] int currentNodeId() const { return currentNodeId_; }
     [[nodiscard]] bool filterActive() const;
     [[nodiscard]] Q_INVOKABLE int nodeIdForRow(int row) const;
+    [[nodiscard]] Q_INVOKABLE int currentVisibleRow() const;
     [[nodiscard]] Q_INVOKABLE int nodeIdForStableKey(const QString &key) const;
     [[nodiscard]] Q_INVOKABLE QVariantMap nodeInfo(int nodeId) const;
     [[nodiscard]] FirmwareNode *node(int nodeId) const;

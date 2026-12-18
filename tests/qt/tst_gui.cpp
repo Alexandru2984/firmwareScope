@@ -198,6 +198,7 @@ private slots:
         checkQml("select derived section");
         QVERIFY(doc->hexDerived_);
         QVERIFY(doc->hexProvenance_.contains(QStringLiteral("LZMA")));
+        QVERIFY(doc->treeModel()->currentVisibleRow() >= 0);
         QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("node"));
         app_->setCurrentPage(QStringLiteral("hex"));
         checkQml("derived stream page");
@@ -334,6 +335,17 @@ private slots:
         app_->selectStructDiffRow(0);
         checkQml("structural diff selected");
         QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("comparison"));
+        QVERIFY(!app_->compareDetail().value(QStringLiteral("oldStableKey")).toString().isEmpty());
+        QVERIFY(!app_->compareDetail().value(QStringLiteral("newStableKey")).toString().isEmpty());
+        app_->navigateComparisonToTree(QStringLiteral("A"));
+        checkQml("comparison reveal A in tree");
+        QCOMPARE(app_->currentPage(), QStringLiteral("explorer"));
+        QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("node"));
+        app_->navigateComparisonToHex(QStringLiteral("B"));
+        checkQml("comparison show B bytes in hex");
+        QCOMPARE(app_->currentPage(), QStringLiteral("hex"));
+        QVERIFY(app_->activeDocument() && app_->activeDocument()->hexSource_ != nullptr);
+        app_->setCurrentPage(QStringLiteral("compare"));
         app_->structDiffProxy()->setFilterText(QStringLiteral("no-such-firmware-node"));
         QCoreApplication::processEvents();
         QCOMPARE(app_->structDiffProxy()->rowCount(), 0);

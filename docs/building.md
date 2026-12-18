@@ -48,7 +48,7 @@ Source strings use `qsTr`/`QCoreApplication::translate`. Romanian catalog: `tran
 /usr/lib/qt6/bin/lrelease translations/firmwareScope_ro.ts -qm translations/firmwareScope_ro.qm
 ```
 
-The translation catalog is intentionally partial (163 high-value messages); untranslated strings fall back to English. Application language switching reinstalls the translator and reloads the QML root while keeping open documents.
+The Romanian catalog covers all 1,471 extracted messages (0 unfinished, placeholders and newline structure validated by `tools/check_localization.py` / CTest `localization:catalog`). Translations were produced with local Ollama `gemma3:4b` assistance and light terminology cleanup; native-speaker review is recommended before a public release. Untranslated/vanished strings would fall back to English. Application language switching reinstalls the translator and reloads the QML root while keeping open documents.
 
 ## Running
 

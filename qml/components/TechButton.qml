@@ -11,6 +11,14 @@ Rectangle {
     property bool bordered: true
     readonly property bool hovered: mouseArea.containsMouse
     signal clicked()
+    activeFocusOnTab: enabled
+    Accessible.role: Accessible.Button
+    Accessible.name: root.text
+    Accessible.description: root.text
+    Accessible.focusable: enabled
+    Keys.onReturnPressed: if (enabled) root.clicked()
+    Keys.onEnterPressed: if (enabled) root.clicked()
+    Keys.onSpacePressed: if (enabled) root.clicked()
     implicitHeight: small ? 26 : 32
     implicitWidth: Math.max(small ? 52 : 72, label.implicitWidth + (small ? 18 : 26))
     radius: 4
@@ -23,7 +31,7 @@ Rectangle {
         return app.theme.surface2
     }
     border.width: bordered ? 1 : 0
-    border.color: primary ? app.theme.accent : danger ? Qt.rgba(app.theme.danger.r, app.theme.danger.g, app.theme.danger.b, 0.55) : active ? app.theme.secondary : app.theme.border
+    border.color: root.activeFocus ? app.theme.accent : primary ? app.theme.accent : danger ? Qt.rgba(app.theme.danger.r, app.theme.danger.g, app.theme.danger.b, 0.55) : active ? app.theme.secondary : app.theme.border
     Behavior on color { ColorAnimation { duration: 90 } }
     Text {
         id: label
@@ -41,6 +49,7 @@ Rectangle {
         hoverEnabled: true
         enabled: root.enabled
         cursorShape: Qt.PointingHandCursor
+        onPressed: root.forceActiveFocus()
         onClicked: root.clicked()
     }
 }
