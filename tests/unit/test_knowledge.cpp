@@ -32,7 +32,7 @@ QByteArray simpleFirmware()
 
 } // namespace
 
-TEST_CASE("project schema v3 stores and searches bounded knowledge entities", "[projects][knowledge]")
+TEST_CASE("project schema migrations store and search bounded knowledge entities", "[projects][knowledge]")
 {
     QTemporaryDir temp;
     REQUIRE(temp.isValid());
@@ -53,7 +53,7 @@ TEST_CASE("project schema v3 stores and searches bounded knowledge entities", "[
     QString err;
     REQUIRE(store.createNew(projectPath, &err));
     REQUIRE(store.schemaVersion() == ProjectStore::kSchemaVersion);
-    REQUIRE(store.schemaVersion() == 3);
+    REQUIRE(store.schemaVersion() >= 3);
     qint64 imageId = 0;
     REQUIRE(store.addImage(temp.filePath(QStringLiteral("image.bin")), shaA, 4096, 1, QStringLiteral("Image A"), &err, &imageId));
 
@@ -178,7 +178,7 @@ TEST_CASE("project schema v3 stores and searches bounded knowledge entities", "[
     // Reopen migrated v2 project and write knowledge entities.
     ProjectStore migrated;
     REQUIRE(migrated.open(v2Path, &err));
-    REQUIRE(migrated.schemaVersion() == 3);
+    REQUIRE(migrated.schemaVersion() == ProjectStore::kSchemaVersion);
     REQUIRE(migrated.upsertKnowledgeEntities(entities, &err));
     REQUIRE(migrated.searchKnowledge(all, &err).total == 2);
     migrated.close();

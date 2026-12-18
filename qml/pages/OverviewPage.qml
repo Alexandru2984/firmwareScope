@@ -215,6 +215,9 @@ Item {
                         TechButton { text: qsTr("Add active image"); enabled: app.projectOpen && app.imageCount > 0; onClicked: app.addActiveImageToProject() }
                         TechButton { text: qsTr("Export manifest…"); enabled: app.projectOpen; onClicked: app.exportManifestDialog() }
                         TechButton { text: qsTr("Import manifest…"); onClicked: app.importManifestDialog() }
+                        TechButton { text: qsTr("Backup database…"); enabled: app.projectOpen; onClicked: app.backupProjectDialog() }
+                        TechButton { text: qsTr("Restore backup…"); onClicked: app.restoreBackupDialog() }
+                        TechButton { text: qsTr("Prune caches"); enabled: app.projectOpen; onClicked: app.pruneProjectCaches() }
                         TechButton { text: qsTr("Close project"); enabled: app.projectOpen; onClicked: app.closeProject() }
                     }
                     Text { visible: app.projectStatusText.length > 0; Layout.fillWidth: true; text: app.projectStatusText; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.Wrap }

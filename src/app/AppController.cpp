@@ -1484,6 +1484,21 @@ void AppController::runRawCompare()
                          break;
                      }
                  }
+                 if (project_.isOpen()) {
+                     QJsonObject summary;
+                     summary.insert(QStringLiteral("mode"), QStringLiteral("raw"));
+                     summary.insert(QStringLiteral("segmentCount"), static_cast<double>(rawResult_.segmentCount));
+                     summary.insert(QStringLiteral("equalBytes"), static_cast<double>(rawResult_.equalBytes));
+                     summary.insert(QStringLiteral("changedBytesA"), static_cast<double>(rawResult_.changedBytesA));
+                     summary.insert(QStringLiteral("removedBytes"), static_cast<double>(rawResult_.removedBytes));
+                     summary.insert(QStringLiteral("insertedBytes"), static_cast<double>(rawResult_.insertedBytes));
+                     summary.insert(QStringLiteral("truncated"), rawResult_.truncated);
+                     QString historyErr;
+                     project_.addComparisonRecord(rawShaA_, rawShaB_, QStringLiteral("raw"),
+                                                  QString::fromUtf8(QJsonDocument(summary).toJson(QJsonDocument::Compact)), &historyErr);
+                     if (!historyErr.isEmpty())
+                         showMessage(QStringLiteral("warning"), trApp("Comparison history could not be stored: %1").arg(historyErr));
+                 }
                  showMessage(QStringLiteral("info"), trApp("Raw comparison completed: %1 equal, %2 changed (A), %3 only in A, %4 only in B.")
                                  .arg(rawResult_.equalBytes).arg(rawResult_.changedBytesA).arg(rawResult_.removedBytes).arg(rawResult_.insertedBytes)); }, [this, gen](const QString &error) {
                  if (gen != compareGeneration_)
@@ -1636,6 +1651,23 @@ void AppController::runStructuralCompare()
                  selectedStructRow_ = structResult_.entries.empty() ? -1 : 0;
                  if (selectedStructRow_ >= 0)
                      selectStructDiffRow(0);
+                 if (project_.isOpen()) {
+                     QJsonObject summary;
+                     summary.insert(QStringLiteral("mode"), QStringLiteral("structural"));
+                     summary.insert(QStringLiteral("filesCompared"), static_cast<double>(structResult_.filesCompared));
+                     summary.insert(QStringLiteral("volumesCompared"), static_cast<double>(structResult_.firmwareVolumesCompared));
+                     summary.insert(QStringLiteral("added"), static_cast<double>(structResult_.added));
+                     summary.insert(QStringLiteral("removed"), static_cast<double>(structResult_.removed));
+                     summary.insert(QStringLiteral("contentChanged"), static_cast<double>(structResult_.contentChanged));
+                     summary.insert(QStringLiteral("metadataChanged"), static_cast<double>(structResult_.metadataChanged));
+                     summary.insert(QStringLiteral("moved"), static_cast<double>(structResult_.moved));
+                     summary.insert(QStringLiteral("methodology"), revisionResult_.methodology);
+                     QString historyErr;
+                     project_.addComparisonRecord(structShaA_, structShaB_, QStringLiteral("structural"),
+                                                  QString::fromUtf8(QJsonDocument(summary).toJson(QJsonDocument::Compact)), &historyErr);
+                     if (!historyErr.isEmpty())
+                         showMessage(QStringLiteral("warning"), trApp("Comparison history could not be stored: %1").arg(historyErr));
+                 }
                  showMessage(QStringLiteral("info"), trApp("Structural comparison completed: %1 added, %2 removed, %3 content changed, %4 metadata changed, %5 moved.")
                                  .arg(structResult_.added).arg(structResult_.removed).arg(structResult_.contentChanged)
                                  .arg(structResult_.metadataChanged).arg(structResult_.moved)); }, [this, gen](const QString &error) {
@@ -5437,6 +5469,69 @@ void AppController::importManifestDialog()
     }
     setProjectStatus(trApp("Imported manifest into new project %1. Source firmware files must be relinked if their paths are not valid on this machine.").arg(target));
     updateInspector();
+}
+
+void AppController::backupProjectDialog()
+{
+    if (!project_.isOpen()) {
+        showMessage(QStringLiteral("warning"), trApp("Open a project before creating a database backup."));
+        return;
+    }
+    const QString path = chooseSaveFile(trApp("Back up project database"), QDir::home().filePath(QStringLiteral("firmwarescope-backup.sqlite")),
+                                        trApp("SQLite backup files (*.sqlite *.db);;All files (*)"));
+    if (path.isEmpty())
+        return;
+    QString err;
+    if (!project_.backupProject(path, &err)) {
+        setProjectStatus(trApp("Project backup failed: %1").arg(err));
+        showMessage(QStringLiteral("error"), err);
+        return;
+    }
+    setProjectStatus(trApp("Created consistent project database backup at %1 (includes annotations, knowledge, caches, profiles and history; never firmware bytes).").arg(path));
+    showMessage(QStringLiteral("info"), trApp("Project backup written to %1.").arg(path));
+}
+
+void AppController::restoreBackupDialog()
+{
+    const QString backup = chooseOpenFile(trApp("Select project database backup"), QDir::homePath(), trApp("SQLite backup files (*.sqlite *.db);;All files (*)"));
+    if (backup.isEmpty())
+        return;
+    const QString target = chooseSaveFile(trApp("Restore backup as new project"), QDir::home().filePath(QStringLiteral("restored.fsproj")),
+                                          trApp("FirmwareScope projects (*.fsproj)"));
+    if (target.isEmpty())
+        return;
+    if (project_.isOpen())
+        closeProject();
+    QString err;
+    if (!ProjectStore::restoreBackup(backup, target, &err)) {
+        setProjectStatus(trApp("Backup restore failed: %1").arg(err));
+        showMessage(QStringLiteral("error"), trApp("Backup restore failed: %1").arg(err));
+        refreshProjectModels();
+        return;
+    }
+    if (!openProjectAtPath(target))
+        return;
+    setProjectStatus(trApp("Restored project backup into new project %1. Source image files still need relinking if their paths changed.").arg(target));
+    showMessage(QStringLiteral("info"), trApp("Restored validated project backup to %1.").arg(target));
+}
+
+bool AppController::pruneProjectCaches()
+{
+    if (!project_.isOpen()) {
+        showMessage(QStringLiteral("warning"), trApp("Open a project before pruning caches and history."));
+        return false;
+    }
+    QString err;
+    qint64 removed = 0;
+    if (!project_.pruneCaches(128, 16LL * 1024 * 1024, 100, &removed, &err)) {
+        setProjectStatus(trApp("Cache cleanup failed: %1").arg(err));
+        showMessage(QStringLiteral("error"), err);
+        return false;
+    }
+    refreshProjectModels();
+    setProjectStatus(trApp("Pruned %1 cached analysis/history record(s); limits: 128 cache entries, 16 MiB cache, 100 history entries.").arg(removed));
+    showMessage(QStringLiteral("info"), trApp("Pruned %1 cached analysis/history record(s).").arg(removed));
+    return true;
 }
 
 void AppController::exportDependencyGraph(const QString &format)

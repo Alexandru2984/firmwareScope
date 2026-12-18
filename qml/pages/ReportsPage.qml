@@ -85,11 +85,13 @@ Item {
                 ColumnLayout {
                     id: manifestCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 7
                     Text { text: qsTr("PROJECT MANIFESTS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                    Text { Layout.fillWidth: true; text: qsTr("Project manifests carry metadata and annotations only: image references and SHA-256 values, bookmarks, notes, user GUID labels and saved searches. They never contain firmware bytes or AI conversation history. Import creates a brand-new project, refuses existing targets and rolls back on validation failure."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    Text { Layout.fillWidth: true; text: qsTr("Project manifests carry metadata and annotations only: image references and SHA-256 values, bookmarks, notes, user GUID labels, saved searches, reusable profiles, artifact version history and comparison history. They never contain firmware bytes, analysis cache payloads or AI conversation history. Import creates a brand-new project, refuses existing targets and rolls back on validation failure."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
                     RowLayout {
                         spacing: 8
                         TechButton { text: qsTr("Export project manifest…"); enabled: app.projectOpen; onClicked: app.exportManifestDialog() }
                         TechButton { text: qsTr("Import manifest as new project…"); onClicked: app.importManifestDialog() }
+                        TechButton { text: qsTr("Backup database…"); enabled: app.projectOpen; onClicked: app.backupProjectDialog() }
+                        TechButton { text: qsTr("Restore backup…"); onClicked: app.restoreBackupDialog() }
                         Item { Layout.fillWidth: true }
                         Text { text: app.projectOpen ? qsTr("Open project: %1").arg(app.projectInfo.imageCount || 0) + qsTr(" image(s)") : qsTr("No project open"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10 }
                     }

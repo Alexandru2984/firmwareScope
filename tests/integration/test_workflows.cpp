@@ -336,19 +336,175 @@ TEST_CASE("project persistence, migrations, relinking and manifest import", "[in
 
     SECTION("schema creation and migration")
     {
-        const QString legacyPath = temp.filePath(QStringLiteral("legacy.fsproj"));
+        for (int legacyVersion = 1; legacyVersion <= 3; ++legacyVersion) {
+            const QString legacyPath = temp.filePath(QStringLiteral("legacy-v%1.fsproj").arg(legacyVersion));
+            QString err;
+            ProjectStore legacy;
+            REQUIRE(legacy.createDatabase(legacyPath, legacyVersion, &err));
+            REQUIRE(legacy.isOpen());
+            REQUIRE(legacy.schemaVersion() == legacyVersion);
+            if (legacyVersion < 2)
+                REQUIRE_FALSE(legacy.addExportRecord(shaA, "html", "/tmp/x", &err));
+            if (legacyVersion < 3)
+                REQUIRE_FALSE(legacy.addAnalysisHistory(shaA, "inspect", "done", QStringLiteral("{}"), "test", &err));
+            legacy.close();
+            REQUIRE(legacy.open(legacyPath, &err));
+            REQUIRE(legacy.schemaVersion() == ProjectStore::kSchemaVersion);
+            REQUIRE(legacy.addExportRecord(shaA, "html", "/tmp/x", &err));
+            REQUIRE(legacy.exportHistory(&err).size() == 1);
+            REQUIRE(legacy.addAnalysisHistory(shaA, "inspect", "done", QStringLiteral("{\"nodes\":1}"), "test", &err));
+            REQUIRE(legacy.analysisHistory(shaA, 10, &err).size() == 1);
+            REQUIRE(legacy.addComparisonRecord(shaA, shaB, "structural", QStringLiteral("{\"entries\":0}"), &err));
+            REQUIRE(legacy.comparisonHistory(10, &err).size() == 1);
+            REQUIRE(legacy.addArtifactVersion("Legacy", shaA, 1, "migrated", &err));
+            REQUIRE(legacy.artifactVersions("Legacy", &err).size() == 1);
+            REQUIRE(legacy.saveProfile("migrated-profile", "parse", QStringLiteral("{\"maxNodes\":1000}"), &err));
+            REQUIRE(legacy.profiles(&err).size() == 1);
+            REQUIRE(legacy.putAnalysisCache("migrated-cache", shaA, "inspect", QStringLiteral("{}"),
+                                            QStringLiteral("{\"ok\":true}"), &err));
+            QString cached;
+            REQUIRE(legacy.getAnalysisCache("migrated-cache", &cached, &err));
+            legacy.close();
+        }
+    }
+
+    SECTION("artifact versions, profiles, cache, comparison history and backup restore")
+    {
         QString err;
-        ProjectStore legacy;
-        REQUIRE(legacy.createDatabase(legacyPath, 1, &err));
-        REQUIRE(legacy.isOpen());
-        REQUIRE(legacy.schemaVersion() == 1);
-        // v2 table does not exist yet.
-        REQUIRE_FALSE(legacy.addExportRecord(shaA, "html", "/tmp/x", &err));
-        legacy.close();
-        REQUIRE(legacy.open(legacyPath, &err));
-        REQUIRE(legacy.schemaVersion() == ProjectStore::kSchemaVersion);
-        REQUIRE(legacy.addExportRecord(shaA, "html", "/tmp/x", &err));
-        REQUIRE(legacy.exportHistory(&err).size() == 1);
+        const QString workflowPath = temp.filePath(QStringLiteral("workflow.fsproj"));
+        ProjectStore store;
+        REQUIRE(store.createNew(workflowPath, &err));
+        REQUIRE(store.schemaVersion() == ProjectStore::kSchemaVersion);
+        qint64 idA = 0, idB = 0;
+        REQUIRE(store.addImage(imageA, shaA, contentA.size(), 111, QStringLiteral("Firmware X"), &err, &idA));
+        REQUIRE(store.addImage(imageB, shaB, contentB.size(), 222, QStringLiteral("Firmware X"), &err, &idB));
+        REQUIRE(store.artifactVersions(QStringLiteral("Firmware X"), &err).size() == 2);
+        REQUIRE(store.addArtifactVersion(QStringLiteral("Firmware X"), QString(64, QLatin1Char('a')), 99,
+                                         QStringLiteral("External revision"), &err));
+        REQUIRE(store.artifactVersions(QStringLiteral("Firmware X"), &err).size() == 3);
+        REQUIRE_FALSE(store.addArtifactVersion(QString(), shaA, 1, QString(), &err));
+        REQUIRE(store.addBookmark(idA, "node:1", "Keep this node", &err));
+        REQUIRE(store.addNote(idA, "node:1", "Evidence-linked note", &err));
+        REQUIRE(store.addGuidLabel(QStringLiteral("8C8CE578-8A3D-4F1C-9935-896185C32DD3"), "Project FFS2", "test", &err));
+
+        REQUIRE(store.saveProfile(QStringLiteral("parse-default"), QStringLiteral("parse"),
+                                  QStringLiteral("{\"maxNodes\":50000,\"maxDepth\":12}"), &err));
+        REQUIRE(store.saveProfile(QStringLiteral("parse-default"), QStringLiteral("parse"),
+                                  QStringLiteral("{\"maxNodes\":60000,\"maxDepth\":10}"), &err));
+        REQUIRE(store.profiles(&err).size() == 1);
+        ProjectProfile prof;
+        REQUIRE(store.profile(QStringLiteral("parse-default"), &prof, &err));
+        REQUIRE(prof.kind == QStringLiteral("parse"));
+        REQUIRE(prof.payloadJson.contains(QStringLiteral("60000")));
+        REQUIRE_FALSE(store.saveProfile(QStringLiteral("bad"), QStringLiteral("parse"), QStringLiteral("not json"), &err));
+        REQUIRE_FALSE(store.profile(QStringLiteral("missing-profile"), &prof, &err));
+        REQUIRE(err.isEmpty());
+
+        REQUIRE(store.putAnalysisCache(QStringLiteral("cache-1"), shaA, QStringLiteral("inspect"),
+                                       QStringLiteral("{\"maxNodes\":5000}"), QStringLiteral("{\"marker\":\"CACHE-ONLY-RESULT\"}"), &err));
+        REQUIRE(store.putAnalysisCache(QStringLiteral("cache-2"), shaB, QStringLiteral("inspect"),
+                                       QStringLiteral("{\"maxNodes\":5000}"), QStringLiteral("{\"marker\":\"SECOND-CACHE\"}"), &err));
+        QString cached;
+        REQUIRE(store.getAnalysisCache(QStringLiteral("cache-1"), &cached, &err));
+        REQUIRE(cached.contains(QStringLiteral("CACHE-ONLY-RESULT")));
+        REQUIRE_FALSE(store.getAnalysisCache(QStringLiteral("missing-cache"), &cached, &err));
+        REQUIRE(err.isEmpty());
+        REQUIRE_FALSE(store.putAnalysisCache(QStringLiteral("bad key"), shaA, QStringLiteral("inspect"),
+                                             QStringLiteral("{}"), QStringLiteral("{}"), &err));
+        REQUIRE_FALSE(store.putAnalysisCache(QStringLiteral("bad-result"), shaA, QStringLiteral("inspect"),
+                                             QStringLiteral("{}"), QStringLiteral("not json"), &err));
+        ProjectCacheStats stats = store.cacheStats(&err);
+        REQUIRE(stats.analysisEntries == 2);
+        REQUIRE(stats.analysisBytes > 0);
+        qint64 removed = 0;
+        REQUIRE(store.pruneCaches(10, stats.analysisBytes - 1, 100, &removed, &err));
+        REQUIRE(removed >= 1);
+        REQUIRE(store.cacheStats(&err).analysisEntries == 1);
+        const QString survivingCacheKey = store.getAnalysisCache(QStringLiteral("cache-1"), &cached, &err)
+                                              ? QStringLiteral("cache-1")
+                                              : QStringLiteral("cache-2");
+        REQUIRE(store.getAnalysisCache(survivingCacheKey, &cached, &err));
+        REQUIRE_FALSE(store.pruneCaches(-1, 0, 10, &removed, &err));
+
+        REQUIRE(store.addAnalysisHistory(shaA, "inspect", "done", QStringLiteral("{\"n\":1}"), "test", &err));
+        REQUIRE(store.addAnalysisHistory(shaA, "inspect", "done", QStringLiteral("{\"n\":2}"), "test", &err));
+        REQUIRE(store.addAnalysisHistory(shaA, "inspect", "done", QStringLiteral("{\"n\":3}"), "test", &err));
+        REQUIRE(store.addComparisonRecord(shaA, shaB, QStringLiteral("structural"), QStringLiteral("{\"entries\":2}"), &err));
+        REQUIRE(store.addComparisonRecord(shaA, shaB, QStringLiteral("raw"), QStringLiteral("{\"segments\":1}"), &err));
+        REQUIRE(store.comparisonHistory(10, &err).size() == 2);
+        REQUIRE(store.comparisonHistory(10, &err).front().mode == QStringLiteral("raw"));
+        REQUIRE_FALSE(store.addComparisonRecord(QStringLiteral("bad"), shaB, QStringLiteral("raw"), QStringLiteral("{}"), &err));
+        REQUIRE(store.addExportRecord(shaA, "html", temp.filePath("r.html"), &err));
+        REQUIRE(store.addExportRecord(shaA, "json", temp.filePath("r.json"), &err));
+        REQUIRE(store.pruneCaches(10, 1024 * 1024, 2, &removed, &err));
+        REQUIRE(store.analysisHistory(shaA, 10, &err).size() == 2);
+        REQUIRE(store.cacheStats(&err).comparisonEntries == 2);
+        REQUIRE(store.addComparisonRecord(shaA, shaB, QStringLiteral("html"), QStringLiteral("{\"entries\":3}"), &err));
+
+        // Manifest v2 exports version/profile/comparison metadata but never binary bytes, cache payloads or AI text.
+        const QString manifestPath = temp.filePath(QStringLiteral("workflow-manifest.json"));
+        REQUIRE(store.exportManifest(manifestPath, &err));
+        QFile mf(manifestPath);
+        REQUIRE(mf.open(QIODevice::ReadOnly));
+        const QByteArray manifestBytes = mf.readAll();
+        mf.close();
+        REQUIRE_FALSE(manifestBytes.contains("CACHE-ONLY-RESULT"));
+        REQUIRE(manifestBytes.contains("artifactVersions"));
+        REQUIRE(manifestBytes.contains("comparisonHistory"));
+        REQUIRE(manifestBytes.contains("parse-default"));
+        QJsonObject manifestObj = QJsonDocument::fromJson(manifestBytes).object();
+        REQUIRE(manifestObj.value(QStringLiteral("manifestVersion")).toInt() == 2);
+
+        // Legacy manifest v1 remains importable.
+        QJsonObject v1Manifest = manifestObj;
+        v1Manifest.insert(QStringLiteral("manifestVersion"), 1);
+        v1Manifest.remove(QStringLiteral("artifactVersions"));
+        v1Manifest.remove(QStringLiteral("comparisonHistory"));
+        v1Manifest.remove(QStringLiteral("profiles"));
+        const QString v1Path = temp.filePath(QStringLiteral("workflow-manifest-v1.json"));
+        REQUIRE(writeFile(v1Path, QJsonDocument(v1Manifest).toJson()));
+        ProjectStore importedV1;
+        const QString v1Project = temp.filePath(QStringLiteral("workflow-v1-import.fsproj"));
+        REQUIRE(importedV1.importManifest(v1Path, v1Project, &err));
+        REQUIRE(importedV1.images(&err).size() == 2);
+        REQUIRE(importedV1.artifactVersions(QString(), &err).isEmpty());
+        importedV1.close();
+
+        // Full database backup and restore preserves caches, history, profiles and annotations.
+        const QString backupPath = temp.filePath(QStringLiteral("workflow-backup.sqlite"));
+        REQUIRE(store.backupProject(backupPath, &err));
+        REQUIRE(QFileInfo(backupPath).isFile());
+        REQUIRE(QFileInfo(backupPath).size() > 0);
+        REQUIRE_FALSE(store.backupProject(backupPath, &err));
+        const QString restoredPath = temp.filePath(QStringLiteral("workflow-restored.fsproj"));
+        REQUIRE(ProjectStore::restoreBackup(backupPath, restoredPath, &err));
+        REQUIRE_FALSE(ProjectStore::restoreBackup(backupPath, restoredPath, &err));
+        {
+            ProjectStore restored;
+            REQUIRE(restored.open(restoredPath, &err));
+            REQUIRE(restored.schemaVersion() == ProjectStore::kSchemaVersion);
+            REQUIRE(restored.images(&err).size() == 2);
+            REQUIRE(restored.bookmarks(idA, &err).size() == 1);
+            REQUIRE(restored.notes(idA, &err).size() == 1);
+            REQUIRE(restored.profiles(&err).size() == 1);
+            REQUIRE(restored.comparisonHistory(10, &err).size() == 3);
+            REQUIRE(restored.artifactVersions(QStringLiteral("Firmware X"), &err).size() == 3);
+            REQUIRE(restored.cacheStats(&err).analysisEntries == 1);
+            REQUIRE(restored.cacheStats(&err).historyEntries == 2);
+            restored.close();
+        }
+        const QString corruptBackup = temp.filePath(QStringLiteral("corrupt-backup.sqlite"));
+        REQUIRE(writeFile(corruptBackup, QByteArray("this is not a project database")));
+        const QString corruptTarget = temp.filePath(QStringLiteral("corrupt-restored.fsproj"));
+        REQUIRE_FALSE(ProjectStore::restoreBackup(corruptBackup, corruptTarget, &err));
+        REQUIRE_FALSE(QFile::exists(corruptTarget));
+        REQUIRE_FALSE(ProjectStore::restoreBackup(temp.filePath(QStringLiteral("missing.sqlite")), corruptTarget, &err));
+
+        REQUIRE(store.removeProfile(QStringLiteral("parse-default"), &err));
+        REQUIRE_FALSE(store.removeProfile(QStringLiteral("parse-default"), &err));
+        REQUIRE(store.removeAnalysisCache(survivingCacheKey, &err));
+        REQUIRE_FALSE(store.removeAnalysisCache(survivingCacheKey, &err));
+        store.close();
     }
 
     SECTION("malformed project files fail safely")

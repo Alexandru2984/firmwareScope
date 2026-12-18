@@ -24,6 +24,7 @@
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 namespace fs {
@@ -265,6 +266,51 @@ bool ProjectStore::applyMigrations(QString *error, int targetVersion)
                     break;
                 }
             }
+        } else if (next == 4) {
+            const QStringList statements = {
+                QStringLiteral("CREATE TABLE artifact_versions ("
+                               "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                               "artifact_name TEXT NOT NULL, "
+                               "sha256 TEXT NOT NULL, "
+                               "size INTEGER NOT NULL DEFAULT 0, "
+                               "note TEXT NOT NULL DEFAULT '', "
+                               "created_at TEXT NOT NULL, "
+                               "UNIQUE(artifact_name, sha256))"),
+                QStringLiteral("CREATE INDEX idx_artifact_versions_name ON artifact_versions(artifact_name, id)"),
+                QStringLiteral("CREATE TABLE analysis_cache ("
+                               "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                               "cache_key TEXT NOT NULL UNIQUE, "
+                               "image_sha TEXT NOT NULL, "
+                               "analysis_kind TEXT NOT NULL, "
+                               "parameters_json TEXT NOT NULL DEFAULT '{}', "
+                               "result_json TEXT NOT NULL, "
+                               "bytes INTEGER NOT NULL, "
+                               "created_at TEXT NOT NULL, "
+                               "last_used_at TEXT NOT NULL)"),
+                QStringLiteral("CREATE INDEX idx_analysis_cache_image ON analysis_cache(image_sha, analysis_kind)"),
+                QStringLiteral("CREATE INDEX idx_analysis_cache_used ON analysis_cache(last_used_at, id)"),
+                QStringLiteral("CREATE TABLE comparison_history ("
+                               "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                               "old_sha256 TEXT NOT NULL, "
+                               "new_sha256 TEXT NOT NULL, "
+                               "mode TEXT NOT NULL, "
+                               "summary_json TEXT NOT NULL DEFAULT '{}', "
+                               "created_at TEXT NOT NULL)"),
+                QStringLiteral("CREATE INDEX idx_comparison_history_pair ON comparison_history(old_sha256, new_sha256, id)"),
+                QStringLiteral("CREATE TABLE profiles ("
+                               "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                               "name TEXT NOT NULL UNIQUE, "
+                               "kind TEXT NOT NULL, "
+                               "payload_json TEXT NOT NULL, "
+                               "created_at TEXT NOT NULL, "
+                               "updated_at TEXT NOT NULL)"),
+            };
+            for (const QString &sql : statements) {
+                if (!exec(sql, &err)) {
+                    ok = false;
+                    break;
+                }
+            }
         }
         if (ok && !exec(QStringLiteral("PRAGMA user_version = %1").arg(next), &err))
             ok = false;
@@ -445,6 +491,23 @@ bool ProjectStore::addImage(const QString &imagePath, const QString &sha256, qin
     if (!insertImageInternal(img, error, idOut)) {
         db_.rollback();
         return false;
+    }
+    // Record artifact version history alongside the image reference. The logical artifact name
+    // is the user label when present, otherwise the source file name.
+    const QString artifactName = img.label.trimmed().isEmpty() ? QFileInfo(img.path).fileName() : img.label.trimmed();
+    if (!artifactName.isEmpty() && artifactName.size() <= 512) {
+        QSqlQuery ver(db_);
+        ver.prepare(QStringLiteral("INSERT OR IGNORE INTO artifact_versions(artifact_name, sha256, size, note, created_at) VALUES(?, ?, ?, ?, ?)"));
+        ver.addBindValue(artifactName);
+        ver.addBindValue(img.sha256);
+        ver.addBindValue(img.size);
+        ver.addBindValue(QStringLiteral("Image added to project"));
+        ver.addBindValue(img.addedAt);
+        if (!ver.exec()) {
+            setError(error, tr("Cannot record artifact version: %1").arg(ver.lastError().text()));
+            db_.rollback();
+            return false;
+        }
     }
     if (!db_.commit()) {
         setError(error, tr("Cannot commit project transaction: %1").arg(db_.lastError().text()));
@@ -1202,6 +1265,596 @@ QVector<ProjectAnalysisHistory> ProjectStore::analysisHistory(const QString &ima
     return out;
 }
 
+bool ProjectStore::addArtifactVersion(const QString &artifactName, const QString &sha256, qint64 size,
+                                      const QString &note, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    const QString name = artifactName.trimmed();
+    if (name.isEmpty() || name.size() > 512 || !validSha(sha256) || size < 0 || note.size() > 1024) {
+        setError(error, tr("Artifact version name, SHA-256, size or note is invalid or exceeds its limit."));
+        return false;
+    }
+    for (const QChar c : name) {
+        if (c.unicode() < 0x20) {
+            setError(error, tr("Artifact version name contains control characters."));
+            return false;
+        }
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("INSERT OR IGNORE INTO artifact_versions(artifact_name, sha256, size, note, created_at) VALUES(?, ?, ?, ?, ?)"));
+    q.addBindValue(name);
+    q.addBindValue(sha256.toLower());
+    q.addBindValue(size);
+    q.addBindValue(note);
+    q.addBindValue(nowIso());
+    if (!q.exec()) {
+        setError(error, tr("Cannot record artifact version: %1").arg(q.lastError().text()));
+        return false;
+    }
+    return true;
+}
+
+QVector<ProjectArtifactVersion> ProjectStore::artifactVersions(const QString &artifactName, QString *error) const
+{
+    QVector<ProjectArtifactVersion> out;
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return out;
+    }
+    QSqlQuery q(db_);
+    if (artifactName.trimmed().isEmpty()) {
+        if (!q.exec(QStringLiteral("SELECT id, artifact_name, sha256, size, note, created_at FROM artifact_versions ORDER BY artifact_name, id LIMIT 5000"))) {
+            setError(error, q.lastError().text());
+            return out;
+        }
+    } else {
+        if (!q.prepare(QStringLiteral("SELECT id, artifact_name, sha256, size, note, created_at FROM artifact_versions WHERE artifact_name = ? ORDER BY id LIMIT 5000"))) {
+            setError(error, q.lastError().text());
+            return out;
+        }
+        q.addBindValue(artifactName.trimmed());
+        if (!q.exec()) {
+            setError(error, q.lastError().text());
+            return out;
+        }
+    }
+    while (q.next())
+        out.push_back({q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toString(), q.value(3).toLongLong(),
+                       q.value(4).toString(), q.value(5).toString()});
+    return out;
+}
+
+bool ProjectStore::saveProfile(const QString &name, const QString &kind, const QString &payloadJson, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    const QString n = name.trimmed();
+    const QString k = kind.trimmed();
+    if (n.isEmpty() || n.size() > 128 || k.isEmpty() || k.size() > 32 || payloadJson.isEmpty() || payloadJson.size() > 16 * 1024) {
+        setError(error, tr("Profile name, kind or JSON payload is invalid or exceeds its limit."));
+        return false;
+    }
+    for (const QChar c : n) {
+        if (c.unicode() < 0x20) {
+            setError(error, tr("Profile name contains control characters."));
+            return false;
+        }
+    }
+    const QJsonDocument payload = QJsonDocument::fromJson(payloadJson.toUtf8());
+    if (payload.isNull() || !payload.isObject()) {
+        setError(error, tr("Profile payload must be a JSON object."));
+        return false;
+    }
+    const QString now = nowIso();
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("INSERT INTO profiles(name, kind, payload_json, created_at, updated_at) VALUES(?, ?, ?, ?, ?) "
+                             "ON CONFLICT(name) DO UPDATE SET kind = excluded.kind, payload_json = excluded.payload_json, updated_at = excluded.updated_at"));
+    q.addBindValue(n);
+    q.addBindValue(k);
+    q.addBindValue(payloadJson);
+    q.addBindValue(now);
+    q.addBindValue(now);
+    if (!q.exec()) {
+        setError(error, tr("Cannot save profile: %1").arg(q.lastError().text()));
+        return false;
+    }
+    return true;
+}
+
+QVector<ProjectProfile> ProjectStore::profiles(QString *error) const
+{
+    QVector<ProjectProfile> out;
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return out;
+    }
+    QSqlQuery q(db_);
+    if (!q.exec(QStringLiteral("SELECT id, name, kind, payload_json, created_at, updated_at FROM profiles ORDER BY name LIMIT 1000"))) {
+        setError(error, q.lastError().text());
+        return out;
+    }
+    while (q.next())
+        out.push_back({q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toString(), q.value(3).toString(),
+                       q.value(4).toString(), q.value(5).toString()});
+    return out;
+}
+
+bool ProjectStore::profile(const QString &name, ProjectProfile *out, QString *error) const
+{
+    if (error)
+        error->clear();
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    const QString n = name.trimmed();
+    if (n.isEmpty() || n.size() > 128) {
+        setError(error, tr("Profile name is empty or exceeds its limit."));
+        return false;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("SELECT id, name, kind, payload_json, created_at, updated_at FROM profiles WHERE name = ?"));
+    q.addBindValue(n);
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return false;
+    }
+    if (!q.next())
+        return false;
+    if (out) {
+        *out = {q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toString(), q.value(3).toString(),
+                q.value(4).toString(), q.value(5).toString()};
+    }
+    return true;
+}
+
+bool ProjectStore::removeProfile(const QString &name, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    const QString n = name.trimmed();
+    if (n.isEmpty() || n.size() > 128) {
+        setError(error, tr("Profile name is empty or exceeds its limit."));
+        return false;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("DELETE FROM profiles WHERE name = ?"));
+    q.addBindValue(n);
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return false;
+    }
+    if (q.numRowsAffected() == 0) {
+        setError(error, tr("Profile '%1' was not found.").arg(n));
+        return false;
+    }
+    return true;
+}
+
+bool ProjectStore::putAnalysisCache(const QString &cacheKey, const QString &imageSha, const QString &analysisKind,
+                                    const QString &parametersJson, const QString &resultJson, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    static const QRegularExpression keyRe(QStringLiteral("^[A-Za-z0-9_.:-]{1,128}$"));
+    const QString kind = analysisKind.trimmed();
+    if (!keyRe.match(cacheKey).hasMatch() || !validSha(imageSha) || kind.isEmpty() || kind.size() > 64 ||
+        parametersJson.size() > 32 * 1024 || resultJson.isEmpty() || resultJson.size() > 1024 * 1024) {
+        setError(error, tr("Analysis cache key, image SHA, kind, parameters or result is invalid or exceeds its limit."));
+        return false;
+    }
+    const QJsonDocument paramsDoc = QJsonDocument::fromJson(parametersJson.toUtf8());
+    const QJsonDocument resultDoc = QJsonDocument::fromJson(resultJson.toUtf8());
+    if (paramsDoc.isNull() || !paramsDoc.isObject() || resultDoc.isNull() || (!resultDoc.isObject() && !resultDoc.isArray())) {
+        setError(error, tr("Analysis cache parameters must be a JSON object and result must be a JSON object or array."));
+        return false;
+    }
+    const QString now = nowIso();
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("INSERT INTO analysis_cache(cache_key, image_sha, analysis_kind, parameters_json, result_json, bytes, created_at, last_used_at) "
+                             "VALUES(?, ?, ?, ?, ?, ?, ?, ?) "
+                             "ON CONFLICT(cache_key) DO UPDATE SET image_sha = excluded.image_sha, analysis_kind = excluded.analysis_kind, "
+                             "parameters_json = excluded.parameters_json, result_json = excluded.result_json, bytes = excluded.bytes, last_used_at = excluded.last_used_at"));
+    q.addBindValue(cacheKey);
+    q.addBindValue(imageSha.toLower());
+    q.addBindValue(kind);
+    q.addBindValue(parametersJson);
+    q.addBindValue(resultJson);
+    q.addBindValue(static_cast<qint64>(resultJson.toUtf8().size()));
+    q.addBindValue(now);
+    q.addBindValue(now);
+    if (!q.exec()) {
+        setError(error, tr("Cannot store analysis cache entry: %1").arg(q.lastError().text()));
+        return false;
+    }
+    return true;
+}
+
+bool ProjectStore::getAnalysisCache(const QString &cacheKey, QString *resultJson, QString *error) const
+{
+    if (error)
+        error->clear();
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    static const QRegularExpression keyRe(QStringLiteral("^[A-Za-z0-9_.:-]{1,128}$"));
+    if (!keyRe.match(cacheKey).hasMatch()) {
+        setError(error, tr("Analysis cache key is invalid."));
+        return false;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("SELECT result_json FROM analysis_cache WHERE cache_key = ?"));
+    q.addBindValue(cacheKey);
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return false;
+    }
+    if (!q.next())
+        return false;
+    if (resultJson)
+        *resultJson = q.value(0).toString();
+    QSqlQuery touch(db_);
+    touch.prepare(QStringLiteral("UPDATE analysis_cache SET last_used_at = ? WHERE cache_key = ?"));
+    touch.addBindValue(nowIso());
+    touch.addBindValue(cacheKey);
+    touch.exec();
+    return true;
+}
+
+bool ProjectStore::removeAnalysisCache(const QString &cacheKey, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("DELETE FROM analysis_cache WHERE cache_key = ?"));
+    q.addBindValue(cacheKey);
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return false;
+    }
+    if (q.numRowsAffected() == 0) {
+        setError(error, tr("Analysis cache entry was not found."));
+        return false;
+    }
+    return true;
+}
+
+ProjectCacheStats ProjectStore::cacheStats(QString *error) const
+{
+    ProjectCacheStats stats;
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return stats;
+    }
+    auto one = [&](const QString &sql, qint64 &a, qint64 *b = nullptr) -> bool {
+        QSqlQuery q(db_);
+        if (!q.exec(sql) || !q.next()) {
+            setError(error, q.lastError().text());
+            return false;
+        }
+        a = q.value(0).toLongLong();
+        if (b)
+            *b = q.value(1).toLongLong();
+        return true;
+    };
+    if (!one(QStringLiteral("SELECT COUNT(*), COALESCE(SUM(bytes), 0) FROM analysis_cache"), stats.analysisEntries, &stats.analysisBytes))
+        return stats;
+    if (!one(QStringLiteral("SELECT COUNT(*) FROM analysis_history"), stats.historyEntries))
+        return stats;
+    if (!one(QStringLiteral("SELECT COUNT(*) FROM comparison_history"), stats.comparisonEntries))
+        return stats;
+    if (!one(QStringLiteral("SELECT COUNT(*) FROM export_history"), stats.exportEntries))
+        return stats;
+    if (!one(QStringLiteral("SELECT COUNT(*) FROM profiles"), stats.profileEntries))
+        return stats;
+    one(QStringLiteral("SELECT COUNT(*) FROM artifact_versions"), stats.artifactVersionEntries);
+    return stats;
+}
+
+bool ProjectStore::pruneCaches(int maxCacheEntries, qint64 maxCacheBytes, int maxHistoryEntries,
+                               qint64 *removedCount, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    if (maxCacheEntries < 0 || maxCacheEntries > 100000 || maxCacheBytes < 0 || maxCacheBytes > 1024LL * 1024 * 1024 ||
+        maxHistoryEntries < 1 || maxHistoryEntries > 100000) {
+        setError(error, tr("Cache/history pruning bounds are outside supported limits."));
+        return false;
+    }
+    if (!db_.transaction()) {
+        setError(error, tr("Cannot start cache pruning transaction: %1").arg(db_.lastError().text()));
+        return false;
+    }
+    QString err;
+    qint64 removed = 0;
+    bool ok = true;
+    auto runDelete = [&](const QString &sql, const QVariantList &binds, qint64 *affected = nullptr) -> bool {
+        QSqlQuery q(db_);
+        if (!q.prepare(sql)) {
+            err = q.lastError().text();
+            return false;
+        }
+        for (const QVariant &b : binds)
+            q.addBindValue(b);
+        if (!q.exec()) {
+            err = q.lastError().text();
+            return false;
+        }
+        if (affected)
+            *affected = q.numRowsAffected();
+        return true;
+    };
+    if (ok) {
+        qint64 n = 0;
+        ok = runDelete(QStringLiteral("DELETE FROM analysis_cache WHERE id NOT IN (SELECT id FROM analysis_cache ORDER BY last_used_at DESC, id DESC LIMIT ?)"), {maxCacheEntries}, &n);
+        removed += n;
+    }
+    if (ok) {
+        QSqlQuery q(db_);
+        if (!q.exec(QStringLiteral("SELECT id, bytes FROM analysis_cache ORDER BY last_used_at DESC, id DESC"))) {
+            err = q.lastError().text();
+            ok = false;
+        } else {
+            qint64 used = 0;
+            QList<qint64> deleteIds;
+            while (q.next()) {
+                const qint64 id = q.value(0).toLongLong();
+                const qint64 bytes = q.value(1).toLongLong();
+                if (used + bytes <= maxCacheBytes) {
+                    used += bytes;
+                } else {
+                    deleteIds.append(id);
+                }
+            }
+            q.finish();
+            for (qint64 id : deleteIds) {
+                qint64 n = 0;
+                if (!runDelete(QStringLiteral("DELETE FROM analysis_cache WHERE id = ?"), {id}, &n)) {
+                    ok = false;
+                    break;
+                }
+                removed += n;
+            }
+        }
+    }
+    if (ok) {
+        qint64 n = 0;
+        ok = runDelete(QStringLiteral("DELETE FROM analysis_history WHERE id NOT IN (SELECT id FROM analysis_history ORDER BY id DESC LIMIT ?)"), {maxHistoryEntries}, &n);
+        removed += n;
+    }
+    if (ok) {
+        qint64 n = 0;
+        ok = runDelete(QStringLiteral("DELETE FROM comparison_history WHERE id NOT IN (SELECT id FROM comparison_history ORDER BY id DESC LIMIT ?)"), {maxHistoryEntries}, &n);
+        removed += n;
+    }
+    if (ok) {
+        qint64 n = 0;
+        ok = runDelete(QStringLiteral("DELETE FROM export_history WHERE id NOT IN (SELECT id FROM export_history ORDER BY id DESC LIMIT ?)"), {maxHistoryEntries}, &n);
+        removed += n;
+    }
+    if (ok && !db_.commit()) {
+        err = db_.lastError().text();
+        ok = false;
+    }
+    if (!ok) {
+        db_.rollback();
+        setError(error, tr("Cache pruning failed: %1").arg(err));
+        return false;
+    }
+    if (removedCount)
+        *removedCount = removed;
+    return true;
+}
+
+bool ProjectStore::addComparisonRecord(const QString &oldSha256, const QString &newSha256, const QString &mode,
+                                       const QString &summaryJson, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    const QString m = mode.trimmed();
+    if (!validSha(oldSha256) || !validSha(newSha256) || m.isEmpty() || m.size() > 32 || summaryJson.isEmpty() || summaryJson.size() > 64 * 1024) {
+        setError(error, tr("Comparison history SHA-256, mode or summary is invalid or exceeds its limit."));
+        return false;
+    }
+    const QJsonDocument summary = QJsonDocument::fromJson(summaryJson.toUtf8());
+    if (summary.isNull() || !summary.isObject()) {
+        setError(error, tr("Comparison summary must be a JSON object."));
+        return false;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("INSERT INTO comparison_history(old_sha256, new_sha256, mode, summary_json, created_at) VALUES(?, ?, ?, ?, ?)"));
+    q.addBindValue(oldSha256.toLower());
+    q.addBindValue(newSha256.toLower());
+    q.addBindValue(m);
+    q.addBindValue(summaryJson);
+    q.addBindValue(nowIso());
+    if (!q.exec()) {
+        setError(error, tr("Cannot record comparison history: %1").arg(q.lastError().text()));
+        return false;
+    }
+    return true;
+}
+
+QVector<ProjectComparisonRecord> ProjectStore::comparisonHistory(int limit, QString *error) const
+{
+    QVector<ProjectComparisonRecord> out;
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return out;
+    }
+    const int bounded = std::clamp(limit, 1, 500);
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("SELECT id, old_sha256, new_sha256, mode, summary_json, created_at FROM comparison_history ORDER BY id DESC LIMIT ?"));
+    q.addBindValue(bounded);
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return out;
+    }
+    while (q.next())
+        out.push_back({q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toString(), q.value(3).toString(),
+                       q.value(4).toString(), q.value(5).toString()});
+    return out;
+}
+
+bool ProjectStore::backupProject(const QString &destinationPath, QString *error) const
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    if (destinationPath.trimmed().isEmpty() || destinationPath.contains(QChar('\0'))) {
+        setError(error, tr("Backup destination path is empty or invalid."));
+        return false;
+    }
+    const QFileInfo dest(destinationPath);
+    if (dest.exists() || dest.isSymLink()) {
+        setError(error, tr("Refusing to overwrite existing backup path: %1").arg(destinationPath));
+        return false;
+    }
+    const QFileInfo parent(dest.absolutePath());
+    if (!parent.exists() || !parent.isDir()) {
+        setError(error, tr("Backup destination directory does not exist: %1").arg(dest.absolutePath()));
+        return false;
+    }
+    QString escaped = dest.absoluteFilePath();
+    escaped.replace(QLatin1Char('\''), QStringLiteral("''"));
+    QSqlQuery q(db_);
+    if (!q.exec(QStringLiteral("VACUUM INTO '%1'").arg(escaped))) {
+        setError(error, tr("Project backup failed: %1").arg(q.lastError().text()));
+        QFile::remove(dest.absoluteFilePath());
+        return false;
+    }
+    const QFileInfo written(dest.absoluteFilePath());
+    if (!written.exists() || !written.isFile() || written.isSymLink() || written.size() == 0) {
+        setError(error, tr("Project backup did not produce a regular file."));
+        QFile::remove(dest.absoluteFilePath());
+        return false;
+    }
+    if (::chmod(QFile::encodeName(written.absoluteFilePath()).constData(), 0600) != 0) {
+        setError(error, tr("Cannot restrict backup file permissions."));
+        return false;
+    }
+    return true;
+}
+
+bool ProjectStore::restoreBackup(const QString &backupPath, const QString &newProjectPath, QString *error)
+{
+    const QFileInfo src(backupPath);
+    if (!src.exists() || !src.isFile() || src.isSymLink()) {
+        setError(error, tr("Backup file does not exist or is not a regular non-symlink file: %1").arg(backupPath));
+        return false;
+    }
+    if (src.size() <= 0 || src.size() > 512LL * 1024 * 1024) {
+        setError(error, tr("Backup file is empty or exceeds the 512 MiB restore bound."));
+        return false;
+    }
+    const QFileInfo dest(newProjectPath);
+    if (dest.exists() || dest.isSymLink()) {
+        setError(error, tr("Refusing to overwrite existing restore target: %1").arg(newProjectPath));
+        return false;
+    }
+    if (!dest.absoluteDir().exists()) {
+        setError(error, tr("Restore target directory does not exist: %1").arg(dest.absolutePath()));
+        return false;
+    }
+    const QByteArray srcEncoded = QFile::encodeName(src.absoluteFilePath());
+    const QByteArray dstEncoded = QFile::encodeName(dest.absoluteFilePath());
+    const int in = ::open(srcEncoded.constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (in < 0) {
+        setError(error, tr("Cannot open backup file '%1': %2").arg(backupPath, QString::fromLocal8Bit(std::strerror(errno))));
+        return false;
+    }
+    const int out = ::open(dstEncoded.constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (out < 0) {
+        const int saved = errno;
+        ::close(in);
+        setError(error, tr("Cannot create restore target '%1': %2").arg(newProjectPath, QString::fromLocal8Bit(std::strerror(saved))));
+        return false;
+    }
+    auto cleanupTarget = [&]() {
+        QFile::remove(dest.absoluteFilePath());
+        QFile::remove(dest.absoluteFilePath() + QStringLiteral("-wal"));
+        QFile::remove(dest.absoluteFilePath() + QStringLiteral("-shm"));
+        QFile::remove(dest.absoluteFilePath() + QStringLiteral("-journal"));
+    };
+    bool copyOk = true;
+    QString copyError;
+    std::vector<char> buffer(1024 * 1024);
+    while (true) {
+        const ssize_t got = ::read(in, buffer.data(), buffer.size());
+        if (got == 0)
+            break;
+        if (got < 0) {
+            if (errno == EINTR)
+                continue;
+            copyOk = false;
+            copyError = QString::fromLocal8Bit(std::strerror(errno));
+            break;
+        }
+        size_t written = 0;
+        while (written < static_cast<size_t>(got)) {
+            const ssize_t n = ::write(out, buffer.data() + written, static_cast<size_t>(got) - written);
+            if (n < 0) {
+                if (errno == EINTR)
+                    continue;
+                copyOk = false;
+                copyError = QString::fromLocal8Bit(std::strerror(errno));
+                break;
+            }
+            written += static_cast<size_t>(n);
+        }
+        if (!copyOk)
+            break;
+    }
+    if (copyOk && ::fsync(out) != 0) {
+        copyOk = false;
+        copyError = QString::fromLocal8Bit(std::strerror(errno));
+    }
+    ::close(in);
+    if (::close(out) != 0 && copyOk) {
+        copyOk = false;
+        copyError = QString::fromLocal8Bit(std::strerror(errno));
+    }
+    if (!copyOk) {
+        cleanupTarget();
+        setError(error, tr("Backup restore copy failed: %1").arg(copyError));
+        return false;
+    }
+    ProjectStore restored;
+    QString openError;
+    if (!restored.open(dest.absoluteFilePath(), &openError)) {
+        restored.close();
+        cleanupTarget();
+        setError(error, tr("Backup validation failed: %1").arg(openError));
+        return false;
+    }
+    QSqlQuery check(restored.db_);
+    if (!check.exec(QStringLiteral("PRAGMA quick_check")) || !check.next() || check.value(0).toString() != QStringLiteral("ok")) {
+        restored.close();
+        cleanupTarget();
+        setError(error, tr("Backup database failed SQLite quick_check and was not restored."));
+        return false;
+    }
+    restored.close();
+    return true;
+}
+
 bool ProjectStore::exportManifest(const QString &destinationPath, QString *error) const
 {
     if (!open_) {
@@ -1210,9 +1863,9 @@ bool ProjectStore::exportManifest(const QString &destinationPath, QString *error
     }
     QJsonObject root;
     root.insert(QStringLiteral("format"), QStringLiteral("firmwarescope-project"));
-    root.insert(QStringLiteral("manifestVersion"), 1);
+    root.insert(QStringLiteral("manifestVersion"), 2);
     root.insert(QStringLiteral("exportedAt"), nowIso());
-    root.insert(QStringLiteral("note"), tr("This manifest contains project metadata and annotations only. It does not contain firmware bytes or AI conversation history."));
+    root.insert(QStringLiteral("note"), tr("This manifest contains project metadata, annotations, reusable profiles, artifact version history and comparison history only. It does not contain firmware bytes, analysis caches or AI conversation history."));
 
     QJsonArray imagesArr;
     {
@@ -1326,6 +1979,75 @@ bool ProjectStore::exportManifest(const QString &destinationPath, QString *error
     }
     root.insert(QStringLiteral("savedSearches"), searchesArr);
 
+    QJsonArray versionsArr;
+    {
+        QSqlQuery q(db_);
+        if (!q.exec(QStringLiteral("SELECT artifact_name, sha256, size, note, created_at FROM artifact_versions ORDER BY artifact_name, id"))) {
+            setError(error, q.lastError().text());
+            return false;
+        }
+        while (q.next()) {
+            if (versionsArr.size() >= 20000) {
+                setError(error, tr("Project has too many artifact versions for a single manifest export."));
+                return false;
+            }
+            QJsonObject o;
+            o.insert(QStringLiteral("artifactName"), q.value(0).toString());
+            o.insert(QStringLiteral("sha256"), q.value(1).toString());
+            o.insert(QStringLiteral("size"), q.value(2).toLongLong());
+            o.insert(QStringLiteral("note"), q.value(3).toString());
+            o.insert(QStringLiteral("createdAt"), q.value(4).toString());
+            versionsArr.append(o);
+        }
+    }
+    root.insert(QStringLiteral("artifactVersions"), versionsArr);
+
+    QJsonArray comparisonsArr;
+    {
+        QSqlQuery q(db_);
+        if (!q.exec(QStringLiteral("SELECT old_sha256, new_sha256, mode, summary_json, created_at FROM comparison_history ORDER BY id"))) {
+            setError(error, q.lastError().text());
+            return false;
+        }
+        while (q.next()) {
+            if (comparisonsArr.size() >= 5000) {
+                setError(error, tr("Project has too many comparison history records for a single manifest export."));
+                return false;
+            }
+            QJsonObject o;
+            o.insert(QStringLiteral("oldSha256"), q.value(0).toString());
+            o.insert(QStringLiteral("newSha256"), q.value(1).toString());
+            o.insert(QStringLiteral("mode"), q.value(2).toString());
+            o.insert(QStringLiteral("summaryJson"), q.value(3).toString());
+            o.insert(QStringLiteral("createdAt"), q.value(4).toString());
+            comparisonsArr.append(o);
+        }
+    }
+    root.insert(QStringLiteral("comparisonHistory"), comparisonsArr);
+
+    QJsonArray profilesArr;
+    {
+        QSqlQuery q(db_);
+        if (!q.exec(QStringLiteral("SELECT name, kind, payload_json, created_at, updated_at FROM profiles ORDER BY name"))) {
+            setError(error, q.lastError().text());
+            return false;
+        }
+        while (q.next()) {
+            if (profilesArr.size() >= 1000) {
+                setError(error, tr("Project has too many profiles for a single manifest export."));
+                return false;
+            }
+            QJsonObject o;
+            o.insert(QStringLiteral("name"), q.value(0).toString());
+            o.insert(QStringLiteral("kind"), q.value(1).toString());
+            o.insert(QStringLiteral("payloadJson"), q.value(2).toString());
+            o.insert(QStringLiteral("createdAt"), q.value(3).toString());
+            o.insert(QStringLiteral("updatedAt"), q.value(4).toString());
+            profilesArr.append(o);
+        }
+    }
+    root.insert(QStringLiteral("profiles"), profilesArr);
+
     const QByteArray json = QJsonDocument(root).toJson(QJsonDocument::Indented);
     if (json.size() > 16 * 1024 * 1024) {
         setError(error, tr("Project manifest exceeds the 16 MiB bound and was not exported."));
@@ -1358,7 +2080,9 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         return false;
     }
     const QJsonObject root = doc.object();
-    if (root.value(QStringLiteral("format")).toString() != QStringLiteral("firmwarescope-project") || root.value(QStringLiteral("manifestVersion")).toInt(-1) != 1) {
+    const int manifestVersion = root.value(QStringLiteral("manifestVersion")).toInt(-1);
+    if (root.value(QStringLiteral("format")).toString() != QStringLiteral("firmwarescope-project") ||
+        (manifestVersion != 1 && manifestVersion != 2)) {
         setError(error, tr("Unsupported or unrecognized project manifest format/version."));
         return false;
     }
@@ -1398,8 +2122,11 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         ProjectImage image;
     };
     std::vector<ImportImage> images;
-    QJsonArray imagesArr, bookmarksArr, notesArr, labelsArr, searchesArr;
-    if (!getArray(QStringLiteral("images"), 10000, imagesArr) || !getArray(QStringLiteral("bookmarks"), 100000, bookmarksArr) || !getArray(QStringLiteral("notes"), 50000, notesArr) || !getArray(QStringLiteral("guidLabels"), 50000, labelsArr) || !getArray(QStringLiteral("savedSearches"), 10000, searchesArr))
+    QJsonArray imagesArr, bookmarksArr, notesArr, labelsArr, searchesArr, versionsArr, comparisonsArr, profilesArr;
+    if (!getArray(QStringLiteral("images"), 10000, imagesArr) || !getArray(QStringLiteral("bookmarks"), 100000, bookmarksArr) ||
+        !getArray(QStringLiteral("notes"), 50000, notesArr) || !getArray(QStringLiteral("guidLabels"), 50000, labelsArr) ||
+        !getArray(QStringLiteral("savedSearches"), 10000, searchesArr) || !getArray(QStringLiteral("artifactVersions"), 20000, versionsArr) ||
+        !getArray(QStringLiteral("comparisonHistory"), 5000, comparisonsArr) || !getArray(QStringLiteral("profiles"), 1000, profilesArr))
         return false;
 
     QSet<QString> seenSha;
@@ -1527,6 +2254,104 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         searches.push_back(std::move(s));
     }
 
+    struct PendingVersion {
+        QString artifactName, sha256, note, createdAt;
+        qint64 size = 0;
+    };
+    struct PendingComparison {
+        QString oldSha, newSha, mode, summaryJson, createdAt;
+    };
+    struct PendingProfile {
+        QString name, kind, payloadJson, createdAt, updatedAt;
+    };
+    std::vector<PendingVersion> versions;
+    std::vector<PendingComparison> comparisons;
+    std::vector<PendingProfile> profiles;
+    QSet<QString> seenVersionKeys, seenProfileNames;
+    for (const QJsonValue &v : versionsArr) {
+        if (!v.isObject()) {
+            setError(error, tr("Manifest artifact version entry is not an object."));
+            return false;
+        }
+        const QJsonObject o = v.toObject();
+        PendingVersion pv;
+        if (!getString(o, QStringLiteral("artifactName"), 512, true, pv.artifactName) ||
+            !getString(o, QStringLiteral("sha256"), 64, true, pv.sha256) ||
+            !getString(o, QStringLiteral("note"), 1024, false, pv.note) ||
+            !getString(o, QStringLiteral("createdAt"), 64, false, pv.createdAt))
+            return false;
+        pv.sha256 = pv.sha256.toLower();
+        const QJsonValue sizeVal = o.value(QStringLiteral("size"));
+        if (pv.artifactName.trimmed().isEmpty() || !validSha(pv.sha256) || !sizeVal.isDouble() ||
+            sizeVal.toDouble() < 0 || sizeVal.toDouble() > 9.0e15) {
+            setError(error, tr("Manifest contains an invalid artifact version entry."));
+            return false;
+        }
+        pv.size = static_cast<qint64>(sizeVal.toDouble());
+        const QString pair = pv.artifactName + QLatin1Char('|') + pv.sha256;
+        if (seenVersionKeys.contains(pair)) {
+            setError(error, tr("Manifest contains duplicate artifact version entries."));
+            return false;
+        }
+        seenVersionKeys.insert(pair);
+        if (pv.createdAt.isEmpty())
+            pv.createdAt = nowIso();
+        versions.push_back(std::move(pv));
+    }
+    for (const QJsonValue &v : comparisonsArr) {
+        if (!v.isObject()) {
+            setError(error, tr("Manifest comparison history entry is not an object."));
+            return false;
+        }
+        const QJsonObject o = v.toObject();
+        PendingComparison pc;
+        if (!getString(o, QStringLiteral("oldSha256"), 64, true, pc.oldSha) ||
+            !getString(o, QStringLiteral("newSha256"), 64, true, pc.newSha) ||
+            !getString(o, QStringLiteral("mode"), 32, true, pc.mode) ||
+            !getString(o, QStringLiteral("summaryJson"), 65536, true, pc.summaryJson) ||
+            !getString(o, QStringLiteral("createdAt"), 64, false, pc.createdAt))
+            return false;
+        pc.oldSha = pc.oldSha.toLower();
+        pc.newSha = pc.newSha.toLower();
+        const QJsonDocument summaryDoc = QJsonDocument::fromJson(pc.summaryJson.toUtf8());
+        if (!validSha(pc.oldSha) || !validSha(pc.newSha) || pc.mode.trimmed().isEmpty() || summaryDoc.isNull() || !summaryDoc.isObject()) {
+            setError(error, tr("Manifest contains an invalid comparison history entry."));
+            return false;
+        }
+        if (pc.createdAt.isEmpty())
+            pc.createdAt = nowIso();
+        comparisons.push_back(std::move(pc));
+    }
+    for (const QJsonValue &v : profilesArr) {
+        if (!v.isObject()) {
+            setError(error, tr("Manifest profile entry is not an object."));
+            return false;
+        }
+        const QJsonObject o = v.toObject();
+        PendingProfile pp;
+        if (!getString(o, QStringLiteral("name"), 128, true, pp.name) ||
+            !getString(o, QStringLiteral("kind"), 32, true, pp.kind) ||
+            !getString(o, QStringLiteral("payloadJson"), 16384, true, pp.payloadJson) ||
+            !getString(o, QStringLiteral("createdAt"), 64, false, pp.createdAt) ||
+            !getString(o, QStringLiteral("updatedAt"), 64, false, pp.updatedAt))
+            return false;
+        const QJsonDocument payloadDoc = QJsonDocument::fromJson(pp.payloadJson.toUtf8());
+        if (pp.name.trimmed().isEmpty() || pp.kind.trimmed().isEmpty() || payloadDoc.isNull() || !payloadDoc.isObject()) {
+            setError(error, tr("Manifest contains an invalid profile entry."));
+            return false;
+        }
+        if (seenProfileNames.contains(pp.name.trimmed())) {
+            setError(error, tr("Manifest contains duplicate profile names."));
+            return false;
+        }
+        seenProfileNames.insert(pp.name.trimmed());
+        if (pp.createdAt.isEmpty())
+            pp.createdAt = nowIso();
+        if (pp.updatedAt.isEmpty())
+            pp.updatedAt = pp.createdAt;
+        profiles.push_back(std::move(pp));
+    }
+
     QString createErr;
     if (!createNew(newProjectPath, &createErr)) {
         setError(error, createErr);
@@ -1584,6 +2409,51 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         q.addBindValue(s.query);
         q.addBindValue(s.mode.isEmpty() ? QStringLiteral("hex") : s.mode);
         q.addBindValue(s.createdAt);
+        if (!q.exec()) {
+            ok = false;
+            err = q.lastError().text();
+        }
+    }
+    for (const auto &v : versions) {
+        if (!ok)
+            break;
+        QSqlQuery q(db_);
+        q.prepare(QStringLiteral("INSERT OR IGNORE INTO artifact_versions(artifact_name, sha256, size, note, created_at) VALUES(?, ?, ?, ?, ?)"));
+        q.addBindValue(v.artifactName);
+        q.addBindValue(v.sha256);
+        q.addBindValue(v.size);
+        q.addBindValue(v.note);
+        q.addBindValue(v.createdAt);
+        if (!q.exec()) {
+            ok = false;
+            err = q.lastError().text();
+        }
+    }
+    for (const auto &c : comparisons) {
+        if (!ok)
+            break;
+        QSqlQuery q(db_);
+        q.prepare(QStringLiteral("INSERT INTO comparison_history(old_sha256, new_sha256, mode, summary_json, created_at) VALUES(?, ?, ?, ?, ?)"));
+        q.addBindValue(c.oldSha);
+        q.addBindValue(c.newSha);
+        q.addBindValue(c.mode.trimmed());
+        q.addBindValue(c.summaryJson);
+        q.addBindValue(c.createdAt);
+        if (!q.exec()) {
+            ok = false;
+            err = q.lastError().text();
+        }
+    }
+    for (const auto &p : profiles) {
+        if (!ok)
+            break;
+        QSqlQuery q(db_);
+        q.prepare(QStringLiteral("INSERT INTO profiles(name, kind, payload_json, created_at, updated_at) VALUES(?, ?, ?, ?, ?)"));
+        q.addBindValue(p.name.trimmed());
+        q.addBindValue(p.kind.trimmed());
+        q.addBindValue(p.payloadJson);
+        q.addBindValue(p.createdAt);
+        q.addBindValue(p.updatedAt);
         if (!q.exec()) {
             ok = false;
             err = q.lastError().text();

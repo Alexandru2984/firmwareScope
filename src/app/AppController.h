@@ -658,6 +658,9 @@ public:
     Q_INVOKABLE void exportReportDialog(const QString &format);
     Q_INVOKABLE void exportManifestDialog();
     Q_INVOKABLE void importManifestDialog();
+    Q_INVOKABLE void backupProjectDialog();
+    Q_INVOKABLE void restoreBackupDialog();
+    Q_INVOKABLE bool pruneProjectCaches();
     Q_INVOKABLE void exportDependencyGraph(const QString &format);
     Q_INVOKABLE void cancelJob(int id);
     Q_INVOKABLE void goToHexOffset(qint64 offset, int length = 64);

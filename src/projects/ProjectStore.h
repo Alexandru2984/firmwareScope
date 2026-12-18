@@ -111,11 +111,48 @@ struct ProjectAnalysisHistory {
     QString createdAt;
 };
 
+struct ProjectArtifactVersion {
+    qint64 id = 0;
+    QString artifactName;
+    QString sha256;
+    qint64 size = 0;
+    QString note;
+    QString createdAt;
+};
+
+struct ProjectComparisonRecord {
+    qint64 id = 0;
+    QString oldSha256;
+    QString newSha256;
+    QString mode;
+    QString summaryJson;
+    QString createdAt;
+};
+
+struct ProjectProfile {
+    qint64 id = 0;
+    QString name;
+    QString kind;
+    QString payloadJson;
+    QString createdAt;
+    QString updatedAt;
+};
+
+struct ProjectCacheStats {
+    qint64 analysisEntries = 0;
+    qint64 analysisBytes = 0;
+    qint64 historyEntries = 0;
+    qint64 comparisonEntries = 0;
+    qint64 exportEntries = 0;
+    qint64 profileEntries = 0;
+    qint64 artifactVersionEntries = 0;
+};
+
 /// SQLite-backed local project store. All methods are intended for one thread (the owning GUI thread
 /// or a single test thread). Connections are isolated per instance and closed in the destructor.
 class ProjectStore {
 public:
-    static constexpr int kSchemaVersion = 3;
+    static constexpr int kSchemaVersion = 4;
     static constexpr int kMaxKnowledgeBatch = 4096;
     static constexpr int kMaxKnowledgePage = 500;
 
@@ -179,6 +216,37 @@ public:
                             const QString &detailsJson, const QString &provenance, QString *error = nullptr);
     [[nodiscard]] QVector<ProjectAnalysisHistory> analysisHistory(const QString &imageSha = {},
                                                                   int limit = 100, QString *error = nullptr) const;
+
+    // Multiple artifact revisions and reusable workspace/parse profiles.
+    bool addArtifactVersion(const QString &artifactName, const QString &sha256, qint64 size,
+                            const QString &note, QString *error = nullptr);
+    [[nodiscard]] QVector<ProjectArtifactVersion> artifactVersions(const QString &artifactName = {},
+                                                                   QString *error = nullptr) const;
+
+    bool saveProfile(const QString &name, const QString &kind, const QString &payloadJson,
+                     QString *error = nullptr);
+    [[nodiscard]] QVector<ProjectProfile> profiles(QString *error = nullptr) const;
+    bool profile(const QString &name, ProjectProfile *out, QString *error = nullptr) const;
+    bool removeProfile(const QString &name, QString *error = nullptr);
+
+    // Bounded analysis result cache and comparison history.
+    bool putAnalysisCache(const QString &cacheKey, const QString &imageSha, const QString &analysisKind,
+                          const QString &parametersJson, const QString &resultJson, QString *error = nullptr);
+    bool getAnalysisCache(const QString &cacheKey, QString *resultJson, QString *error = nullptr) const;
+    bool removeAnalysisCache(const QString &cacheKey, QString *error = nullptr);
+    [[nodiscard]] ProjectCacheStats cacheStats(QString *error = nullptr) const;
+    bool pruneCaches(int maxCacheEntries, qint64 maxCacheBytes, int maxHistoryEntries,
+                     qint64 *removedCount = nullptr, QString *error = nullptr);
+
+    bool addComparisonRecord(const QString &oldSha256, const QString &newSha256, const QString &mode,
+                             const QString &summaryJson, QString *error = nullptr);
+    [[nodiscard]] QVector<ProjectComparisonRecord> comparisonHistory(int limit = 100,
+                                                                     QString *error = nullptr) const;
+
+    /// Consistent single-file SQLite snapshot; refuses overwrite/symlink, sets 0600.
+    bool backupProject(const QString &destinationPath, QString *error = nullptr) const;
+    /// Validate and restore a backup into a brand-new project path; migrations run on restore.
+    static bool restoreBackup(const QString &backupPath, const QString &newProjectPath, QString *error = nullptr);
 
     /// Export project metadata and annotations (not firmware bytes) as bounded JSON.
     bool exportManifest(const QString &destinationPath, QString *error = nullptr) const;
