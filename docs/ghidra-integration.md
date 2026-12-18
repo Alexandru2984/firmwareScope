@@ -1,5 +1,14 @@
 # Optional Ghidra Integration
 
+## 0.6.0 real multi-module headless batch acceptance
+
+Local opt-in real-tool verification now covers a two-module batch with distinct compiled benign ELF fixtures (`benign_ghidra_sample` and `benign_ghidra_second`) against official Ghidra 12.2 + Temurin JDK 25:
+
+- `tests/integration/test_workflows.cpp` adds `[integration][ghidra][real]` multi-module batch test: two modules analyzed through `runGhidraBatch` with concurrency 2 and isolated app-owned data/runtime directories; both finished `done` with source hash verified, matching program SHA-256, expected decompiled functions (`driver_init`/`helper_add`, `second_init`/`second_helper`) and constants, distinct isolated projects, then a second batch reused both validated cache entries (`cached=2`, identical cache keys/program hashes/function counts).
+- Measured locally: two real headless modules completed in **5,485 ms** (153 total assertions across both real tests); cached second run passed all cache invariants. Test remains opt-in/skip-explicit when `FS_REAL_GHIDRA_DIR`/JDK is unavailable; no vendor or Ghidra binaries are committed.
+- Scope boundary: headless multi-module batch is real-Ghidra verified; interactive Ghidra GUI launch and older 10.4/11.x real execution remain unverified/fake-installation checks only.
+
+
 ## 0.5.0 multi-module batch GUI orchestration
 
 - `AppController` now exposes full multi-module Ghidra batch orchestration: per-executable selection (`ghidraBatchModel` checkboxes/states), persistent profiles stored locally in settings (`saveGhidraBatchProfile`/`applyGhidraBatchProfile`/`removeGhidraBatchProfile`), bounded concurrency 1–4, timeouts/analysis parameters and cache toggle, run selected modules, pause/resume/cancel/retry-failed, per-item cached/done/failed/unsupported/cancelled states, cache invalidation for selected modules/all app-owned cache, isolated project listing/removal, and searchable in-session batch history (`ghidraBatchHistoryModel`) plus project `analysis-history` records when bound to a project.

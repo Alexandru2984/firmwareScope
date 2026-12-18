@@ -1,5 +1,15 @@
 # Third-Party Components and Provenance
 
+## 0.6.0 embedded provenance, conflicts and cross-version deltas
+
+- `analyzeEmbeddedComponents` maps embedded Linux evidence into the same component inventory model with stable `evidenceIds` linking node indexes, paths, package manifest records, ELF imported/exported symbol markers, `DT_NEEDED` libraries and static config text. Evidence details carry provenance, confidence and source path.
+- Component version sources are restricted to package manifests whose own package name identifies the component (`<id>`, `<id>-*`, `lib<id>`, or explicit reference pattern prefix). Consumer packages such as `lighttpd-mod-openssl` or `openvpn-openssl` do not set the OpenSSL version.
+- Multiple explicit matching package versions are surfaced as a conflict (`conflictDetected=true`, `versionConfidence=conflicting`, version left empty, conflicts listed) rather than selecting one arbitrarily. Conflicting executable formats/architectures for one component are also noted.
+- `compareComponentInventories` / `component-diff` reports added, removed, version-changed, identification/confidence-changed, advisory-indicator-changed, conflict and unchanged entries as observed metadata deltas only; no vulnerability introduction/removal is asserted.
+- SPDX 2.3 and CycloneDX 1.5 exports include `evidenceIds`, `sourcePaths`, `conflicts`, `provenanceSummary` and `conflictDetected` in comments/properties, validated by the internal structural validators. CLI `embedded-components` and GUI Embedded page expose embedded JSON/SPDX/CycloneDX exports.
+- Real official NETGEAR RAX40 V1.0.6.106_1.0.1 rootfs analysis (local untracked) identified OpenSSL `1.0.2t-1` and zlib `1.2.11-2` from explicit opkg records with linked ELF evidence; consumer/plugin packages no longer pollute versions.
+
+
 ## 0.5.0 offline component inventory and SBOM exports
 
 - `src/component/ComponentInventory` loads a bundled versioned reference database (`resources/component-db/reference-v1.json`, version `2026.12.18-v1`) and optionally user reference/advisory JSON databases passed explicitly via CLI `--component-db`/`--advisory-db` (no network lookups).
@@ -17,6 +27,8 @@ FirmwareScope's own source code is original. No project license has been selecte
 | SQLite | via Qt `QSQLITE` (system SQLite 3.46.1 locally) | Project persistence | Public domain (SQLite) | No vendored copy |
 | liblzma / XZ Utils | 5.8.3 locally | Bounded LZMA GUID-defined decoding; ratio budget based on complete compressed input | Public domain / 0BSD-style (XZ Utils); system library | Linked as `LibLZMA::LibLZMA` |
 | zlib | 1.3.1 locally | Bounded AMD ZLIB GUID-defined decoding (RFC 1950) | zlib License; system library (`ZLIB::ZLIB`) | CI installs `zlib1g-dev`; no vendored copy |
+| OpenSSL libcrypto | 3.x system development library (`OpenSSL::Crypto`) | Explicit-anchor X.509/PKCS#7 signature and chain verification only; no TLS server/client added by this feature | Apache-2.0 (OpenSSL 3); system library | CI installs `libssl-dev`; no vendored copy or system CA trust used |
+| Zstandard libzstd | system development library (`FirmwareScope::Zstd`) | Bounded Zstd compressed payload/wrapper decoding | BSD-3-Clause / GPLv2 dual (libzstd); system library | CI installs `libzstd-dev`; no vendored copy |
 | EDK2 BaseUefiDecompressLib (adapted) | source adaptation in `src/firmware/UefiDecompress.cpp`; upstream commit `6f73fbea977818342dd3992aa443f867957ad1c4`; test vectors generated with EDK2 BaseTools compressors | Bounded UEFI standard (version 1) and Tiano (version 2) compressed section decoding | BSD-2-Clause-Patent; full text in `third_party/edk2/LICENSE.txt` | Attribution/SPDX retained in adapted source; no EDK2 build system/binaries vendored |
 | Capstone | 5.0.7 locally; Ubuntu `libcapstone-dev` in CI | Static disassembly (x86, ARM, AArch64) | BSD-3-Clause (capstone-engine) | Extracted `.deb` prefix in `/tmp/opencode` locally; not vendored |
 | Catch2 | v3.8.1 via FetchContent fallback; apt `catch2` in CI | C++ unit/integration tests | BSL-1.0 | Development/test only |
@@ -31,7 +43,7 @@ FirmwareScope's own source code is original. No project license has been selecte
 ## Built-in data
 
 - `src/guid/GuidDatabase.cpp` contains a small set of UEFI/EDK2 public constants (FFS1/2/3 file-system GUIDs, FMP capsule GUID, LZMA GUID, LZMA-F86 GUID, Tiano GUID, AMD ZLIB GUID) with provenance notes. No proprietary vendor GUID database is bundled. User-defined labels are stored separately in project databases and are identified as user labels.
-- Synthetic fixtures in `tests/fixtures/` are original or deterministic synthetic data derived with EDK2 BaseTools compressors; no vendor firmware or extracted vendor code is committed. .gitignore excludes firmware extensions and archives; fixtures are embedded source code. Real ASUS images used for local validation remain under `/tmp/opencode/vendor` and are never committed.
+- Synthetic fixtures in `tests/fixtures/` are original or deterministic synthetic data derived with EDK2 BaseTools compressors plus locally authored test-only crypto certificates/PKCS#7 objects and small open-source-built ELF/PE/CramFS/SquashFS/ext2 fixtures (no private keys or vendor material committed). No vendor firmware or extracted vendor code is committed. .gitignore excludes firmware extensions and archives; real RAX40/OpenWrt/ASUS images used for local validation remain under `/tmp/opencode/vendor` and are never committed.
 - No third-party icon assets, fonts, decompiler code, vendor datasheets or interface assets are copied. The Linux icon `packaging/linux/icons/hicolor/scalable/apps/org.firmwarescope.FirmwareScope.svg` is original project artwork made of shapes/paths only. Fonts referenced by QML (`DejaVu Sans`, `DejaVu Sans Mono`) are system fonts resolved through Qt.
 - Platform metadata decoders and knowledge/retrieval code added in 0.2.0 are original project code; no vendor GUID/database or vendor firmware is bundled. Optional portable Ghidra installer only downloads when explicitly approved by the user from official GitHub release hosts after SHA-256 verification; GitHub/Ghidra retain their own terms. No license choice for FirmwareScope itself has been made.
 

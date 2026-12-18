@@ -1,5 +1,17 @@
 # Performance Measurements
 
+## 0.6.0 measurements (local, Release)
+
+- Synthetic warm adaptive campaign (`tools/run_workloads.py --sizes 32,64,128 --repeat 1 --warmup 0`, result `/tmp/opencode/06-workload-results.json`): peak RSS **32.5/32.4/32.4 MiB**; parse **24/26/25 ms**; search **16/32/59 ms**; raw compare **4/10/20 ms**; structural compare **470/936/1,765 ms**; FDs **5→5**; SQLite growth **225,280 B**. No memory regression beyond prior ~32 MiB size-independent residency.
+- Real ASUS 303 read-only workload (`/tmp/opencode/06-workload-real.json`): hash 114 ms, parse 212 ms, ACPI 67 ms, executable inspection 1 ms, total **410 ms**, peak RSS **97.5 MiB** (`99,800 KiB`), 809 files, 74 ACPI tables, 599 executables, FDs 5→5; vendor input remains on `/tmp` tmpfs (no storage cold-I/O claim).
+- Embedded Linux analyses (local untracked vendor inputs, `/usr/bin/time`, single-run; wall/RSS include snapshot/hash/parse/analysis):
+  - OpenWrt 23.05.5 SquashFS rootfs: **0.82 s**, max RSS **166,052 KiB**, 1,402 nodes/1,069 files/46 executables/152 packages.
+  - RAX40 V1.0.6.106_1.0.1: **3.81 s**, max RSS **177,444 KiB**, 4,602 nodes/3,738 files/2 filesystems/8,658,816 decompressed bytes/467 packages.
+- ASUS 303 new workflows: dependency analysis **1.29 s / 119,584 KiB**, structural security inventory **1.73 s / 166,404 KiB**, no-anchor certificate verification **1.34 s / 165,456 KiB**, investigation bundle export **2.46 s / 200,512 KiB** (1,577,629-byte JSON, 271 evidence links).
+- Reproducible Release hashes: `firmwareScope 4652fa50…c9e35`, `firmware_workload 66f7226a…ed2a`; CPack archive 4,356,793 bytes SHA-256 `cad25635…34a4`.
+- Single-run embedded measurements include SQLite/Qt/CLI process overhead and vary with host; synthetic benchmark remains the regression signal. No system cache clearing, raw devices, sudo or thermal/CPU changes were used.
+
+
 ## 0.5.0 measurements (local, Release)
 
 - Repeated warm synthetic campaign (`tools/run_workloads.py --sizes 32,64,128,256,512 --repeat 3 --warmup 1`, `firmware_workload`, results `/tmp/opencode/workload-results-05-campaign.json`): peak RSS median **32.0/32.1/32.1/32.2/32.1 MiB**; parse median 26/26/26/27/31 ms; search median 15/32/58/115/231 ms; raw compare median 5/12/23/42/86 ms; structural compare median 480/947/1,770/3,518/7,080 ms; FDs 5→5 at every size; DB growth 225,280 B. Results remain size-independent in memory in line with the 0.4 baseline.

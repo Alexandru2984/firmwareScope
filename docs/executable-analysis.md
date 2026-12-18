@@ -1,5 +1,15 @@
 # Static Executable Analysis
 
+## 0.6.0 advanced executable comparison
+
+`src/comparison/ExecutableCompare.{h,cpp}` and CLI `compare-exec` statically compare two ELF/PE/TE payloads without executing them:
+
+- Normalized metadata includes format/architecture/bits/endianness, raw SHA-256, section names/content SHA-256/addresses/offsets/flags, imports, exports, needed libraries, build ID/debug references, compiler/linker comment, stripped state and symbol/function counts.
+- Change classes are explicit and confidence-labelled: `identical`, `metadata_only`, `relocated_unchanged`, `symbol_table_only`, `imports_exports_changed`, `sections_modified`, `different_implementation` (heuristic), `different_format_or_architecture`, `unsupported`.
+- `renderExecutableComparisonHtml` produces self-contained escaped HTML; JSON schema `firmwarescope.executable-comparison.v1` carries both normalized executables and detail rows.
+- Synthetic tests cover PE metadata-only/code-modification/import-change, ELF relocation/unchanged vs code modification, format mismatch and HTML escaping. These are heuristic structural classifications, not proof of behavior, intent or safety.
+
+
 FirmwareScope statically parses PE32/PE32+, UEFI TE Images and ELF32/ELF64 payloads with bounded
 native readers. The image is treated as hostile bytes; nothing is loaded, executed or emulated.
 

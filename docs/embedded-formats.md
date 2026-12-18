@@ -1,0 +1,85 @@
+# Embedded Firmware Formats, Safe Extraction and Linux Analysis
+
+## 0.6.0 architecture
+
+FirmwareScope 0.6.0 adds an independent embedded-format subsystem under `src/formats` while keeping the verified 0.5.0 UEFI/ACPI/security/component core intact. Formats are accepted only after structural validation; a magic signature alone never yields a confirmed detection.
+
+| Layer | Source | Responsibility |
+| --- | --- | --- |
+| Format probe | `src/formats/FormatProbe.cpp`, `EmbeddedInternal.h` | Bounded structural probes for TRX, U-Boot uImage, FIT/FDT, SquashFS 4, CramFS, CPIO newc/CRC, ext2/3/4, UBI, UBIFS node headers, gzip/XZ/LZMA-alone/Zstd/BZip2/LZ4 signatures and UEFI/PE/TE/ELF/ACPI delegation. Decompression uses only linked bounded decoders (zlib, liblzma, libzstd). |
+| Embedded tree parser | `src/formats/EmbeddedParser.cpp` | Bounded container/partition/tree parsing, CRC/size/offset validation, compressed-wrapper decoding with ratio/byte/time/depth/node budgets, FIT image payload extraction, UBI layout-volume record parsing, lazy `EmbeddedContentReader` slices, and explicit malformed/unsupported/truncated warnings. |
+| Filesystem parsers | `src/formats/FilesystemParsers.cpp` | CPIO newc/CRC, CramFS, SquashFS 4 (zlib/XZ/lzma metadata/files) and ext2/3/4 (extent trees, indirect blocks, directories, fast symlinks) parsed read-only with lazy file content readers. |
+| Safe extraction | `src/formats/EmbeddedExtract.cpp` | `openat`/`O_NOFOLLOW`/`O_EXCL` extraction into a newly created application-owned directory, with no-clobber publication, bounded file/entry/depth/byte counts, metadata-only symlinks/special files, verified hardlinks when representable, and a metadata sidecar. |
+| Embedded Linux analysis | `src/formats/EmbeddedAnalysis.cpp`, `src/executables/ElfMetadata.cpp` | Static file classification, ELF32/64 sections/DT_NEEDED/symbols/build ID/compiler comments, package manifests (`opkg`, `dpkg`, `apk`, `os-release`), configuration/startup/web text evidence, certificates, present-vs-referenced path separation and explicit limitations. |
+| Embedded provenance/SBOM | `src/component/ComponentInventory.cpp` (`analyzeEmbeddedComponents`, `compareComponentInventories`) | Evidence-linked component findings from embedded packages/ELF symbols/needed libraries/paths/text, conflict detection, cross-version observed deltas, SPDX 2.3/CycloneDX 1.5 exports with provenance properties. |
+
+All parsers return bounded results and propagate cancellation. Node budget, depth, decompressed bytes/ratio, metadata, CPU time and read limits are enforced by `EmbeddedLimits`. No embedded payload, ELF, script or extracted file is ever executed, mounted or passed to a shell.
+
+## Format coverage and honest boundaries
+
+| Format | Structural validation | Parsing / extraction status | Explicit limits |
+| --- | --- | --- | --- |
+| Broadcom TRX | `HDR0`, length/version, monotonic partition offsets, CRC-32 over offset+12..end | Partitions parsed recursively as bounded views | CRC mismatch is retained as probable/malformed evidence, never confirmed |
+| U-Boot uImage | 64-byte header, header CRC-32 with field zeroed, payload bounds, data CRC-32 | Single/multi-file (`type=4`) parsing, gzip/LZMA/Zstd payload decoding, nested format probing | Unsupported compression ids reported raw; payload CRC mismatch warned; header CRC mismatch rejected |
+| FIT / Flattened Image Tree | FDT header/version/offset bounds, structure BEGIN/END tokens, property bounds, `/images/*/type` | FIT image data extraction, optional compression decoding, nested format parsing | External-data references not fetched; node/image counts bounded |
+| Plain FDT | Same structural FDT validation without `/images` type properties | Bounded property/node summary tree | Binary property values are summarized, not dynamically interpreted |
+| SquashFS 4 | Superblock magic/class/compression/log/block size, table bounds, inode count, sentinel (`0xFFFFFFFFFFFFFFFF`) handling | Little/big-endian metadata, zlib/XZ/lzma file and fragment reads, directories, symlinks, device metadata | zstd/lz4 superblock or unsupported feature cases remain metadata-only with explicit warnings; unknown compression not decoded |
+| CramFS | Magic `0x28cd3d45`, `"Compressed ROMFS"`, size, file count, root inode | Little/big-endian inode tree, lazy compressed file blocks, symlink/device metadata | Block/data bounds enforced; corrupt entries warned/skipped |
+| CPIO newc / CRC | `070701`/`070702`, ASCII hex fields, NUL name, 4-byte `header+name` alignment, size bounds | Files/directories/symlinks/devices/hardlinks; trailer warning when absent; CRC-variant sum checked | Traversal/unsafe names skipped with warnings; archive stops at first invalid/truncated record |
+| ext2/3/4 | Superblock at +1024, `0xEF53`, geometry/descriptor size, `blocksCount` bounds | Inode modes, extent/indirect block maps, directories, fast symlinks, lazy file reads | Journal replay, ext encryption, inline data and bigalloc contents are not decoded; warning when detected |
+| UBI | EC header magic/version/VID+data offsets, CRC-32; VID header magic/version/volume/lnum/data size/CRC; layout-volume 172-byte VTBL records with CRC | PEB size discovery, volume records, first-LEB probing, UBIFS node recognition | Full UBI/UBIFS file reconstruction/extraction is not implemented; reported as explicit warning |
+| UBIFS node | Little-endian magic `0x06101831`, node length/type bounds | Header/node metadata reported as bounded structural evidence | No UBIFS semantic extraction |
+| GZIP / XZ / LZMA-alone / Zstd | Magic + header flag checks; bounded decompression for gzip, XZ, LZMA-alone and zstd | Nested format parsed from decoded bytes with derived provenance | Ratio/output/input/time budgets; corrupt or over-limit streams remain raw evidence |
+| BZip2 / LZ4 | Structural signature/header check | Recognized but **not decoded** (no linked decoder) | Explicit unsupported warning; bytes preserved |
+| PE/TE/ELF/ACPI | Delegated to validated core detectors | Embedded tree entry plus existing UEFI/executable/ACPI analysis paths | PE/TE/ELF large files bounded by read limits |
+
+### Explicit validation examples
+
+- A file starting with `HDR0`, `070701`, `\xD0\x0D\xFE\xED` or uImage magic but with invalid lengths/offsets/CRC is reported as raw container plus a malformed-signature warning; it is not treated as a valid format.
+- uImage headers whose compression field conflicts with a directly recognized SquashFS payload are flagged; the payload is parsed structurally as uncompressed data rather than blindly decompressed.
+- TRX/uImage CPIO alignment follows the standard `align4(110 + namesize)` layout for the combined header+name field.
+- Candidate containment filtering suppresses nested signatures already covered by an outer validated container; inner content is parsed through the container with derived provenance.
+
+## Safe extraction
+
+`firmwareScope extract-embedded <image> --output PARENT_DIR [--json]` invokes `extractEmbeddedFilesystem`.
+
+- The destination parent must be an existing non-symlink directory; an existing final destination is refused. A randomized temporary directory is created with `O_NOFOLLOW`, populated and atomically published with `renameat2(RENAME_NOREPLACE)` when available (with a checked fallback). On failure/cancellation the temporary workspace is removed.
+- All path components reject `.`/`..`, slashes, backslashes, NUL and >255-byte names. Directories/files are created relative to already-open directory descriptors with `O_NOFOLLOW`; files are written to a temporary `O_EXCL` inode, fsynced and published with no-clobber `linkat`.
+- Only regular files and directories are materialized. Symlinks, character/block devices, FIFOs and sockets are **never created on the host**; they are recorded in the metadata sidecar with their recorded target/mode/device metadata and counted as skipped metadata-only entries.
+- Extracted files are mode `0600` (never executable); original mode/uid/gid/mtime/inode/nlink and provenance are retained in `.firmwarescope-filesystem-extraction.json`.
+- Hardlinks are represented as real host hardlinks when the previously extracted target is safely inside the extracted tree; otherwise content is written as a separate non-executable regular file with an explicit note.
+- Bounds cover maximum files/entries (`maxExtractFiles`), per-file bytes (`maxFileExtractBytes`), total bytes (`maxExtractTotalBytes`), directory depth and metadata entries; truncation is reported and never silently claims complete extraction.
+- The metadata sidecar schema is `firmwarescope.filesystem-extraction.v1`.
+
+## Embedded Linux analysis and provenance
+
+`embedded-analyze` and GUI *Embedded & Filesystems* produce static findings with clear separation:
+
+- **Files actually present** in parsed filesystem(s) vs **references only** in configs/scripts/web text (`referenceOnlyCount`, `targetPresentInImage=false` for unresolved paths).
+- **ELF metadata**: format/bits/endianness, arch, PIE/shared/relocatable flags, interpreter, soname, `DT_NEEDED`, rpath/runpath, `.note.gnu.build-id`, `.comment`, symbol/function counts and bounded imported/exported symbol samples.
+- **Packages**: explicit `opkg` (`/var/lib/opkg/status`, `/usr/lib/opkg/status`), `dpkg` (`/var/lib/dpkg/status`) and `apk` (`/lib/apk/db/installed`) records plus `os-release`; package version is only taken from explicit manifest records.
+- **Text/config/startup/web**: bounded static lines with path/network/tool reference extraction; no code execution, no shell interpretation.
+- **Certificates**: embedded PEM/DER X.509 metadata parsed only; `signatureVerified=false` in embedded structural analysis; optional cryptography is a separate explicit operation.
+- **Component evidence**: `analyzeEmbeddedComponents` links each finding to stable evidence IDs and node indexes/paths. Consumer packages whose names contain a component name (e.g. `lighttpd-mod-openssl`) are not used as OpenSSL version sources. Conflicting explicit package versions are reported as conflicts with no arbitrary single version inferred.
+- **Cross-version**: `compareComponentInventories` reports added/removed/version/identification/advisory/conflict deltas as observed metadata changes only; it does not assert vulnerability introduction/removal.
+
+## CLI examples
+
+```sh
+firmwareScope formats image.bin --json
+firmwareScope embedded image.bin --json --max-nodes 30000 --max-depth 12
+firmwareScope embedded-analyze image.bin --json
+firmwareScope embedded-components image.bin --json
+firmwareScope embedded-components image.bin --format spdx --output out.spdx.json
+firmwareScope embedded-components image.bin --format cyclonedx --output out.cdx.json
+firmwareScope extract-embedded image.bin --output /selected/new-parent --json
+firmwareScope component-diff old.bin new.bin --embedded --json
+```
+
+## Local validation summary
+
+- Open-source SquashFS/CramFS/ext2 fixtures (`tests/fixtures/embedded/`) include ELF executable/shared library, symlink, config, startup script and web files; all parse lazily with matching extracted hashes and no host symlink creation.
+- NETGEAR RAX40 V1.0.6.106_1.0.1 official image (local `/tmp/opencode`, untracked): detected as raw container with validated uImage at `0x49`, nested rootfs uImage at `0x91` (direct SquashFS with compression-field conflict warning) and LZMA kernel uImage; extracted bounded tree contains 4,602 nodes/3,738 files/2 filesystems and analyzes 277 executables, 304 shared libraries, 145 kernel modules, 467 packages and 10 certificates with 1 trailing-data warning; embedded component analysis links OpenSSL 1.0.2t-1 and zlib 1.2.11-2 from explicit opkg records without consumer-package conflicts.
+- OpenWrt 23.05.5 official x86-64 SquashFS rootfs (local `/tmp/opencode`, untracked): verified format/ELF/package/OS evidence: 1,402 nodes/1,069 files/1 filesystem, 46 executables, 48 shared libraries, 67 kernel modules, 152 package records, 8 certificates, 317 config/text findings and 1,024 bounded references (716 reference-only), BusyBox 1.36.1 and OpenWrt 23.05.5; bounded node/reference caps flagged truncated where applicable.
+- Synthetic tests cover TRX CRC valid/invalid, uImage multi-file/compressed/CRC mismatch/bomb limits, FIT/FDT tokens and nested extraction, CPIO newc/CRC/hardlinks/traversal, UBI headers/volumes, gzip/XZ/Zstd wrappers, malformed/base cases, cancellation and extraction no-clobber/symlink/bounds.

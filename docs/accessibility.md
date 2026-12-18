@@ -1,5 +1,11 @@
 # Accessibility, High-DPI and Manual Desktop Checklist
 
+## 0.6.0 accessibility notes (new workspaces)
+
+- Embedded & Filesystems page uses native Qt Quick text/list controls, explicit focusable buttons and a filterable node/content list; evidence detail and extraction/sidecar status use plain text wrapping. Graph/Relationship and Security Inventory additions expose textual summaries alongside visual controls. Reports bundle controls are standard keyboard-focusable TechButtons.
+- Offscreen QML tests exercise the new page and workflows for QML warnings; physical desktop/screen-reader, manual keyboard navigation across native dialogs and display scaling remain manual checklist items and are not claimed as automated.
+
+
 FirmwareScope uses native Qt Quick controls and a native painted graph/hex surface. Automated
 offscreen tests cover keyboard navigation, textual alternatives for painted views, plain-text
 rendering of untrusted firmware strings and layout behavior; physical desktop accessibility remains

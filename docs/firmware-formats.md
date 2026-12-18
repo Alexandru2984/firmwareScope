@@ -1,5 +1,9 @@
 # Firmware and Binary Formats
 
+## 0.6.0 embedded multi-format firmware and safe extraction
+
+FirmwareScope 0.6.0 adds an independent embedded-format architecture in `src/formats` (probe, unified tree parser, filesystem parsers, safe extraction, Linux content analysis) with structural validation, lazy bounded readers, compressed wrappers, clear malformed/unsupported/truncated states and no mounting/execution/host symlinks. CLI `formats`, `embedded`, `embedded-analyze`, `extract-embedded`, `embedded-components` and GUI *Embedded & Filesystems* expose the same core. Full coverage and boundaries are documented in [docs/embedded-formats.md](docs/embedded-formats.md).
+
 ## 0.5.0 ACPICA/AML and security/component evidence
 
 - ACPI tables discovered by the bounded scanner (including tables inside decoded LZMA/AMD-ZLIB streams) can be disassembled by an optional validated official ACPICA `iasl` executable; the ASL output is parsed statically into namespace objects (devices/methods/fields/operation regions/power/security references) with explicit per-table backend/status, while absence/failure falls back to bounded internal heuristic metadata. AML is never executed.

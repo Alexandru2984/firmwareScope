@@ -1,5 +1,15 @@
 # Security Model
 
+## 0.6.0 controls and evidence boundaries
+
+- **Embedded input handling**: `src/formats` validates structure/offsets/checksums before trusting a format; every read/node/depth/file/entry/decompression/CPU/I/O budget is bounded; cancellation propagates through parsing, decompression, filesystem walkers, extraction and analysis. No embedded content, ELF, script, AML, kernel or extracted file is executed or mounted.
+- **Safe extraction**: destination parent + final destination checks (no symlink parent/ancestor final component, no existing destination overwrite), `openat`/`O_NOFOLLOW`/`O_EXCL` traversal, temporary directory + fsync + `renameat2(RENAME_NOREPLACE)` publication, cleanup on failure/cancel, non-executable 0600 files, metadata-only symlinks/devices/FIFOs/sockets, verified in-tree hardlinks, bounded file/count/depth/bytes and metadata sidecar. Traversal/unsafe CPIO names are rejected/skipped with warnings.
+- **Cryptographic verification**: OpenSSL verification is an explicit separate action using only explicitly supplied local trust anchors; no system CA store, network CRL/OCSP, proxy or download is used. All eight states are distinct; parsed metadata does not imply trust or runtime state. PE Authenticode SpcIndirectDataContent image-digest binding is explicitly not implemented and never claimed valid.
+- **Investigation bundles**: schema-validated JSON with 32 MiB total/4 MiB per-section bounds, metadata/evidence links only, no firmware bytes/extracted content/secrets/AI history; reads reject missing/non-regular/symlink files; writes use safe atomic no-clobber publication; inspection validates structure only and executes nothing.
+- **Dependency projection**: UEFI depex expressions are parsed/evaluated never; static references, unresolved protocol/PCD-like GUID references and cycle candidates are labelled probable/heuristic and do not imply runtime loading, order or failure.
+- **Fuzzing**: the libFuzzer harness additionally exercises tight-bounded embedded probing/parsing/Linux analysis, normalized executable comparison and dependency analysis alongside existing parser/ACPI/disassembly/AI context paths.
+
+
 ## 0.5.0 controls and evidence boundaries
 
 - ACPICA `iasl` runs only as an optional, explicitly discovered/configured external tool against bounded temporary copies of validated ACPI table bytes in an isolated application-owned temp directory; hostile ASL output is parsed as untrusted plain text and never executed or applied to hardware. Internal fallback is clearly labeled heuristic evidence.

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0] — 2026-12-18
+
+- Added independent multi-format embedded firmware subsystem (`src/formats`) with structural probes/parsers for TRX, U-Boot uImage, FIT/FDT, SquashFS 4, CramFS, CPIO newc/CRC, ext2/3/4, UBI, UBIFS node metadata and gzip/XZ/LZMA-alone/Zstd wrappers, lazy content readers, derived provenance, bounded limits/cancellation and explicit malformed/unsupported reporting. CLI `formats`, `embedded`, `embedded-analyze`.
+- Added safe bounded embedded filesystem extraction (`extract-embedded`, GUI action): `openat`/`O_NOFOLLOW`/`O_EXCL` traversal, no-clobber temp-dir publication, metadata-only symlinks/devices/FIFOs/sockets, verified in-tree hardlinks, non-executable files, sidecar metadata and cleanup on failure/cancel.
+- Added embedded Linux analysis: ELF section/import/export/needed/build-ID/compiler metadata, opkg/dpkg/apk/os-release packages, config/startup/web references, certificates, present-vs-reference-only separation, kernel/BusyBox/init hints. New *Embedded & Filesystems* GUI page with lazy Hex navigation, filters, embedded component/conflict panel, extraction and embedded SBOM exports.
+- Added OpenSSL-backed cryptographic verification (`src/security/CryptoVerification`): explicit local trust anchors only, all eight evidence states, X.509 self-signature/chain verification and attached/detached PKCS#7 verification, certificate-state counts, CLI `verify cert|pkcs7|image`, GUI Security Inventory trust-anchor action. No system CA store or runtime/Secure Boot inference; PE Authenticode content binding explicitly unsupported.
+- Added normalized ELF/PE/TE executable comparison (`comparison/ExecutableCompare`, CLI `compare-exec`, JSON/HTML) with explicit change classes and heuristic limits.
+- Added UEFI dependency/boot-stage analysis (`firmware/DependencyAnalysis`, CLI `deps`): depex aggregation, resolved/unresolved GUID references, static cycle detection, file-type-derived SEC/PEI/DXE/SMM/MM/other projection and relationship-graph projection.
+- Added embedded component provenance/provenance links, consumer-package exclusion, explicit version conflict reporting, `component-diff`/`compareComponentInventories`, and SBOM evidence IDs/source paths/conflicts/provenance properties.
+- Added metadata-only investigation bundles (`bundle export|inspect`, GUI Reports actions) with bounded schema validation/inspection, symlink-safe no-clobber write, evidence index and section truncation markers.
+- Expanded deterministic benign AI evaluation dataset to 23 cases (`benign-v4`) covering embedded filesystems, present-vs-reference boundaries, cryptographic trust states, executable relocation, component conflicts, bundles and missing-evidence abstention. Live local Ollama `gemma3:4b`: 21/23 citation-correct, 18/23 factual-consistent, 0 unsupported assertions, median 1.396 s (local report only); `llama-server` remains absent/mock-verified only.
+- Added real multi-module Ghidra 12.2/JDK 25 headless batch acceptance (two distinct benign ELF modules, concurrency 2, cache validation; 2 modules in 5,485 ms; 153 assertions across both real tests); older Ghidra/GUI launch boundaries unchanged.
+- Added embedded/crypto/executable/dependency/component/bundle tests (92 Catch2 test cases, 98 CTest entries; GUI offscreen coverage for new workflows), fuzz harness embedded/dependency/executable coverage and corpus seeds; Romanian catalog expanded to 3,949/3,949 messages including new helpers/QML strings; CI dependencies updated for OpenSSL/zstd and CLI smoke coverage.
+- Local validation: Debug/Release CTest 97 passed + 1 skipped of 98; ASan/UBSan 95+1 skipped of 96; TSan 94+1 skipped of 95 excluding `integration:tst_ai`; libFuzzer 56,480 runs/21 s; clang-format 120 files; reproducible Release hashes `firmwareScope 4652fa50…c9e35`, `firmware_workload 66f7226a…ed2a`; real RAX40/OpenWrt/ASUS read-only validation; CPack archive details recorded in `docs/checkpoint.md`/`packaging/linux/README.md`.
+
 All notable changes to FirmwareScope. Dates are UTC. Versions are pre-1.0 engineering milestones; no public release has been packaged yet.
 
 ## [0.5.0] — 2026-12-18

@@ -1,6 +1,12 @@
 # Roadmap
 
-## 0.5.0 delivered / follow-ups
+## 0.6.0 delivered / follow-ups
+
+Delivered in 0.6.0: multi-format embedded detection and lazy parsing (TRX/uImage/FIT/FDT/SquashFS/CramFS/CPIO/ext/UBI/compressed wrappers), safe no-mount extraction with metadata-only links/devices and sidecar, embedded Linux ELF/package/config/certificate analysis, embedded component provenance/conflicts/cross-version diff and SBOM properties, OpenSSL explicit-anchor X.509/PKCS#7 verification with eight states (Authenticode content binding explicitly unsupported), normalized executable comparison, UEFI dependency/boot-stage/cycle projection into relationship graph, real multi-module Ghidra 12.2/JDK 25 batch verification, investigation bundle export/inspection, expanded 23-case `benign-v4` AI evaluation with live Ollama measurement, Embedded & Filesystems GUI workspace plus Security/Graph/Reports controls, 3,949-message Romanian catalog, sanitizer/TSan/fuzz/repro/packaging verification.
+
+Follow-ups not claimed: native-speaker Romanian review, physical desktop/screen-reader/HiDPI testing, real `llama-server` live validation/download, vendor firmware authenticity/capsule signature verification, PE Authenticode content-binding verification, BZip2/LZ4/UBIFS full decoding, Ghidra 10.4/11.x real execution and interactive GUI verification, external SPDX/CycloneDX schema validator certification, remote CI 0.6.0 result until push.
+
+## Historical 0.5.0 delivered / follow-ups
 
 Delivered in 0.5.0: ACPICA/AML workspace with official iasl discovery/disassembly, bounded ASL namespace parsing, internal heuristic fallback and explicit provenance; real ASUS 74/74 disassembly; semantic comparison classifications + ACPI/executable/depex/AMD evidence and GUI/JSON/HTML exports; read-only UEFI security inventory with explicit zero verification/trust/runtime; offline versioned component inventory, advisory version-match indicators and internally validated SPDX 2.3/CycloneDX 1.5 exports; complete multi-module Ghidra GUI batch orchestration (selection/profiles/pause/resume/cancel/retry/cache/cleanup/history) with fake-headless GUI workflow tests; simultaneous multi-project tabs/cross-project indexed search; relationship graph AML/security/component/Ghidra-artifact extensions; report/assistant context integration; expanded 15-case `benign-v3` AI evaluation (live Ollama 14/15 citation/factual, 0 unsupported, median 1.47 s); 3,201-message Romanian catalog with expanded helper extraction; real ASUS 303/317 validation, repeated workload measurements, sanitizers/TSan/fuzz/format/repro/CPack verification.
 

@@ -1,6 +1,10 @@
 # Building and Development
 
-## 0.5.0 localization/catalog note
+## 0.6.0 dependencies and localization/catalog note
+
+Required system development libraries include OpenSSL 3 `libcrypto` (`libssl-dev` on Ubuntu, `find_package(OpenSSL)`) and Zstandard (`libzstd-dev`, `FirmwareScope::Zstd`) in addition to Qt 6, Capstone, liblzma and zlib. Current Romanian catalog: **3,949 messages** (all finished, 0 unfinished), regenerated after extending `tools/check_localization.py` to cover `trEmbedded/trFs/trExtract/trElf/trEmb/trCrypto/trExec/trDeps/trBundle` plus existing helpers and QML `qsTr`/translate calls. Translations are machine-assisted/drafted and require native-speaker review.
+
+## Historical 0.5.0 localization note
 
 Current Romanian catalog: **3,201 messages** (all finished, 0 unfinished), regenerated/merged after `lupdate` plus helper-context extraction (`trApp/trDoc/trText/trTool/trComp/trSec/trSem/trAml/tr`). `tools/check_localization.py` validates placeholders/newlines and fails on any source string missing from the catalog. Translations are machine-assisted/drafted and require native-speaker review. Regenerate with:
 

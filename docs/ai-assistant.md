@@ -1,6 +1,12 @@
 # Local AI Assistant
 
-## 0.5.0 additions: expanded evaluation, typology and honest limits
+## 0.6.0 additions: embedded/trust/executable/bundle evaluation coverage
+
+- The deterministic benign synthetic dataset is now **23 cases (`benign-v4`)**. New 0.6 cases cover embedded SquashFS safety boundaries, present-vs-reference-only evidence, cryptographic states (`signature_valid_untrusted` vs explicit-anchor `signature_valid_trusted` runtime limits), executable `relocated_unchanged` classification, component provenance conflicts, investigation bundle metadata-only inspection and missing-evidence abstention. Rubric remains deterministic citation validation + case-specific required/forbidden phrase heuristics (not semantic entailment proof).
+- Live local loopback Ollama `gemma3:4b` measured **21/23 citation-correct, 18/23 factual-consistent, 0 unsupported assertions, 0 empty responses, median 1,396 ms** (min 915/max 2,007 ms; local report `/tmp/opencode/ai-eval-ollama-06-v1.json`, not committed). Misses: two invalid citations (`component-advisory-indicator`, `missing-evidence-abstention`) and five missing required fact groups (prompt-injection containment, embedded SquashFS boundary, two crypto boundary cases, bundle metadata boundary); no forbidden overclaim phrase was emitted. `llama-server` remains absent and live-unverified; no remote endpoints or firmware upload are used.
+- Existing loopback-only policy, typed evidence, deterministic retrieval, citation validation, bounded context and mock/protocol tests are preserved.
+
+## Historical 0.5.0 additions: expanded evaluation, typology and honest limits
 
 - The deterministic benign synthetic evaluation dataset is now **15 cases (`benign-v3`)** covering module/ACPI facts, ACPI/AML namespace tool interpretation, revision and semantic comparison, Ghidra interpretation, security inventory certificate/TPM metadata (explicitly not verified), component version/advisory indicators (not a vulnerability confirmation), derived-stream logical/physical offsets, uncertainty boundaries, prompt-injection containment and Romanian responses. Scoring remains deterministic citation validation plus case-specific required/forbidden phrase heuristics; substring rubrics are not semantic entailment proof.
 - System prompts now require exact evidence `id` values in `[ev:<id>]` (never `evidence_type`/`confidence`), preserve explicit `not verified`/`potential`/`probable` limitations, and state the security-inventory, component/advisory, semantic-comparison, AML and derived-stream boundaries.

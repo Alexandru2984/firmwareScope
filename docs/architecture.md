@@ -1,5 +1,16 @@
 # Architecture
 
+## 0.6.0 additions
+
+- `src/formats`: independent unified embedded-format layer (`FormatProbe`, `EmbeddedParser`, `FilesystemParsers`, `EmbeddedExtract`, `EmbeddedAnalysis`) with shared bounded limits, lazy content readers, compressed wrappers, CPIO/CramFS/SquashFS/ext parsing, safe extraction and Linux content analysis; UEFI/ACPI/PE/TE/ELF core detection is delegated and preserved.
+- `src/executables/ElfMetadata` + `src/comparison/ExecutableCompare`: normalized ELF/PE/TE sections/imports/exports/symbols/build IDs and heuristic executable change classification (identical/metadata/relocated/symbol-only/imports-exports/sections-modified/different-implementation/format-architecture).
+- `src/security/CryptoVerification`: OpenSSL-backed explicit-anchor X.509/PKCS#7 verification with eight explicit evidence states; separate from structural security inventory; Authenticode SPC content binding remains explicitly unsupported.
+- `src/firmware/DependencyAnalysis`: static UEFI depex aggregation, resolved/unresolved GUID references, cycle detection and file-type-derived boot-stage projection; projected into `RelationshipGraph` as confidence-labelled nodes/edges without evaluating expressions.
+- `src/component/ComponentInventory` extensions: embedded Linux evidence-linked component inventory, conflict detection, consumer-package exclusion, cross-version observed delta comparison and SBOM provenance properties.
+- `src/reporting/InvestigationBundle`: bounded metadata/evidence-only investigation bundle schema, validation/inspection, symlink/no-clobber writer and CLI/GUI actions.
+- `AppController`/`ImageDocument`/QML: Embedded & Filesystems workspace (tree, lazy Hex navigation, Linux content model, embedded component summary, safe extraction, embedded SBOM export), explicit-anchor cryptographic verification action/model on Security Inventory, UEFI dependency analysis action/model projected into Relationship Graph, and investigation bundle export/inspection controls on Reports.
+
+
 ## 0.5.0 additions
 
 - `src/core/ProcessRunner`: shared POSIX `posix_spawn` child runner with process groups, timeout, output bounds and cancellation, used by Ghidra and ACPICA disassembly tools.

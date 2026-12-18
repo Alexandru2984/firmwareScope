@@ -1,5 +1,16 @@
 # UEFI Parser
 
+## 0.6.0 dependency reconstruction and boot-stage projection
+
+`src/firmware/DependencyAnalysis.{h,cpp}` and CLI `deps` reconstruct static module relationships from parsed FFS files and their dependency-expression sections (DXE 0x13, PEI 0x1B, MM 0x1C):
+
+- Aggregates bounded depex expressions per module, reporting valid/complete/partial/truncated states and readable token summaries; expressions are never evaluated or executed.
+- Resolves referenced GUIDs against parsed module file GUIDs as `resolvedDependencyGuids` edges; other GUIDs are preserved as `unresolvedReferenceGuids` (they may represent protocols, PCDs or external modules and are not automatically claimed missing modules).
+- Detects static cycles with bounded DFS and reports cycle candidates with a limit note (not proof of runtime deadlock/failure).
+- Projects modules into SEC/PEI/DXE/SMM/MM/other buckets only from validated FFS file-type values; combined PEIM/DXE (0x08) and SMM/DXE (0x0C) caveats are retained in evidence text. This is not runtime dispatch order.
+- `RelationshipGraph` consumes the projection to add bounded `dependency-group`, `boot-stage`, `dependency-module`, `dependency-cycle` and `depex-dependency` nodes/edges with probable/heuristic confidence; GUI Graph page can trigger analysis and Relationship page displays it. Real ASUS 303 local read-only run: 805 modules, 573 with depex (570 valid/571 complete), 3 resolved edges among parsed modules, 2,417 unresolved GUID references, 0 static cycles (unresolved references not claimed missing).
+
+
 Source: `src/firmware/FirmwareParser.cpp`, `src/firmware/Decompress.cpp`. Core API in `src/firmware/FirmwareParser.h` is independent of Qt Widgets/QML.
 
 ## Bounds and output model

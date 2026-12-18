@@ -1,5 +1,19 @@
 # Implementation Report — FirmwareScope 0.3.0
 
+## 0.6.0 implementation summary
+
+FirmwareScope 0.6.0 extends the verified 0.5.0 baseline into a multi-format offline firmware reverse-engineering/forensic studio:
+
+- **Embedded formats** (`src/formats`): independent structural probe/tree/filesystem/extraction/analysis subsystem for TRX, uImage, FIT/FDT, SquashFS 4, CramFS, CPIO newc/CRC, ext2/3/4, UBI, UBIFS metadata and bounded gzip/XZ/LZMA-alone/Zstd wrappers, with lazy readers, explicit malformed/unsupported/truncated states and no mounting/execution.
+- **Safe extraction and embedded Linux analysis**: `openat`/`O_NOFOLLOW`/`O_EXCL` no-clobber extraction with metadata-only symlinks/devices, verified in-tree hardlinks, sidecar metadata and bounds; ELF metadata/symbols, package manifests, config/startup/web/certificate static evidence and reference-only separation.
+- **Cryptography** (`src/security/CryptoVerification`): OpenSSL explicit-anchor certificate/PKCS#7 verification with eight explicit states; no system CA/network/runtime inference; Authenticode content binding explicitly not claimed.
+- **Executable comparison** (`src/comparison/ExecutableCompare`): normalized ELF/PE/TE metadata/sections/imports/exports/build IDs and heuristic change classification with JSON/HTML evidence and limits.
+- **Dependency reconstruction** (`src/firmware/DependencyAnalysis` + graph projection): UEFI depex aggregation, resolved/unresolved GUID refs, static cycles, file-type boot-stage buckets and probable static graph nodes/edges; never evaluated.
+- **Component provenance cross-version** (`analyzeEmbeddedComponents`, `compareComponentInventories`): evidence IDs/paths, consumer-package exclusion, explicit version conflicts and SBOM properties alongside existing UEFI components/SBOMs.
+- **Investigation bundles** (`src/reporting/InvestigationBundle`): metadata/evidence-link-only bounded JSON export/inspection with symlink-safe no-clobber write.
+- **Real verification**: real multi-module Ghidra 12.2/JDK 25 headless batch (2 modules in 5,485 ms, cache repeat), official RAX40/OpenWrt/ASUS local read-only runs, 92 Catch2 test cases/5,873 assertions, Debug/Release 98-test matrix, ASan/UBSan and TSan runs, 56,480-run fuzz smoke, live Ollama 23-case `benign-v4` evaluation (21/23 citation, 18/23 factual, 0 unsupported, median 1.396 s), 3,949-message Romanian catalog, reproducible Release hashes and CPack archive verification. All limitations, skipped gates and unverified boundaries are recorded in `docs/testing.md`, `docs/limitations.md` and `docs/checkpoint.md`.
+
+
 Date: 2026-12-18 (UTC). Application version `0.3.0`; parser version `0.3.0`; project schema version `4`; comparison methodology `firmwarescope.comparison.methodology.v3` (revision reports) and `firmwarescope.comparison.methodology.v2` for standalone structural CLI reports; report schemas unchanged (`report.v1`, `comparison-report.v2`, `assistant_context.v1`, `ghidra.export.v1`).
 
 This report summarizes 0.3.0 work and verification; the detailed 0.2.0 baseline follows under "Historical 0.2.0 implementation report" and remains accurate for its commit `ea58496`.

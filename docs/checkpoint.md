@@ -1,4 +1,44 @@
-# FirmwareScope Milestone Checkpoint — 0.5.0
+# FirmwareScope Milestone Checkpoint — 0.6.0
+
+## 0.6.0 gate status (local)
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| 1. Embedded multi-format detection/parsing/extraction | done (local synthetic + real RAX40/OpenWrt) | `src/formats` structural probes/parsers for TRX/uImage/FIT/FDT/SquashFS/CramFS/CPIO/ext/UBI/compressed wrappers; safe extraction tests; real RAX40 4,602 nodes/3,738 files/2 filesystems/8,658,816 decompressed bytes; OpenWrt 1,402 nodes/1,069 files; unsupported BZip2/LZ4/UBIFS/ext-encryption explicitly warned; see `docs/embedded-formats.md`. |
+| 2. Embedded Linux/provenance/SBOM/cross-version | done | ELF metadata/sections/imports/exports/DT_NEEDED/build IDs; opkg/dpkg/apk/os-release packages; present-vs-reference-only; embedded component evidence IDs/conflicts/consumer exclusion; `compareComponentInventories`/`component-diff`; SPDX/CycloneDX properties additively extended with internal validators; RAX40 OpenSSL 1.0.2t-1/zlib 1.2.11-2 links. |
+| 3. Cryptographic verification | done with explicit PE boundary | OpenSSL 3 X.509/PKCS#7 explicit-anchor verification; all 8 states tested; no system CA/network/runtime inference; PE Authenticode SPC image binding explicitly unsupported; real ASUS 303: 10 certs -> 1 signature-valid-untrusted, 9 metadata-only, 0 trusted; see `docs/cryptographic-verification.md`. |
+| 4. Executable comparison + UEFI dependency/boot projection | done | Normalized PE/TE/ELF comparison classes + JSON/HTML tests; UEFI depex aggregation/cycles/stage buckets projected into bounded Relationship Graph; real ASUS 303 805 modules/573 depex (570 valid/571 complete)/3 resolved/2417 unresolved/0 cycles; 317 808/575/0 cycles; limitations explicit. |
+| 5. Investigation bundles | done | Metadata/evidence-link-only bounded JSON schema/validation/inspection/no-clobber symlink-safe writer; CLI `bundle export|inspect` + GUI Reports panel; real ASUS 303 bundle 1,577,629 bytes/271 evidence links/dependencies present; no firmware bytes. |
+| 6. Real multi-module Ghidra verification | done (Ghidra 12.2/JDK 25) | `[real]` tests: 2 test cases/153 assertions; new 2-module batch completed in 5,485 ms, second run cached=2 with identical cache/program hashes; older 10.4/11.x + interactive GUI remain unverified. |
+| 7. AI evaluation/GUI/localization | done (native review pending) | 23-case `benign-v4` dataset/rubric/report; live Ollama `gemma3:4b`: 21/23 citation, 18/23 factual, 0 unsupported, 0 empty, median 1,396 ms (local `/tmp/opencode/ai-eval-ollama-06-v1.json`); `llama-server` absent; new Embedded page + Security/Graph/Reports controls offscreen QML tests pass; Romanian catalog 3,949/3,949 complete (0 unfinished) with extended helper regex and source gate; machine-assisted translations need native review. |
+| 8. Performance/robustness/packaging/docs | done locally; remote CI pending | Debug/Release CTest 97 passed + 1 skipped of 98 each; ASan/UBSan 95+1 skipped of 96; TSan 94+1 skipped of 95 excluding `integration:tst_ai`; fuzz 56,480 runs/21 s (15 seeds); clang-format 18 clean on 120 files; workload 32/64/128 MiB RSS 32.5/32.4/32.4 MiB, parse 24/26/25 ms, structural 470/936/1,765 ms, FDs 5->5; real ASUS 303 workload total 410 ms/RSS 97.5 MiB; reproducible Release hashes; CPack verified; docs updated. |
+
+## Local verification results (0.6.0 final source before commit/push)
+
+- Debug CTest (`QT_QPA_PLATFORM=offscreen ctest --test-dir build/work --output-on-failure`): **97 passed + 1 skipped of 98** (skipped = opt-in `integration:real_ghidra_acceptance` without env).
+- Release CTest (`build/release`): **97 passed + 1 skipped of 98**.
+- Standalone Catch2: **92 test cases / 5,873 assertions passed** (real-Ghidra tests issue explicit warnings/skip without env).
+- ASan/UBSan (`build/sanitizers`): **95 passed + 1 skipped of 96**.
+- TSan (`build/tsan -E integration:tst_ai`): **94 passed + 1 skipped of 95**; documented `integration:tst_ai` QtNetwork/GLib exclusion remains.
+- GUI offscreen: 13 Qt tests passed including new `embeddedCryptoDependencyAndBundleWorkflow` (embedded analysis/Linux content/Hex navigation/extraction/SBOM, explicit-anchor crypto, dependency graph projection, bundle export/inspect, malformed bundle rejection).
+- Real Ghidra 12.2 + Temurin JDK 25 (`FS_REAL_GHIDRA_DIR=/tmp/opencode/ghidra-12.2/ghidra_12.2_PUBLIC`, JDK 25): **2 test cases / 153 assertions passed**; multi-module batch 2 modules completed in **5,485 ms**, cached repeat `cached=2`.
+- AI live loopback Ollama `gemma3:4b`: 23-case `benign-v4`, **21/23 citation-correct, 18/23 factual-consistent, 0 unsupported assertions, 0 empty, median 1,396 ms** (min 915/max 2,007/mean 1,475.7 ms; local report `/tmp/opencode/ai-eval-ollama-06-v1.json`).
+- Fuzz smoke (Clang libFuzzer, 15 deterministic seeds incl. CPIO/FDT/gzip-uImage corpus): **56,480 executions / 21 s**, no findings.
+- Formatting/hygiene: clang-format 18 clean on **120** C++/header files; no tabs/conflict markers; `git diff --check` clean.
+- Reproducible Release A/B (`tools/check_reproducible_builds.sh`, GUI OFF): `firmwareScope` `4652fa50128cb8d9e2c053555435906a35bb7d37997d108f730e561c274c9e35` (A=B), `firmware_workload` `66f7226a986a1c35881cad8160b96811395f3627717a019d920c7af0707fed2a` (A=B).
+- CPack: `FirmwareScope-0.6.0-Linux-x86_64.tar.gz` **4,356,793 bytes**, SHA-256 `cad2563560760f571d71100616deacc25cb5bab06df17b7172c12c12b4f234a4`; checksum verified; extracted `FirmwareScope 0.6.0`; `doctor --json` ok/schema 4/app 0.6.0/parser 0.6.0.
+- Localization: `translations/firmwareScope_ro.ts`/`.qm` **3,949 messages complete, 0 unfinished**, placeholder/newline preserved; `tools/check_localization.py` passes with new helper regexes.
+- Remote CI: **not yet run/checked for 0.6.0**; push and verify all six jobs, then record the actual run result honestly.
+
+## Honest blockers / limitations (0.6.0)
+
+- `llama-server` remains absent locally; llama.cpp live path unverified. PE Authenticode SPC image-digest binding is explicitly unsupported; BZip2/LZ4, UBIFS full extraction, ext encrypted/inline/bigalloc content and vendor-specific containers are explicitly unsupported/limited. Internal SPDX/CycloneDX validators are not external schema certification.
+- Real Ghidra 10.4/11.x execution and interactive GUI launch remain fake-installation/manual checks only. Physical desktop/screen-reader/HiDPI testing remains manual; Romanian translations need native-speaker review.
+- Vendor inputs (RAX40/OpenWrt/ASUS) remain local `/tmp/opencode/vendor` only and are never committed; tmpfs vendor inputs cannot demonstrate storage cold-I/O. No sudo, system package changes, raw devices, `/dev/mem`, firmware writes or content execution were used.
+
+---
+
+# Historical FirmwareScope Milestone Checkpoint — 0.5.0 (superseded by 0.6.0)
 
 Baseline: verified 0.4.0 code/docs on commit `91f62cb` (CI run `50351727246` passed all six jobs). Local environment (2026-12-18): GCC 15.2, Clang 21 + project-local compiler-rt, Qt 6.10.2 under `/tmp/opencode`, CMake 4.2.3, local loopback Ollama `gemma3:4b`, official ACPICA iasl 20261217 at `/tmp/opencode/acpica-iasl` (SHA-256 `549c9cea031e14f0d0ab7d3e45f37c9753165e5456e628aa000aa146dbaad7e3`), real Ghidra 12.2 + Temurin JDK 25 under `/tmp/opencode`, no `llama-server`. Vendor ASUS G614FM 303/317 images are local untracked inputs under `/tmp/opencode/vendor`, never committed. No sudo/system package changes/firmware writes/AML execution occurred.
 
