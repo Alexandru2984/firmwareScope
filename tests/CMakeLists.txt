@@ -16,6 +16,24 @@ if(NOT Catch2_FOUND)
     list(APPEND CMAKE_MODULE_PATH "${catch2_SOURCE_DIR}/extras")
 endif()
 
+add_executable(benign_ghidra_sample fixtures/benign_ghidra_sample.cpp)
+target_compile_options(benign_ghidra_sample PRIVATE -O0 -g -fno-inline -fno-omit-frame-pointer)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT APPLE)
+    target_link_options(benign_ghidra_sample PRIVATE -no-pie)
+endif()
+find_program(FIRMWARESCOPE_MINGW_GXX x86_64-w64-mingw32-g++)
+if(FIRMWARESCOPE_MINGW_GXX)
+    set(FIRMWARESCOPE_BENIGN_PE_FIXTURE "${CMAKE_CURRENT_BINARY_DIR}/benign_pe_fixture.exe")
+    add_custom_command(
+        OUTPUT "${FIRMWARESCOPE_BENIGN_PE_FIXTURE}"
+        COMMAND "${FIRMWARESCOPE_MINGW_GXX}" -O0 -g -fno-inline -no-pie
+                -o "${FIRMWARESCOPE_BENIGN_PE_FIXTURE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/benign_ghidra_sample.cpp"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/benign_ghidra_sample.cpp"
+        VERBATIM)
+    add_custom_target(benign_pe_fixture ALL DEPENDS "${FIRMWARESCOPE_BENIGN_PE_FIXTURE}")
+endif()
+
 add_executable(firmware_tests
     test_main.cpp
     fixtures/Fixtures.cpp

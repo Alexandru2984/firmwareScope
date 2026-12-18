@@ -25,6 +25,7 @@ import ghidra.program.model.symbol.Reference;
 import ghidra.program.model.symbol.ReferenceIterator;
 import ghidra.program.model.symbol.Symbol;
 import ghidra.program.model.symbol.SymbolIterator;
+import ghidra.program.model.symbol.SymbolTable;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -74,6 +75,49 @@ public class FirmwareScopeExport extends GhidraScript {
         } catch (Throwable ignored) {
             return "";
         }
+    }
+
+    // Ghidra 12 removed Program.getEntryPoint(); external entry points remain available through
+    // the symbol table. Keep reflection fallbacks for Ghidra 10.4/11.x compatibility.
+    private String programEntryPoint(Program program) {
+        String direct = optionalProgramString(program, "getEntryPoint");
+        if (direct != null && !direct.isEmpty()) {
+            return direct;
+        }
+        try {
+            SymbolIterator entrySymbols = program.getSymbolTable().getSymbols("entry");
+            while (entrySymbols.hasNext()) {
+                Symbol candidate = entrySymbols.next();
+                if (candidate != null && "entry".equals(candidate.getName()) && !candidate.isExternal() && candidate.getAddress() != null) {
+                    return hex(candidate.getAddress());
+                }
+            }
+        } catch (Throwable ignored) {
+            // Optional platform label only.
+        }
+        try {
+            Method method = program.getSymbolTable().getClass().getMethod("getExternalEntryPointIterator");
+            Object result = method.invoke(program.getSymbolTable());
+            if (result instanceof Iterator<?>) {
+                Iterator<?> iterator = (Iterator<?>) result;
+                while (iterator.hasNext()) {
+                    Object next = iterator.next();
+                    if (!(next instanceof Address)) {
+                        continue;
+                    }
+                    Address candidate = (Address) next;
+                    Symbol primary = program.getSymbolTable().getPrimarySymbol(candidate);
+                    String symbolName = primary != null ? primary.getName() : "";
+                    String lower = symbolName.toLowerCase();
+                    if (lower.equals("_start") || lower.equals("entry") || lower.equals("entrypoint") || lower.contains("entry_point")) {
+                        return hex(candidate);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Older/newer APIs may not expose external entry points.
+        }
+        return "";
     }
 
     private String jsonString(String value) {
@@ -222,7 +266,7 @@ public class FirmwareScopeExport extends GhidraScript {
             writer.print("\"imageBase\": " + jsonString(hex(program.getImageBase())) + ", ");
             String sha256 = optionalProgramString(program, "getExecutableSHA256");
             String md5 = optionalProgramString(program, "getExecutableMD5");
-            String entryPoint = optionalProgramString(program, "getEntryPoint");
+            String entryPoint = programEntryPoint(program);
             writer.print("\"sha256\": " + jsonString(sha256) + ", ");
             writer.print("\"md5\": " + jsonString(md5) + ", ");
             writer.print("\"entryPoint\": " + jsonString(entryPoint));
@@ -408,8 +452,8 @@ public class FirmwareScopeExport extends GhidraScript {
                     blocks.append(',');
                 }
                 blocks.append('{');
-                blocks.append("\"start\":").append(jsonString(hex(bb.getStart()))).append(',');
-                blocks.append("\"end\":").append(jsonString(hex(bb.getEnd()))).append(',');
+                blocks.append("\"start\":").append(jsonString(hex(bb.getMinAddress()))).append(',');
+                blocks.append("\"end\":").append(jsonString(hex(bb.getMaxAddress()))).append(',');
                 blocks.append("\"successors\":[");
                 CodeBlockReferenceIterator dests = bb.getDestinations(monitor);
                 int succCount = 0;
@@ -483,26 +527,73 @@ public class FirmwareScopeExport extends GhidraScript {
         }
         sb.append("], ");
 
-        // Labels at the entry point
+        // Labels at the entry point (API return shape changed between Ghidra releases; reflect).
         sb.append("\"labels\": [");
+        int li = 0;
         try {
-            SymbolIterator labels = program.getSymbolTable().getSymbols(fn.getEntryPoint());
-            int li = 0;
-            while (labels.hasNext() && li < 64) {
-                Symbol sym = labels.next();
-                if (sym == null) {
+            for (String label : symbolNamesAt(program.getSymbolTable(), fn.getEntryPoint(), 64)) {
+                if (label == null || label.isEmpty()) {
                     continue;
                 }
                 if (li++ > 0) {
                     sb.append(',');
                 }
-                sb.append(jsonString(sym.getName()));
+                sb.append(jsonString(label));
+                if (li >= 64) {
+                    break;
+                }
             }
         } catch (Exception e) {
             capsWarning.add("Label enumeration failed for " + fn.getName() + ": " + e.getMessage());
         }
         sb.append("]}");
         return sb.toString();
+    }
+
+    private List<String> symbolNamesAt(SymbolTable table, Address address, int max) {
+        List<String> out = new ArrayList<>();
+        try {
+            Method method = table.getClass().getMethod("getSymbolsAsIterator", Address.class);
+            Object result = method.invoke(table, address);
+            appendSymbols(result, out, max);
+            return out;
+        } catch (Throwable ignoredAsIterator) {
+            // Fall back to the array/iterator getSymbols(Address) signature.
+        }
+        try {
+            Method method = table.getClass().getMethod("getSymbols", Address.class);
+            Object result = method.invoke(table, address);
+            appendSymbols(result, out, max);
+        } catch (Throwable ignoredGetSymbols) {
+            capsWarning.add("symbolNamesAt reflection fallback failed for " + hex(address));
+        }
+        return out;
+    }
+
+    private void appendSymbols(Object source, List<String> out, int max) {
+        if (source == null) {
+            return;
+        }
+        if (source instanceof Object[]) {
+            for (Object item : (Object[]) source) {
+                if (out.size() >= max) {
+                    break;
+                }
+                if (item instanceof Symbol) {
+                    out.add(((Symbol) item).getName());
+                }
+            }
+            return;
+        }
+        if (source instanceof Iterator<?>) {
+            Iterator<?> iterator = (Iterator<?>) source;
+            while (iterator.hasNext() && out.size() < max) {
+                Object item = iterator.next();
+                if (item instanceof Symbol) {
+                    out.add(((Symbol) item).getName());
+                }
+            }
+        }
     }
 
     private String safePrototype(Function fn) {

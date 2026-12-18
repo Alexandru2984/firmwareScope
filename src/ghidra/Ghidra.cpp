@@ -424,6 +424,21 @@ double nameSetSimilarity(const QVector<GhidraReference> &a, const QVector<Ghidra
     return uni.isEmpty() ? 0.0 : static_cast<double>(inter.size()) / static_cast<double>(uni.size());
 }
 
+bool functionExportEqual(const GhidraFunction &a, const GhidraFunction &b)
+{
+    if (a.entry != b.entry || a.name != b.name || a.decompiled != b.decompiled || a.external != b.external || a.thunk != b.thunk)
+        return false;
+    if (a.instructions.size() != b.instructions.size())
+        return false;
+    for (int i = 0; i < a.instructions.size(); ++i) {
+        const GhidraInstruction &x = a.instructions[i];
+        const GhidraInstruction &y = b.instructions[i];
+        if (x.address != y.address || x.mnemonic != y.mnemonic || x.operands != y.operands || x.bytes != y.bytes)
+            return false;
+    }
+    return a.constants == b.constants && a.callers.size() == b.callers.size() && a.callees.size() == b.callees.size();
+}
+
 } // namespace
 
 QString ghidraMatchKey(GhidraMatchKind kind)
@@ -484,7 +499,25 @@ GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
     }
     candidates.removeDuplicates();
 
-    const QString javaPath = QStandardPaths::findExecutable(QStringLiteral("java"));
+    const QString javaPath = []() {
+        const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QStringList candidates;
+        const QString explicitHome = qEnvironmentVariable("FIRMWARESCOPE_JAVA_HOME").trimmed();
+        if (!explicitHome.isEmpty())
+            candidates << QDir(explicitHome).absoluteFilePath(QStringLiteral("bin/java"));
+        const QString javaHome = qEnvironmentVariable("JAVA_HOME").trimmed();
+        if (!javaHome.isEmpty())
+            candidates << QDir(javaHome).absoluteFilePath(QStringLiteral("bin/java"));
+        if (!appData.isEmpty())
+            candidates << QDir(appData).absoluteFilePath(QStringLiteral("jdk/bin/java"));
+        candidates << QStandardPaths::findExecutable(QStringLiteral("java"));
+        for (const QString &candidate : candidates) {
+            const QFileInfo fi(candidate);
+            if (!candidate.isEmpty() && fi.exists() && fi.isFile() && fi.isExecutable())
+                return fi.absoluteFilePath();
+        }
+        return QString();
+    }();
     QString lastError;
     for (const QString &raw : candidates) {
         const QDir dir(raw);
@@ -553,7 +586,7 @@ GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
             lastError = tr("Ghidra %1 is older than the supported minimum (Ghidra 10.4 or newer is required by the packaged export script).").arg(ghidraVersion);
             continue;
         }
-        const int requiredJava = ghidraMajor >= 11 ? 21 : 17;
+        const int requiredJava = ghidraMajor >= 12 ? 25 : (ghidraMajor >= 11 ? 21 : 17);
         if (major < requiredJava) {
             lastError = tr("Ghidra %1 requires Java %2 or newer for compatibility; found Java %3. Install/select a compatible JDK or use a Ghidra release matching this Java runtime.")
                             .arg(ghidraVersion)
@@ -1139,7 +1172,13 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
     const QString projectsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/projects"));
     const QString payloadsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/payloads"));
     const QString scriptsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/scripts"));
-    for (const QString &d : {projectsRoot, payloadsRoot, scriptsRoot}) {
+    const QString runtimeRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/runtime"));
+    const QString runtimeHome = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("home"));
+    const QString runtimeConfig = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("config"));
+    const QString runtimeCache = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("cache"));
+    const QString runtimeData = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("data"));
+    const QString runtimeTmp = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("tmp"));
+    for (const QString &d : {projectsRoot, payloadsRoot, scriptsRoot, runtimeRoot, runtimeHome, runtimeConfig, runtimeCache, runtimeData, runtimeTmp}) {
         if (!QDir().mkpath(d))
             return finishError(tr("Cannot create application-owned Ghidra directory: %1").arg(d));
         const QFileInfo di(d);
@@ -1227,6 +1266,18 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
     proc.setArguments(args);
     proc.setWorkingDirectory(projectDir);
     proc.setProcessChannelMode(QProcess::SeparateChannels);
+    // Isolate Ghidra's user preferences, cache and temp storage inside the app-owned runtime tree
+    // so analysis never writes to the user's home, /var/tmp, shell startup or system locations.
+    QProcessEnvironment childEnv = QProcessEnvironment::systemEnvironment();
+    childEnv.insert(QStringLiteral("HOME"), runtimeHome);
+    childEnv.insert(QStringLiteral("XDG_CONFIG_HOME"), runtimeConfig);
+    childEnv.insert(QStringLiteral("XDG_CACHE_HOME"), runtimeCache);
+    childEnv.insert(QStringLiteral("XDG_DATA_HOME"), runtimeData);
+    childEnv.insert(QStringLiteral("TMPDIR"), runtimeTmp);
+    const QString javaTmpOption = QStringLiteral("-Djava.io.tmpdir=%1").arg(runtimeTmp);
+    const QString existingJavaOptions = childEnv.value(QStringLiteral("JAVA_TOOL_OPTIONS"));
+    childEnv.insert(QStringLiteral("JAVA_TOOL_OPTIONS"), existingJavaOptions.isEmpty() ? javaTmpOption : javaTmpOption + QLatin1Char(' ') + existingJavaOptions);
+    proc.setProcessEnvironment(childEnv);
     proc.start();
     if (!proc.waitForStarted(5000)) {
         return finishError(tr("Ghidra headless process could not start: %1").arg(proc.errorString()));
@@ -1400,6 +1451,36 @@ GhidraComparisonResult compareGhidraAnalyses(const GhidraAnalysisResult &oldAnal
         matches.push_back(std::move(m));
         matchOld.push_back(oi);
         matchNew.push_back(ni);
+    }
+
+    // 1b. Disambiguate duplicate symbol names using exact entry address + identical exported
+    // function content (e.g., two thunks with the same name where one is a real body and one is an
+    // external stub). This makes self-comparison complete without guessing among differing bodies.
+    std::map<QString, std::vector<size_t>> newByEntryName;
+    for (size_t i = 0; i < nNew; ++i) {
+        if (!newUsed[i])
+            newByEntryName[QStringLiteral("%1|%2").arg(newFns[i].entry).arg(newFns[i].name)].push_back(i);
+    }
+    for (size_t oi = 0; oi < nOld; ++oi) {
+        if (oldUsed[oi])
+            continue;
+        const auto it = newByEntryName.find(QStringLiteral("%1|%2").arg(oldFns[oi].entry).arg(oldFns[oi].name));
+        if (it == newByEntryName.end())
+            continue;
+        for (size_t ni : it->second) {
+            if (newUsed[ni] || !functionExportEqual(oldFns[oi], newFns[ni]))
+                continue;
+            GhidraFunctionMatch m = baseMatch(GhidraMatchKind::SymbolIdentity, oldFns[oi], &newFns[ni]);
+            m.confidence = QStringLiteral("confirmed");
+            m.similarity = 1.0;
+            m.details = tr("Matched by identical entry address and symbol name with identical exported function content (disambiguates duplicate symbol names).");
+            oldUsed[oi] = true;
+            newUsed[ni] = true;
+            matches.push_back(std::move(m));
+            matchOld.push_back(oi);
+            matchNew.push_back(ni);
+            break;
+        }
     }
 
     // 2. Normalized instruction-sequence fingerprint.

@@ -15,6 +15,7 @@
 
 #include "Fixtures.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -522,6 +523,222 @@ TEST_CASE("project persistence, migrations, relinking and manifest import", "[in
     }
 }
 
+TEST_CASE("real Ghidra headless acceptance with benign compiled ELF", "[integration][ghidra][real]")
+{
+    const QString explicitDir = qEnvironmentVariable("FS_REAL_GHIDRA_DIR").trimmed();
+    const GhidraInstallationInfo install = discoverGhidra(explicitDir);
+    if (!install.valid) {
+        if (!explicitDir.isEmpty())
+            FAIL("FS_REAL_GHIDRA_DIR is set but unusable: " + install.error.toStdString());
+        SKIP("Real Ghidra installation not available; set FS_REAL_GHIDRA_DIR and PATH/JAVA_HOME to a compatible release");
+    }
+    const QString fixturePath = QCoreApplication::applicationDirPath() + QStringLiteral("/benign_ghidra_sample");
+    REQUIRE(QFileInfo::exists(fixturePath));
+    QFile fixture(fixturePath);
+    REQUIRE(fixture.open(QIODevice::ReadOnly));
+    const QByteArray bytes = fixture.readAll();
+    fixture.close();
+    REQUIRE(!bytes.isEmpty());
+    const QString payloadSha = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())));
+    const ExecutableInfo exe = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())));
+    REQUIRE(exe.valid);
+    REQUIRE(exe.arch == "x86-64");
+    REQUIRE(exe.entryPointOffset != kInvalidOffset);
+    REQUIRE(QFileInfo(fixturePath).fileName() == QStringLiteral("benign_ghidra_sample"));
+
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const QString appData = temp.filePath(QStringLiteral("appdata-real-ghidra"));
+    GhidraAnalyzeRequest req;
+    req.installDir = install.installDir;
+    req.executableName = QStringLiteral("benign_ghidra_sample.elf");
+    req.payload = bytes;
+    req.executable = exe;
+    req.imageSha256 = payloadSha;
+    req.imageLabel = QStringLiteral("Benign compiled Ghidra fixture");
+    req.provenance = QStringLiteral("Compiled local benign C++ fixture; never executed by FirmwareScope");
+    req.nodeSize = static_cast<uint64_t>(bytes.size());
+    req.baseDataDir = appData;
+    req.timeoutMs = 180000;
+    req.analysisTimeoutSec = 90;
+    req.useCache = true;
+    req.analysisParameters = QStringLiteral("real-acceptance-v1");
+
+    const GhidraAnalysisResult fresh = runGhidraHeadless(req);
+    INFO(fresh.error.toStdString());
+    INFO(fresh.stderrTail.toStdString());
+    INFO(fresh.warnings.join(QStringLiteral(" | ")).toStdString());
+    REQUIRE(fresh.ok);
+    REQUIRE(fresh.ghidraVersion == install.ghidraVersion);
+    REQUIRE(fresh.installDir == install.installDir);
+    REQUIRE(fresh.sourceHashVerified);
+    REQUIRE(fresh.programSha256.compare(payloadSha, Qt::CaseInsensitive) == 0);
+    REQUIRE(fresh.programEntryPoint.has_value());
+    REQUIRE(*fresh.programEntryPoint == exe.entryPoint);
+    REQUIRE(fresh.languageId.contains(QStringLiteral("x86")));
+    REQUIRE(fresh.executableFormat.toLower().contains(QStringLiteral("elf")));
+    bool loadBaseMatches = false;
+    for (const ExecutableSegment &seg : exe.segments) {
+        if (seg.type == 1 /* PT_LOAD */ && seg.virtualAddress == fresh.imageBase)
+            loadBaseMatches = true;
+    }
+    REQUIRE(loadBaseMatches);
+    REQUIRE_FALSE(fresh.functions.empty());
+    REQUIRE_FALSE(fresh.symbols.empty());
+    REQUIRE_FALSE(fresh.sections.empty());
+    REQUIRE(QFileInfo::exists(fresh.logPath));
+    REQUIRE(QFileInfo(fresh.projectDir).isDir());
+    // Ghidra's user config/cache/temp must stay in the app-owned runtime tree.
+    REQUIRE(QFileInfo::exists(QDir(appData).absoluteFilePath(QStringLiteral("ghidra/runtime/config"))));
+    REQUIRE(QFileInfo::exists(QDir(appData).absoluteFilePath(QStringLiteral("ghidra/runtime/tmp"))));
+    REQUIRE(fresh.cacheKey.size() == 64);
+
+    auto findFunction = [&](const QString &name) -> const GhidraFunction * {
+        for (const GhidraFunction &f : fresh.functions) {
+            if (f.name == name)
+                return &f;
+        }
+        return nullptr;
+    };
+    const GhidraFunction *init = findFunction(QStringLiteral("driver_init"));
+    const GhidraFunction *helper = findFunction(QStringLiteral("helper_add"));
+    const GhidraFunction *mainFn = findFunction(QStringLiteral("main"));
+    REQUIRE(init != nullptr);
+    REQUIRE(helper != nullptr);
+    REQUIRE(mainFn != nullptr);
+    REQUIRE(init->fileOffset.has_value());
+    REQUIRE(helper->fileOffset.has_value());
+    REQUIRE(mainFn->fileOffset.has_value());
+    const auto expectedInitOffset = exe.rvaToOffset(0x40114EULL);
+    REQUIRE(expectedInitOffset.has_value());
+    REQUIRE(*init->fileOffset == *expectedInitOffset);
+    REQUIRE(init->offsetMapping == QStringLiteral("mapped"));
+    REQUIRE(helper->offsetMapping == QStringLiteral("mapped"));
+    REQUIRE(init->decompilationAvailable);
+    REQUIRE(init->decompiled.contains(QStringLiteral("driver_init")));
+    REQUIRE(init->decompiled.contains(QStringLiteral("0x46575343")));
+    REQUIRE(helper->decompiled.contains(QStringLiteral("return")));
+    REQUIRE(init->parameters.size() == 1);
+    REQUIRE(init->parameters.front().type.contains(QStringLiteral("fw_header")));
+    REQUIRE_FALSE(init->instructions.empty());
+    REQUIRE_FALSE(init->basicBlocks.empty());
+    REQUIRE(init->constants.contains(QStringLiteral("0x46575343")));
+    REQUIRE(init->labels.contains(QStringLiteral("driver_init")));
+    REQUIRE_FALSE(init->callees.isEmpty());
+    auto hasCallee = [&](const QString &name) {
+        for (const GhidraReference &r : init->callees) {
+            if (r.name == name)
+                return true;
+        }
+        return false;
+    };
+    REQUIRE(hasCallee(QStringLiteral("helper_add")));
+
+    auto symbolAt = [&](const QString &name) -> const GhidraSymbol * {
+        for (const GhidraSymbol &s : fresh.symbols) {
+            if (s.name == name)
+                return &s;
+        }
+        return nullptr;
+    };
+    REQUIRE(symbolAt(QStringLiteral("driver_init")) != nullptr);
+    REQUIRE(symbolAt(QStringLiteral("helper_add")) != nullptr);
+    REQUIRE(symbolAt(QStringLiteral("driver_init"))->fileOffset.has_value());
+
+    // Second request hits the validated cache and yields equivalent structured data.
+    GhidraAnalyzeRequest cachedReq = req;
+    cachedReq.useCache = true;
+    const GhidraAnalysisResult cached = runGhidraHeadless(cachedReq);
+    INFO(cached.error.toStdString());
+    REQUIRE(cached.ok);
+    REQUIRE(cached.cacheHit);
+    REQUIRE(cached.cacheKey == fresh.cacheKey);
+    REQUIRE(cached.programEntryPoint == fresh.programEntryPoint);
+    REQUIRE(cached.functions.size() == fresh.functions.size());
+    REQUIRE(cached.functions.front().name == fresh.functions.front().name);
+    REQUIRE(cached.warnings.join(QStringLiteral(" ")).contains(QStringLiteral("cache")));
+
+    const GhidraComparisonResult self = compareGhidraAnalyses(fresh, cached);
+    REQUIRE(self.onlyOld == 0);
+    REQUIRE(self.onlyNew == 0);
+    REQUIRE(self.ambiguousMatches == 0);
+    REQUIRE(self.symbolMatches >= 3);
+    REQUIRE(self.entries.size() >= 3);
+    for (const GhidraFunctionMatch &m : self.entries) {
+        if (m.oldName == QStringLiteral("driver_init")) {
+            REQUIRE(m.kind == GhidraMatchKind::SymbolIdentity);
+            REQUIRE_FALSE(m.pseudocodeChanged);
+            REQUIRE_FALSE(m.instructionsChanged);
+        }
+    }
+
+    // Optional benign PE32+ fixture compiled with MinGW when that toolchain is available.
+    QString rmErr;
+    const QString pePath = QCoreApplication::applicationDirPath() + QStringLiteral("/benign_pe_fixture.exe");
+    if (QFileInfo::exists(pePath)) {
+        QFile peFile(pePath);
+        REQUIRE(peFile.open(QIODevice::ReadOnly));
+        const QByteArray peBytes = peFile.readAll();
+        peFile.close();
+        const QString peSha = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(peBytes.constData()), static_cast<size_t>(peBytes.size())));
+        const ExecutableInfo peExe = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(peBytes.constData()), static_cast<size_t>(peBytes.size())));
+        REQUIRE(peExe.valid);
+        REQUIRE(peExe.formatKey == QStringLiteral("pe32plus"));
+        GhidraAnalyzeRequest peReq = req;
+        peReq.executableName = QStringLiteral("benign_ghidra_sample.exe");
+        peReq.payload = peBytes;
+        peReq.executable = peExe;
+        peReq.imageSha256 = peSha;
+        peReq.analysisParameters = QStringLiteral("real-acceptance-pe-v1");
+        const GhidraAnalysisResult peResult = runGhidraHeadless(peReq);
+        INFO(peResult.error.toStdString());
+        REQUIRE(peResult.ok);
+        REQUIRE(peResult.sourceHashVerified);
+        REQUIRE(peResult.programEntryPoint.has_value());
+        const uint64_t expectedPeEntryVa = peExe.hasImageBase ? peExe.imageBase + peExe.entryPoint : peExe.entryPoint;
+        REQUIRE(*peResult.programEntryPoint == expectedPeEntryVa);
+        REQUIRE(peResult.languageId.contains(QStringLiteral("x86")));
+        REQUIRE(peResult.executableFormat.toLower().contains(QStringLiteral("portable executable")));
+        auto findPeFunction = [&](const QString &name) -> const GhidraFunction * {
+            for (const GhidraFunction &f : peResult.functions) {
+                if (f.name == name)
+                    return &f;
+            }
+            return nullptr;
+        };
+        const GhidraFunction *peInit = findPeFunction(QStringLiteral("driver_init"));
+        const GhidraFunction *peHelper = findPeFunction(QStringLiteral("helper_add"));
+        REQUIRE(peInit != nullptr);
+        REQUIRE(peHelper != nullptr);
+        REQUIRE(peInit->fileOffset.has_value());
+        REQUIRE(peHelper->fileOffset.has_value());
+        const auto expectedPeSpan = peExe.vaToOffset(peInit->entry);
+        REQUIRE(expectedPeSpan.has_value());
+        REQUIRE(*peInit->fileOffset == *expectedPeSpan);
+        REQUIRE(peInit->offsetMapping == QStringLiteral("mapped"));
+        REQUIRE(peInit->decompilationAvailable);
+        REQUIRE(peInit->decompiled.contains(QStringLiteral("driver_init")));
+        REQUIRE_FALSE(peInit->instructions.empty());
+        REQUIRE_FALSE(peInit->basicBlocks.empty());
+        REQUIRE(peInit->labels.contains(QStringLiteral("driver_init")));
+        REQUIRE_FALSE(peResult.symbols.empty());
+        const GhidraAnalysisResult peCached = runGhidraHeadless(peReq);
+        REQUIRE(peCached.ok);
+        REQUIRE(peCached.cacheHit);
+        const GhidraComparisonResult peSelf = compareGhidraAnalyses(peResult, peCached);
+        REQUIRE(peSelf.onlyOld == 0);
+        REQUIRE(peSelf.onlyNew == 0);
+        const QString peProjectName = QFileInfo(peResult.projectDir).fileName();
+        REQUIRE(removeGhidraProject(appData, peProjectName, &rmErr));
+    }
+
+    const auto projects = listGhidraProjects(appData);
+    REQUIRE_FALSE(projects.isEmpty());
+    const QString projectDirName = QFileInfo(fresh.projectDir).fileName();
+    REQUIRE(removeGhidraProject(appData, projectDirName, &rmErr));
+    REQUIRE_FALSE(QFileInfo::exists(fresh.projectDir));
+}
+
 TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation", "[integration][ghidra]")
 {
     if (QStandardPaths::findExecutable("java").isEmpty())
@@ -561,6 +778,15 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
             REQUIRE_THAT(newInstall.error.toStdString(), ContainsSubstring("requires Java 21"));
         else
             REQUIRE(newInstall.requiredJavaMajor == 21);
+
+        const QString ghidra12Root = temp.filePath("ghidra12-ghidra");
+        REQUIRE(makeFakeGhidra(ghidra12Root, fakeGhidraBody(ghidraExportJson())));
+        REQUIRE(writeFile(ghidra12Root + "/Ghidra/application.properties", "application.version=12.2-FAKE\n"));
+        const GhidraInstallationInfo ghidra12Install = discoverGhidra(ghidra12Root);
+        if (!ghidra12Install.valid)
+            REQUIRE_THAT(ghidra12Install.error.toStdString(), ContainsSubstring("requires Java 25"));
+        else
+            REQUIRE(ghidra12Install.requiredJavaMajor == 25);
 
         // Missing-tool states are explicit and never fall back to an implicit system install.
         const QString noLauncher = temp.filePath("no-launcher-ghidra");
