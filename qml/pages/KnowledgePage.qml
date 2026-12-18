@@ -22,6 +22,7 @@ Item {
         { key: "finding", label: qsTr("Findings") }
     ]
     property int selectedRow: -1
+    property string saveSearchName: ""
 
     function countEntries(counts) {
         if (!counts)
@@ -135,6 +136,60 @@ Item {
                             height: 20; radius: 3; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                             implicitWidth: kindText.implicitWidth + 14
                             Text { id: kindText; anchors.centerIn: parent; text: modelData.kind + ": " + modelData.count; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    Text { text: qsTr("RECENT SEARCHES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 116 }
+                    Text { visible: app.knowledgeHistory.length === 0; text: qsTr("No searches yet in this session"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                    Flow {
+                        Layout.fillWidth: true; spacing: 5
+                        Repeater {
+                            model: app.knowledgeHistory
+                            TechButton {
+                                small: true
+                                text: modelData.length > 32 ? modelData.substring(0, 29) + "…" : modelData
+                                onClicked: { app.knowledgeQuery = modelData; app.searchKnowledge() }
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    visible: app.projectOpen
+                    Text { text: qsTr("SAVED QUERIES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 116 }
+                    TextField {
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Optional saved search name for the current query")
+                        text: page.saveSearchName
+                        onTextEdited: page.saveSearchName = text
+                        font.family: app.theme.monoFont; font.pixelSize: 10
+                        color: app.theme.text; placeholderTextColor: app.theme.faint
+                        background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 3 }
+                    }
+                    TechButton {
+                        small: true
+                        text: qsTr("Save current query")
+                        enabled: app.knowledgeQuery.trim().length > 0
+                        onClicked: { if (app.saveKnowledgeSearch(page.saveSearchName)) page.saveSearchName = "" }
+                    }
+                }
+                Flow {
+                    Layout.fillWidth: true; spacing: 6
+                    visible: app.projectOpen && app.projectSearchesModel.count > 0
+                    Repeater {
+                        model: app.projectOpen ? app.projectSearchesModel : []
+                        Rectangle {
+                            height: 24; radius: 3; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
+                            implicitWidth: savedRow.implicitWidth + 12
+                            RowLayout {
+                                id: savedRow
+                                anchors.centerIn: parent; spacing: 5
+                                Text { text: model.name + " [" + model.mode + "]"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                                TechButton { small: true; text: qsTr("Apply"); onClicked: app.applySavedSearch(model.index) }
+                                TechButton { small: true; text: qsTr("×"); danger: true; onClicked: app.removeSavedSearch(model.index) }
+                            }
                         }
                     }
                 }

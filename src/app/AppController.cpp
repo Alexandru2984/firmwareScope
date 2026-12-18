@@ -3,6 +3,7 @@
 #include "ai/Retrieval.h"
 #include "app/HexView.h"
 #include "app/VisualItems.h"
+#include "tools/ToolManager.h"
 #include "core/Hash.h"
 #include "core/Version.h"
 #include "extraction/Extraction.h"
@@ -665,23 +666,39 @@ public:
         return count;
     }
 
-    [[nodiscard]] QVariantList snapshot() const
+    [[nodiscard]] QVariantList snapshot(int maxCount = 48, const QString &filterText = QString(),
+                                        const QString &filterState = QStringLiteral("all")) const
     {
         QVariantList out;
+        const QString needle = filterText.trimmed();
         int listed = 0;
-        for (auto it = order_.rbegin(); it != order_.rend() && listed < 16; ++it, ++listed) {
+        for (auto it = order_.rbegin(); it != order_.rend() && listed < maxCount; ++it) {
             const auto jt = jobs_.find(*it);
             if (jt == jobs_.end())
                 continue;
             const auto &job = jt.value();
+            if (filterState == QStringLiteral("active")) {
+                if (job->state != QStringLiteral("running") && job->state != QStringLiteral("cancelling"))
+                    continue;
+            } else if (filterState == QStringLiteral("finished")) {
+                if (job->state == QStringLiteral("running") || job->state == QStringLiteral("cancelling"))
+                    continue;
+            } else if (filterState != QStringLiteral("all") && !filterState.isEmpty() && job->state != filterState) {
+                continue;
+            }
+            if (!needle.isEmpty() && !job->title.contains(needle, Qt::CaseInsensitive) &&
+                !job->tag.contains(needle, Qt::CaseInsensitive) && !job->message.contains(needle, Qt::CaseInsensitive))
+                continue;
             QVariantMap m;
             m.insert(QStringLiteral("id"), job->id);
             m.insert(QStringLiteral("title"), job->title);
+            m.insert(QStringLiteral("tag"), job->tag);
             m.insert(QStringLiteral("state"), job->state);
             m.insert(QStringLiteral("cancellable"), job->state == QStringLiteral("running") || job->state == QStringLiteral("cancelling"));
             m.insert(QStringLiteral("progress"), job->progress);
             m.insert(QStringLiteral("message"), job->message);
             out.append(m);
+            ++listed;
         }
         return out;
     }
@@ -725,7 +742,7 @@ private:
             job->onSuccess();
         }
         // Bound job history.
-        while (order_.size() > 48) {
+        while (order_.size() > 128) {
             const int oldest = order_.first();
             const auto jt = jobs_.find(oldest);
             if (jt != jobs_.end() && (jt.value()->state == QStringLiteral("running") || jt.value()->state == QStringLiteral("cancelling")))
@@ -818,6 +835,8 @@ AppController::AppController(QObject *parent)
                 rec.insert(QStringLiteral("evidenceInvalid"), invalidList);
                 aiLastStats_ = rec.value(QStringLiteral("durationText")).toString();
                 aiLastError_.clear();
+                recordTimeline(QStringLiteral("ai"), trApp("Local AI response received"),
+                               trApp("%1 · %2 citation(s) valid · %3 invalid").arg(response.model).arg(valid.size()).arg(invalidList.size()));
                 QList<QVariantMap> evidenceRows;
                 for (const QString &id : valid) {
                     evidenceRows.append(QVariantMap{
@@ -901,6 +920,7 @@ AppController::AppController(QObject *parent)
     updateAssistantStatus();
     updateInspector();
     checkGhidraInstallation();
+    refreshManagedTools();
 }
 
 AppController::~AppController()
@@ -1092,6 +1112,74 @@ void AppController::setDockHeight(int value)
     emit layoutChanged();
 }
 
+QStringList AppController::layoutPresets() const
+{
+    const QVariantMap map = settings_.value(QStringLiteral("ui/layoutPresets")).toMap();
+    QStringList names = map.keys();
+    names.sort();
+    return names;
+}
+
+void AppController::saveLayoutPreset(const QString &name)
+{
+    const QString trimmed = name.trimmed().left(40);
+    if (trimmed.isEmpty()) {
+        showMessage(QStringLiteral("info"), trApp("Enter a layout preset name first."));
+        return;
+    }
+    QVariantMap map = settings_.value(QStringLiteral("ui/layoutPresets")).toMap();
+    if (map.size() >= 32 && !map.contains(trimmed)) {
+        showMessage(QStringLiteral("warning"), trApp("Layout preset limit reached (32); remove one before adding another."));
+        return;
+    }
+    map.insert(trimmed, QVariantMap{{QStringLiteral("sidebarWidth"), sidebarWidth_},
+                                    {QStringLiteral("inspectorWidth"), inspectorWidth_},
+                                    {QStringLiteral("dockHeight"), dockHeight_}});
+    saveSetting(QStringLiteral("ui/layoutPresets"), map);
+    emit layoutChanged();
+    recordTimeline(QStringLiteral("layout"), trApp("Saved layout preset %1").arg(trimmed),
+                   trApp("sidebar %1 px · inspector %2 px · dock %3 px").arg(sidebarWidth_).arg(inspectorWidth_).arg(dockHeight_));
+}
+
+void AppController::applyLayoutPreset(const QString &name)
+{
+    const QVariantMap map = settings_.value(QStringLiteral("ui/layoutPresets")).toMap();
+    const auto it = map.constFind(name);
+    if (it == map.constEnd()) {
+        showMessage(QStringLiteral("info"), trApp("Layout preset '%1' was not found.").arg(name));
+        return;
+    }
+    const QVariantMap values = it->toMap();
+    sidebarWidth_ = std::clamp(values.value(QStringLiteral("sidebarWidth"), sidebarWidth_).toInt(), 176, 380);
+    inspectorWidth_ = std::clamp(values.value(QStringLiteral("inspectorWidth"), inspectorWidth_).toInt(), 260, 620);
+    dockHeight_ = std::clamp(values.value(QStringLiteral("dockHeight"), dockHeight_).toInt(), 72, 340);
+    saveSetting(QStringLiteral("ui/sidebarWidth"), sidebarWidth_);
+    saveSetting(QStringLiteral("ui/inspectorWidth"), inspectorWidth_);
+    saveSetting(QStringLiteral("ui/dockHeight"), dockHeight_);
+    emit layoutChanged();
+    showMessage(QStringLiteral("info"), trApp("Applied layout preset '%1'.").arg(name));
+}
+
+void AppController::removeLayoutPreset(const QString &name)
+{
+    QVariantMap map = settings_.value(QStringLiteral("ui/layoutPresets")).toMap();
+    if (!map.remove(name))
+        return;
+    saveSetting(QStringLiteral("ui/layoutPresets"), map);
+    emit layoutChanged();
+}
+
+void AppController::resetLayout()
+{
+    sidebarWidth_ = 214;
+    inspectorWidth_ = 342;
+    dockHeight_ = 164;
+    saveSetting(QStringLiteral("ui/sidebarWidth"), sidebarWidth_);
+    saveSetting(QStringLiteral("ui/inspectorWidth"), inspectorWidth_);
+    saveSetting(QStringLiteral("ui/dockHeight"), dockHeight_);
+    emit layoutChanged();
+}
+
 // ---------------------------------------------------------------------------
 // Image documents, tabs and loading
 // ---------------------------------------------------------------------------
@@ -1268,6 +1356,8 @@ void AppController::startLoadJob(const QString &path)
                  emit imagesChanged();
                  activateDocument(static_cast<int>(documents_.size()) - 1, true);
                  emit imagesChanged();
+                 recordTimeline(QStringLiteral("image"), trApp("Opened %1").arg(doc->name()),
+                                trApp("%1 · SHA-256 %2").arg(doc->detectionDescription(), doc->sha256_.left(16)));
                  setStatusText(trApp("Opened %1 (%2)").arg(doc->name(), doc->detectionDescription()));
                  showMessage(QStringLiteral("info"), trApp("Opened %1: %2, %3 node(s), %4 finding(s).").arg(doc->name(), doc->detectionDescription())
                                  .arg(doc->image_->stats.nodeCount).arg(doc->findings_.size())); }, [this, fileName](const QString &error) {
@@ -1367,7 +1457,50 @@ void AppController::cancelJobsByTag(const QString &tag)
 
 QVariantList AppController::jobs() const
 {
-    return jobs_ ? jobs_->snapshot() : QVariantList{};
+    return jobs_ ? jobs_->snapshot(48, jobFilterText_, jobFilterState_) : QVariantList{};
+}
+
+void AppController::setJobFilterText(const QString &text)
+{
+    const QString bounded = text.left(160);
+    if (jobFilterText_ == bounded)
+        return;
+    jobFilterText_ = bounded;
+    emit jobsChanged();
+}
+
+void AppController::setJobFilterState(const QString &state)
+{
+    const QString allowed = state == QStringLiteral("active") || state == QStringLiteral("finished") ||
+                                    state == QStringLiteral("done") || state == QStringLiteral("failed") ||
+                                    state == QStringLiteral("cancelled")
+                                ? state
+                                : QStringLiteral("all");
+    if (jobFilterState_ == allowed)
+        return;
+    jobFilterState_ = allowed;
+    emit jobsChanged();
+}
+
+void AppController::recordTimeline(const QString &category, const QString &title, const QString &detail)
+{
+    QVariantMap ev;
+    ev.insert(QStringLiteral("time"), QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss")));
+    ev.insert(QStringLiteral("category"), category.left(32));
+    ev.insert(QStringLiteral("title"), title.left(220));
+    ev.insert(QStringLiteral("detail"), detail.left(500));
+    ImageDocument *doc = activeDocument();
+    ev.insert(QStringLiteral("image"), doc ? doc->name_ : QString());
+    timeline_.prepend(ev);
+    while (timeline_.size() > 200)
+        timeline_.removeLast();
+    emit timelineChanged();
+}
+
+void AppController::clearTimeline()
+{
+    timeline_.clear();
+    emit timelineChanged();
 }
 
 void AppController::rebuildDocFindings(ImageDocument *doc)
@@ -1445,6 +1578,8 @@ void AppController::runRawCompare()
                  rawReady_ = true;
                  rawCompareState_ = QStringLiteral("done");
                  rawCompareError_.clear();
+                 recordTimeline(QStringLiteral("compare"), trApp("Raw comparison completed"),
+                                trApp("%1 vs %2 · %3 changed byte(s)").arg(rawNameA_, rawNameB_).arg(rawResult_.changedBytesA));
                  QList<QVariantMap> rows;
                  constexpr size_t kRowCap = 20000;
                  const size_t count = std::min<size_t>(rawResult_.segments.size(), kRowCap);
@@ -1593,6 +1728,8 @@ void AppController::runStructuralCompare()
                  structReady_ = true;
                  structCompareState_ = QStringLiteral("done");
                  structCompareError_.clear();
+                 recordTimeline(QStringLiteral("compare"), trApp("Structural revision comparison completed"),
+                                trApp("%1 vs %2 · %3 change entry(ies)").arg(structNameA_, structNameB_).arg(structResult_.entries.size()));
                  QList<QVariantMap> rows;
                  int idx = 0;
                  for (const StructuralDiffEntry &e : structResult_.entries) {
@@ -3483,6 +3620,8 @@ void AppController::inspectorAction(const QString &actionId)
         }
         doc->treeModel_->setMarks(marks, doc->treeModel_->notedKeys());
         refreshProjectModels();
+        recordTimeline(QStringLiteral("annotation"), exists ? trApp("Removed bookmark") : trApp("Bookmarked node"),
+                       doc->treeModel_->nodeInfo(doc->treeModel_->currentNodeId()).value(QStringLiteral("name")).toString());
         updateInspector();
         return;
     }
@@ -3965,6 +4104,20 @@ void AppController::checkGhidraInstallation()
     emit ghidraSettingsChanged();
 }
 
+void AppController::refreshManagedTools()
+{
+    const ManagedToolScan scan = scanManagedTools(QString(), true);
+    managedTools_ = scan.toVariantList();
+    managedToolsSummary_.clear();
+    managedToolsSummary_.insert(QStringLiteral("root"), scan.managedRoot);
+    managedToolsSummary_.insert(QStringLiteral("registryPath"), scan.registryPath);
+    managedToolsSummary_.insert(QStringLiteral("registryOk"), scan.registryOk);
+    managedToolsSummary_.insert(QStringLiteral("registryWritten"), scan.registryWritten);
+    managedToolsSummary_.insert(QStringLiteral("error"), scan.error);
+    managedToolsSummary_.insert(QStringLiteral("count"), managedTools_.size());
+    emit managedToolsChanged();
+}
+
 void AppController::setGhidraInstallDir(const QString &dir)
 {
     if (ghidraInstallDir_ == dir)
@@ -4041,6 +4194,9 @@ void AppController::runGhidraOnSelectedExecutable()
                  if (result->ok) {
                      if (ptr->projectImageId > 0)
                          indexDocumentKnowledge(ptr.data(), false);
+                     recordTimeline(QStringLiteral("ghidra"), trApp("Ghidra analysis imported %1 function(s)").arg(result->functions.size()),
+                                    trApp("%1 · Ghidra %2%3").arg(result->executableName, result->ghidraVersion,
+                                                                  result->cacheHit ? trApp(" · cache") : QString()));
                      showMessage(QStringLiteral("info"), trApp("Ghidra analysis imported: %1 function(s) from %2.").arg(result->functions.size()).arg(result->executableName));
                  } else {
                      showMessage(QStringLiteral("error"), trApp("Ghidra analysis failed: %1").arg(result->error));
@@ -5449,8 +5605,80 @@ void AppController::setKnowledgeKind(const QString &kind)
 
 void AppController::searchKnowledge()
 {
+    const QString q = knowledgeQuery_.trimmed();
+    if (!q.isEmpty()) {
+        for (int i = 0; i < knowledgeHistory_.size(); ++i) {
+            if (knowledgeHistory_[i].toString().compare(q, Qt::CaseInsensitive) == 0) {
+                knowledgeHistory_.removeAt(i);
+                break;
+            }
+        }
+        knowledgeHistory_.prepend(q.left(256));
+        while (knowledgeHistory_.size() > 12)
+            knowledgeHistory_.removeLast();
+    }
     knowledgeOffset_ = 0;
     refreshKnowledgeSearch();
+}
+
+bool AppController::saveKnowledgeSearch(const QString &name)
+{
+    if (!project_.isOpen()) {
+        showMessage(QStringLiteral("warning"), trApp("Open a project before saving knowledge searches."));
+        return false;
+    }
+    const QString query = knowledgeQuery_.trimmed();
+    if (query.isEmpty()) {
+        showMessage(QStringLiteral("info"), trApp("Enter a knowledge search query before saving it."));
+        return false;
+    }
+    const QString label = name.trimmed().isEmpty() ? trApp("Knowledge: %1").arg(query.left(40)) : name.trimmed().left(80);
+    QString err;
+    if (!project_.addSavedSearch(label, query, QStringLiteral("knowledge"), &err)) {
+        showMessage(QStringLiteral("error"), err);
+        return false;
+    }
+    refreshProjectModels();
+    recordTimeline(QStringLiteral("search"), trApp("Saved knowledge search %1").arg(label), query);
+    showMessage(QStringLiteral("info"), trApp("Saved knowledge search query to the project."));
+    return true;
+}
+
+void AppController::applySavedSearch(int row)
+{
+    if (!projectSearchesModel_ || row < 0 || row >= projectSearchesModel_->count())
+        return;
+    const QVariantMap rec = projectSearchesModel_->recordAt(row);
+    const QString query = rec.value(QStringLiteral("query")).toString();
+    const QString mode = rec.value(QStringLiteral("mode")).toString();
+    if (mode == QStringLiteral("knowledge") || mode == QStringLiteral("text") || mode == QStringLiteral("all")) {
+        knowledgeQuery_ = query.left(256);
+        knowledgeOffset_ = 0;
+        setCurrentPage(QStringLiteral("knowledge"));
+        searchKnowledge();
+        return;
+    }
+    if (!activeDocument()) {
+        showMessage(QStringLiteral("info"), trApp("Open an image before applying a byte-search query."));
+        return;
+    }
+    setCurrentPage(QStringLiteral("hex"));
+    searchHex(query, mode.isEmpty() ? QStringLiteral("text") : mode);
+}
+
+void AppController::removeSavedSearch(int row)
+{
+    if (!project_.isOpen() || !projectSearchesModel_ || row < 0 || row >= projectSearchesModel_->count())
+        return;
+    const QVariantMap rec = projectSearchesModel_->recordAt(row);
+    const qint64 id = rec.value(QStringLiteral("id")).toLongLong();
+    QString err;
+    if (!project_.removeSavedSearch(id, &err)) {
+        showMessage(QStringLiteral("error"), err);
+        return;
+    }
+    refreshProjectModels();
+    showMessage(QStringLiteral("info"), trApp("Removed saved search from the project."));
 }
 
 void AppController::knowledgeNextPage()
@@ -5695,6 +5923,7 @@ bool AppController::createProjectAtPath(const QString &path)
     }
     setProjectStatus(trApp("Created project %1 (schema version %2).").arg(path).arg(project_.schemaVersion()));
     refreshProjectModels();
+    recordTimeline(QStringLiteral("project"), trApp("Created project %1").arg(QFileInfo(path).fileName()), path);
     updateInspector();
     return true;
 }
@@ -5731,6 +5960,8 @@ bool AppController::openProjectAtPath(const QString &path)
     }
     restoreChatForActiveDocument();
     setProjectStatus(trApp("Opened project %1 (%2 image(s), schema version %3).").arg(path).arg(cachedProjectImages_.size()).arg(project_.schemaVersion()));
+    recordTimeline(QStringLiteral("project"), trApp("Opened project %1").arg(QFileInfo(path).fileName()),
+                   trApp("%1 image(s) · schema v%2").arg(cachedProjectImages_.size()).arg(project_.schemaVersion()));
     updateInspector();
     return true;
 }
@@ -5907,6 +6138,54 @@ void AppController::exportReportDialog(const QString &format)
     exportReportToPath(format, path);
 }
 
+void AppController::previewReport(const QString &format)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("Open an image before previewing a report."));
+        return;
+    }
+    ReportFormat fmt = ReportFormat::Html;
+    if (!parseReportFormat(format, fmt)) {
+        showMessage(QStringLiteral("warning"), trApp("Unsupported report format '%1'. Use json, csv, html, pdf or txt.").arg(format));
+        return;
+    }
+    auto source = doc->fileSource_;
+    const QString imagePath = doc->path_;
+    const QString sha = doc->sha256_;
+    const QString name = doc->name_;
+    const QString formatKey = reportFormatKey(fmt);
+    reportPreviewState_ = QStringLiteral("running");
+    reportPreview_.clear();
+    reportPreview_.insert(QStringLiteral("format"), formatKey);
+    emit reportPreviewChanged();
+    cancelJobsByTag(QStringLiteral("reportpreview"));
+    auto preview = std::make_shared<QVariantMap>();
+    startJob(trApp("Preview %1 report").arg(formatKey), QStringLiteral("reportpreview"), [source, imagePath, sha, name, fmt, preview](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(15, trApp("Recomputing deterministic report content from the read-only snapshot..."));
+                 token.throwIfCancelled();
+                 QString err;
+                 const QVariantMap rendered = makeReportResult(source, imagePath, sha, name, fmt, &err);
+                 token.throwIfCancelled();
+                 if (!err.isEmpty())
+                     throw std::runtime_error(err.toStdString());
+                 const QByteArray bytes = rendered.value(QStringLiteral("bytes")).toByteArray();
+                 preview->insert(QStringLiteral("format"), reportFormatKey(fmt));
+                 preview->insert(QStringLiteral("byteCount"), static_cast<double>(bytes.size()));
+                 preview->insert(QStringLiteral("truncated"), bytes.size() > 12000);
+                 if (fmt == ReportFormat::Pdf)
+                     preview->insert(QStringLiteral("text"), trApp("PDF is a binary document format (%1 bytes). Export the PDF to inspect its rendered layout.").arg(bytes.size()));
+                 else
+                     preview->insert(QStringLiteral("text"), QString::fromUtf8(bytes.left(12000)));
+                 report(100, trApp("Report preview ready")); }, [this, preview]() {
+                 reportPreview_ = *preview;
+                 reportPreviewState_ = QStringLiteral("done");
+                 emit reportPreviewChanged(); }, [this](const QString &error) {
+                 reportPreviewState_ = QStringLiteral("failed");
+                 reportPreview_.insert(QStringLiteral("error"), error == QStringLiteral("__fs_cancelled__") ? trApp("Preview cancelled.") : error);
+                 emit reportPreviewChanged(); });
+}
+
 void AppController::exportReportToPath(const QString &format, const QString &path)
 {
     ImageDocument *doc = activeDocument();
@@ -5942,6 +6221,7 @@ void AppController::exportReportToPath(const QString &format, const QString &pat
                      project_.addExportRecord(sha, formatKey, path, &dbErr);
                      refreshProjectModels();
                  }
+                 recordTimeline(QStringLiteral("export"), trApp("Exported %1 report").arg(formatKey), path);
                  showMessage(QStringLiteral("info"), trApp("Exported %1 report to %2").arg(formatKey, path)); }, [this](const QString &error) { showMessage(QStringLiteral("error"), error == QStringLiteral("__fs_cancelled__") ? trApp("Report export cancelled.") : trApp("Report export failed: %1").arg(error)); });
 }
 

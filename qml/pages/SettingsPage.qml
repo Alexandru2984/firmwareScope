@@ -11,6 +11,7 @@ Item {
     property var langLabels: ["English", "Română"]
     property var providers: ["ollama", "llamacpp"]
     property var providerLabels: [qsTr("Ollama (local API)"), qsTr("llama.cpp server (OpenAI-compatible)")]
+    property string layoutName: ""
 
     PageHeader {
         id: header
@@ -78,6 +79,99 @@ Item {
                         }
                     }
                     Text { Layout.fillWidth: true; text: qsTr("Changing the language reinstalls the Qt translator and reloads the QML presentation; open documents and analysis results are preserved. The hexadecimal viewer is read-only in every theme."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                }
+            }
+
+            // Workspace layouts
+            Panel {
+                Layout.fillWidth: true
+                implicitHeight: layoutCol.implicitHeight + 28
+                ColumnLayout {
+                    id: layoutCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 8
+                    Text { text: qsTr("WORKSPACE LAYOUT PRESETS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    Text { Layout.fillWidth: true; text: qsTr("Save the current sidebar, inspector and dock sizes as named local presets (up to 32). Image documents remain independent tabs; presets change workspace dimensions only and are stored in local application settings, not in project manifests."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        Text { text: qsTr("Sidebar %1 px · Inspector %2 px · Dock %3 px").arg(app.sidebarWidth).arg(app.inspectorWidth).arg(app.dockHeight); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.fillWidth: true }
+                        TechButton { small: true; text: qsTr("Reset layout"); onClicked: app.resetLayout() }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        TextField {
+                            Layout.preferredWidth: 220
+                            placeholderText: qsTr("New layout preset name")
+                            text: page.layoutName
+                            onTextEdited: page.layoutName = text
+                            font.family: app.theme.monoFont; font.pixelSize: 11
+                            color: app.theme.text; placeholderTextColor: app.theme.faint
+                            background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
+                        }
+                        TechButton { small: true; text: qsTr("Save current layout"); enabled: page.layoutName.trim().length > 0; onClicked: { app.saveLayoutPreset(page.layoutName); page.layoutName = "" } }
+                        ComboBox {
+                            Layout.preferredWidth: 220
+                            model: app.layoutPresets
+                            displayText: count > 0 ? qsTr("Apply saved preset…") : qsTr("No saved presets")
+                            enabled: count > 0
+                            onActivated: app.applyLayoutPreset(model[index])
+                            font.family: app.theme.uiFont; font.pixelSize: 11
+                        }
+                    }
+                    Flow {
+                        Layout.fillWidth: true; spacing: 6
+                        Repeater {
+                            model: app.layoutPresets
+                            Rectangle {
+                                height: 26; radius: 3; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
+                                implicitWidth: presetRow.implicitWidth + 12
+                                RowLayout {
+                                    id: presetRow
+                                    anchors.centerIn: parent; spacing: 5
+                                    Text { text: modelData; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                                    TechButton { small: true; text: qsTr("Apply"); onClicked: app.applyLayoutPreset(modelData) }
+                                    TechButton { small: true; text: qsTr("×"); danger: true; onClicked: app.removeLayoutPreset(modelData) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Managed persistent tools
+            Panel {
+                Layout.fillWidth: true
+                implicitHeight: managedCol.implicitHeight + 28
+                ColumnLayout {
+                    id: managedCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 7
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        Text { text: qsTr("MANAGED USER-SPACE TOOLS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                        Item { Layout.fillWidth: true }
+                        TechButton { small: true; text: qsTr("Refresh registry"); onClicked: app.refreshManagedTools() }
+                    }
+                    Text { Layout.fillWidth: true; text: qsTr("Managed tools stay in the application-owned user data directory and are recorded with version, source, archive SHA-256, manifest SHA-256 and recorded file checksums in registry.json. Unrelated directories without a FirmwareScope manifest are never changed. Offline checks detect missing, modified, incompatible and unmanaged states; no sudo, package manager, shell startup or network access is used."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    Text { Layout.fillWidth: true; text: qsTr("Managed root: %1 · registry %2").arg(app.managedToolsSummary.root || qsTr("unavailable")).arg(app.managedToolsSummary.registryOk ? qsTr("valid") : qsTr("unavailable/invalid")); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle }
+                    Text { visible: (app.managedToolsSummary.error || "").length > 0; Layout.fillWidth: true; text: app.managedToolsSummary.error || ""; color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                    Text { visible: app.managedTools.length === 0; Layout.fillWidth: true; text: qsTr("No tool directories are registered under the managed root. Install the optional portable Ghidra archive with tools/install_ghidra_portable.py or configure an existing installation above."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    Repeater {
+                        model: app.managedTools
+                        Rectangle {
+                            Layout.fillWidth: true; implicitHeight: managedRow.implicitHeight + 14; radius: 4
+                            color: app.theme.bg; border.width: 1
+                            border.color: modelData.status === "ok" ? app.theme.border : modelData.status === "unmanaged" ? app.theme.border : app.theme.warning
+                            ColumnLayout {
+                                id: managedRow
+                                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8; spacing: 3
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 8
+                                    Text { text: (modelData.id || "") + " · " + (modelData.version || qsTr("version unknown")); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                    Text { text: (modelData.status || "").toUpperCase(); color: modelData.status === "ok" ? app.theme.success : modelData.status === "unmanaged" ? app.theme.faint : app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true }
+                                    Text { text: modelData.statusDetail || ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 420 }
+                                }
+                                Text { Layout.fillWidth: true; text: qsTr("Path: %1 · manifest %2 · archive %3").arg(modelData.installPath || "").arg((modelData.manifestSha256 || "").substring(0, 12)).arg((modelData.archiveSha256 || "").substring(0, 12)); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle }
+                                Text { Layout.fillWidth: true; text: qsTr("Provenance: %1 · source: %2 · installed: %3").arg(modelData.provenance || "").arg(modelData.source || "").arg(modelData.installedAt || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -232,6 +326,23 @@ Item {
                         text: qsTr("Assistant status: no local model is selected or the endpoint is not obviously loopback. The Assistant page will report exact validation errors before any request is sent.")
                         color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
+                }
+            }
+
+            // Keyboard shortcuts and accessibility
+            Panel {
+                Layout.fillWidth: true
+                implicitHeight: keysCol.implicitHeight + 28
+                ColumnLayout {
+                    id: keysCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 6
+                    Text { text: qsTr("KEYBOARD SHORTCUTS AND ACCESSIBILITY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    Text {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        text: qsTr("Ctrl+O: open image\nCtrl+W: close active image tab\nCtrl+Tab: switch image tab\nCtrl+E: Firmware Explorer\nCtrl+H: Hex Viewer\nCtrl+K: Knowledge Explorer\nCtrl+B: Assistant\nCtrl+R: Relationship Graph\nF5: refresh baseline review\nF1: Settings and this shortcut list\nAlt+Left / Alt+Right: previous or next workspace page\nUp/Down/Left/Right in Firmware Explorer: move tree selection and expand/collapse\nEnter or Space on focused buttons: activate control\nMouse wheel in relationship and dependency graphs: zoom; drag: pan; double-click: expand/collapse")
+                        color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.Wrap; lineHeight: 1.25
+                    }
+                    Text { Layout.fillWidth: true; text: qsTr("Accessibility design uses native Qt controls, explicit keyboard focus, textual alternatives for painted graphs, plain-text rendering of untrusted firmware strings and high-DPI-friendly layouts. Physical desktop screen-reader and display-scaling verification is a manual checklist item in docs/accessibility.md and is not claimed as automated."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
                 }
             }
 

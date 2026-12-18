@@ -60,6 +60,8 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+K"; onActivated: app.currentPage = "knowledge" }
     Shortcut { sequence: "Ctrl+B"; onActivated: app.currentPage = "assistant" }
     Shortcut { sequence: "F5"; onActivated: app.refreshBaseline() }
+    Shortcut { sequence: "F1"; onActivated: app.currentPage = "settings" }
+    Shortcut { sequence: "Ctrl+R"; onActivated: app.currentPage = "relationships" }
     Shortcut { sequence: "Ctrl+Tab"; onActivated: if (app.imageCount > 1) app.activeImageIndex = (app.activeImageIndex + 1) % app.imageCount }
     Shortcut {
         sequence: "Alt+Right"
@@ -586,14 +588,48 @@ ApplicationWindow {
                         visible: win.dockOpen
 
                         // Jobs
-                        ListView {
+                        ColumnLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 4
                             visible: win.dockTab === 0
-                            clip: true
-                            model: app.jobs
-                            spacing: 3
-                            delegate: RowLayout {
+                            spacing: 4
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                TextField {
+                                    Layout.preferredWidth: 220
+                                    placeholderText: qsTr("Filter job history by title, tag or message…")
+                                    text: app.jobFilterText
+                                    font.family: app.theme.monoFont; font.pixelSize: 10
+                                    color: app.theme.text; placeholderTextColor: app.theme.faint
+                                    background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 3 }
+                                    onTextEdited: app.jobFilterText = text
+                                }
+                                ComboBox {
+                                    Layout.preferredWidth: 150
+                                    model: [qsTr("All states"), qsTr("Active"), qsTr("Finished"), qsTr("Done"), qsTr("Failed"), qsTr("Cancelled")]
+                                    property var keys: ["all", "active", "finished", "done", "failed", "cancelled"]
+                                    currentIndex: Math.max(0, keys.indexOf(app.jobFilterState))
+                                    onActivated: app.jobFilterState = keys[index]
+                                    font.family: app.theme.uiFont; font.pixelSize: 10
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: qsTr("%1 job record(s) matching filter (completed history bounded to 128)").arg(app.jobs.length)
+                                    color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight
+                                }
+                                TechButton {
+                                    small: true; text: qsTr("Clear filter")
+                                    enabled: app.jobFilterText.length > 0 || app.jobFilterState !== "all"
+                                    onClicked: { app.jobFilterText = ""; app.jobFilterState = "all" }
+                                }
+                            }
+                            ListView {
+                                Layout.fillWidth: true; Layout.fillHeight: true
+                                clip: true
+                                model: app.jobs
+                                spacing: 3
+                                delegate: RowLayout {
                                 width: parent.width
                                 height: 24
                                 spacing: 8
@@ -641,6 +677,7 @@ ApplicationWindow {
                                     text: qsTr("Cancel")
                                     onClicked: app.cancelJob(modelData.id)
                                 }
+                            }
                             }
                         }
 

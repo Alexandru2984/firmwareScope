@@ -11,6 +11,7 @@
 #include "firmware/StructureScanner.h"
 #include "reporting/Reporting.h"
 #include "search/Search.h"
+#include "tools/ToolManager.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -888,6 +889,7 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
 int cmdDoctor(OptionReader r)
 {
     const DiagnosticsResult d = diagnoseRuntime();
+    const ManagedToolScan tools = scanManagedTools(QString(), false);
     if (r.json) {
         QJsonObject root;
         root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.doctor.v1"));
@@ -898,6 +900,11 @@ int cmdDoctor(OptionReader r)
         root.insert(QStringLiteral("parserVersion"), d.parserVersion);
         root.insert(QStringLiteral("projectSchemaVersion"), d.schemaVersion);
         root.insert(QStringLiteral("platform"), d.platform);
+        root.insert(QStringLiteral("managedToolsRoot"), tools.managedRoot);
+        root.insert(QStringLiteral("managedToolsRegistry"), tools.registryPath);
+        root.insert(QStringLiteral("managedToolsRegistryOk"), tools.registryOk);
+        root.insert(QStringLiteral("managedToolsError"), tools.error);
+        root.insert(QStringLiteral("managedTools"), QJsonArray::fromVariantList(tools.toVariantList()));
         QJsonArray checks;
         for (const DiagnosticCheck &c : d.checks) {
             QJsonObject co;
@@ -915,6 +922,11 @@ int cmdDoctor(OptionReader r)
                      .arg(d.platform));
         for (const DiagnosticCheck &c : d.checks)
             printOut(QStringLiteral("[%1] %2: %3").arg(c.status, c.id, c.detail));
+        printOut(QStringLiteral("Managed tools root: %1").arg(tools.managedRoot));
+        if (!tools.error.isEmpty())
+            printOut(QStringLiteral("[warning] managed-tools: %1").arg(tools.error));
+        for (const ManagedToolRecord &t : tools.tools)
+            printOut(QStringLiteral("[%1] managed-tool %2 %3: %4").arg(t.status, t.id, t.version, t.statusDetail));
         printOut(d.ok ? QStringLiteral("Required runtime checks passed. Optional tools are reported above.")
                       : QStringLiteral("One or more required runtime checks failed."));
     }

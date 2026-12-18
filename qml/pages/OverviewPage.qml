@@ -6,6 +6,21 @@ import "../components"
 Item {
     id: page
     property var doc: app.activeDocument
+    property string timelineFilter: ""
+
+    function filteredTimeline() {
+        var src = app.timelineEvents || []
+        var needle = page.timelineFilter.trim().toLowerCase()
+        var out = []
+        for (var i = 0; i < src.length && out.length < 40; ++i) {
+            if (needle.length === 0 ||
+                (src[i].title || "").toLowerCase().indexOf(needle) >= 0 ||
+                (src[i].detail || "").toLowerCase().indexOf(needle) >= 0 ||
+                (src[i].category || "").toLowerCase().indexOf(needle) >= 0)
+                out.push(src[i])
+        }
+        return out
+    }
 
     PageHeader {
         id: header
@@ -283,6 +298,53 @@ Item {
                                     Layout.fillWidth: true
                                     text: app.projectNotesModel.count > 0 ? qsTr("%1 project-local note(s) stored. Use the Inspector note editor on a firmware node to add notes.").arg(app.projectNotesModel.count) : ""
                                     color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Investigation timeline (session-local, evidence metadata only)
+            Panel {
+                Layout.fillWidth: true
+                implicitHeight: timelineCol.implicitHeight + 28
+                ColumnLayout {
+                    id: timelineCol
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 7
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        Text { text: qsTr("INVESTIGATION TIMELINE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                        Text { Layout.fillWidth: true; text: app.timelineEvents.length > 0 ? qsTr("%1 session event(s), newest first").arg(app.timelineEvents.length) : qsTr("No events recorded yet"); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                        TextField {
+                            Layout.preferredWidth: 220
+                            placeholderText: qsTr("Filter timeline…")
+                            text: page.timelineFilter
+                            onTextEdited: page.timelineFilter = text
+                            font.family: app.theme.monoFont; font.pixelSize: 10
+                            color: app.theme.text; placeholderTextColor: app.theme.faint
+                            background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 3 }
+                        }
+                        TechButton { small: true; text: qsTr("Clear"); enabled: app.timelineEvents.length > 0; onClicked: app.clearTimeline() }
+                    }
+                    Text { Layout.fillWidth: true; text: qsTr("Timeline entries record session actions (opens, analyses, comparisons, annotations, exports, saved searches, project changes and AI responses). They are workspace history, not firmware evidence, and are not persisted to project manifests."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    Text { visible: page.filteredTimeline().length === 0; Layout.fillWidth: true; text: app.timelineEvents.length === 0 ? qsTr("Open an image, compare revisions or annotate evidence to populate the timeline.") : qsTr("No timeline entries match the filter."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Repeater {
+                            model: page.filteredTimeline()
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 30; radius: 3
+                                color: app.theme.surface2
+                                border.width: 1; border.color: app.theme.border
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
+                                    Text { text: modelData.time || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 58 }
+                                    Text { text: (modelData.category || "").toUpperCase(); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 74; elide: Text.ElideRight }
+                                    Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                    Text { Layout.maximumWidth: 340; text: (modelData.detail || "") + ((modelData.image || "").length > 0 ? " · " + modelData.image : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideMiddle }
                                 }
                             }
                         }

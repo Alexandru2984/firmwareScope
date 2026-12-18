@@ -379,6 +379,9 @@ class AppController : public QObject {
     Q_PROPERTY(int bytesPerRow READ bytesPerRow WRITE setBytesPerRow NOTIFY bytesPerRowChanged)
     Q_PROPERTY(int grouping READ grouping WRITE setGrouping NOTIFY groupingChanged)
     Q_PROPERTY(QVariantList jobs READ jobs NOTIFY jobsChanged)
+    Q_PROPERTY(QString jobFilterText READ jobFilterText WRITE setJobFilterText NOTIFY jobsChanged)
+    Q_PROPERTY(QString jobFilterState READ jobFilterState WRITE setJobFilterState NOTIFY jobsChanged)
+    Q_PROPERTY(QVariantList timelineEvents READ timelineEvents NOTIFY timelineChanged)
     Q_PROPERTY(QVariantList messages READ messages NOTIFY messagesChanged)
     Q_PROPERTY(QVariantMap inspector READ inspector NOTIFY inspectorChanged)
     Q_PROPERTY(QString currentPage READ currentPage WRITE setCurrentPage NOTIFY currentPageChanged)
@@ -438,6 +441,9 @@ class AppController : public QObject {
     Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY layoutChanged)
     Q_PROPERTY(int inspectorWidth READ inspectorWidth WRITE setInspectorWidth NOTIFY layoutChanged)
     Q_PROPERTY(int dockHeight READ dockHeight WRITE setDockHeight NOTIFY layoutChanged)
+    Q_PROPERTY(QStringList layoutPresets READ layoutPresets NOTIFY layoutChanged)
+    Q_PROPERTY(QVariantMap reportPreview READ reportPreview NOTIFY reportPreviewChanged)
+    Q_PROPERTY(QString reportPreviewState READ reportPreviewState NOTIFY reportPreviewChanged)
     Q_PROPERTY(int aiTimeoutMs READ aiTimeoutMs WRITE setAiTimeoutMs NOTIFY aiSettingsChanged)
     Q_PROPERTY(double aiTemperature READ aiTemperature WRITE setAiTemperature NOTIFY aiSettingsChanged)
     Q_PROPERTY(bool aiStreaming READ aiStreaming WRITE setAiStreaming NOTIFY aiSettingsChanged)
@@ -448,6 +454,8 @@ class AppController : public QObject {
     // Ghidra installation settings.
     Q_PROPERTY(QString ghidraInstallDir READ ghidraInstallDir WRITE setGhidraInstallDir NOTIFY ghidraSettingsChanged)
     Q_PROPERTY(QVariantMap ghidraInstallation READ ghidraInstallation NOTIFY ghidraSettingsChanged)
+    Q_PROPERTY(QVariantList managedTools READ managedTools NOTIFY managedToolsChanged)
+    Q_PROPERTY(QVariantMap managedToolsSummary READ managedToolsSummary NOTIFY managedToolsChanged)
 
     // Project workspace.
     Q_PROPERTY(bool projectOpen READ projectOpen NOTIFY projectChanged)
@@ -464,6 +472,7 @@ class AppController : public QObject {
     Q_PROPERTY(QAbstractItemModel *knowledgeModel READ knowledgeModel CONSTANT)
     Q_PROPERTY(QString knowledgeQuery READ knowledgeQuery WRITE setKnowledgeQuery NOTIFY knowledgeChanged)
     Q_PROPERTY(QString knowledgeKind READ knowledgeKind WRITE setKnowledgeKind NOTIFY knowledgeChanged)
+    Q_PROPERTY(QVariantList knowledgeHistory READ knowledgeHistory NOTIFY knowledgeChanged)
     Q_PROPERTY(QString knowledgeStatus READ knowledgeStatus NOTIFY knowledgeChanged)
     Q_PROPERTY(QVariantMap knowledgeSummary READ knowledgeSummary NOTIFY knowledgeChanged)
 
@@ -487,6 +496,11 @@ public:
     int grouping() const { return grouping_; }
     void setGrouping(int value);
     QVariantList jobs() const;
+    QString jobFilterText() const { return jobFilterText_; }
+    void setJobFilterText(const QString &text);
+    QString jobFilterState() const { return jobFilterState_; }
+    void setJobFilterState(const QString &state);
+    QVariantList timelineEvents() const { return timeline_; }
     QVariantList messages() const { return messages_; }
     QVariantMap inspector() const { return inspector_; }
     QString currentPage() const { return currentPage_; }
@@ -557,6 +571,9 @@ public:
     void setInspectorWidth(int value);
     int dockHeight() const { return dockHeight_; }
     void setDockHeight(int value);
+    QStringList layoutPresets() const;
+    QVariantMap reportPreview() const { return reportPreview_; }
+    QString reportPreviewState() const { return reportPreviewState_; }
     int aiTimeoutMs() const { return aiTimeoutMs_; }
     void setAiTimeoutMs(int value);
     double aiTemperature() const { return aiTemperature_; }
@@ -571,6 +588,8 @@ public:
     QString ghidraInstallDir() const { return ghidraInstallDir_; }
     void setGhidraInstallDir(const QString &dir);
     QVariantMap ghidraInstallation() const { return ghidraInstallation_; }
+    QVariantList managedTools() const { return managedTools_; }
+    QVariantMap managedToolsSummary() const { return managedToolsSummary_; }
 
     bool projectOpen() const { return project_.isOpen(); }
     QString projectPath() const { return project_.path(); }
@@ -587,6 +606,7 @@ public:
     void setKnowledgeQuery(const QString &text);
     QString knowledgeKind() const { return knowledgeKind_; }
     void setKnowledgeKind(const QString &kind);
+    QVariantList knowledgeHistory() const { return knowledgeHistory_; }
     QString knowledgeStatus() const { return knowledgeStatus_; }
     QVariantMap knowledgeSummary() const { return knowledgeSummary_; }
 
@@ -659,6 +679,7 @@ public:
 
     // Ghidra.
     Q_INVOKABLE void checkGhidraInstallation();
+    Q_INVOKABLE void refreshManagedTools();
     Q_INVOKABLE void runGhidraOnSelectedExecutable();
     Q_INVOKABLE void launchGhidraGui();
     Q_INVOKABLE void compareGhidraAcrossImages();
@@ -685,6 +706,7 @@ public:
     Q_INVOKABLE void addGuidLabelFromUi(const QString &guid, const QString &label);
     Q_INVOKABLE void removeGuidLabelRow(int row);
     Q_INVOKABLE void exportReportDialog(const QString &format);
+    Q_INVOKABLE void previewReport(const QString &format);
     Q_INVOKABLE void exportManifestDialog();
     Q_INVOKABLE void importManifestDialog();
     Q_INVOKABLE void backupProjectDialog();
@@ -701,6 +723,14 @@ public:
     Q_INVOKABLE void knowledgeNextPage();
     Q_INVOKABLE void knowledgePrevPage();
     Q_INVOKABLE void knowledgeClearFilters();
+    Q_INVOKABLE bool saveKnowledgeSearch(const QString &name);
+    Q_INVOKABLE void applySavedSearch(int row);
+    Q_INVOKABLE void removeSavedSearch(int row);
+    Q_INVOKABLE void clearTimeline();
+    Q_INVOKABLE void saveLayoutPreset(const QString &name);
+    Q_INVOKABLE void applyLayoutPreset(const QString &name);
+    Q_INVOKABLE void removeLayoutPreset(const QString &name);
+    Q_INVOKABLE void resetLayout();
 
 signals:
     void imagesChanged();
@@ -712,6 +742,8 @@ signals:
     void bytesPerRowChanged();
     void groupingChanged();
     void jobsChanged();
+    void timelineChanged();
+    void reportPreviewChanged();
     void messagesChanged();
     void inspectorChanged();
     void currentPageChanged();
@@ -733,6 +765,7 @@ signals:
     void aiBusyChanged();
     void layoutChanged();
     void ghidraSettingsChanged();
+    void managedToolsChanged();
     void projectChanged();
     void projectStatusChanged();
     void knowledgeChanged();
@@ -770,6 +803,7 @@ private:
     ImageDocument *documentForSha(const QString &sha) const;
     void refreshDocMarks(ImageDocument *doc);
     void setProjectStatus(const QString &text);
+    void recordTimeline(const QString &category, const QString &title, const QString &detail);
     QString mimeForFormat(const QString &format) const;
     void exportReportToPath(const QString &format, const QString &path);
     void setHexSearchState(const QVector<QPair<uint64_t, uint64_t>> &hits, int active, const QString &status);
@@ -793,6 +827,12 @@ private:
     int sidebarWidth_ = 214;
     int inspectorWidth_ = 342;
     int dockHeight_ = 164;
+    QString jobFilterText_;
+    QString jobFilterState_ = QStringLiteral("all");
+    QVariantList timeline_;
+    QVariantList knowledgeHistory_;
+    QVariantMap reportPreview_;
+    QString reportPreviewState_ = QStringLiteral("idle");
     QVariantList messages_;
     QVariantMap inspector_;
     QString currentPage_ = QStringLiteral("overview");
@@ -878,6 +918,8 @@ private:
     // Ghidra settings.
     QString ghidraInstallDir_;
     QVariantMap ghidraInstallation_;
+    QVariantList managedTools_;
+    QVariantMap managedToolsSummary_;
 
     // Project state.
     ProjectStore project_;

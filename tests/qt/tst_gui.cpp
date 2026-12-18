@@ -465,6 +465,69 @@ private slots:
         checkQml("guid label");
         QCOMPARE(app_->projectGuidModel()->rowCount(), 1);
 
+        // Workspace: search history, saved knowledge queries, timeline, layout presets and job filters.
+        app_->setCurrentPage(QStringLiteral("knowledge"));
+        app_->setKnowledgeQuery(QStringLiteral("GUI Driver"));
+        app_->searchKnowledge();
+        checkQml("knowledge search recorded");
+        QVERIFY(app_->knowledgeHistory().size() >= 1);
+        QCOMPARE(app_->knowledgeHistory().first().toString(), QStringLiteral("GUI Driver"));
+        QVERIFY(app_->saveKnowledgeSearch(QStringLiteral("GUI saved query")));
+        checkQml("saved query created");
+        auto *searches = qobject_cast<RecordListModel *>(app_->projectSearchesModel());
+        QVERIFY(searches);
+        QVERIFY(searches->count() >= 1);
+        int savedRow = -1;
+        for (int i = 0; i < searches->count(); ++i) {
+            if (searches->recordAt(i).value(QStringLiteral("name")).toString() == QStringLiteral("GUI saved query"))
+                savedRow = i;
+        }
+        QVERIFY(savedRow >= 0);
+        app_->setKnowledgeQuery(QString());
+        app_->applySavedSearch(savedRow);
+        checkQml("saved query applied");
+        QCOMPARE(app_->currentPage(), QStringLiteral("knowledge"));
+        QCOMPARE(app_->knowledgeQuery(), QStringLiteral("GUI Driver"));
+        app_->removeSavedSearch(savedRow);
+        checkQml("saved query removed");
+        QCOMPARE(app_->projectSearchesModel()->rowCount(), 0);
+
+        const int presetSidebar = app_->sidebarWidth();
+        app_->saveLayoutPreset(QStringLiteral("GUI wide"));
+        QVERIFY(app_->layoutPresets().contains(QStringLiteral("GUI wide")));
+        app_->setSidebarWidth(300);
+        QCOMPARE(app_->sidebarWidth(), 300);
+        app_->applyLayoutPreset(QStringLiteral("GUI wide"));
+        QCOMPARE(app_->sidebarWidth(), presetSidebar);
+        app_->removeLayoutPreset(QStringLiteral("GUI wide"));
+        QVERIFY(!app_->layoutPresets().contains(QStringLiteral("GUI wide")));
+        app_->resetLayout();
+        QCOMPARE(app_->sidebarWidth(), 214);
+        checkQml("layout presets");
+
+        app_->previewReport(QStringLiteral("txt"));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->reportPreviewState() == QStringLiteral("done"), 20000);
+        QVERIFY(app_->reportPreview().value(QStringLiteral("byteCount")).toDouble() > 100);
+        QVERIFY(app_->reportPreview().value(QStringLiteral("text")).toString().contains(QStringLiteral("FirmwareScope")));
+        app_->previewReport(QStringLiteral("pdf"));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->reportPreviewState() == QStringLiteral("done"), 20000);
+        QVERIFY(app_->reportPreview().value(QStringLiteral("text")).toString().contains(QStringLiteral("PDF")));
+        app_->setCurrentPage(QStringLiteral("reports"));
+        checkQml("reports preview panel");
+
+        app_->setJobFilterText(QStringLiteral("Preview"));
+        app_->setJobFilterState(QStringLiteral("done"));
+        QVERIFY(app_->jobs().size() >= 1);
+        app_->setJobFilterText(QStringLiteral("no-such-job"));
+        QCOMPARE(app_->jobs().size(), 0);
+        app_->setJobFilterText(QString());
+        app_->setJobFilterState(QStringLiteral("all"));
+        app_->setCurrentPage(QStringLiteral("overview"));
+        checkQml("overview with timeline");
+        QVERIFY(app_->timelineEvents().size() >= 1);
+        app_->clearTimeline();
+        QCOMPARE(app_->timelineEvents().size(), 0);
+
         app_->setCurrentPage(QStringLiteral("reports"));
         checkQml("reports page");
         app_->closeProject();
@@ -521,6 +584,11 @@ private slots:
         app_->clearAssistantConversation();
         checkQml("assistant cleared");
         QVERIFY(doc->chatHistory_.isEmpty());
+
+        app_->refreshManagedTools();
+        QVERIFY(!app_->managedToolsSummary().value(QStringLiteral("root")).toString().isEmpty());
+        QVERIFY(!app_->managedToolsSummary().value(QStringLiteral("registryPath")).toString().isEmpty());
+        checkQml("managed tools settings panel");
 
         app_->checkGhidraInstallation();
         app_->setCurrentPage(QStringLiteral("ghidra"));

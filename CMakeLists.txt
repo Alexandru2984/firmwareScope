@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 0.3.0 LANGUAGES CXX)
+project(FirmwareScope VERSION 0.4.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -92,6 +92,7 @@ add_library(firmware_core STATIC
     src/ai/Ai.cpp
     src/ai/Evaluation.cpp
     src/ai/Retrieval.cpp
+    src/tools/ToolManager.cpp
     src/ghidra/Ghidra.cpp
 )
 target_include_directories(firmware_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")

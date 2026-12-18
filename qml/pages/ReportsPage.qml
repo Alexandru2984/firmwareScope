@@ -81,6 +81,49 @@ Item {
 
             Panel {
                 Layout.fillWidth: true
+                implicitHeight: previewCol.implicitHeight + 28
+                ColumnLayout {
+                    id: previewCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 7
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        Text { text: qsTr("REPORT PREVIEW"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                        Item { Layout.fillWidth: true }
+                        TechButton { small: true; text: qsTr("Preview TXT"); enabled: !!page.doc && app.reportPreviewState !== "running"; onClicked: app.previewReport("txt") }
+                        TechButton { small: true; text: qsTr("Preview JSON"); enabled: !!page.doc && app.reportPreviewState !== "running"; onClicked: app.previewReport("json") }
+                        TechButton { small: true; text: qsTr("Preview HTML"); enabled: !!page.doc && app.reportPreviewState !== "running"; onClicked: app.previewReport("html") }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: app.reportPreviewState === "running" ? qsTr("Recomputing report content from the immutable image snapshot in a background worker…")
+                              : app.reportPreviewState === "failed" ? qsTr("Preview failed: %1").arg(app.reportPreview.error || qsTr("unknown error"))
+                              : app.reportPreviewState === "done" ? qsTr("%1 preview · %2 byte(s) generated%3 — deterministic recomputation from the image snapshot; export writes the complete file.")
+                                     .arg((app.reportPreview.format || "").toUpperCase())
+                                     .arg(Math.round(app.reportPreview.byteCount || 0))
+                                     .arg(app.reportPreview.truncated ? qsTr(" · excerpt limited to 12,000 characters") : "")
+                              : qsTr("Generate a bounded plain-text preview before exporting. Preview never writes a file and never substitutes for the complete exported report.")
+                        color: app.reportPreviewState === "failed" ? app.theme.danger : app.theme.muted
+                        font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
+                    }
+                    Rectangle {
+                        visible: app.reportPreviewState === "done" && (app.reportPreview.text || "").length > 0
+                        Layout.fillWidth: true; Layout.preferredHeight: 190
+                        color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 4; clip: true
+                        ScrollView {
+                            anchors.fill: parent; anchors.margins: 8
+                            TextArea {
+                                readOnly: true
+                                textFormat: Text.PlainText
+                                text: app.reportPreview.text || ""
+                                color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9
+                                background: null
+                            }
+                        }
+                    }
+                }
+            }
+
+            Panel {
+                Layout.fillWidth: true
                 implicitHeight: manifestCol.implicitHeight + 28
                 ColumnLayout {
                     id: manifestCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 7
