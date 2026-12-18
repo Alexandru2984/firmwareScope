@@ -83,6 +83,7 @@ int main(int argc, char **argv)
     qmlRegisterType<fs::HexView>("FirmwareScope", 1, 0, "HexView");
     qmlRegisterType<fs::EntropyChart>("FirmwareScope", 1, 0, "EntropyChart");
     qmlRegisterType<fs::DependencyGraphView>("FirmwareScope", 1, 0, "DependencyGraphView");
+    qmlRegisterType<fs::RelationshipGraphView>("FirmwareScope", 1, 0, "RelationshipGraphView");
 
     fs::AppController controller;
     QQmlApplicationEngine engine;

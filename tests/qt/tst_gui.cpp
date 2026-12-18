@@ -97,6 +97,7 @@ private slots:
         qmlRegisterType<HexView>("FirmwareScope", 1, 0, "HexView");
         qmlRegisterType<EntropyChart>("FirmwareScope", 1, 0, "EntropyChart");
         qmlRegisterType<DependencyGraphView>("FirmwareScope", 1, 0, "DependencyGraphView");
+        qmlRegisterType<RelationshipGraphView>("FirmwareScope", 1, 0, "RelationshipGraphView");
 
         app_ = std::make_unique<AppController>();
         engine_ = std::make_unique<QQmlApplicationEngine>();
@@ -292,6 +293,32 @@ private slots:
         app_->askAssistant(QStringLiteral("graph"));
         checkQml("assistant graph context");
         QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+
+        app_->setCurrentPage(QStringLiteral("relationships"));
+        checkQml("relationship graph page");
+        QVERIFY(app_->relationshipGraph().value(QStringLiteral("nodeCount")).toInt() > 0);
+        QVERIFY(app_->relationshipGraph().value(QStringLiteral("edges")).toList().size() > 0);
+        app_->setRelationshipSearch(QStringLiteral("Firmware"));
+        checkQml("relationship search");
+        QVERIFY(app_->relationshipList().size() >= 1);
+        app_->setRelationshipFilterKind(QStringLiteral("firmware-volume"));
+        QVERIFY(app_->relationshipList().size() >= 1);
+        app_->setRelationshipSearch(QString());
+        app_->setRelationshipFilterKind(QStringLiteral("all"));
+        app_->setRelationshipShowInferred(false);
+        checkQml("relationship inferred hidden");
+        app_->setRelationshipShowInferred(true);
+        app_->resetRelationshipGraph();
+        const QVariantList relNodes = app_->relationshipGraph().value(QStringLiteral("nodes")).toList();
+        QVERIFY(!relNodes.isEmpty());
+        const QString rootId = relNodes.front().toMap().value(QStringLiteral("id")).toString();
+        app_->selectRelationshipNode(rootId);
+        checkQml("relationship node selected");
+        QVERIFY(!app_->relationshipSelection().isEmpty());
+        app_->toggleRelationshipNode(rootId);
+        checkQml("relationship node collapsed");
+        app_->resetRelationshipGraph();
+        app_->setCurrentPage(QStringLiteral("overview"));
     }
 
     void comparisonWorkspace()

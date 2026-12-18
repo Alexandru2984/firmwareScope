@@ -84,6 +84,7 @@ add_library(firmware_core STATIC
     src/search/Search.cpp
     src/comparison/Compare.cpp
     src/guid/GuidDatabase.cpp
+    src/graph/RelationshipGraph.cpp
     src/knowledge/Knowledge.cpp
     src/extraction/Extraction.cpp
     src/projects/ProjectStore.cpp

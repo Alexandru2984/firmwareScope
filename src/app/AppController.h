@@ -344,6 +344,7 @@ private:
     QVariantMap findingsSummary_;
     QVariantMap structuresSummary_;
     QVariantMap dependencyGraph_;
+    QString selectedGraphGuid_;
     StructureScanResult structures_;
     QString structuresState_ = QStringLiteral("idle");
     QVariantMap executableDetail_;
@@ -387,6 +388,14 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantList hexSearchHits READ hexSearchHits NOTIFY hexSearchChanged)
     Q_PROPERTY(int hexSearchActive READ hexSearchActive NOTIFY hexSearchChanged)
     Q_PROPERTY(QString hexSearchStatus READ hexSearchStatus NOTIFY hexSearchChanged)
+    Q_PROPERTY(QVariantMap relationshipGraph READ relationshipGraph NOTIFY relationshipGraphChanged)
+    Q_PROPERTY(QVariantList relationshipList READ relationshipList NOTIFY relationshipGraphChanged)
+    Q_PROPERTY(QVariantMap relationshipSelection READ relationshipSelection NOTIFY relationshipSelectionChanged)
+    Q_PROPERTY(QVariantMap relationshipSummary READ relationshipSummary NOTIFY relationshipGraphChanged)
+    Q_PROPERTY(QString relationshipSearch READ relationshipSearch WRITE setRelationshipSearch NOTIFY relationshipFilterChanged)
+    Q_PROPERTY(QString relationshipFilterKind READ relationshipFilterKind WRITE setRelationshipFilterKind NOTIFY relationshipFilterChanged)
+    Q_PROPERTY(bool relationshipShowInferred READ relationshipShowInferred WRITE setRelationshipShowInferred NOTIFY relationshipFilterChanged)
+    Q_PROPERTY(QString relationshipStatus READ relationshipStatus NOTIFY relationshipGraphChanged)
 
     // Comparison workspace.
     Q_PROPERTY(int compareAIndex READ compareAIndex WRITE setCompareAIndex NOTIFY compareSelectionChanged)
@@ -482,6 +491,17 @@ public:
     QVariantMap inspector() const { return inspector_; }
     QString currentPage() const { return currentPage_; }
     void setCurrentPage(const QString &page);
+    QVariantMap relationshipGraph() const { return relationshipGraph_; }
+    QVariantList relationshipList() const { return relationshipList_; }
+    QVariantMap relationshipSelection() const { return relationshipSelection_; }
+    QVariantMap relationshipSummary() const { return relationshipSummary_; }
+    QString relationshipSearch() const { return relationshipSearch_; }
+    void setRelationshipSearch(const QString &text);
+    QString relationshipFilterKind() const { return relationshipFilterKind_; }
+    void setRelationshipFilterKind(const QString &kind);
+    bool relationshipShowInferred() const { return relationshipShowInferred_; }
+    void setRelationshipShowInferred(bool value);
+    QString relationshipStatus() const { return relationshipStatus_; }
     QString statusText() const { return statusText_; }
     bool busy() const { return busyJobs_ > 0; }
     QVariantMap hexInspection() const { return hexInspection_; }
@@ -603,6 +623,15 @@ public:
     Q_INVOKABLE void selectStringRow(int row);
     Q_INVOKABLE void selectSignatureRow(int row);
     Q_INVOKABLE void selectGraphNode(const QString &guid);
+    Q_INVOKABLE void refreshRelationshipGraph();
+    Q_INVOKABLE void resetRelationshipGraph();
+    Q_INVOKABLE void selectRelationshipNode(const QString &id);
+    Q_INVOKABLE void expandRelationshipNode(const QString &id);
+    Q_INVOKABLE void toggleRelationshipNode(const QString &id);
+    Q_INVOKABLE void navigateRelationshipNodeToTree();
+    Q_INVOKABLE void navigateRelationshipNodeToHex();
+    Q_INVOKABLE void navigateRelationshipNodeToSource();
+    Q_INVOKABLE void explainRelationshipNode();
     Q_INVOKABLE void selectRawDiffRow(int row);
     Q_INVOKABLE void selectStructDiffRow(int row);
     Q_INVOKABLE void selectDisasmRow(int row);
@@ -707,6 +736,9 @@ signals:
     void projectChanged();
     void projectStatusChanged();
     void knowledgeChanged();
+    void relationshipGraphChanged();
+    void relationshipSelectionChanged();
+    void relationshipFilterChanged();
 
 private:
     ImageDocument *documentAt(int index) const;
@@ -872,6 +904,22 @@ private:
     int selectedStringIndex_ = -1;
     int selectedSignatureIndex_ = -1;
     QString selectedGraphGuid_;
+    // Relationship graph workspace.
+    void refreshRelationshipList();
+    void updateRelationshipSelection();
+    QVariantMap findRelationshipNode(const QString &id) const;
+    QVariantMap relationshipGraph_;
+    QVariantList relationshipList_;
+    QVariantMap relationshipSelection_;
+    QVariantMap relationshipSummary_;
+    QString relationshipSelectedId_;
+    QString relationshipSearch_;
+    QString relationshipFilterKind_ = QStringLiteral("all");
+    QString relationshipStatus_;
+    QString relationshipImageSha_;
+    bool relationshipShowInferred_ = true;
+    uint64_t relationshipSelectionGeneration_ = 0;
+    QSet<QString> relationshipExpanded_;
     uint64_t hexSelStart_ = 0;
     uint64_t hexSelLength_ = 0;
     uint64_t compareGeneration_ = 0;

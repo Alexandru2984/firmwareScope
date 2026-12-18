@@ -40,6 +40,7 @@ ApplicationWindow {
         { id: "disassembly", label: qsTr("Disassembly"), code: "DS" },
         { id: "acpi", label: qsTr("ACPI Explorer"), code: "AC" },
         { id: "graph", label: qsTr("Dependency Graph"), code: "DG" },
+        { id: "relationships", label: qsTr("Relationships"), code: "RG" },
         { id: "entropy", label: qsTr("Entropy"), code: "EN" },
         { id: "strings", label: qsTr("Strings"), code: "ST" },
         { id: "security", label: qsTr("Security Review"), code: "SR" },
@@ -89,6 +90,7 @@ ApplicationWindow {
         case "disassembly": return "pages/DisassemblyPage.qml"
         case "acpi": return "pages/AcpiPage.qml"
         case "graph": return "pages/GraphPage.qml"
+        case "relationships": return "pages/RelationshipPage.qml"
         case "entropy": return "pages/EntropyPage.qml"
         case "strings": return "pages/StringsPage.qml"
         case "security": return "pages/SecurityPage.qml"

@@ -45,6 +45,7 @@ add_executable(firmware_tests
     unit/test_comparison_advanced.cpp
     unit/test_properties.cpp
     unit/test_analysis.cpp
+    unit/test_graph.cpp
     integration/test_workflows.cpp
 )
 target_include_directories(firmware_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

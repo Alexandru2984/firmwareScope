@@ -150,4 +150,91 @@ private:
     QPointF lastMouse_;
 };
 
+/// Native Qt-painted relationship graph with zoom, pan, search/filter dimming and progressive
+/// expansion activation. Edges distinguish confirmed evidence (solid) from inferred/tool
+/// interpretations (dashed).
+class RelationshipGraphView : public QQuickPaintedItem {
+    Q_OBJECT
+    Q_PROPERTY(QVariantMap graph READ graph WRITE setGraph NOTIFY graphChanged)
+    Q_PROPERTY(QString selectedId READ selectedId WRITE setSelectedId NOTIFY selectedIdChanged)
+    Q_PROPERTY(QString highlightText READ highlightText WRITE setHighlightText NOTIFY highlightChanged)
+    Q_PROPERTY(QString filterKind READ filterKind WRITE setFilterKind NOTIFY highlightChanged)
+    Q_PROPERTY(bool showInferred READ showInferred WRITE setShowInferred NOTIFY highlightChanged)
+    Q_PROPERTY(QColor backgroundColor MEMBER background_ NOTIFY colorsChanged)
+    Q_PROPERTY(QColor textColor MEMBER text_ NOTIFY colorsChanged)
+public:
+    explicit RelationshipGraphView(QQuickItem *parent = nullptr);
+    void paint(QPainter *painter) override;
+    QVariantMap graph() const { return graph_; }
+    void setGraph(const QVariantMap &graph);
+    QString selectedId() const { return selectedId_; }
+    void setSelectedId(const QString &id);
+    QString highlightText() const { return highlightText_; }
+    void setHighlightText(const QString &text);
+    QString filterKind() const { return filterKind_; }
+    void setFilterKind(const QString &kind);
+    bool showInferred() const { return showInferred_; }
+    void setShowInferred(bool value);
+    Q_INVOKABLE void fitView();
+
+signals:
+    void graphChanged();
+    void selectedIdChanged();
+    void highlightChanged();
+    void colorsChanged();
+    void nodeSelected(const QString &id);
+    void nodeActivated(const QString &id);
+
+protected:
+    void wheelEvent(QWheelEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
+    void mouseDoubleClickEvent(QMouseEvent *event) override;
+    void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
+
+private:
+    struct Node {
+        QString id;
+        QString kind;
+        QString label;
+        QString subtitle;
+        QString confidence;
+        bool confirmed = true;
+        double x = 0;
+        double y = 0;
+        double w = 230;
+        double h = 64;
+    };
+    struct Edge {
+        QString from;
+        QString to;
+        QString kind;
+        bool confirmed = true;
+        QString confidence;
+    };
+    void rebuildFromMap();
+    void fitInternal();
+    QPointF toScene(const QPointF &viewPos) const;
+    QString hitNode(const QPointF &scenePos) const;
+    bool nodeVisible(const Node &n) const;
+    bool edgeVisible(const Edge &e) const;
+
+    QVariantMap graph_;
+    std::vector<Node> nodes_;
+    std::vector<Edge> edges_;
+    QString selectedId_;
+    QString highlightText_;
+    QString filterKind_;
+    bool showInferred_ = true;
+    QColor background_{0x0B, 0x11, 0x17};
+    QColor text_{0xD7, 0xE0, 0xE8};
+    double zoom_ = 1.0;
+    QPointF pan_{20, 20};
+    QRectF sceneBounds_;
+    bool dragging_ = false;
+    bool movedDuringDrag_ = false;
+    QPointF lastMouse_;
+};
+
 } // namespace fs

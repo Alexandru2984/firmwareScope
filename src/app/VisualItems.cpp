@@ -598,4 +598,381 @@ void DependencyGraphView::geometryChange(const QRectF &newGeometry, const QRectF
     update();
 }
 
+// ---------------------------------------------------------------------------
+// RelationshipGraphView
+// ---------------------------------------------------------------------------
+
+RelationshipGraphView::RelationshipGraphView(QQuickItem *parent)
+    : QQuickPaintedItem(parent)
+{
+    setAcceptedMouseButtons(Qt::LeftButton);
+    setAntialiasing(true);
+    setOpaquePainting(true);
+}
+
+void RelationshipGraphView::setGraph(const QVariantMap &graph)
+{
+    graph_ = graph;
+    rebuildFromMap();
+    fitInternal();
+    emit graphChanged();
+    update();
+}
+
+void RelationshipGraphView::rebuildFromMap()
+{
+    nodes_.clear();
+    edges_.clear();
+    for (const QVariant &v : graph_.value(QStringLiteral("nodes")).toList()) {
+        const QVariantMap m = v.toMap();
+        Node n;
+        n.id = m.value(QStringLiteral("id")).toString();
+        n.kind = m.value(QStringLiteral("kind")).toString();
+        n.label = m.value(QStringLiteral("label")).toString();
+        n.subtitle = m.value(QStringLiteral("subtitle")).toString();
+        n.confidence = m.value(QStringLiteral("confidence")).toString();
+        n.confirmed = m.value(QStringLiteral("confirmed"), true).toBool();
+        n.x = m.value(QStringLiteral("x")).toDouble();
+        n.y = m.value(QStringLiteral("y")).toDouble();
+        n.w = m.value(QStringLiteral("w"), 234.0).toDouble();
+        n.h = m.value(QStringLiteral("h"), 66.0).toDouble();
+        nodes_.push_back(std::move(n));
+    }
+    for (const QVariant &v : graph_.value(QStringLiteral("edges")).toList()) {
+        const QVariantMap m = v.toMap();
+        Edge e;
+        e.from = m.value(QStringLiteral("from")).toString();
+        e.to = m.value(QStringLiteral("to")).toString();
+        e.kind = m.value(QStringLiteral("kind")).toString();
+        e.confirmed = m.value(QStringLiteral("confirmed"), true).toBool();
+        e.confidence = m.value(QStringLiteral("confidence")).toString();
+        edges_.push_back(std::move(e));
+    }
+    sceneBounds_ = QRectF();
+    if (nodes_.empty())
+        return;
+    double minX = nodes_.front().x, minY = nodes_.front().y, maxX = minX + nodes_.front().w, maxY = minY + nodes_.front().h;
+    for (const Node &n : nodes_) {
+        minX = std::min(minX, n.x);
+        minY = std::min(minY, n.y);
+        maxX = std::max(maxX, n.x + n.w);
+        maxY = std::max(maxY, n.y + n.h);
+    }
+    sceneBounds_ = QRectF(QPointF(minX, minY), QPointF(maxX, maxY));
+}
+
+void RelationshipGraphView::fitInternal()
+{
+    if (nodes_.empty() || width() < 10 || height() < 10) {
+        zoom_ = 1.0;
+        pan_ = QPointF(20, 20);
+        return;
+    }
+    const double bw = std::max(1.0, sceneBounds_.width());
+    const double bh = std::max(1.0, sceneBounds_.height());
+    zoom_ = std::clamp(std::min((width() - 32.0) / bw, (height() - 32.0) / bh), 0.08, 1.25);
+    pan_ = QPointF((width() - bw * zoom_) / 2.0 - sceneBounds_.left() * zoom_,
+                   (height() - bh * zoom_) / 2.0 - sceneBounds_.top() * zoom_);
+}
+
+void RelationshipGraphView::fitView()
+{
+    fitInternal();
+    update();
+}
+
+QPointF RelationshipGraphView::toScene(const QPointF &viewPos) const
+{
+    return (viewPos - pan_) / std::max(0.001, zoom_);
+}
+
+bool RelationshipGraphView::nodeVisible(const Node &n) const
+{
+    if (!showInferred_ && !n.confirmed)
+        return false;
+    if (!filterKind_.isEmpty() && filterKind_ != QStringLiteral("all") && filterKind_ != QStringLiteral("inferred") &&
+        n.kind != filterKind_)
+        return false;
+    if (filterKind_ == QStringLiteral("inferred") && n.confirmed)
+        return false;
+    return true;
+}
+
+bool RelationshipGraphView::edgeVisible(const Edge &e) const
+{
+    if (!showInferred_ && !e.confirmed)
+        return false;
+    if (!filterKind_.isEmpty() && filterKind_ != QStringLiteral("all") && filterKind_ != QStringLiteral("inferred"))
+        return true;
+    return true;
+}
+
+QString RelationshipGraphView::hitNode(const QPointF &scenePos) const
+{
+    for (auto it = nodes_.rbegin(); it != nodes_.rend(); ++it) {
+        if (!nodeVisible(*it))
+            continue;
+        if (QRectF(it->x, it->y, it->w, it->h).contains(scenePos))
+            return it->id;
+    }
+    return {};
+}
+
+void RelationshipGraphView::setSelectedId(const QString &id)
+{
+    if (selectedId_ == id)
+        return;
+    selectedId_ = id;
+    emit selectedIdChanged();
+    update();
+}
+
+void RelationshipGraphView::setHighlightText(const QString &text)
+{
+    if (highlightText_ == text)
+        return;
+    highlightText_ = text;
+    emit highlightChanged();
+    update();
+}
+
+void RelationshipGraphView::setFilterKind(const QString &kind)
+{
+    if (filterKind_ == kind)
+        return;
+    filterKind_ = kind;
+    emit highlightChanged();
+    update();
+}
+
+void RelationshipGraphView::setShowInferred(bool value)
+{
+    if (showInferred_ == value)
+        return;
+    showInferred_ = value;
+    emit highlightChanged();
+    update();
+}
+
+void RelationshipGraphView::paint(QPainter *painter)
+{
+    painter->fillRect(boundingRect(), background_);
+    QFont ui(QStringLiteral("DejaVu Sans"));
+    ui.setPixelSize(11);
+    if (nodes_.empty()) {
+        ui.setPixelSize(13);
+        painter->setFont(ui);
+        painter->setPen(text_);
+        painter->drawText(boundingRect().adjusted(24, 24, -24, -24), Qt::AlignCenter,
+                          tr("No relationship graph is available for this image."));
+        return;
+    }
+    painter->save();
+    painter->translate(pan_);
+    painter->scale(zoom_, zoom_);
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    auto findNode = [&](const QString &id) -> const Node * {
+        for (const Node &n : nodes_) {
+            if (n.id == id)
+                return &n;
+        }
+        return nullptr;
+    };
+
+    for (const Edge &e : edges_) {
+        const Node *a = findNode(e.from);
+        const Node *b = findNode(e.to);
+        if (!a || !b || !edgeVisible(e))
+            continue;
+        const bool dim = !nodeVisible(*a) || !nodeVisible(*b);
+        QColor color = !e.confirmed                                     ? QColor(0xF0, 0xA6, 0x3A, 0xC8)
+                       : e.kind.startsWith(QStringLiteral("revision-")) ? QColor(0x6C, 0x9B, 0xE8, 0xC8)
+                       : e.kind == QStringLiteral("duplicate-guid")     ? QColor(0xC6, 0x87, 0xFF, 0xC8)
+                       : e.kind == QStringLiteral("annotated-by")       ? QColor(0xE8, 0x8C, 0xC8, 0xC8)
+                                                                        : QColor(0x54, 0x9A, 0xA8, 0xD0);
+        if (dim)
+            color = withAlpha(color, 30);
+        QPen pen(color, 1.4);
+        if (!e.confirmed)
+            pen.setStyle(Qt::DashLine);
+        painter->setPen(pen);
+        const QPointF from(a->x + a->w, a->y + a->h / 2.0);
+        const QPointF to(b->x, b->y + b->h / 2.0);
+        QPainterPath path;
+        path.moveTo(from);
+        const double dx = std::max(24.0, std::abs(to.x() - from.x()) * 0.45);
+        path.cubicTo(from.x() + dx, from.y(), to.x() - dx, to.y(), to.x(), to.y());
+        painter->drawPath(path);
+        const QPointF prev = path.pointAtPercent(0.94);
+        const QPointF dirVec = to - prev;
+        const double len = std::max(0.001, std::hypot(dirVec.x(), dirVec.y()));
+        const QPointF u = dirVec / len;
+        const QPointF n(-u.y(), u.x());
+        QPolygonF arrow;
+        arrow << to << (to - u * 8.0 + n * 3.5) << (to - u * 8.0 - n * 3.5);
+        painter->setBrush(color);
+        painter->drawPolygon(arrow);
+    }
+
+    QFont title = ui;
+    title.setPixelSize(11);
+    title.setBold(true);
+    QFont meta = ui;
+    meta.setPixelSize(9);
+    auto kindColor = [](const QString &kind) {
+        if (kind == QStringLiteral("image"))
+            return QColor(0x3C, 0xC8, 0xB4);
+        if (kind == QStringLiteral("firmware-volume"))
+            return QColor(0x54, 0x9A, 0xA8);
+        if (kind == QStringLiteral("file"))
+            return QColor(0x78, 0xB8, 0xE8);
+        if (kind == QStringLiteral("compressed-section"))
+            return QColor(0xB6, 0x8C, 0xE8);
+        if (kind == QStringLiteral("executable"))
+            return QColor(0xE8, 0x9B, 0x4C);
+        if (kind == QStringLiteral("module-guid"))
+            return QColor(0xC6, 0x87, 0xFF);
+        if (kind == QStringLiteral("imported-symbol") || kind == QStringLiteral("exported-symbol"))
+            return QColor(0xD8, 0xC0, 0x6A);
+        if (kind == QStringLiteral("ghidra-function"))
+            return QColor(0xF0, 0xA6, 0x3A);
+        if (kind == QStringLiteral("acpi-group") || kind == QStringLiteral("acpi-table"))
+            return QColor(0x7A, 0xC8, 0x8A);
+        if (kind == QStringLiteral("annotation"))
+            return QColor(0xE8, 0x8C, 0xC8);
+        if (kind == QStringLiteral("more"))
+            return QColor(0x70, 0x7E, 0x8C);
+        return QColor(0x8A, 0x9A, 0xAA);
+    };
+    for (const Node &n : nodes_) {
+        const QRectF r(n.x, n.y, n.w, n.h);
+        const bool visible = nodeVisible(n);
+        const QString needle = highlightText_.trimmed();
+        const bool searched = needle.isEmpty() || n.label.contains(needle, Qt::CaseInsensitive) ||
+                              n.subtitle.contains(needle, Qt::CaseInsensitive) || n.kind.contains(needle, Qt::CaseInsensitive) ||
+                              n.id.contains(needle, Qt::CaseInsensitive);
+        const bool selected = n.id == selectedId_;
+        const QColor accent = kindColor(n.kind);
+        QColor fill = QColor(0x14, 0x22, 0x2C);
+        if (!n.confirmed)
+            fill = QColor(0x2C, 0x25, 0x16);
+        const QColor border = selected ? QColor(0x3C, 0xC8, 0xB4) : accent;
+        painter->setOpacity(visible && searched ? 1.0 : 0.2);
+        painter->setPen(QPen(border, selected ? 2.4 : 1.1));
+        painter->setBrush(fill);
+        painter->drawRoundedRect(r, 5, 5);
+        painter->setPen(QPen(accent, 3.0));
+        painter->drawLine(QPointF(n.x + 1.5, n.y + 6), QPointF(n.x + 1.5, n.y + n.h - 6));
+        if (selected) {
+            painter->setPen(QPen(withAlpha(QColor(0x3C, 0xC8, 0xB4), 100), 1.0));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawRoundedRect(r.adjusted(-4, -4, 4, 4), 7, 7);
+        }
+        painter->setPen(QColor(0xE6, 0xED, 0xF3));
+        painter->setFont(title);
+        const QString titleText = QFontMetricsF(title).elidedText(n.label.isEmpty() ? n.id : n.label, Qt::ElideMiddle, n.w - 20.0);
+        painter->drawText(QRectF(n.x + 10, n.y + 7, n.w - 20, 17), Qt::AlignLeft | Qt::AlignVCenter, titleText);
+        painter->setPen(QColor(0x93, 0xA6, 0xB8));
+        painter->setFont(meta);
+        const QString line2 = QFontMetricsF(meta).elidedText(n.subtitle, Qt::ElideRight, n.w - 20.0);
+        painter->drawText(QRectF(n.x + 10, n.y + 27, n.w - 20, 14), Qt::AlignLeft | Qt::AlignVCenter, line2);
+        const QString line3 = n.confirmed ? (n.kind + QStringLiteral(" · ") + (n.confidence.isEmpty() ? QStringLiteral("confirmed") : n.confidence))
+                                          : (n.kind + QStringLiteral(" · inferred/") + (n.confidence.isEmpty() ? QStringLiteral("interpretation") : n.confidence));
+        painter->drawText(QRectF(n.x + 10, n.y + 43, n.w - 20, 14), Qt::AlignLeft | Qt::AlignVCenter,
+                          QFontMetricsF(meta).elidedText(line3, Qt::ElideRight, n.w - 20.0));
+    }
+    painter->setOpacity(1.0);
+    painter->restore();
+
+    QFont legend = ui;
+    legend.setPixelSize(10);
+    painter->setFont(legend);
+    painter->setPen(withAlpha(text_, 190));
+    painter->drawText(QRectF(10, height() - 22, width() - 20, 18), Qt::AlignLeft | Qt::AlignVCenter,
+                      tr("Wheel: zoom  |  Drag: pan  |  Click: select  |  Double-click: expand/collapse  |  Solid: confirmed  |  Dashed: inferred/tool"));
+}
+
+void RelationshipGraphView::wheelEvent(QWheelEvent *event)
+{
+    if (nodes_.empty()) {
+        event->ignore();
+        return;
+    }
+    const QPointF cursor = event->position();
+    const QPointF before = toScene(cursor);
+    const double factor = event->angleDelta().y() > 0 ? 1.15 : 1.0 / 1.15;
+    zoom_ = std::clamp(zoom_ * factor, 0.08, 4.0);
+    pan_ = cursor - before * zoom_;
+    update();
+    event->accept();
+}
+
+void RelationshipGraphView::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton) {
+        dragging_ = true;
+        movedDuringDrag_ = false;
+        lastMouse_ = event->position();
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
+
+void RelationshipGraphView::mouseMoveEvent(QMouseEvent *event)
+{
+    if (dragging_ && (event->buttons() & Qt::LeftButton)) {
+        const QPointF delta = event->position() - lastMouse_;
+        if (std::abs(delta.x()) + std::abs(delta.y()) > 2.0)
+            movedDuringDrag_ = true;
+        pan_ += delta;
+        lastMouse_ = event->position();
+        update();
+    }
+    event->accept();
+}
+
+void RelationshipGraphView::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton && dragging_) {
+        dragging_ = false;
+        if (!movedDuringDrag_) {
+            const QString id = hitNode(toScene(event->position()));
+            if (!id.isEmpty()) {
+                selectedId_ = id;
+                emit selectedIdChanged();
+                emit nodeSelected(id);
+                update();
+            }
+        }
+    }
+    event->accept();
+}
+
+void RelationshipGraphView::mouseDoubleClickEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton) {
+        const QString id = hitNode(toScene(event->position()));
+        if (!id.isEmpty()) {
+            selectedId_ = id;
+            emit selectedIdChanged();
+            emit nodeSelected(id);
+            emit nodeActivated(id);
+            update();
+        }
+        event->accept();
+        return;
+    }
+    event->ignore();
+}
+
+void RelationshipGraphView::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
+{
+    QQuickPaintedItem::geometryChange(newGeometry, oldGeometry);
+    if (!nodes_.empty())
+        fitInternal();
+    update();
+}
+
 } // namespace fs
