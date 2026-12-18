@@ -1553,6 +1553,14 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Could not remove the isolated Ghidra project directory.</source>
             <translation>Nu s-a putut elimina directorul izolat al proiectului Ghidra.</translation>
         </message>
+        <message>
+            <source>Process was cancelled before start.</source>
+            <translation>Procesul a fost anulat înainte de pornire.</translation>
+        </message>
+        <message>
+            <source>empty program path</source>
+            <translation>cale de program goală</translation>
+        </message>
     </context>
     <context>
         <name>GhidraPage</name>

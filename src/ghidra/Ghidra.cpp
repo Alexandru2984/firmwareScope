@@ -10,6 +10,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -23,14 +24,21 @@
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <fcntl.h>
 #include <map>
 #include <mutex>
+#include <poll.h>
 #include <set>
+#include <signal.h>
+#include <spawn.h>
+#include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
+
+extern char **environ;
 
 static void ensureGhidraScriptResource()
 {
@@ -39,6 +47,264 @@ static void ensureGhidraScriptResource()
 
 namespace fs {
 namespace {
+
+struct ChildProcessResult {
+    bool started = false;
+    bool normalExit = false;
+    bool cancelled = false;
+    bool timedOut = false;
+    int exitCode = -1;
+    QString error;
+    QByteArray stdoutBytes;
+    QByteArray stderrBytes;
+    qint64 durationMs = 0;
+};
+
+// POSIX posix_spawn-based bounded child process runner. Used by the Ghidra path instead of
+// QProcess so concurrent batch workers do not trip Qt's process-global forkfd table (which is not
+// TSan race-free when several QProcess objects start/wait simultaneously in worker threads).
+// Arguments and environment are passed without a shell; the child is placed in its own process
+// group so cancellation/timeout terminates the analyzer and descendants.
+ChildProcessResult runChildProcess(const QString &program, const QStringList &arguments,
+                                   const QString &workingDirectory,
+                                   const QHash<QString, QString> &envOverrides,
+                                   const CancellationToken &token, int timeoutMs,
+                                   const std::function<void(uint64_t, uint64_t)> &progress,
+                                   bool collectOutput)
+{
+    ChildProcessResult result;
+    QElapsedTimer timer;
+    timer.start();
+    if (token.cancelled()) {
+        result.cancelled = true;
+        result.error = QCoreApplication::translate("Ghidra", "Process was cancelled before start.");
+        return result;
+    }
+    const QByteArray programEncoded = QFile::encodeName(program);
+    if (programEncoded.isEmpty()) {
+        result.error = QCoreApplication::translate("Ghidra", "empty program path");
+        return result;
+    }
+    int outPipe[2] = {-1, -1};
+    int errPipe[2] = {-1, -1};
+    if (::pipe2(outPipe, O_CLOEXEC) != 0 || ::pipe2(errPipe, O_CLOEXEC) != 0) {
+        const int saved = errno;
+        if (outPipe[0] >= 0) {
+            ::close(outPipe[0]);
+            ::close(outPipe[1]);
+        }
+        if (errPipe[0] >= 0) {
+            ::close(errPipe[0]);
+            ::close(errPipe[1]);
+        }
+        result.error = QString::fromLocal8Bit(std::strerror(saved));
+        return result;
+    }
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, outPipe[1], STDOUT_FILENO);
+    posix_spawn_file_actions_adddup2(&actions, errPipe[1], STDERR_FILENO);
+    posix_spawn_file_actions_addclose(&actions, outPipe[0]);
+    posix_spawn_file_actions_addclose(&actions, outPipe[1]);
+    posix_spawn_file_actions_addclose(&actions, errPipe[0]);
+    posix_spawn_file_actions_addclose(&actions, errPipe[1]);
+    const QByteArray workingDirEncoded = QFile::encodeName(workingDirectory);
+    if (!workingDirEncoded.isEmpty())
+        posix_spawn_file_actions_addchdir_np(&actions, workingDirEncoded.constData());
+
+    QList<QByteArray> argStorage;
+    argStorage.reserve(arguments.size() + 1);
+    argStorage.append(programEncoded);
+    for (const QString &a : arguments)
+        argStorage.append(a.toLocal8Bit());
+    std::vector<char *> argv;
+    argv.reserve(static_cast<size_t>(argStorage.size()) + 1);
+    for (QByteArray &a : argStorage)
+        argv.push_back(a.data());
+    argv.push_back(nullptr);
+
+    QList<QByteArray> envStorage;
+    const QSet<QString> overriddenKeys = [&]() {
+        QSet<QString> keys;
+        for (auto it = envOverrides.constBegin(); it != envOverrides.constEnd(); ++it)
+            keys.insert(it.key());
+        return keys;
+    }();
+    for (char **e = environ; e && *e; ++e) {
+        const QByteArray entry(*e);
+        const int eq = entry.indexOf('=');
+        if (eq <= 0)
+            continue;
+        const QString key = QString::fromLocal8Bit(entry.left(eq));
+        if (overriddenKeys.contains(key))
+            continue;
+        envStorage.append(entry);
+    }
+    for (auto it = envOverrides.constBegin(); it != envOverrides.constEnd(); ++it)
+        envStorage.append(it.key().toLocal8Bit() + '=' + it.value().toLocal8Bit());
+    std::vector<char *> envp;
+    envp.reserve(static_cast<size_t>(envStorage.size()) + 1);
+    for (QByteArray &e : envStorage)
+        envp.push_back(e.data());
+    envp.push_back(nullptr);
+
+    posix_spawnattr_t attr;
+    posix_spawnattr_init(&attr);
+    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP);
+    posix_spawnattr_setpgroup(&attr, 0);
+    pid_t pid = -1;
+    const int spawnErr = ::posix_spawn(&pid, programEncoded.constData(), &actions, &attr, argv.data(), envp.data());
+    posix_spawnattr_destroy(&attr);
+    posix_spawn_file_actions_destroy(&actions);
+    ::close(outPipe[1]);
+    ::close(errPipe[1]);
+    if (spawnErr != 0) {
+        ::close(outPipe[0]);
+        ::close(errPipe[0]);
+        result.error = QString::fromLocal8Bit(std::strerror(spawnErr));
+        return result;
+    }
+    result.started = true;
+    ::fcntl(outPipe[0], F_SETFL, ::fcntl(outPipe[0], F_GETFL) | O_NONBLOCK);
+    ::fcntl(errPipe[0], F_SETFL, ::fcntl(errPipe[0], F_GETFL) | O_NONBLOCK);
+    constexpr qsizetype kLogCap = 128 * 1024;
+    bool outOpen = true, errOpen = true;
+    bool reaped = false;
+    qint64 reapedAt = -1;
+    int waitStatus = 0;
+    auto appendTail = [&](QByteArray &dest, const char *data, size_t n) {
+        if (!collectOutput || n == 0)
+            return;
+        dest.append(data, static_cast<qsizetype>(std::min<size_t>(n, static_cast<size_t>(kLogCap))));
+        if (dest.size() > kLogCap)
+            dest = dest.right(kLogCap);
+    };
+    auto drainOne = [&](int fd, bool &openFlag, QByteArray &dest) {
+        if (!openFlag || fd < 0)
+            return;
+        char buf[64 * 1024];
+        for (;;) {
+            const ssize_t n = ::read(fd, buf, sizeof(buf));
+            if (n > 0) {
+                appendTail(dest, buf, static_cast<size_t>(n));
+                continue;
+            }
+            if (n == 0) {
+                openFlag = false;
+                ::close(fd);
+                return;
+            }
+            if (errno == EINTR)
+                continue;
+            if (errno == EAGAIN || errno == EWOULDBLOCK)
+                return;
+            openFlag = false;
+            ::close(fd);
+            return;
+        }
+    };
+    bool killed = false;
+    auto killTree = [&]() {
+        if (!killed) {
+            killed = true;
+            if (pid > 0)
+                ::kill(-pid, SIGKILL);
+        }
+    };
+    const qint64 startedAt = timer.elapsed();
+    for (;;) {
+        if (!reaped) {
+            const pid_t wr = ::waitpid(pid, &waitStatus, WNOHANG);
+            if (wr == pid) {
+                reaped = true;
+                reapedAt = timer.elapsed();
+            } else if (wr < 0 && errno != EINTR) {
+                reaped = true;
+                reapedAt = timer.elapsed();
+            }
+        }
+        drainOne(outPipe[0], outOpen, result.stdoutBytes);
+        drainOne(errPipe[0], errOpen, result.stderrBytes);
+        if (reaped && (outOpen || errOpen) && reapedAt >= 0 && timer.elapsed() - reapedAt > 250) {
+            if (outOpen) {
+                outOpen = false;
+                ::close(outPipe[0]);
+            }
+            if (errOpen) {
+                errOpen = false;
+                ::close(errPipe[0]);
+            }
+        }
+        if (reaped && !outOpen && !errOpen)
+            break;
+        if (!reaped && !killed) {
+            if (token.cancelled()) {
+                result.cancelled = true;
+                killTree();
+            } else if (timer.elapsed() - startedAt > timeoutMs) {
+                result.timedOut = true;
+                killTree();
+            }
+        }
+        if (reaped && (outOpen || errOpen)) {
+            // Give pipe readers a short bounded drain after exit before closing them.
+            struct pollfd pfds[2] = {{
+                                         outOpen ? outPipe[0] : -1,
+                                         POLLIN | POLLHUP,
+                                         0,
+                                     },
+                                     {
+                                         errOpen ? errPipe[0] : -1,
+                                         POLLIN | POLLHUP,
+                                         0,
+                                     }};
+            if (::poll(pfds, 2, 20) < 0 && errno == EINTR)
+                continue;
+            continue;
+        }
+        if (killed) {
+            struct timespec ts {
+                0, 1000000
+            };
+            ::nanosleep(&ts, nullptr);
+        } else {
+            if (progress) {
+                const qint64 elapsed = timer.elapsed();
+                progress(static_cast<uint64_t>(std::min<qint64>(elapsed, timeoutMs)), static_cast<uint64_t>(timeoutMs));
+            }
+            struct pollfd pfds[2] = {{
+                                         outOpen ? outPipe[0] : -1,
+                                         POLLIN | POLLHUP,
+                                         0,
+                                     },
+                                     {
+                                         errOpen ? errPipe[0] : -1,
+                                         POLLIN | POLLHUP,
+                                         0,
+                                     }};
+            if (::poll(pfds, 2, 25) < 0 && errno != EINTR) {
+                // continue and rely on waitpid/token checks
+            }
+        }
+    }
+    if (outOpen)
+        ::close(outPipe[0]);
+    if (errOpen)
+        ::close(errPipe[0]);
+    if (!reaped) {
+        while (::waitpid(pid, &waitStatus, 0) < 0 && errno == EINTR) {
+        }
+    }
+    result.durationMs = timer.elapsed();
+    if (WIFEXITED(waitStatus)) {
+        result.normalExit = true;
+        result.exitCode = WEXITSTATUS(waitStatus);
+    } else if (WIFSIGNALED(waitStatus)) {
+        result.normalExit = false;
+        result.exitCode = 128 + WTERMSIG(waitStatus);
+    }
+    return result;
+}
 
 int parseVersionMajor(const QString &version)
 {
@@ -540,17 +806,12 @@ GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
             break;
         }
         // Validate the Java runtime with an explicit argument list and bounded timeout.
-        QProcess javaProc;
-        javaProc.setProgram(javaPath);
-        javaProc.setArguments({QStringLiteral("-version")});
-        javaProc.start();
-        if (!javaProc.waitForStarted(3000) || !javaProc.waitForFinished(5000)) {
-            javaProc.kill();
-            javaProc.waitForFinished(1000);
+        const ChildProcessResult javaRun = runChildProcess(javaPath, {QStringLiteral("-version")}, QString(), {}, CancellationToken{}, 5000, {}, true);
+        if (!javaRun.started || javaRun.cancelled || javaRun.timedOut) {
             lastError = tr("Java version validation failed or timed out.");
             continue;
         }
-        const QString versionText = QString::fromUtf8(javaProc.readAllStandardError() + javaProc.readAllStandardOutput());
+        const QString versionText = QString::fromUtf8(javaRun.stderrBytes + javaRun.stdoutBytes);
         static const QRegularExpression vr(QStringLiteral("version\\s+\"([^\"]+)\""));
         const QRegularExpressionMatch m = vr.match(versionText);
         if (!m.hasMatch()) {
@@ -1542,64 +1803,25 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
         redactedArgs << (a == payloadPath ? QStringLiteral("<isolated-payload>") : a);
     const QString commandLine = install.headlessScript + QLatin1Char(' ') + redactedArgs.join(QLatin1Char(' '));
 
-    QProcess proc;
-    proc.setProgram(install.headlessScript);
-    proc.setArguments(args);
-    proc.setWorkingDirectory(projectDir);
-    proc.setProcessChannelMode(QProcess::SeparateChannels);
-    // Isolate Ghidra's user preferences, cache and temp storage inside the app-owned runtime tree
-    // so analysis never writes to the user's home, /var/tmp, shell startup or system locations.
-    QProcessEnvironment childEnv = QProcessEnvironment::systemEnvironment();
+    QHash<QString, QString> childEnv;
     childEnv.insert(QStringLiteral("HOME"), runtimeHome);
     childEnv.insert(QStringLiteral("XDG_CONFIG_HOME"), runtimeConfig);
     childEnv.insert(QStringLiteral("XDG_CACHE_HOME"), runtimeCache);
     childEnv.insert(QStringLiteral("XDG_DATA_HOME"), runtimeData);
     childEnv.insert(QStringLiteral("TMPDIR"), runtimeTmp);
     const QString javaTmpOption = QStringLiteral("-Djava.io.tmpdir=%1").arg(runtimeTmp);
-    const QString existingJavaOptions = childEnv.value(QStringLiteral("JAVA_TOOL_OPTIONS"));
+    QString existingJavaOptions;
+    if (const char *cur = ::getenv("JAVA_TOOL_OPTIONS"))
+        existingJavaOptions = QString::fromLocal8Bit(cur);
     childEnv.insert(QStringLiteral("JAVA_TOOL_OPTIONS"), existingJavaOptions.isEmpty() ? javaTmpOption : javaTmpOption + QLatin1Char(' ') + existingJavaOptions);
-    proc.setProcessEnvironment(childEnv);
-    proc.start();
-    if (!proc.waitForStarted(5000)) {
-        return finishError(tr("Ghidra headless process could not start: %1").arg(proc.errorString()));
-    }
-    QByteArray stdoutBytes, stderrBytes;
-    constexpr qsizetype kLogCap = 128 * 1024;
-    auto drain = [&]() {
-        stdoutBytes += proc.readAllStandardOutput();
-        stderrBytes += proc.readAllStandardError();
-        if (stdoutBytes.size() > kLogCap)
-            stdoutBytes = stdoutBytes.right(kLogCap);
-        if (stderrBytes.size() > kLogCap)
-            stderrBytes = stderrBytes.right(kLogCap);
-    };
     const int timeoutMs = std::clamp(request.timeoutMs > 0 ? request.timeoutMs : 300000, 1000, 3600000);
-    bool processCancelled = false;
-    bool processTimedOut = false;
-    while (proc.state() != QProcess::NotRunning) {
-        if (token.cancelled()) {
-            processCancelled = true;
-            proc.kill();
-            proc.waitForFinished(3000);
-            break;
-        }
-        if (timer.elapsed() > timeoutMs) {
-            processTimedOut = true;
-            proc.kill();
-            proc.waitForFinished(3000);
-            break;
-        }
-        proc.waitForFinished(100);
-        drain();
-        if (progress) {
-            const qint64 elapsed = timer.elapsed();
-            progress(static_cast<uint64_t>(std::min<qint64>(elapsed, timeoutMs)), static_cast<uint64_t>(timeoutMs));
-        }
-    }
-    drain();
-    op.durationMs = timer.elapsed();
-    op.stdoutTail = listTail(stdoutBytes, 8000);
-    op.stderrTail = listTail(stderrBytes, 8000);
+    const ChildProcessResult child = runChildProcess(install.headlessScript, args, projectDir, childEnv, token,
+                                                     timeoutMs, progress, true);
+    const bool processCancelled = child.cancelled || token.cancelled();
+    const bool processTimedOut = child.timedOut;
+    op.durationMs = child.durationMs;
+    op.stdoutTail = listTail(child.stdoutBytes, 8000);
+    op.stderrTail = listTail(child.stderrBytes, 8000);
 
     // Persist a bounded analysis log in the isolated project directory.
     {
@@ -1607,9 +1829,9 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
         if (logFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
             QString text = tr("Ghidra headless invocation\nTime (UTC): %1\nCommand: %2\nExit code: %3\nExit status: %4\n\n--- stdout (tail) ---\n%5\n\n--- stderr (tail) ---\n%6\n")
                                .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODate), commandLine)
-                               .arg(proc.exitCode())
-                               .arg(int(proc.exitStatus()))
-                               .arg(QString::fromUtf8(stdoutBytes), QString::fromUtf8(stderrBytes));
+                               .arg(child.exitCode)
+                               .arg(child.normalExit ? 0 : 1)
+                               .arg(QString::fromUtf8(child.stdoutBytes), QString::fromUtf8(child.stderrBytes));
             logFile.write(text.toUtf8());
         }
     }
@@ -1622,9 +1844,12 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
     if (processTimedOut) {
         return finishError(tr("Ghidra headless analysis exceeded the %1 ms timeout and was terminated.").arg(timeoutMs));
     }
-    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
-        const QString tail = listTail(stderrBytes + stdoutBytes, 1200).trimmed();
-        return finishError(tr("Ghidra headless analysis failed (exit code %1). %2").arg(proc.exitCode()).arg(tail));
+    if (!child.started) {
+        return finishError(tr("Ghidra headless process could not start: %1").arg(child.error));
+    }
+    if (!child.normalExit || child.exitCode != 0) {
+        const QString tail = listTail(child.stderrBytes + child.stdoutBytes, 1200).trimmed();
+        return finishError(tr("Ghidra headless analysis failed (exit code %1). %2").arg(child.exitCode).arg(tail));
     }
     QFile exportFile(exportPath);
     if (!exportFile.exists())
