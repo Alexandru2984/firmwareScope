@@ -41,6 +41,7 @@ int main(int argc, char **argv)
         QStringLiteral("validate"),
         QStringLiteral("compare"),
         QStringLiteral("report"),
+        QStringLiteral("doctor"),
         QStringLiteral("help"),
         QStringLiteral("version"),
     };

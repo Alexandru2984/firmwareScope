@@ -43,6 +43,7 @@ ApplicationWindow {
         { id: "entropy", label: qsTr("Entropy"), code: "EN" },
         { id: "strings", label: qsTr("Strings"), code: "ST" },
         { id: "security", label: qsTr("Security Review"), code: "SR" },
+        { id: "knowledge", label: qsTr("Knowledge Explorer"), code: "KN" },
         { id: "reports", label: qsTr("Reports"), code: "RP" },
         { id: "ghidra", label: qsTr("Ghidra"), code: "GH" },
         { id: "assistant", label: qsTr("Assistant"), code: "AI" },
@@ -50,6 +51,33 @@ ApplicationWindow {
     ]
     property bool dockOpen: true
     property int dockTab: 0
+
+    Shortcut { sequences: [StandardKey.Open]; onActivated: app.openImageDialog() }
+    Shortcut { sequence: "Ctrl+W"; onActivated: if (app.imageCount > 0) app.closeImage(app.activeImageIndex) }
+    Shortcut { sequence: "Ctrl+E"; onActivated: app.currentPage = "explorer" }
+    Shortcut { sequence: "Ctrl+H"; onActivated: app.currentPage = "hex" }
+    Shortcut { sequence: "Ctrl+K"; onActivated: app.currentPage = "knowledge" }
+    Shortcut { sequence: "Ctrl+B"; onActivated: app.currentPage = "assistant" }
+    Shortcut { sequence: "F5"; onActivated: app.refreshBaseline() }
+    Shortcut { sequence: "Ctrl+Tab"; onActivated: if (app.imageCount > 1) app.activeImageIndex = (app.activeImageIndex + 1) % app.imageCount }
+    Shortcut {
+        sequence: "Alt+Right"
+        onActivated: {
+            var found = -1
+            for (var i = 0; i < navItems.length; ++i)
+                if (navItems[i].id === app.currentPage) found = i
+            app.currentPage = navItems[(found + 1) % navItems.length].id
+        }
+    }
+    Shortcut {
+        sequence: "Alt+Left"
+        onActivated: {
+            var found = -1
+            for (var i = 0; i < navItems.length; ++i)
+                if (navItems[i].id === app.currentPage) found = i
+            app.currentPage = navItems[(found <= 0 ? navItems.length : found) - 1].id
+        }
+    }
 
     function pageSource(id) {
         switch (id) {
@@ -64,6 +92,7 @@ ApplicationWindow {
         case "entropy": return "pages/EntropyPage.qml"
         case "strings": return "pages/StringsPage.qml"
         case "security": return "pages/SecurityPage.qml"
+        case "knowledge": return "pages/KnowledgePage.qml"
         case "reports": return "pages/ReportsPage.qml"
         case "ghidra": return "pages/GhidraPage.qml"
         case "assistant": return "pages/AssistantPage.qml"
@@ -94,10 +123,35 @@ ApplicationWindow {
         // Sidebar
         // ------------------------------------------------------------------
         Rectangle {
-            Layout.preferredWidth: 214
+            id: sidebar
+            Layout.preferredWidth: app.sidebarWidth
+            Layout.minimumWidth: 176
             Layout.fillHeight: true
             color: app.theme.surface
             border.width: 0
+
+            // Resizable sidebar handle (persisted through AppController layout settings).
+            Rectangle {
+                anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
+                width: 4; color: sidebarDrag.containsMouse || sidebarDrag.pressed ? app.theme.accent : app.theme.border
+                z: 20
+                MouseArea {
+                    id: sidebarDrag
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.SizeHorCursor
+                    property real startGlobalX: 0
+                    property int startWidth: 0
+                    onPressed: {
+                        startGlobalX = mapToItem(win.contentItem, mouse.x, mouse.y).x
+                        startWidth = app.sidebarWidth
+                    }
+                    onPositionChanged: {
+                        if (pressed)
+                            app.sidebarWidth = startWidth + Math.round(mapToItem(win.contentItem, mouse.x, mouse.y).x - startGlobalX)
+                    }
+                }
+            }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -259,7 +313,7 @@ ApplicationWindow {
                         }
                         Item { Layout.fillWidth: true }
                         Text {
-                            text: "v" + "0.1.0"
+                            text: "v" + app.appVersion
                             color: app.theme.faint
                             font.family: app.theme.monoFont
                             font.pixelSize: 9
@@ -400,11 +454,32 @@ ApplicationWindow {
                     }
                 }
                 Rectangle {
-                    Layout.preferredWidth: 342
+                    Layout.preferredWidth: app.inspectorWidth
+                    Layout.minimumWidth: 260
                     Layout.fillHeight: true
-                    Layout.minimumWidth: 300
                     color: app.theme.surface
                     Rectangle { anchors.left: parent.left; width: 1; height: parent.height; color: app.theme.border }
+                    Rectangle {
+                        anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
+                        width: 4; color: inspectorDrag.containsMouse || inspectorDrag.pressed ? app.theme.accent : "transparent"
+                        z: 20
+                        MouseArea {
+                            id: inspectorDrag
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.SizeHorCursor
+                            property real startGlobalX: 0
+                            property int startWidth: 0
+                            onPressed: {
+                                startGlobalX = mapToItem(win.contentItem, mouse.x, mouse.y).x
+                                startWidth = app.inspectorWidth
+                            }
+                            onPositionChanged: {
+                                if (pressed)
+                                    app.inspectorWidth = startWidth - Math.round(mapToItem(win.contentItem, mouse.x, mouse.y).x - startGlobalX)
+                            }
+                        }
+                    }
                     InspectorPanel {
                         anchors.fill: parent
                         anchors.leftMargin: 1
@@ -415,10 +490,33 @@ ApplicationWindow {
             // Bottom dock
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: win.dockOpen ? 164 : 28
+                Layout.preferredHeight: win.dockOpen ? app.dockHeight : 28
+                Layout.minimumHeight: 28
                 color: app.theme.surface
                 border.width: 0
                 Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: app.theme.border }
+                Rectangle {
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    height: 4; color: dockDrag.containsMouse || dockDrag.pressed ? app.theme.accent : "transparent"
+                    z: 20
+                    MouseArea {
+                        id: dockDrag
+                        anchors.fill: parent
+                        enabled: win.dockOpen
+                        hoverEnabled: true
+                        cursorShape: Qt.SizeVerCursor
+                        property real startGlobalY: 0
+                        property int startHeight: 0
+                        onPressed: {
+                            startGlobalY = mapToItem(win.contentItem, mouse.x, mouse.y).y
+                            startHeight = app.dockHeight
+                        }
+                        onPositionChanged: {
+                            if (pressed)
+                                app.dockHeight = startHeight - Math.round(mapToItem(win.contentItem, mouse.x, mouse.y).y - startGlobalY)
+                        }
+                    }
+                }
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 0

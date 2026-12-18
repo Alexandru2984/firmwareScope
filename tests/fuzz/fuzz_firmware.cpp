@@ -6,6 +6,7 @@
 #include "executables/Executable.h"
 #include "firmware/Depex.h"
 #include "firmware/FirmwareParser.h"
+#include "firmware/StructureScanner.h"
 #include "firmware/UefiDecompress.h"
 #include "search/Search.h"
 
@@ -51,6 +52,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         options.maxDecompressionRatio = 64;
         fs::CancellationToken token;
         auto image = fs::parseFirmware(source, options, token);
+        fs::StructureScanOptions structureOptions;
+        structureOptions.maxMicrocodeScanBytes = 4096;
+        structureOptions.maxMicrocodes = 8;
+        structureOptions.maxAmdDirectories = 8;
+        (void)fs::scanFirmwareStructures(*source, structureOptions, token);
         if (image && image->root) {
             // ACPI embedded scan is bounded by the fixture size.
             fs::scanAcpi(*source, token);

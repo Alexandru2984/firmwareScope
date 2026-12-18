@@ -69,6 +69,8 @@ Item {
                         onClicked: app.compareGhidraAcrossImages()
                     }
                     TechButton { text: qsTr("Copy pseudocode"); enabled: page.doc && page.doc.selectedGhidraFunction >= 0; onClicked: app.copyGhidraPseudocode() }
+                    TechButton { text: qsTr("Function bytes"); enabled: page.doc && page.doc.selectedGhidraFunction >= 0 && page.detail.offsetMapping === "mapped"; onClicked: app.navigateGhidraFunctionToHex() }
+                    TechButton { text: qsTr("Executable node"); enabled: page.doc && page.doc.ghidraState === "done"; onClicked: app.navigateGhidraToExecutableTree() }
                     TechButton { text: qsTr("Explain selected function"); enabled: page.doc && page.doc.selectedGhidraFunction >= 0; onClicked: app.askAssistant("ghidra") }
                     Item { Layout.fillWidth: true }
                     Text { text: page.doc ? qsTr("Selected executable: %1").arg(page.doc.selectedExecutableIndex >= 0 ? "yes" : qsTr("none (select in Executables)")) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
@@ -93,15 +95,25 @@ Item {
                         Layout.fillWidth: true; Layout.preferredHeight: 27; color: app.theme.surface2
                         RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
                             Text { text: qsTr("ANALYZED FUNCTIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                            Text { text: page.doc && page.doc.ghidraState === "done" ? qsTr("%1 shown").arg(page.doc.ghidraFunctionsModel.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            Text { text: page.doc && page.doc.ghidraState === "done" ? qsTr("%1 shown").arg(page.doc.ghidraFunctionsProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
+                    }
+                    TextField {
+                        id: fnFilter
+                        visible: !!page.doc && page.doc.ghidraState === "done"
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.topMargin: 4; Layout.bottomMargin: 2
+                        placeholderText: qsTr("Filter functions by name, address, offset…")
+                        font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint
+                        onTextChanged: if (page.doc && page.doc.ghidraFunctionsProxy) page.doc.ghidraFunctionsProxy.filterText = text
+                        background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: fnFilter.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
                     }
                     ListView {
                         id: fnList
                         Layout.fillWidth: true; Layout.fillHeight: true
                         clip: true
-                        model: page.doc && page.doc.ghidraState === "done" ? page.doc.ghidraFunctionsModel : null
+                        model: page.doc && page.doc.ghidraState === "done" ? page.doc.ghidraFunctionsProxy : null
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                         delegate: Rectangle {
                             width: fnList.width; height: 42
@@ -117,6 +129,46 @@ Item {
                                     Text { Layout.fillWidth: true; text: model.entry + " · " + model.fileOffset + " · " + model.instructionCount + " insn"; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                                 }
                                 Text { visible: model.hasDecompiled; text: "C"; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.Bold }
+                            }
+                        }
+                    }
+                    // Symbols explorer
+                    Rectangle {
+                        visible: !!page.doc && page.doc.ghidraState === "done"
+                        Layout.fillWidth: true; Layout.preferredHeight: 27; color: app.theme.surface2
+                        RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                            Text { text: qsTr("IMPORTED SYMBOLS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                            Text { text: page.doc ? qsTr("%1 shown").arg(page.doc.ghidraSymbolsProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                        }
+                        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
+                    }
+                    TextField {
+                        id: symFilter
+                        visible: !!page.doc && page.doc.ghidraState === "done"
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.topMargin: 4; Layout.bottomMargin: 2
+                        placeholderText: qsTr("Filter symbols by name, type, address…")
+                        font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint
+                        onTextChanged: if (page.doc && page.doc.ghidraSymbolsProxy) page.doc.ghidraSymbolsProxy.filterText = text
+                        background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: symFilter.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
+                    }
+                    ListView {
+                        id: symList
+                        visible: !!page.doc && page.doc.ghidraState === "done"
+                        Layout.fillWidth: true; Layout.preferredHeight: 138
+                        clip: true
+                        model: page.doc && page.doc.ghidraState === "done" ? page.doc.ghidraSymbolsProxy : null
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        delegate: Rectangle {
+                            width: symList.width; height: 34
+                            property bool selected: page.doc && page.doc.selectedGhidraSymbol === model.index
+                            color: selected ? app.theme.selection : (symMouse.containsMouse ? app.theme.surface2 : "transparent")
+                            Rectangle { visible: parent.selected; width: 2; height: parent.height; color: app.theme.accent }
+                            MouseArea { id: symMouse; anchors.fill: parent; hoverEnabled: true; onClicked: app.selectGhidraSymbolRow(model.index) }
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 8; spacing: 0
+                                Text { Layout.fillWidth: true; text: model.name; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Text { Layout.fillWidth: true; text: model.type + " · " + model.address + " · " + model.fileOffset; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                             }
                         }
                     }
@@ -246,6 +298,7 @@ Item {
                                                     { k: qsTr("Entry address"), v: page.detail.entry || "" },
                                                     { k: qsTr("RVA (derived)"), v: page.detail.rva || "" },
                                                     { k: qsTr("Mapped file offset"), v: page.detail.fileOffset || "" },
+                                                    { k: qsTr("Mapping status"), v: (page.detail.offsetMapping || "") + (page.detail.offsetMappingNote ? " · " + page.detail.offsetMappingNote : "") },
                                                     { k: qsTr("Parameters"), v: page.detail.parameters || "" },
                                                     { k: qsTr("Body size"), v: (page.detail.bodySize !== undefined ? page.detail.bodySize : 0) + " bytes" },
                                                     { k: qsTr("Basic blocks"), v: "" + (page.detail.blockCount || 0) },

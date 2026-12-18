@@ -166,6 +166,24 @@ def main():
     put64(te, 16, 0x140000000)
     seeds["te_header"] = bytes(te)
 
+    # Intel flash descriptor with one bounded region.
+    ifd = bytearray(0x1000)
+    ifd[0x10:0x14] = struct.pack("<I", 0x0FF0A55A)
+    ifd[0x14:0x18] = struct.pack("<I", 3)
+    ifd[0x54:0x58] = struct.pack("<I", 0x000F0000)
+    seeds["intel_ifd"] = bytes(ifd)
+
+    # AMD PSP directory candidate with a valid bounded table and zero-sum checksum.
+    psp = bytearray(0x100)
+    psp[0:4] = b"$PSP"
+    psp[4:8] = struct.pack("<I", 0)
+    psp[8:12] = struct.pack("<I", 1)
+    psp[12:16] = struct.pack("<I", 0x10)
+    psp[16:32] = struct.pack("<IIII", 1, 0, 0x40, 0x80)
+    s = sum(struct.unpack_from("<I", psp, i)[0] for i in range(0, len(psp), 4)) & 0xFFFFFFFF
+    psp[4:8] = struct.pack("<I", (-s) & 0xFFFFFFFF)
+    seeds["amd_psp_directory"] = bytes(psp)
+
     for name, data in seeds.items():
         (out / name).write_bytes(data)
     print(f"wrote {len(seeds)} fuzz seeds to {out}")

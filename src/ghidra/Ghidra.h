@@ -7,6 +7,7 @@
 #include <QByteArray>
 #include <QString>
 #include <QStringList>
+#include <QVector>
 
 #include <optional>
 #include <vector>
@@ -15,12 +16,15 @@ namespace fs {
 
 struct GhidraInstallationInfo {
     bool valid = false;
+    bool compatible = false;
     QString installDir;
     QString headlessScript;
     QString guiLauncher;
     QString javaPath;
     QString ghidraVersion;
     QString javaVersion;
+    int requiredJavaMajor = 17;
+    QString compatibilityNote;
     QString error;
 };
 
@@ -71,6 +75,8 @@ struct GhidraFunction {
     std::optional<uint64_t> rva;
     std::optional<uint64_t> fileOffset;
     uint64_t bodySize = 0;
+    QString offsetMapping = QStringLiteral("unmapped"); // mapped | unmapped | ambiguous | virtual-tail
+    QString offsetMappingNote;
     QString decompiled;
     bool decompilationAvailable = false;
     QVector<GhidraParameter> parameters;
@@ -159,6 +165,8 @@ struct GhidraAnalysisResult {
     QStringList warnings;
     QStringList errors;
     bool truncated = false;
+    bool cacheHit = false;
+    QString cacheKey;
     QString backend = QStringLiteral("ghidra-headless");
 };
 
@@ -196,7 +204,29 @@ struct GhidraAnalyzeRequest {
     QString baseDataDir; // empty = QStandardPaths::AppDataLocation
     int timeoutMs = 300000;
     int analysisTimeoutSec = 180;
+    bool useCache = true;
+    QString analysisParameters = QStringLiteral("default"); // affects cache identity
 };
+
+struct GhidraProjectRecord {
+    QString projectName;
+    QString projectDir;
+    QString projectPath;
+    QString payloadPath;
+    QString exportJsonPath;
+    QString logPath;
+    QString modifiedAt;
+    bool hasExport = false;
+    bool hasLog = false;
+};
+
+/// Bounded listing of application-owned isolated Ghidra projects.
+[[nodiscard]] QVector<GhidraProjectRecord> listGhidraProjects(const QString &baseDataDir, QString *error = nullptr);
+/// Remove one named application-owned project directory after safe path validation.
+bool removeGhidraProject(const QString &baseDataDir, const QString &projectName, QString *error = nullptr);
+/// Compute the cache key for artifact hash, Ghidra version and analysis parameters.
+[[nodiscard]] QString ghidraCacheKey(const QString &payloadSha256, const QString &ghidraVersion,
+                                     const QString &analysisParameters);
 
 /// Run Ghidra's official headless analyzer in an isolated application-owned project directory.
 /// Requires explicit invocation by the user. No shell is used; argument arrays are passed to QProcess.

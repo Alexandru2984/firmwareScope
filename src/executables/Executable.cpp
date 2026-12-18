@@ -1045,10 +1045,21 @@ void finalizeExecutable(ExecutableInfo &info)
 
 } // namespace
 
-std::optional<uint64_t> ExecutableInfo::rvaToOffset(uint64_t rva) const
+ExecutableMapping ExecutableInfo::mapRva(uint64_t rva) const
 {
-    if (rva < headerSize && rva < size)
-        return rva;
+    ExecutableMapping result;
+    if (!valid) {
+        result.note = QStringLiteral("executable header was not validated");
+        return result;
+    }
+    if (rva < headerSize && rva < size) {
+        result.mapped = true;
+        result.offset = rva;
+        result.note = QStringLiteral("header file range");
+        return result;
+    }
+    std::optional<uint64_t> offset;
+    bool virtualTail = false;
     for (const auto &s : sections) {
         if (rva < s.virtualAddress)
             continue;
@@ -1056,14 +1067,55 @@ std::optional<uint64_t> ExecutableInfo::rvaToOffset(uint64_t rva) const
         const uint64_t virtualExtent = std::max(s.virtualSize, s.rawSize);
         if (delta >= virtualExtent)
             continue;
-        if (delta >= s.rawSize)
-            return std::nullopt; // zero-filled virtual tail, not backed by file bytes
+        if (delta >= s.rawSize) {
+            virtualTail = true;
+            continue;
+        }
         uint64_t fileOff = 0;
         if (!checkedAdd(s.rawOffset, delta, fileOff) || fileOff >= size)
-            return std::nullopt;
-        return fileOff;
+            continue;
+        if (!offset) {
+            offset = fileOff;
+        } else if (*offset != fileOff) {
+            result.ambiguous = true;
+            result.note = QStringLiteral("virtual address lies in overlapping file-backed sections mapping to different file offsets");
+            return result;
+        }
     }
-    return std::nullopt;
+    if (offset) {
+        result.mapped = true;
+        result.offset = *offset;
+        result.note = result.ambiguous ? QStringLiteral("ambiguous section mapping") : QStringLiteral("validated section raw-data mapping");
+        return result;
+    }
+    result.virtualTail = virtualTail;
+    result.note = virtualTail ? QStringLiteral("virtual-only tail without file-backed bytes")
+                              : QStringLiteral("address is outside validated file-backed sections");
+    return result;
+}
+
+ExecutableMapping ExecutableInfo::mapVa(uint64_t va) const
+{
+    ExecutableMapping result;
+    if (!valid) {
+        result.note = QStringLiteral("executable header was not validated");
+        return result;
+    }
+    if (!hasImageBase) {
+        result.note = QStringLiteral("image base is not declared; VA mapping is unavailable");
+        return result;
+    }
+    if (va < imageBase) {
+        result.note = QStringLiteral("address is below the declared image base");
+        return result;
+    }
+    return mapRva(va - imageBase);
+}
+
+std::optional<uint64_t> ExecutableInfo::rvaToOffset(uint64_t rva) const
+{
+    const ExecutableMapping mapping = mapRva(rva);
+    return mapping.mapped ? std::optional<uint64_t>(mapping.offset) : std::nullopt;
 }
 
 std::optional<uint64_t> ExecutableInfo::vaToOffset(uint64_t va) const

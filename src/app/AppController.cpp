@@ -1,10 +1,12 @@
 #include "app/AppController.h"
 
+#include "ai/Retrieval.h"
 #include "app/HexView.h"
 #include "app/VisualItems.h"
 #include "core/Hash.h"
 #include "core/Version.h"
 #include "extraction/Extraction.h"
+#include "knowledge/Knowledge.h"
 #include "reporting/Reporting.h"
 #include "search/Search.h"
 
@@ -29,6 +31,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <functional>
 
 namespace fs {
@@ -520,6 +523,18 @@ const QStringList kProjectNoteRoles = {QStringLiteral("index"), QStringLiteral("
 const QStringList kProjectGuidRoles = {QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("guid"), QStringLiteral("label"), QStringLiteral("source")};
 const QStringList kProjectSearchRoles = {QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("name"), QStringLiteral("query"), QStringLiteral("mode")};
 const QStringList kExportHistoryRoles = {QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("imageSha"), QStringLiteral("format"), QStringLiteral("path"), QStringLiteral("exportedAt")};
+const QStringList kKnowledgeRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("id"),
+    QStringLiteral("imageSha"),
+    QStringLiteral("shortSha"),
+    QStringLiteral("kind"),
+    QStringLiteral("name"),
+    QStringLiteral("stableKey"),
+    QStringLiteral("navTarget"),
+    QStringLiteral("preview"),
+    QStringLiteral("createdAt"),
+};
 
 } // namespace
 
@@ -757,6 +772,7 @@ AppController::AppController(QObject *parent)
     projectGuidModel_ = new RecordListModel(kProjectGuidRoles, this);
     projectSearchesModel_ = new RecordListModel(kProjectSearchRoles, this);
     exportHistoryModel_ = new RecordListModel(kExportHistoryRoles, this);
+    knowledgeModel_ = new RecordListModel(kKnowledgeRoles, this);
 
     loadSettings();
     refreshTheme();
@@ -890,6 +906,9 @@ void AppController::loadSettings()
         language_ = QStringLiteral("en");
     bytesPerRow_ = std::clamp(settings_.value(QStringLiteral("hex/bytesPerRow"), 16).toInt(), 4, 64);
     grouping_ = std::clamp(settings_.value(QStringLiteral("hex/grouping"), 1).toInt(), 1, 32);
+    sidebarWidth_ = std::clamp(settings_.value(QStringLiteral("ui/sidebarWidth"), 214).toInt(), 176, 380);
+    inspectorWidth_ = std::clamp(settings_.value(QStringLiteral("ui/inspectorWidth"), 342).toInt(), 260, 620);
+    dockHeight_ = std::clamp(settings_.value(QStringLiteral("ui/dockHeight"), 164).toInt(), 72, 340);
     aiProvider_ = settings_.value(QStringLiteral("ai/provider"), QStringLiteral("ollama")).toString();
     aiEndpoint_ = settings_.value(QStringLiteral("ai/endpoint"), QStringLiteral("http://127.0.0.1:11434")).toString();
     aiModelName_ = settings_.value(QStringLiteral("ai/model"), QString()).toString();
@@ -1025,6 +1044,36 @@ void AppController::setGrouping(int value)
     emit groupingChanged();
 }
 
+void AppController::setSidebarWidth(int value)
+{
+    const int v = std::clamp(value, 176, 380);
+    if (v == sidebarWidth_)
+        return;
+    sidebarWidth_ = v;
+    saveSetting(QStringLiteral("ui/sidebarWidth"), v);
+    emit layoutChanged();
+}
+
+void AppController::setInspectorWidth(int value)
+{
+    const int v = std::clamp(value, 260, 620);
+    if (v == inspectorWidth_)
+        return;
+    inspectorWidth_ = v;
+    saveSetting(QStringLiteral("ui/inspectorWidth"), v);
+    emit layoutChanged();
+}
+
+void AppController::setDockHeight(int value)
+{
+    const int v = std::clamp(value, 72, 340);
+    if (v == dockHeight_)
+        return;
+    dockHeight_ = v;
+    saveSetting(QStringLiteral("ui/dockHeight"), v);
+    emit layoutChanged();
+}
+
 // ---------------------------------------------------------------------------
 // Image documents, tabs and loading
 // ---------------------------------------------------------------------------
@@ -1042,6 +1091,11 @@ ImageDocument *AppController::documentForSize(int index) const
 ImageDocument *AppController::activeDocument() const
 {
     return documentAt(activeIndex_);
+}
+
+QString AppController::appVersion() const
+{
+    return QString::fromLatin1(kAppVersion);
 }
 
 QVariantList AppController::images() const
@@ -1134,6 +1188,7 @@ void AppController::startLoadJob(const QString &path)
         std::shared_ptr<FirmwareImage> image;
         QString sha;
         AcpiScanResult acpi;
+        StructureScanResult structures;
         std::vector<ExecutableRecord> records;
         std::vector<Finding> findings;
     };
@@ -1155,7 +1210,11 @@ void AppController::startLoadJob(const QString &path)
                  result->acpi = scanAcpi(*source, token, [&](uint64_t done, uint64_t total) {
                      report(46 + static_cast<int>(24.0 * (total ? static_cast<double>(done) / static_cast<double>(total) : 1.0)), trApp("Scanning ACPI tables..."));
                  });
-                 report(72, trApp("Discovering executable images..."));
+                 report(70, trApp("Scanning platform structure metadata..."));
+                 result->structures = scanFirmwareStructures(*source, {}, token, [&](uint64_t done, uint64_t total) {
+                     report(70 + static_cast<int>(10.0 * (total ? static_cast<double>(done) / static_cast<double>(total) : 1.0)), trApp("Scanning platform structure metadata..."));
+                 });
+                 report(80, trApp("Discovering executable images..."));
                  result->records = collectExecutableRecords(*result->image, token);
                  std::vector<ExecutableInfo> infos;
                  for (const ExecutableRecord &rec : result->records)
@@ -1170,6 +1229,7 @@ void AppController::startLoadJob(const QString &path)
                  if (!result->source || !result->image)
                      return;
                  auto *doc = new ImageDocument(nextDocId_++, path, result->source, result->image, result->sha, this);
+                 doc->applyStructuresResult(result->structures);
                  std::vector<ExecutableInfo> infos;
                  for (const ExecutableRecord &rec : result->records)
                      infos.push_back(rec.info);
@@ -1184,6 +1244,8 @@ void AppController::startLoadJob(const QString &path)
                          }
                      }
                      refreshDocMarks(doc);
+                     if (doc->projectImageId > 0)
+                         indexDocumentKnowledge(doc, false);
                  }
                  emit imagesChanged();
                  activateDocument(static_cast<int>(documents_.size()) - 1, true);
@@ -1442,24 +1504,58 @@ void AppController::runStructuralCompare()
     auto srcA = docA->fileSource_;
     auto srcB = docB->fileSource_;
     structReady_ = false;
+    revisionResult_ = RevisionComparisonResult{};
     structCompareState_ = QStringLiteral("running");
     structCompareError_.clear();
     structSummary_.clear();
+    auto result = std::make_shared<RevisionComparisonResult>();
+    auto stringsA = docA->stringsReady ? std::make_shared<StringScanResult>(docA->strings_) : nullptr;
+    auto stringsB = docB->stringsReady ? std::make_shared<StringScanResult>(docB->strings_) : nullptr;
+    auto ghidraA = !docA->ghidraAnalyses_.empty() ? std::make_shared<GhidraAnalysisResult>(docA->ghidraAnalyses_.back()) : nullptr;
+    auto ghidraB = !docB->ghidraAnalyses_.empty() ? std::make_shared<GhidraAnalysisResult>(docB->ghidraAnalyses_.back()) : nullptr;
+    const QString labelA = docA->name();
+    const QString labelB = docB->name();
     emit structCompareChanged();
-    auto result = std::make_shared<StructuralCompareResult>();
-    startJob(trApp("Structural firmware comparison"), QStringLiteral("compare"), [result, srcA, srcB](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Structural firmware comparison"), QStringLiteral("compare"), [result, srcA, srcB, stringsA, stringsB, ghidraA, ghidraB, labelA, labelB](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  report(5, trApp("Parsing image A..."));
                  auto a = parseFirmware(srcA, ParseOptions{}, token);
-                 report(30, trApp("Parsing image B..."));
+                 report(25, trApp("Parsing image B..."));
                  auto b = parseFirmware(srcB, ParseOptions{}, token);
-                 report(55, trApp("Comparing firmware structures..."));
-                 *result = compareStructures(*a, *b, token);
+                 std::optional<StringScanResult> localA, localB;
+                 const StringScanResult *strA = nullptr;
+                 const StringScanResult *strB = nullptr;
+                 if (stringsA) {
+                     strA = stringsA.get();
+                 } else {
+                     report(35, trApp("Extracting strings from A..."));
+                     localA = extractStrings(*srcA, StringOptions{4, 1024, 5000, true, true, true, true}, token);
+                     strA = &*localA;
+                 }
+                 if (stringsB) {
+                     strB = stringsB.get();
+                 } else {
+                     report(45, trApp("Extracting strings from B..."));
+                     localB = extractStrings(*srcB, StringOptions{4, 1024, 5000, true, true, true, true}, token);
+                     strB = &*localB;
+                 }
+                 report(55, trApp("Comparing firmware structures, strings and imported functions..."));
+                 RevisionComparisonInput input;
+                 input.oldImage = a.get();
+                 input.newImage = b.get();
+                 input.oldStrings = strA;
+                 input.newStrings = strB;
+                 input.oldGhidra = ghidraA ? ghidraA.get() : nullptr;
+                 input.newGhidra = ghidraB ? ghidraB.get() : nullptr;
+                 input.oldLabel = labelA;
+                 input.newLabel = labelB;
+                 *result = compareRevisions(input, token);
                  if (!result->ok)
                      throw std::runtime_error(result->error.toStdString());
-                 report(100, trApp("Structural comparison complete")); }, [this, gen, result]() {
+                 report(100, trApp("Revision comparison complete")); }, [this, gen, result]() {
                  if (gen != compareGeneration_)
                      return;
-                 structResult_ = *result;
+                 revisionResult_ = *result;
+                 structResult_ = revisionResult_.structural;
                  structResult_.comparable = structResult_.firmwareVolumesCompared > 0;
                  structReady_ = true;
                  structCompareState_ = QStringLiteral("done");
@@ -1498,6 +1594,23 @@ void AppController::runStructuralCompare()
                  structSummary_.insert(QStringLiteral("truncated"), structResult_.truncated);
                  structSummary_.insert(QStringLiteral("comparable"), structResult_.comparable);
                  structSummary_.insert(QStringLiteral("warnings"), structResult_.warnings);
+                 structSummary_.insert(QStringLiteral("evidenceSummary"), revisionResult_.evidenceSummary);
+                 structSummary_.insert(QStringLiteral("stringsCompared"), revisionResult_.stringsCompared);
+                 structSummary_.insert(QStringLiteral("stringsOnlyA"), static_cast<double>(revisionResult_.strings.onlyA));
+                 structSummary_.insert(QStringLiteral("stringsOnlyB"), static_cast<double>(revisionResult_.strings.onlyB));
+                 structSummary_.insert(QStringLiteral("stringsCommon"), static_cast<double>(revisionResult_.strings.commonUnique));
+                 structSummary_.insert(QStringLiteral("functionsCompared"), revisionResult_.functionsCompared);
+                 structSummary_.insert(QStringLiteral("functionSymbolMatches"), revisionResult_.functions.symbolMatches);
+                 structSummary_.insert(QStringLiteral("functionNormalizedMatches"), revisionResult_.functions.normalizedMatches);
+                 structSummary_.insert(QStringLiteral("functionApproxMatches"), revisionResult_.functions.structuralMatches);
+                 structSummary_.insert(QStringLiteral("functionAmbiguousMatches"), revisionResult_.functions.ambiguousMatches);
+                 structSummary_.insert(QStringLiteral("functionOnlyOld"), revisionResult_.functions.onlyOld);
+                 structSummary_.insert(QStringLiteral("functionOnlyNew"), revisionResult_.functions.onlyNew);
+                 structSummary_.insert(QStringLiteral("executableChanges"), static_cast<double>(revisionResult_.executableChanges));
+                 structSummary_.insert(QStringLiteral("relocationChanges"), static_cast<double>(revisionResult_.relocationChanges));
+                 structSummary_.insert(QStringLiteral("paddingOnlyChanges"), static_cast<double>(revisionResult_.paddingOnlyChanges));
+                 structSummary_.insert(QStringLiteral("compressionOnlyChanges"), static_cast<double>(revisionResult_.compressionOnlyChanges));
+                 structSummary_.insert(QStringLiteral("methodology"), revisionResult_.methodology);
                  structSummary_.insert(QStringLiteral("nameA"), structNameA_);
                  structSummary_.insert(QStringLiteral("nameB"), structNameB_);
                  structSummary_.insert(QStringLiteral("shaA"), structShaA_);
@@ -1579,6 +1692,26 @@ void AppController::selectStructDiffRow(int row)
     d.insert(QStringLiteral("oldIntegrity"), e.oldIntegrity);
     d.insert(QStringLiteral("newIntegrity"), e.newIntegrity);
     d.insert(QStringLiteral("summary"), trApp("%1: %2 (%3)").arg(structuralChangeLabel(e.kind), e.name.isEmpty() ? e.nodeType : e.name, e.confidence));
+    {
+        const QString keyA = e.oldStableKey;
+        const QString keyB = e.newStableKey;
+        const ImageDocument *docA = documentAt(compareAIndex_);
+        const ImageDocument *docB = documentAt(compareBIndex_);
+        const uint64_t offA = e.oldOffset == kInvalidOffset ? 0 : e.oldOffset;
+        const uint64_t lenA = e.oldSize;
+        const uint64_t offB = e.newOffset == kInvalidOffset ? 0 : e.newOffset;
+        const uint64_t lenB = e.newSize;
+        d.insert(QStringLiteral("leftTitle"), trApp("A: %1").arg(docA ? docA->name() : QString()));
+        d.insert(QStringLiteral("rightTitle"), trApp("B: %1").arg(docB ? docB->name() : QString()));
+        d.insert(QStringLiteral("leftHtml"), docA && docA->fileSource_ && docA->fileSource_->size() > 0
+                                                 ? excerptHtml(docA->fileSource_, offA, e.kind == StructuralChangeKind::Added ? 0 : std::max<uint64_t>(1, lenA))
+                                                 : QString());
+        d.insert(QStringLiteral("rightHtml"), docB && docB->fileSource_ && docB->fileSource_->size() > 0
+                                                  ? excerptHtml(docB->fileSource_, offB, e.kind == StructuralChangeKind::Removed ? 0 : std::max<uint64_t>(1, lenB))
+                                                  : QString());
+        Q_UNUSED(keyA);
+        Q_UNUSED(keyB);
+    }
     d.insert(QStringLiteral("fields"), fieldList({
                                            {trApp("Change"), structuralChangeLabel(e.kind)},
                                            {trApp("Change category"), e.category},
@@ -1622,7 +1755,11 @@ void AppController::exportStructuralComparison(const QString &format)
     if (path.isEmpty())
         return;
     QString err;
-    const QByteArray bytes = renderComparisonExport(structResult_, fmt, structNameA_, structNameB_, structShaA_, structShaB_, &err);
+    QByteArray bytes;
+    if (fmt == ReportFormat::Json || fmt == ReportFormat::Html)
+        bytes = renderRevisionComparisonExport(revisionResult_, fmt, structNameA_, structNameB_, structShaA_, structShaB_, &err);
+    else
+        bytes = renderComparisonExport(structResult_, fmt, structNameA_, structNameB_, structShaA_, structShaB_, &err);
     if (!err.isEmpty() || !writeReportFile(path, bytes, true, &err)) {
         showMessage(QStringLiteral("error"), trApp("Could not export comparison: %1").arg(err));
         return;
@@ -2433,6 +2570,9 @@ void AppController::updateInspector()
                 add(trApp("Source hash provenance"), doc->ghidraInfo_.value(QStringLiteral("sourceHashVerified")).toBool()
                                                          ? trApp("Export SHA-256 matches selected payload")
                                                          : trApp("Not embedded in export; payload identity from adapter context"));
+                add(trApp("Analysis cache"), doc->ghidraInfo_.value(QStringLiteral("cacheHit")).toBool()
+                                                 ? trApp("Validated cache hit (artifact hash, Ghidra version and analysis parameters matched)")
+                                                 : trApp("Fresh headless run"));
                 add(trApp("Project"), doc->ghidraInfo_.value(QStringLiteral("projectDir")).toString());
                 add(trApp("Export JSON"), doc->ghidraInfo_.value(QStringLiteral("exportJsonPath")).toString());
                 add(trApp("Log"), doc->ghidraInfo_.value(QStringLiteral("logPath")).toString());
@@ -2616,6 +2756,149 @@ void AppController::selectGhidraFunctionRow(int row)
         return;
     doc->selectGhidraFunction(row);
     updateInspector();
+}
+
+void AppController::selectGhidraSymbolRow(int row)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc)
+        return;
+    doc->selectGhidraSymbol(row);
+    updateInspector();
+}
+
+void AppController::navigateGhidraFunctionToHex()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || doc->ghidraCurrentAnalysis_ < 0 || doc->ghidraCurrentAnalysis_ >= static_cast<int>(doc->ghidraAnalyses_.size()) ||
+        doc->selectedGhidraFunction_ < 0 || doc->ghidraFunctionDetail_.isEmpty()) {
+        showMessage(QStringLiteral("info"), trApp("Select an analyzed Ghidra function first."));
+        return;
+    }
+    const double off = doc->ghidraFunctionDetail_.value(QStringLiteral("fileOffsetValue")).toDouble();
+    const uint64_t length = std::max<uint64_t>(1, static_cast<uint64_t>(std::max(0.0, doc->ghidraFunctionDetail_.value(QStringLiteral("bodySize")).toDouble())));
+    if (off < 0) {
+        showMessage(QStringLiteral("warning"), trApp("This function's address has no unambiguous file-backed mapping to the selected executable payload."));
+        return;
+    }
+    const GhidraAnalysisResult &analysis = doc->ghidraAnalyses_[static_cast<size_t>(doc->ghidraCurrentAnalysis_)];
+    std::shared_ptr<const ByteSource> stream = doc->fileSource_;
+    uint64_t base = static_cast<uint64_t>(std::llround(off));
+    bool derived = false;
+    QString provenance = trApp("Original image bytes (physical offsets)");
+    for (const ExecutableRecord &rec : doc->execRecords_) {
+        QString recName;
+        if (rec.node && !rec.node->name.isEmpty())
+            recName = rec.node->name;
+        if (rec.node && rec.node->guid)
+            recName = QString::fromStdString(rec.node->guid->toString());
+        if (recName != analysis.executableName && rec.node)
+            continue;
+        if (rec.node && rec.node->source && rec.node->payloadSize() > 0) {
+            stream = rec.node->source;
+            base = rec.node->payloadOffset() + static_cast<uint64_t>(std::llround(off));
+            derived = rec.node->derived;
+            provenance = derived ? rec.node->provenance : trApp("Original image bytes (physical offsets)");
+        } else {
+            stream = doc->fileSource_;
+            base = static_cast<uint64_t>(std::llround(off));
+        }
+        break;
+    }
+    if (!stream || !stream->inRange(base, 1)) {
+        showMessage(QStringLiteral("warning"), trApp("The mapped function offset lies outside the available executable byte stream."));
+        return;
+    }
+    const uint64_t take = std::max<uint64_t>(1, std::min<uint64_t>(length, stream->size() - base));
+    doc->setHexHighlight(base, take);
+    hexSelStart_ = base;
+    hexSelLength_ = take;
+    setHexSearchState({}, -1, QString());
+    doc->setHexSource(stream, provenance, derived, 0);
+    refreshHexInspection();
+    emit hexInspectionChanged();
+    setCurrentPage(QStringLiteral("hex"));
+    doc->requestHexJump(base, take);
+    updateInspector();
+}
+
+void AppController::navigateGhidraSymbolToHex()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || doc->ghidraCurrentAnalysis_ < 0 || doc->ghidraCurrentAnalysis_ >= static_cast<int>(doc->ghidraAnalyses_.size()) ||
+        doc->selectedGhidraSymbol_ < 0 || doc->ghidraSymbolDetail_.isEmpty()) {
+        showMessage(QStringLiteral("info"), trApp("Select an imported Ghidra symbol first."));
+        return;
+    }
+    const double off = doc->ghidraSymbolDetail_.value(QStringLiteral("fileOffsetValue")).toDouble();
+    if (off < 0) {
+        showMessage(QStringLiteral("warning"), trApp("This symbol's address has no unambiguous file-backed mapping."));
+        return;
+    }
+    const GhidraAnalysisResult &analysis = doc->ghidraAnalyses_[static_cast<size_t>(doc->ghidraCurrentAnalysis_)];
+    std::shared_ptr<const ByteSource> stream = doc->fileSource_;
+    uint64_t base = static_cast<uint64_t>(std::llround(off));
+    bool derived = false;
+    QString provenance = trApp("Original image bytes (physical offsets)");
+    for (const ExecutableRecord &rec : doc->execRecords_) {
+        QString recName;
+        if (rec.node && !rec.node->name.isEmpty())
+            recName = rec.node->name;
+        if (rec.node && rec.node->guid)
+            recName = QString::fromStdString(rec.node->guid->toString());
+        if (recName != analysis.executableName && rec.node)
+            continue;
+        if (rec.node && rec.node->source && rec.node->payloadSize() > 0) {
+            stream = rec.node->source;
+            base = rec.node->payloadOffset() + static_cast<uint64_t>(std::llround(off));
+            derived = rec.node->derived;
+            provenance = derived ? rec.node->provenance : trApp("Original image bytes (physical offsets)");
+        }
+        break;
+    }
+    if (!stream || !stream->inRange(base, 1)) {
+        showMessage(QStringLiteral("warning"), trApp("The mapped symbol offset lies outside the available executable byte stream."));
+        return;
+    }
+    doc->setHexHighlight(base, 16);
+    hexSelStart_ = base;
+    hexSelLength_ = std::min<uint64_t>(16, stream->size() - base);
+    setHexSearchState({}, -1, QString());
+    doc->setHexSource(stream, provenance, derived, 0);
+    refreshHexInspection();
+    emit hexInspectionChanged();
+    setCurrentPage(QStringLiteral("hex"));
+    doc->requestHexJump(base, hexSelLength_);
+    updateInspector();
+}
+
+void AppController::navigateGhidraToExecutableTree()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || doc->ghidraCurrentAnalysis_ < 0 || doc->ghidraCurrentAnalysis_ >= static_cast<int>(doc->ghidraAnalyses_.size())) {
+        showMessage(QStringLiteral("info"), trApp("Run Ghidra analysis on an executable first."));
+        return;
+    }
+    const QString name = doc->ghidraAnalyses_[static_cast<size_t>(doc->ghidraCurrentAnalysis_)].executableName;
+    for (int i = 0; i < static_cast<int>(doc->execRecords_.size()); ++i) {
+        const ExecutableRecord &rec = doc->execRecords_[static_cast<size_t>(i)];
+        QString recName;
+        if (rec.node && !rec.node->name.isEmpty())
+            recName = rec.node->name;
+        if (rec.node && rec.node->guid)
+            recName = QString::fromStdString(rec.node->guid->toString());
+        if (rec.node && recName == name) {
+            const int nodeId = doc->treeModel_->nodeIdForPointer(rec.node);
+            if (nodeId >= 0) {
+                doc->treeModel_->revealNode(nodeId);
+                selectTreeNode(nodeId);
+                setCurrentPage(QStringLiteral("explorer"));
+                updateInspector();
+                return;
+            }
+        }
+    }
+    showMessage(QStringLiteral("info"), trApp("No matching firmware tree node is available for this analyzed executable."));
 }
 
 void AppController::selectGhidraAnalysisRow(int row)
@@ -3130,6 +3413,8 @@ void AppController::runStrings()
                                                                                                                                                         }); }, [this, ptr, result]() {
                  if (!ptr || ptr->closed) return;
                  ptr->applyStringsResult(*result);
+                 if (ptr->projectImageId > 0)
+                     indexDocumentKnowledge(ptr.data(), false);
                  showMessage(QStringLiteral("info"), trApp("String extraction completed: %1 candidate(s).").arg(ptr->strings_.totalFound)); }, [ptr](const QString &error) {
                  if (!ptr || ptr->closed) return;
                  ptr->setStringsState(QStringLiteral("failed"));
@@ -3250,12 +3535,15 @@ void AppController::checkGhidraInstallation()
     const GhidraInstallationInfo info = discoverGhidra(ghidraInstallDir_);
     ghidraInstallation_.clear();
     ghidraInstallation_.insert(QStringLiteral("valid"), info.valid);
+    ghidraInstallation_.insert(QStringLiteral("compatible"), info.compatible);
     ghidraInstallation_.insert(QStringLiteral("installDir"), info.installDir);
     ghidraInstallation_.insert(QStringLiteral("headlessScript"), info.headlessScript);
     ghidraInstallation_.insert(QStringLiteral("guiLauncher"), info.guiLauncher);
     ghidraInstallation_.insert(QStringLiteral("javaPath"), info.javaPath);
     ghidraInstallation_.insert(QStringLiteral("ghidraVersion"), info.ghidraVersion);
     ghidraInstallation_.insert(QStringLiteral("javaVersion"), info.javaVersion);
+    ghidraInstallation_.insert(QStringLiteral("requiredJavaMajor"), info.requiredJavaMajor);
+    ghidraInstallation_.insert(QStringLiteral("compatibilityNote"), info.compatibilityNote);
     ghidraInstallation_.insert(QStringLiteral("error"), info.error);
     emit ghidraSettingsChanged();
 }
@@ -3334,6 +3622,8 @@ void AppController::runGhidraOnSelectedExecutable()
                  if (!ptr || ptr->closed) return;
                  ptr->applyGhidraResult(*result);
                  if (result->ok) {
+                     if (ptr->projectImageId > 0)
+                         indexDocumentKnowledge(ptr.data(), false);
                      showMessage(QStringLiteral("info"), trApp("Ghidra analysis imported: %1 function(s) from %2.").arg(result->functions.size()).arg(result->executableName));
                  } else {
                      showMessage(QStringLiteral("error"), trApp("Ghidra analysis failed: %1").arg(result->error));
@@ -3570,9 +3860,20 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         else
             scope = QStringLiteral("summary");
     }
-    auto add = [&](const QString &id, const QString &title, const QString &content, int priority = 50) {
+    if (scope == QStringLiteral("module") || scope == QStringLiteral("metadata"))
+        scope = QStringLiteral("node");
+    else if (scope == QStringLiteral("diff"))
+        scope = QStringLiteral("comparison");
+    else if (scope == QStringLiteral("function") || scope == QStringLiteral("decompiler"))
+        scope = QStringLiteral("ghidra");
+    else if (scope == QStringLiteral("security"))
+        scope = QStringLiteral("findings");
+    if (scope == QStringLiteral("inspector") || scope.isEmpty())
+        scope = QStringLiteral("summary");
+    auto add = [&](const QString &id, const QString &title, const QString &content, int priority = 50,
+                   const QString &locator = {}, const QString &address = {}) {
         if (!content.trimmed().isEmpty())
-            sections.append(AiContextSection{id, title, content, priority});
+            sections.append(AiContextSection{id, title, content, priority, locator.left(512), address.left(256)});
     };
     if (scope == QStringLiteral("summary")) {
         scopeTitle = trApp("Firmware summary");
@@ -3595,7 +3896,8 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                      .arg(static_cast<int>(doc->findings_.size()));
         if (!doc->image_->warnings.isEmpty())
             lines << trApp("Image-level parser notices: %1").arg(doc->image_->warnings.join(QStringLiteral(" | ")));
-        add(QStringLiteral("image:summary"), trApp("Firmware image summary"), lines.join(QLatin1Char('\n')), 10);
+        add(QStringLiteral("image:summary"), trApp("Firmware image summary"), lines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("imageSha256=%1;size=%2").arg(doc->sha256_).arg(doc->image_->imageSize));
         if (doc->entropyReady && doc->entropy_.ok)
             add(QStringLiteral("entropy:summary"), trApp("Entropy summary"),
                 trApp("Window size %1 bytes; mean %2, min %3, max %4 bits/byte; %5 windows at or above 7.5 bits/byte. High entropy is not proof of encryption.")
@@ -3632,7 +3934,11 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             const Bytes preview = node->source->read(node->payloadOffset(), std::min<uint64_t>(node->payloadSize(), 256));
             lines << trApp("Payload preview (first %1 byte(s), unparsed bytes):").arg(preview.size()) << bytesToHex(preview, true, true);
         }
-        add(QStringLiteral("node:%1").arg(info.value(QStringLiteral("stableKey")).toString()), trApp("Selected node: %1").arg(info.value(QStringLiteral("name")).toString()), lines.join(QLatin1Char('\n')), 10);
+        add(QStringLiteral("node:%1").arg(info.value(QStringLiteral("stableKey")).toString()), trApp("Selected node: %1").arg(info.value(QStringLiteral("name")).toString()), lines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("nodeStableKey=%1;physicalOffset=%2;logicalOffset=%3;size=%4;derived=%5")
+                .arg(info.value(QStringLiteral("stableKey")).toString(), info.value(QStringLiteral("physicalOffset")).toString(),
+                     info.value(QStringLiteral("logicalOffset")).toString(), info.value(QStringLiteral("size")).toString(),
+                     info.value(QStringLiteral("derived")).toBool() ? QStringLiteral("yes") : QStringLiteral("no")));
     } else if (scope == QStringLiteral("hex")) {
         if (hexSelLength_ == 0 || !doc->hexSource_) {
             error = trApp("Select one or more bytes in the Hex Viewer first.");
@@ -3646,7 +3952,8 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             const QVariantMap fm = v.toMap();
             lines << QStringLiteral("%1: %2").arg(fm.value(QStringLiteral("name")).toString(), fm.value(QStringLiteral("value")).toString());
         }
-        add(QStringLiteral("hex:selection"), trApp("Selected byte range"), lines.join(QLatin1Char('\n')), 10);
+        add(QStringLiteral("hex:selection"), trApp("Selected byte range"), lines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("offset=0x%1;length=0x%2;derived=%3").arg(hexSelStart_, 0, 16).arg(hexSelLength_, 0, 16).arg(doc->hexDerived_ ? QStringLiteral("yes") : QStringLiteral("no")));
     } else if (scope == QStringLiteral("acpi")) {
         if (selectedAcpiIndex_ < 0 || selectedAcpiIndex_ >= static_cast<int>(doc->acpi_.tables.size())) {
             error = trApp("Select a detected ACPI table first.");
@@ -3662,7 +3969,8 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         if (!t.warnings.isEmpty())
             lines << trApp("Warnings: %1").arg(t.warnings.join(QStringLiteral(" | ")));
         lines << trApp("Note: fields are decoded from actual table bytes. AML is not executed and physical table addresses are not dereferenced.");
-        add(QStringLiteral("acpi:%1").arg(selectedAcpiIndex_), trApp("ACPI table %1").arg(t.signature), lines.join(QLatin1Char('\n')), 10);
+        add(QStringLiteral("acpi:%1").arg(selectedAcpiIndex_), trApp("ACPI table %1").arg(t.signature), lines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("offset=0x%1;length=0x%2;checksum=%3").arg(t.offset, 0, 16).arg(t.declaredLength, 0, 16).arg(t.checksumValid ? QStringLiteral("valid") : QStringLiteral("mismatch")));
     } else if (scope == QStringLiteral("executable")) {
         if (doc->selectedExecutableIndex_ < 0 || doc->executableDetail_.isEmpty()) {
             error = trApp("Select an executable image first.");
@@ -3676,14 +3984,22 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             lines << QStringLiteral("%1: %2").arg(fm.value(QStringLiteral("name")).toString(), fm.value(QStringLiteral("value")).toString());
         }
         lines << trApp("Note: static header, section and import/export inspection only. Firmware executables are not assumed to behave like operating-system programs, and signatures are not verified.");
-        add(QStringLiteral("executable:%1").arg(doc->selectedExecutableIndex_), trApp("Executable inspection"), lines.join(QLatin1Char('\n')), 10);
+        const ExecutableRecord &selectedRec = doc->execRecords_[static_cast<size_t>(doc->selectedExecutableIndex_)];
+        const QString entryLocator = selectedRec.info.entryPointOffset == kInvalidOffset
+                                         ? QStringLiteral("fileOffset=unmapped")
+                                         : QStringLiteral("fileOffset=0x%1").arg(selectedRec.info.entryPointOffset, 0, 16);
+        add(QStringLiteral("executable:%1").arg(doc->selectedExecutableIndex_), trApp("Executable inspection"), lines.join(QLatin1Char('\n')), 10,
+            entryLocator + QStringLiteral(";size=0x%1;format=%2").arg(selectedRec.info.size, 0, 16).arg(selectedRec.info.format),
+            formatOffset(selectedRec.info.entryPoint));
     } else if (scope == QStringLiteral("disassembly")) {
         if (disasmState_ != QStringLiteral("done") || lastDisasmContext_.isEmpty()) {
             error = trApp("Run a disassembly first.");
             return sections;
         }
         scopeTitle = trApp("Static disassembly range");
-        add(QStringLiteral("disasm:range"), trApp("Capstone disassembly"), lastDisasmContext_, 10);
+        add(QStringLiteral("disasm:range"), trApp("Capstone disassembly"), lastDisasmContext_, 10,
+            QStringLiteral("offset=%1;length=%2").arg(disasmSummary_.value(QStringLiteral("rangeOffset")).toString(), QString::number(static_cast<quint64>(disasmSummary_.value(QStringLiteral("rangeLength")).toDouble()))),
+            disasmSummary_.value(QStringLiteral("baseAddress")).toString());
     } else if (scope == QStringLiteral("ghidra")) {
         if (doc->ghidraCurrentAnalysis_ < 0 || doc->ghidraCurrentAnalysis_ >= static_cast<int>(doc->ghidraAnalyses_.size()) || doc->selectedGhidraFunction_ < 0 || doc->ghidraFunctionDetail_.isEmpty()) {
             error = trApp("Run Ghidra analysis and select an analyzed function first.");
@@ -3722,7 +4038,9 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             const QVariantMap im = v.toMap();
             lines << QStringLiteral("%1 | %2 | %3 %4 | %5").arg(im.value(QStringLiteral("address")).toString(), im.value(QStringLiteral("bytes")).toString(), im.value(QStringLiteral("mnemonic")).toString(), im.value(QStringLiteral("operands")).toString(), im.value(QStringLiteral("fileOffset")).toString());
         }
-        add(QStringLiteral("ghidra:function:%1").arg(d.value(QStringLiteral("name")).toString()), trApp("Ghidra function: %1").arg(d.value(QStringLiteral("name")).toString()), lines.join(QLatin1Char('\n')), 10);
+        add(QStringLiteral("ghidra:function:%1").arg(d.value(QStringLiteral("name")).toString()), trApp("Ghidra function: %1").arg(d.value(QStringLiteral("name")).toString()), lines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("fileOffset=%1;entry=%2;payloadSha256=%3").arg(d.value(QStringLiteral("fileOffset")).toString(), d.value(QStringLiteral("entry")).toString(), res.payloadSha256),
+            d.value(QStringLiteral("entry")).toString());
     } else if (scope == QStringLiteral("comparison")) {
         if (!rawReady_ && !structReady_) {
             error = trApp("Run a raw or structural comparison first.");
@@ -3745,7 +4063,8 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                 lines << trApp("Selected A excerpt (HTML with highlighted bytes):") << compareDetail_.value(QStringLiteral("leftHtml")).toString();
                 lines << trApp("Selected B excerpt (HTML with highlighted bytes):") << compareDetail_.value(QStringLiteral("rightHtml")).toString();
             }
-            add(QStringLiteral("comparison:raw"), trApp("Raw binary comparison"), lines.join(QLatin1Char('\n')), 10);
+            add(QStringLiteral("comparison:raw"), trApp("Raw binary comparison"), lines.join(QLatin1Char('\n')), 10,
+                QStringLiteral("shaA=%1;shaB=%2;selectedOffsetA=%3;selectedOffsetB=%4").arg(rawShaA_, rawShaB_, compareDetail_.value(QStringLiteral("offsetA")).toString(), compareDetail_.value(QStringLiteral("offsetB")).toString()));
         }
         if (structReady_) {
             QStringList lines;
@@ -3777,7 +4096,13 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             if (!compareDetail_.isEmpty() && compareDetail_.value(QStringLiteral("mode")).toString() == QStringLiteral("structural"))
                 lines << trApp("Currently selected structural difference: %1").arg(compareDetail_.value(QStringLiteral("summary")).toString());
             lines << trApp("Matching note: duplicate GUIDs are paired deterministically; content-identical moves are probable, not certain, identity matches.");
-            add(QStringLiteral("comparison:structural"), trApp("Structural firmware comparison"), lines.join(QLatin1Char('\n')), 10);
+            if (revisionResult_.ok && !revisionResult_.evidenceSummary.isEmpty())
+                lines << trApp("Detailed revision evidence summary: %1").arg(revisionResult_.evidenceSummary);
+            add(QStringLiteral("comparison:structural"), trApp("Structural firmware comparison"), lines.join(QLatin1Char('\n')), 10,
+                QStringLiteral("shaA=%1;shaB=%2;entries=%3;selectedOldOffset=%4;selectedNewOffset=%5")
+                    .arg(structShaA_, structShaB_)
+                    .arg(structResult_.entries.size())
+                    .arg(compareDetail_.value(QStringLiteral("oldOffset")).toString(), compareDetail_.value(QStringLiteral("newOffset")).toString()));
         }
     } else if (scope == QStringLiteral("findings") || scope == QStringLiteral("security")) {
         scopeTitle = trApp("Security and integrity findings");
@@ -3789,14 +4114,18 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                 lines << trApp("... further findings omitted from context");
                 break;
             }
-            lines << trApp("[%1] severity=%2 confidence=%3 category=%4 offset=%5").arg(f.id, f.severity, f.confidence, f.category, formatOffset(f.offset))
-                  << trApp("  Title: %1").arg(f.title)
-                  << trApp("  Description: %1").arg(f.description)
-                  << trApp("  Evidence: %1").arg(f.evidence)
-                  << trApp("  Reference: %1").arg(f.specRef)
-                  << trApp("  Guidance: %1").arg(f.recommendation);
+            QStringList findingLines;
+            findingLines << trApp("[%1] severity=%2 confidence=%3 category=%4 offset=%5").arg(f.id, f.severity, f.confidence, f.category, formatOffset(f.offset))
+                         << trApp("  Title: %1").arg(f.title)
+                         << trApp("  Description: %1").arg(f.description)
+                         << trApp("  Evidence: %1").arg(f.evidence)
+                         << trApp("  Reference: %1").arg(f.specRef)
+                         << trApp("  Guidance: %1").arg(f.recommendation);
+            add(QStringLiteral("finding:%1").arg(f.id), trApp("Finding %1: %2").arg(f.id, f.title), findingLines.join(QLatin1Char('\n')), 10 + count,
+                QStringLiteral("offset=0x%1;length=0x%2").arg(f.offset, 0, 16).arg(f.length, 0, 16));
         }
-        add(QStringLiteral("findings:all"), trApp("All integrity findings"), lines.join(QLatin1Char('\n')), 10);
+        if (count == 0)
+            add(QStringLiteral("findings:none"), trApp("Security review"), trApp("No evidence-based findings were produced for this image. Absence of findings is not a security certification."), 10);
     } else if (scope == QStringLiteral("finding")) {
         if (selectedFindingIndex_ < 0 || selectedFindingIndex_ >= static_cast<int>(doc->findings_.size())) {
             error = trApp("Select a finding in Security Review first.");
@@ -3813,7 +4142,8 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
               << trApp("Evidence: %1").arg(f.evidence)
               << trApp("Specification reference: %1").arg(f.specRef)
               << trApp("Recommended investigation: %1").arg(f.recommendation);
-        add(QStringLiteral("finding:%1").arg(f.id), trApp("Integrity finding %1").arg(f.id), lines.join(QLatin1Char('\n')), 10);
+        add(QStringLiteral("finding:%1").arg(f.id), trApp("Integrity finding %1").arg(f.id), lines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("offset=0x%1;length=0x%2;nodeId=%3").arg(f.offset, 0, 16).arg(f.length, 0, 16).arg(f.nodeId));
     } else if (scope == QStringLiteral("string")) {
         if (selectedStringIndex_ < 0 || selectedStringIndex_ >= doc->stringsModel_->count()) {
             error = trApp("Select an extracted string first.");
@@ -3826,7 +4156,7 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                 .arg(r.value(QStringLiteral("offset")).toString(), r.value(QStringLiteral("encoding")).toString())
                 .arg(r.value(QStringLiteral("length")).toInt())
                 .arg(r.value(QStringLiteral("text")).toString()),
-            10);
+            10, QStringLiteral("offset=%1;length=%2").arg(r.value(QStringLiteral("offset")).toString()).arg(r.value(QStringLiteral("length")).toInt()));
     } else if (scope == QStringLiteral("signature")) {
         if (selectedSignatureIndex_ < 0 || selectedSignatureIndex_ >= doc->signaturesModel_->count()) {
             error = trApp("Select a signature hit first.");
@@ -3888,6 +4218,7 @@ void AppController::askAssistant(const QString &scope)
         error = trApp("No firmware image is open.");
     pendingBundle_ = AiContextBundle{};
     hasPendingBundle_ = false;
+    pendingCandidateSections_ = sections;
     assistantContextInfo_.clear();
     if (error.isEmpty()) {
         pendingBundle_ = buildAssistantContext(title, doc->name_, doc->sha256_, sections, aiContextBudget_);
@@ -4025,6 +4356,7 @@ void AppController::sendAssistantMessage(const QString &text)
             emit assistantChanged();
             return;
         }
+        pendingCandidateSections_ = sections;
         pendingBundle_ = buildAssistantContext(title, doc->name_, doc->sha256_, sections, aiContextBudget_);
         hasPendingBundle_ = true;
         assistantContextInfo_.insert(QStringLiteral("scope"), title);
@@ -4032,9 +4364,26 @@ void AppController::sendAssistantMessage(const QString &text)
         assistantContextInfo_.insert(QStringLiteral("artifactLabel"), doc->name_);
         assistantContextInfo_.insert(QStringLiteral("artifactSha256"), doc->sha256_);
         assistantContextInfo_.insert(QStringLiteral("evidenceCount"), static_cast<int>(pendingBundle_.evidenceIds.size()));
+        assistantContextInfo_.insert(QStringLiteral("omittedCount"), static_cast<int>(pendingBundle_.omittedIds.size()));
         assistantContextInfo_.insert(QStringLiteral("estimatedTokens"), pendingBundle_.estimatedTokens);
         assistantContextInfo_.insert(QStringLiteral("truncated"), pendingBundle_.truncated);
         assistantContextInfo_.insert(QStringLiteral("error"), QString());
+    }
+    // Deterministic bounded evidence retrieval runs against the prepared candidate sections
+    // using the actual question before the bundle is serialized for generation.
+    if (!pendingCandidateSections_.isEmpty() && question.size() >= 2) {
+        const AiRetrievalResult retrieved = retrieveEvidenceForQuestion(question, pendingCandidateSections_, 16);
+        if (!retrieved.sections.isEmpty()) {
+            const QString scopeKey = assistantContextInfo_.value(QStringLiteral("scopeKey")).toString();
+            pendingBundle_ = buildAssistantContext(scopeKey.isEmpty() ? QStringLiteral("selected") : scopeKey,
+                                                   doc->name_, doc->sha256_, retrieved.sections, aiContextBudget_);
+            hasPendingBundle_ = true;
+            assistantContextInfo_.insert(QStringLiteral("evidenceCount"), static_cast<int>(pendingBundle_.evidenceIds.size()));
+            assistantContextInfo_.insert(QStringLiteral("omittedCount"), static_cast<int>(pendingBundle_.omittedIds.size()));
+            assistantContextInfo_.insert(QStringLiteral("estimatedTokens"), pendingBundle_.estimatedTokens);
+            assistantContextInfo_.insert(QStringLiteral("truncated"), pendingBundle_.truncated);
+            assistantContextInfo_.insert(QStringLiteral("evidenceIds"), pendingBundle_.includedIds);
+        }
     }
     AiSettings settings = currentAiSettings();
     QString error;
@@ -4198,6 +4547,10 @@ void AppController::refreshProjectModels()
         projectGuidModel_->clear();
         projectSearchesModel_->clear();
         exportHistoryModel_->clear();
+        knowledgeModel_->clear();
+        knowledgeSummary_.clear();
+        knowledgeStatus_ = trApp("No project is open. Open or create a project, then index an image to build unified searchable knowledge.");
+        emit knowledgeChanged();
         projectInfo_.clear();
         projectInfo_.insert(QStringLiteral("open"), false);
         emit projectChanged();
@@ -4253,6 +4606,8 @@ void AppController::refreshProjectModels()
         exportRows.append(QVariantMap{{QStringLiteral("index"), idx++}, {QStringLiteral("id"), e.id}, {QStringLiteral("imageSha"), e.imageSha}, {QStringLiteral("format"), e.format}, {QStringLiteral("path"), e.path}, {QStringLiteral("exportedAt"), e.exportedAt}});
     exportHistoryModel_->setRecords(exportRows);
     refreshProjectInfo();
+    knowledgeOffset_ = 0;
+    refreshKnowledgeSearch();
     emit projectChanged();
 }
 
@@ -4268,6 +4623,317 @@ void AppController::refreshProjectInfo()
     projectInfo_.insert(QStringLiteral("savedSearchCount"), projectSearchesModel_->count());
     projectInfo_.insert(QStringLiteral("schemaVersion"), project_.isOpen() ? project_.schemaVersion() : 0);
     projectInfo_.insert(QStringLiteral("status"), projectStatusText_);
+}
+
+void AppController::refreshKnowledgeSearch()
+{
+    knowledgeStatus_.clear();
+    knowledgeTotal_ = 0;
+    knowledgeSummary_.clear();
+    if (!knowledgeModel_)
+        return;
+    if (!project_.isOpen()) {
+        knowledgeModel_->clear();
+        knowledgeSummary_.insert(QStringLiteral("total"), 0);
+        knowledgeSummary_.insert(QStringLiteral("counts"), QVariantMap{});
+        knowledgeSummary_.insert(QStringLiteral("offset"), 0);
+        knowledgeSummary_.insert(QStringLiteral("hasMore"), false);
+        knowledgeStatus_ = trApp("No project is open. Open or create a project, then index an image to build unified searchable knowledge.");
+        emit knowledgeChanged();
+        return;
+    }
+    if (!projectSupportsKnowledge(project_)) {
+        knowledgeModel_->clear();
+        knowledgeStatus_ = trApp("The open project schema does not support the knowledge layer.");
+        emit knowledgeChanged();
+        return;
+    }
+    ProjectKnowledgeQuery q;
+    q.text = knowledgeQuery_.trimmed();
+    q.kind = knowledgeKind_.trimmed();
+    q.limit = 100;
+    q.offset = knowledgeOffset_;
+    QString err;
+    const ProjectKnowledgePage page = project_.searchKnowledge(q, &err);
+    if (!err.isEmpty()) {
+        knowledgeModel_->clear();
+        knowledgeStatus_ = trApp("Knowledge search failed: %1").arg(err);
+        knowledgeSummary_.insert(QStringLiteral("total"), 0);
+        emit knowledgeChanged();
+        return;
+    }
+    if (page.total > 0 && page.offset >= page.total && page.offset > 0) {
+        knowledgeOffset_ = static_cast<int>(((page.total - 1) / page.limit) * page.limit);
+        refreshKnowledgeSearch();
+        return;
+    }
+    knowledgeTotal_ = static_cast<int>(page.total);
+    QList<QVariantMap> rows;
+    int idx = 0;
+    for (const ProjectKnowledgeEntity &e : page.items) {
+        const QJsonObject payload = QJsonDocument::fromJson(e.payloadJson.toUtf8()).object();
+        const QString navTarget = payload.value(QStringLiteral("navTarget")).toString();
+        QString preview = e.searchText;
+        if (preview.isEmpty())
+            preview = e.name;
+        preview.replace(QLatin1Char('\n'), QLatin1Char(' '));
+        rows.append(QVariantMap{
+            {QStringLiteral("index"), idx++},
+            {QStringLiteral("id"), e.id},
+            {QStringLiteral("imageSha"), e.imageSha},
+            {QStringLiteral("shortSha"), e.imageSha.left(16)},
+            {QStringLiteral("kind"), e.kind},
+            {QStringLiteral("name"), e.name},
+            {QStringLiteral("stableKey"), e.stableKey},
+            {QStringLiteral("navTarget"), navTarget},
+            {QStringLiteral("preview"), preview.left(320)},
+            {QStringLiteral("createdAt"), e.createdAt},
+        });
+    }
+    knowledgeModel_->setRecords(rows);
+    const QHash<QString, qint64> counts = project_.knowledgeCounts(QString(), &err);
+    QVariantMap countMap;
+    for (auto it = counts.constBegin(); it != counts.constEnd(); ++it)
+        countMap.insert(it.key(), static_cast<double>(it.value()));
+    knowledgeSummary_.insert(QStringLiteral("total"), static_cast<double>(page.total));
+    knowledgeSummary_.insert(QStringLiteral("pageCount"), page.items.size());
+    knowledgeSummary_.insert(QStringLiteral("offset"), page.offset);
+    knowledgeSummary_.insert(QStringLiteral("hasMore"), page.hasMore);
+    knowledgeSummary_.insert(QStringLiteral("counts"), countMap);
+    knowledgeSummary_.insert(QStringLiteral("kind"), knowledgeKind_);
+    knowledgeSummary_.insert(QStringLiteral("query"), knowledgeQuery_);
+    knowledgeSummary_.insert(QStringLiteral("schemaVersion"), project_.schemaVersion());
+    if (page.items.isEmpty())
+        knowledgeStatus_ = knowledgeQuery_.trimmed().isEmpty() && (knowledgeKind_.isEmpty() || knowledgeKind_ == QStringLiteral("all"))
+                               ? trApp("No knowledge entities indexed yet. Use “Index active image” to build the searchable knowledge layer.")
+                               : trApp("No knowledge entities match the current filters.");
+    else
+        knowledgeStatus_ = trApp("Showing %1-%2 of %3 knowledge entities%4")
+                               .arg(page.offset + 1)
+                               .arg(page.offset + page.items.size())
+                               .arg(page.total)
+                               .arg(page.hasMore ? trApp(" (more pages available)") : QString());
+    emit knowledgeChanged();
+}
+
+void AppController::setKnowledgeQuery(const QString &text)
+{
+    const QString bounded = text.left(256);
+    if (knowledgeQuery_ == bounded)
+        return;
+    knowledgeQuery_ = bounded;
+    emit knowledgeChanged();
+}
+
+void AppController::setKnowledgeKind(const QString &kind)
+{
+    const QString bounded = kind.trimmed().left(64);
+    if (knowledgeKind_ == bounded)
+        return;
+    knowledgeKind_ = bounded;
+    emit knowledgeChanged();
+}
+
+void AppController::searchKnowledge()
+{
+    knowledgeOffset_ = 0;
+    refreshKnowledgeSearch();
+}
+
+void AppController::knowledgeNextPage()
+{
+    if (knowledgeOffset_ + 100 < knowledgeTotal_) {
+        knowledgeOffset_ += 100;
+        refreshKnowledgeSearch();
+    }
+}
+
+void AppController::knowledgePrevPage()
+{
+    if (knowledgeOffset_ > 0) {
+        knowledgeOffset_ = std::max(0, knowledgeOffset_ - 100);
+        refreshKnowledgeSearch();
+    }
+}
+
+void AppController::knowledgeClearFilters()
+{
+    knowledgeQuery_.clear();
+    knowledgeKind_.clear();
+    knowledgeOffset_ = 0;
+    refreshKnowledgeSearch();
+}
+
+ImageDocument *AppController::documentForSha(const QString &sha) const
+{
+    for (ImageDocument *doc : documents_) {
+        if (doc && !doc->closed && doc->sha256_.compare(sha, Qt::CaseInsensitive) == 0)
+            return doc;
+    }
+    return nullptr;
+}
+
+bool AppController::indexDocumentKnowledge(ImageDocument *doc, bool announce)
+{
+    if (!doc || doc->closed || !doc->image_) {
+        if (announce)
+            showMessage(QStringLiteral("warning"), trApp("Open a firmware image before indexing knowledge."));
+        return false;
+    }
+    if (!project_.isOpen() || doc->projectImageId <= 0) {
+        if (announce)
+            showMessage(QStringLiteral("warning"), trApp("Add the active image to an open project before indexing knowledge."));
+        return false;
+    }
+    if (!projectSupportsKnowledge(project_)) {
+        if (announce)
+            showMessage(QStringLiteral("warning"), trApp("The open project schema does not support knowledge indexing."));
+        return false;
+    }
+    KnowledgeBuildInput input;
+    input.imageSha = doc->sha256_;
+    input.imageLabel = doc->name();
+    input.image = doc->image_.get();
+    std::vector<ExecutableInfo> executables;
+    executables.reserve(doc->execRecords_.size());
+    for (const ExecutableRecord &rec : doc->execRecords_)
+        executables.push_back(rec.info);
+    if (!executables.empty())
+        input.executables = &executables;
+    if (doc->findingsReady)
+        input.findings = &doc->findings_;
+    if (doc->stringsReady)
+        input.strings = &doc->strings_;
+    const bool includeGhidra = !doc->ghidraAnalyses_.empty();
+    if (includeGhidra)
+        input.ghidraAnalyses = &doc->ghidraAnalyses_;
+    const KnowledgeBuildResult built = buildKnowledgeEntities(input, 6000);
+    if (!built.ok) {
+        if (announce)
+            showMessage(QStringLiteral("error"), trApp("Knowledge indexing failed: %1").arg(built.error));
+        return false;
+    }
+    QString err;
+    if (!storeKnowledgeEntities(project_, built.entities, &err)) {
+        if (announce)
+            showMessage(QStringLiteral("error"), trApp("Could not store knowledge index: %1").arg(err));
+        return false;
+    }
+    QJsonObject details;
+    details.insert(QStringLiteral("entities"), built.entities.size());
+    details.insert(QStringLiteral("nodeEntities"), built.nodeEntities);
+    details.insert(QStringLiteral("stringEntities"), built.stringEntities);
+    details.insert(QStringLiteral("findingEntities"), built.findingEntities);
+    details.insert(QStringLiteral("analysisEntities"), built.analysisEntities);
+    details.insert(QStringLiteral("truncated"), built.truncated);
+    details.insert(QStringLiteral("ghidraIncluded"), includeGhidra);
+    project_.addAnalysisHistory(doc->sha256_, QStringLiteral("knowledge-index"), QStringLiteral("done"),
+                                QString::fromUtf8(QJsonDocument(details).toJson(QJsonDocument::Compact)),
+                                trApp("Bounded metadata index; no binary payload stored"), &err);
+    knowledgeOffset_ = 0;
+    refreshKnowledgeSearch();
+    if (announce) {
+        showMessage(QStringLiteral("info"), trApp("Indexed %1 knowledge entities for %2%3.")
+                                                .arg(built.entities.size())
+                                                .arg(doc->name(), built.truncated ? trApp(" (bounded; some entries omitted)") : QString()));
+    }
+    return true;
+}
+
+void AppController::indexActiveImageKnowledge()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("Open a firmware image first."));
+        return;
+    }
+    indexDocumentKnowledge(doc, true);
+}
+
+void AppController::navigateKnowledgeRow(int row)
+{
+    if (!knowledgeModel_ || row < 0 || row >= knowledgeModel_->count()) {
+        showMessage(QStringLiteral("info"), trApp("Select a knowledge entity first."));
+        return;
+    }
+    const QVariantMap rec = knowledgeModel_->recordAt(row);
+    const QString sha = rec.value(QStringLiteral("imageSha")).toString();
+    const QString target = rec.value(QStringLiteral("navTarget")).toString();
+    ImageDocument *doc = documentForSha(sha);
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("The image for this knowledge entity is not currently open. Open or relink it in the project first."));
+        return;
+    }
+    const int docIndex = static_cast<int>(std::find(documents_.begin(), documents_.end(), doc) - documents_.begin());
+    if (activeIndex_ != docIndex) {
+        if (aiBusy_) {
+            showMessage(QStringLiteral("warning"), trApp("Cancel or wait for the active local AI request before switching images."));
+            return;
+        }
+        activateDocument(docIndex, true);
+        doc = documentAt(docIndex);
+        if (!doc)
+            return;
+    }
+    if (target == QStringLiteral("image:summary") || target.isEmpty()) {
+        setCurrentPage(QStringLiteral("overview"));
+        updateInspector();
+        return;
+    }
+    if (target.startsWith(QStringLiteral("node:")) || target.startsWith(QStringLiteral("finding:")) ||
+        target.startsWith(QStringLiteral("offset:")) || target.startsWith(QStringLiteral("comparison:")) ||
+        target.startsWith(QStringLiteral("graph:")) || target.startsWith(QStringLiteral("hex:"))) {
+        if (target.startsWith(QStringLiteral("offset:"))) {
+            const QStringList parts = target.split(QLatin1Char(':'));
+            bool okOff = false, okLen = false;
+            const qint64 offset = parts.size() > 1 ? parts[1].toLongLong(&okOff) : 0;
+            const int length = parts.size() > 2 ? parts[2].toInt(&okLen) : 64;
+            if (okOff)
+                goToHexOffset(offset, okLen ? length : 64);
+            return;
+        }
+        navigateToEvidence(target);
+        return;
+    }
+    if (target.startsWith(QStringLiteral("executable:"))) {
+        const int index = target.mid(11).toInt();
+        if (index >= 0 && index < static_cast<int>(doc->execRecords_.size())) {
+            setCurrentPage(QStringLiteral("executables"));
+            selectExecutableRow(index);
+        }
+        return;
+    }
+    if (target.startsWith(QStringLiteral("ghidra:function:")) || target.startsWith(QStringLiteral("ghidra:symbol:"))) {
+        const bool function = target.startsWith(QStringLiteral("ghidra:function:"));
+        const QString needle = target.mid(function ? int(std::strlen("ghidra:function:")) : int(std::strlen("ghidra:symbol:")));
+        for (int ai = static_cast<int>(doc->ghidraAnalyses_.size()) - 1; ai >= 0; --ai) {
+            const GhidraAnalysisResult &analysis = doc->ghidraAnalyses_[static_cast<size_t>(ai)];
+            if (function) {
+                for (int rowIndex = 0; rowIndex < static_cast<int>(analysis.functions.size()); ++rowIndex) {
+                    if (analysis.functions[static_cast<size_t>(rowIndex)].name == needle) {
+                        doc->selectGhidraAnalysis(ai);
+                        doc->selectGhidraFunction(rowIndex);
+                        setCurrentPage(QStringLiteral("ghidra"));
+                        updateInspector();
+                        return;
+                    }
+                }
+            } else {
+                for (int rowIndex = 0; rowIndex < static_cast<int>(analysis.symbols.size()); ++rowIndex) {
+                    if (analysis.symbols[static_cast<size_t>(rowIndex)].name == needle) {
+                        doc->selectGhidraAnalysis(ai);
+                        doc->selectGhidraSymbol(rowIndex);
+                        setCurrentPage(QStringLiteral("ghidra"));
+                        updateInspector();
+                        return;
+                    }
+                }
+            }
+        }
+        showMessage(QStringLiteral("info"), trApp("The referenced Ghidra item is not available in the currently imported analyses. Re-run or re-import the analysis."));
+        return;
+    }
+    showMessage(QStringLiteral("info"), trApp("No navigation target is available for this knowledge entity."));
 }
 
 void AppController::refreshDocMarks(ImageDocument *doc)
@@ -4403,6 +5069,7 @@ void AppController::addActiveImageToProject()
     }
     refreshProjectModels();
     refreshDocMarks(doc);
+    indexDocumentKnowledge(doc, false);
     setProjectStatus(trApp("Added %1 to project. The original file is referenced by path and SHA-256; it is not copied into the database.").arg(doc->name_));
     updateInspector();
 }

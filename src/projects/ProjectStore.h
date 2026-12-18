@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QHash>
 #include <QSqlDatabase>
 #include <QString>
 #include <QVariantList>
@@ -71,11 +72,52 @@ struct ProjectAiMessage {
     QString createdAt;
 };
 
+/// Persistent, bounded index entity for unified firmware knowledge navigation. Binary payloads are
+/// never stored here; only identifiers, names, bounded metadata JSON and searchable text.
+struct ProjectKnowledgeEntity {
+    qint64 id = 0;
+    QString imageSha;
+    QString kind;
+    QString stableKey;
+    QString name;
+    QString searchText;
+    QString payloadJson;
+    QString createdAt;
+};
+
+struct ProjectKnowledgeQuery {
+    QString text;
+    QString kind;
+    QString imageSha;
+    int limit = 100;
+    int offset = 0;
+};
+
+struct ProjectKnowledgePage {
+    QVector<ProjectKnowledgeEntity> items;
+    qint64 total = 0;
+    int limit = 100;
+    int offset = 0;
+    bool hasMore = false;
+};
+
+struct ProjectAnalysisHistory {
+    qint64 id = 0;
+    QString imageSha;
+    QString analysisKind;
+    QString status;
+    QString detailsJson;
+    QString provenance;
+    QString createdAt;
+};
+
 /// SQLite-backed local project store. All methods are intended for one thread (the owning GUI thread
 /// or a single test thread). Connections are isolated per instance and closed in the destructor.
 class ProjectStore {
 public:
-    static constexpr int kSchemaVersion = 2;
+    static constexpr int kSchemaVersion = 3;
+    static constexpr int kMaxKnowledgeBatch = 4096;
+    static constexpr int kMaxKnowledgePage = 500;
 
     ProjectStore();
     ~ProjectStore();
@@ -123,6 +165,20 @@ public:
                       QString *error = nullptr);
     bool clearAiMessages(const QString &imageSha, QString *error = nullptr);
     QVector<ProjectAiMessage> aiMessages(const QString &imageSha, QString *error = nullptr) const;
+
+    /// Insert or update bounded knowledge entities in one transaction.
+    bool upsertKnowledgeEntities(const QVector<ProjectKnowledgeEntity> &entities, QString *error = nullptr);
+    /// Unified, paginated search across artifacts, modules, sections, strings, architectures,
+    /// imported functions/symbols/references, annotations and findings.
+    [[nodiscard]] ProjectKnowledgePage searchKnowledge(const ProjectKnowledgeQuery &query,
+                                                       QString *error = nullptr) const;
+    [[nodiscard]] QHash<QString, qint64> knowledgeCounts(const QString &imageSha = {}, QString *error = nullptr) const;
+    bool clearKnowledge(const QString &imageSha, QString *error = nullptr);
+
+    bool addAnalysisHistory(const QString &imageSha, const QString &analysisKind, const QString &status,
+                            const QString &detailsJson, const QString &provenance, QString *error = nullptr);
+    [[nodiscard]] QVector<ProjectAnalysisHistory> analysisHistory(const QString &imageSha = {},
+                                                                  int limit = 100, QString *error = nullptr) const;
 
     /// Export project metadata and annotations (not firmware bytes) as bounded JSON.
     bool exportManifest(const QString &destinationPath, QString *error = nullptr) const;

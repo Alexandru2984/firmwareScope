@@ -1,9 +1,11 @@
 #include "firmware/FirmwareParser.h"
 
 #include "firmware/Decompress.h"
+#include "firmware/StructureScanner.h"
 #include "firmware/UefiDecompress.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QStringDecoder>
 
 #include <algorithm>
@@ -585,10 +587,16 @@ private:
             file->attributes = attributes;
             file->fileType = fileType;
             file->name = QString();
+            file->moduleRole = firmwareFileModuleRole(fileType);
+            file->moduleRoleEvidence = firmwareFileModuleRoleEvidence(fileType);
             file->detail = QStringLiteral("fileType=%1; state=0x%2").arg(fileKeyInternal(fileType)).arg(state, 2, 16, QLatin1Char('0'));
+            if (!file->moduleRole.isEmpty())
+                file->detail += QStringLiteral("; moduleRole=%1").arg(file->moduleRole);
 
             QStringList attrText;
             attrText << tr("Type=%1 (%2)").arg(fileTypeLabel(fileType)).arg(fileType, 2, 16, QLatin1Char('0'));
+            if (!file->moduleRole.isEmpty())
+                attrText << tr("Module role=%1 (%2)").arg(file->moduleRole, file->moduleRoleEvidence);
             if (attributes & 0x01)
                 attrText << tr("large file");
             if (attributes & 0x04)
@@ -1195,6 +1203,18 @@ QString sectionTypeKey(uint8_t type)
 QString fileTypeKey(uint8_t type)
 {
     return fileKeyInternal(type);
+}
+
+QString firmwareNodeStableKey(const FirmwareNode *node, const QString &parentKey)
+{
+    if (!node)
+        return {};
+    const QString identity = QStringLiteral("%1|%2|%3|%4|%5|%6|%7")
+                                 .arg(parentKey, QString::fromLatin1(nodeTypeKey(node->type)),
+                                      node->guid ? QString::fromStdString(node->guid->toString()) : QString(),
+                                      QString::number(node->physicalOffset), QString::number(node->logicalOffset),
+                                      QString::number(node->sourceOffset), QString::number(node->size));
+    return QString::fromLatin1(QCryptographicHash::hash(identity.toUtf8(), QCryptographicHash::Sha1).toHex()).left(24);
 }
 
 QString sectionTypeLabel(uint8_t type)

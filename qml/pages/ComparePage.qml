@@ -310,8 +310,18 @@ Item {
                         property var kinds: ["", "added", "removed", "content-changed", "metadata-changed", "moved"]
                         onActivated: app.structDiffProxy.filterKind = kinds[index]
                     }
-                    Text { Layout.fillWidth: true; text: app.structCompareState === "done" ? qsTr("%1 row(s) shown").arg(app.structDiffProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    Text { Layout.fillWidth: true; text: page.structCompareState === "done" ? qsTr("%1 row(s) shown").arg(app.structDiffProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                     Text { visible: app.structCompareState === "done" && page.structSummary.comparable === false; text: qsTr("No parsed UEFI firmware volumes were available for structural matching — use raw comparison."); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                }
+                RowLayout {
+                    visible: app.structCompareState === "done"
+                    Layout.fillWidth: true; spacing: 12
+                    Text { text: qsTr("EVIDENCE SUMMARY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                    Text {
+                        Layout.fillWidth: true
+                        text: page.structSummary.evidenceSummary || qsTr("No comparison evidence summary is available.")
+                        color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                    }
                 }
                 Rectangle {
                     visible: app.structCompareState === "done"
@@ -353,6 +363,44 @@ Item {
                         }
                     }
                     Text { visible: app.structDiffProxy.count === 0; anchors.centerIn: parent; text: qsTr("No structural differences match the current filter."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11 }
+                }
+                Rectangle {
+                    visible: page.detail.mode === "structural" && (page.detail.leftHtml || "").length > 0
+                    Layout.fillWidth: true; Layout.preferredHeight: 170
+                    color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 4; clip: true
+                    ColumnLayout {
+                        anchors.fill: parent; spacing: 0
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 24; color: app.theme.surface2
+                            Text { anchors.fill: parent; anchors.leftMargin: 10; verticalAlignment: Text.AlignVCenter; text: page.detail.summary || qsTr("SIDE-BY-SIDE HEX CONTEXT"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                        }
+                        ScrollView {
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            clip: true
+                            contentWidth: sidePanes.implicitWidth + 24
+                            ScrollBar.horizontal.policy: ScrollBar.AsNeeded
+                            RowLayout {
+                                id: sidePanes
+                                x: 10; y: 8; spacing: 10
+                                Repeater {
+                                    model: [
+                                        { title: page.detail.leftTitle || "A", html: page.detail.leftHtml || "" },
+                                        { title: page.detail.rightTitle || "B", html: page.detail.rightHtml || "" }
+                                    ]
+                                    ColumnLayout {
+                                        spacing: 3
+                                        Text { text: modelData.title; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                        Rectangle {
+                                            width: Math.min(480, Math.max(360, sideText.implicitWidth + 14))
+                                            height: sideText.implicitHeight + 12
+                                            color: app.theme.surface; border.width: 1; border.color: app.theme.border; radius: 3
+                                            Text { id: sideText; x: 7; y: 6; textFormat: Text.RichText; text: modelData.html; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.NoWrap }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 Text {
                     visible: app.structCompareState === "done" && page.structSummary.warnings !== undefined && page.structSummary.warnings.length > 0

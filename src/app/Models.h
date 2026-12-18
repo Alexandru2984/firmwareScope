@@ -105,6 +105,8 @@ public:
         NotedRole,
         StableKeyRole,
         DetailRole,
+        ModuleRoleRole,
+        ModuleRoleEvidenceRole,
     };
 
     explicit FirmwareTreeModel(std::shared_ptr<const FirmwareImage> image, QObject *parent = nullptr);
@@ -117,6 +119,7 @@ public:
     [[nodiscard]] Q_INVOKABLE int nodeIdForRow(int row) const;
     [[nodiscard]] Q_INVOKABLE int currentVisibleRow() const;
     [[nodiscard]] Q_INVOKABLE int nodeIdForStableKey(const QString &key) const;
+    [[nodiscard]] int nodeIdForPointer(const FirmwareNode *node) const;
     [[nodiscard]] Q_INVOKABLE QVariantMap nodeInfo(int nodeId) const;
     [[nodiscard]] FirmwareNode *node(int nodeId) const;
     [[nodiscard]] QString stableKeyForNode(int nodeId) const;

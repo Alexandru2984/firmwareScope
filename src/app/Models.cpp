@@ -3,7 +3,6 @@
 #include "core/Guid.h"
 #include "core/Hash.h"
 
-#include <QCryptographicHash>
 #include <QFileInfo>
 
 #include <algorithm>
@@ -21,11 +20,6 @@ QString bytesText(uint64_t size)
     if (size < 1024ull * 1024 * 1024)
         return QStringLiteral("%1 MiB").arg(QString::number(size / (1024.0 * 1024.0), 'f', 2));
     return QStringLiteral("%1 GiB").arg(QString::number(size / (1024.0 * 1024.0 * 1024.0), 'f', 2));
-}
-
-QString stableHash(const QString &input)
-{
-    return QCryptographicHash::hash(input.toUtf8(), QCryptographicHash::Sha1).toHex().left(24);
 }
 
 } // namespace
@@ -209,12 +203,7 @@ void FirmwareTreeModel::addEntry(FirmwareNode *node, int parentId, int depth, co
     e.node = node;
     e.parentId = parentId;
     e.depth = depth;
-    const QString identity = QStringLiteral("%1|%2|%3|%4|%5|%6|%7")
-                                 .arg(parentKey, QString::fromLatin1(nodeTypeKey(node->type)),
-                                      node->guid ? QString::fromStdString(node->guid->toString()) : QString(),
-                                      QString::number(node->physicalOffset), QString::number(node->logicalOffset),
-                                      QString::number(node->sourceOffset), QString::number(node->size));
-    e.stableKey = stableHash(identity);
+    e.stableKey = firmwareNodeStableKey(node, parentKey);
     e.displayName = !node->name.isEmpty() ? node->name
                     : node->guid          ? nodeTypeLabel(node->type) + QStringLiteral(" ") + QString::fromStdString(node->guid->toString())
                                           : nodeTypeLabel(node->type);
@@ -263,7 +252,7 @@ bool FirmwareTreeModel::nodeMatchesFilter(const Entry &e) const
     if (needle.isEmpty())
         return true;
     const QString guid = n->guid ? QString::fromStdString(n->guid->toString()).toLower() : QString();
-    const QString haystack = (e.displayName + QLatin1Char(' ') + nodeTypeLabel(n->type) + QLatin1Char(' ') + typeKey + QLatin1Char(' ') + guid + QLatin1Char(' ') + formatOffset(n->physicalOffset) + QLatin1Char(' ') + QString::number(n->physicalOffset) + QLatin1Char(' ') + QString::number(n->size) + QLatin1Char(' ') + n->attributesText + QLatin1Char(' ') + n->detail + QLatin1Char(' ') + n->integrity).toLower();
+    const QString haystack = (e.displayName + QLatin1Char(' ') + nodeTypeLabel(n->type) + QLatin1Char(' ') + typeKey + QLatin1Char(' ') + guid + QLatin1Char(' ') + formatOffset(n->physicalOffset) + QLatin1Char(' ') + QString::number(n->physicalOffset) + QLatin1Char(' ') + QString::number(n->size) + QLatin1Char(' ') + n->attributesText + QLatin1Char(' ') + n->detail + QLatin1Char(' ') + n->integrity + QLatin1Char(' ') + n->moduleRole + QLatin1Char(' ') + n->moduleRoleEvidence).toLower();
     return haystack.contains(needle);
 }
 
@@ -365,6 +354,8 @@ QVariant FirmwareTreeModel::data(const QModelIndex &index, int role) const
     case NotedRole: return noted_.contains(e.stableKey);
     case StableKeyRole: return e.stableKey;
     case DetailRole: return n->detail;
+    case ModuleRoleRole: return n->moduleRole;
+    case ModuleRoleEvidenceRole: return n->moduleRoleEvidence;
     default: return {};
     }
 }
@@ -396,6 +387,8 @@ QHash<int, QByteArray> FirmwareTreeModel::roleNames() const
         {NotedRole, "noted"},
         {StableKeyRole, "stableKey"},
         {DetailRole, "detail"},
+        {ModuleRoleRole, "moduleRole"},
+        {ModuleRoleEvidenceRole, "moduleRoleEvidence"},
     };
 }
 
@@ -418,6 +411,17 @@ int FirmwareTreeModel::currentVisibleRow() const
 int FirmwareTreeModel::nodeIdForStableKey(const QString &key) const
 {
     return keyToId_.value(key, -1);
+}
+
+int FirmwareTreeModel::nodeIdForPointer(const FirmwareNode *node) const
+{
+    if (!node)
+        return -1;
+    for (size_t i = 0; i < entries_.size(); ++i) {
+        if (entries_[i].node == node)
+            return static_cast<int>(i);
+    }
+    return -1;
 }
 
 FirmwareNode *FirmwareTreeModel::node(int nodeId) const
@@ -462,6 +466,8 @@ QVariantMap FirmwareTreeModel::nodeInfo(int nodeId) const
     m.insert(QStringLiteral("attributes"), n->attributesText);
     m.insert(QStringLiteral("warnings"), n->warnings);
     m.insert(QStringLiteral("detail"), n->detail);
+    m.insert(QStringLiteral("moduleRole"), n->moduleRole);
+    m.insert(QStringLiteral("moduleRoleEvidence"), n->moduleRoleEvidence);
     m.insert(QStringLiteral("stableKey"), e.stableKey);
     m.insert(QStringLiteral("hasDecoded"), n->decodedSource != nullptr);
     m.insert(QStringLiteral("decodedSize"), static_cast<double>(n->decodedSize));

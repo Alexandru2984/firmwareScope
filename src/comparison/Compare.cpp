@@ -11,6 +11,8 @@
 #include <map>
 #include <unordered_map>
 
+#include <QSet>
+
 namespace fs {
 namespace {
 
@@ -723,14 +725,30 @@ StructuralCompareResult compareStructures(const FirmwareImage &oldImage, const F
         return n->guid ? QString::fromStdString(n->guid->toString()) : QStringLiteral("<no-guid>");
     };
     // Pair FVs by file-system GUID; exact content hashes match duplicate-GUID instances first,
-    // then remaining occurrences pair deterministically by order (content is compared inside).
+    // only when either side has duplicate keys. With unique keys, pairing is already unambiguous
+    // and hashing whole multi-hundred-MiB volumes would be wasted I/O.
+    auto keysHaveDuplicates = [](const std::vector<FirmwareNode *> &a, const std::vector<FirmwareNode *> &b,
+                                 const std::function<QString(const FirmwareNode *)> &keyFn) {
+        std::map<QString, int> counts;
+        for (FirmwareNode *n : a) {
+            if (++counts[keyFn(n)] > 1)
+                return true;
+        }
+        for (FirmwareNode *n : b) {
+            if (++counts[keyFn(n)] > 1)
+                return true;
+        }
+        return false;
+    };
     std::vector<QString> oldFvHashes, newFvHashes;
-    oldFvHashes.reserve(oldFvs.size());
-    newFvHashes.reserve(newFvs.size());
-    for (FirmwareNode *fv : oldFvs)
-        oldFvHashes.push_back(nodeHash(fv, token));
-    for (FirmwareNode *fv : newFvs)
-        newFvHashes.push_back(nodeHash(fv, token));
+    if (keysHaveDuplicates(oldFvs, newFvs, fvKey)) {
+        oldFvHashes.reserve(oldFvs.size());
+        newFvHashes.reserve(newFvs.size());
+        for (FirmwareNode *fv : oldFvs)
+            oldFvHashes.push_back(nodeHash(fv, token));
+        for (FirmwareNode *fv : newFvs)
+            newFvHashes.push_back(nodeHash(fv, token));
+    }
     PairResult fvs = pairByKeyAndContent(oldFvs, newFvs, fvKey, oldFvHashes, newFvHashes);
 
     struct LeftFile {
@@ -915,10 +933,12 @@ StructuralCompareResult compareStructures(const FirmwareImage &oldImage, const F
                 const auto nc = childSections(ns);
                 if (!oc.empty() || !nc.empty()) {
                     std::vector<QString> och, nch;
-                    for (FirmwareNode *c : oc)
-                        och.push_back(nodePayloadHash(c, token));
-                    for (FirmwareNode *c : nc)
-                        nch.push_back(nodePayloadHash(c, token));
+                    if (keysHaveDuplicates(oc, nc, sectionKey)) {
+                        for (FirmwareNode *c : oc)
+                            och.push_back(nodePayloadHash(c, token));
+                        for (FirmwareNode *c : nc)
+                            nch.push_back(nodePayloadHash(c, token));
+                    }
                     PairResult children = pairByKeyAndContent(oc, nc, sectionKey, och, nch);
                     const QString childContainer = tr("section '%1' in %2").arg(displayName(os), containerDesc);
                     for (auto &[ocs, ncs] : children.pairs)
@@ -961,10 +981,12 @@ StructuralCompareResult compareStructures(const FirmwareImage &oldImage, const F
                 return v;
             }();
             std::vector<QString> oldSecHashes, newSecHashes;
-            for (FirmwareNode *s : oldSections)
-                oldSecHashes.push_back(nodePayloadHash(s, token));
-            for (FirmwareNode *s : newSections)
-                newSecHashes.push_back(nodePayloadHash(s, token));
+            if (keysHaveDuplicates(oldSections, newSections, sectionKey)) {
+                for (FirmwareNode *s : oldSections)
+                    oldSecHashes.push_back(nodePayloadHash(s, token));
+                for (FirmwareNode *s : newSections)
+                    newSecHashes.push_back(nodePayloadHash(s, token));
+            }
             PairResult sections = pairByKeyAndContent(oldSections, newSections, sectionKey, oldSecHashes, newSecHashes);
             QStringList changedDetails;
             for (auto &[os, ns] : sections.pairs) {
@@ -1065,6 +1087,143 @@ StructuralCompareResult compareStructures(const FirmwareImage &oldImage, const F
     }
     if (result.truncated)
         result.warnings.append(tr("Structural difference list reached the %1-entry cap; summary counts include entries that were not stored.").arg(EntrySink::kCap));
+    return result;
+}
+
+StringDiff compareExtractedStrings(const StringScanResult &oldStrings, const StringScanResult &newStrings)
+{
+    StringDiff diff;
+    QSet<QString> oldSet;
+    QSet<QString> newSet;
+    oldSet.reserve(static_cast<qsizetype>(std::min<size_t>(oldStrings.strings.size(), 200000)));
+    newSet.reserve(static_cast<qsizetype>(std::min<size_t>(newStrings.strings.size(), 200000)));
+    constexpr size_t kMaxStringsConsidered = 200000;
+    for (size_t i = 0; i < oldStrings.strings.size() && i < kMaxStringsConsidered; ++i) {
+        if (!oldStrings.strings[i].text.isEmpty())
+            oldSet.insert(oldStrings.strings[i].text);
+    }
+    for (size_t i = 0; i < newStrings.strings.size() && i < kMaxStringsConsidered; ++i) {
+        if (!newStrings.strings[i].text.isEmpty())
+            newSet.insert(newStrings.strings[i].text);
+    }
+    if (oldStrings.strings.size() > kMaxStringsConsidered || newStrings.strings.size() > kMaxStringsConsidered)
+        diff.truncated = true;
+    const QSet<QString> common = oldSet & newSet;
+    const QSet<QString> onlyOld = oldSet - newSet;
+    const QSet<QString> onlyNew = newSet - oldSet;
+    diff.uniqueA = static_cast<uint64_t>(oldSet.size());
+    diff.uniqueB = static_cast<uint64_t>(newSet.size());
+    diff.commonUnique = static_cast<uint64_t>(common.size());
+    diff.onlyA = static_cast<uint64_t>(onlyOld.size());
+    diff.onlyB = static_cast<uint64_t>(onlyNew.size());
+    constexpr size_t kMaxSamples = 200;
+    QSet<QString> seen;
+    for (size_t i = 0; i < oldStrings.strings.size() && i < kMaxStringsConsidered && diff.onlyASamples.size() < kMaxSamples; ++i) {
+        const QString &text = oldStrings.strings[i].text;
+        if (!text.isEmpty() && onlyOld.contains(text) && !seen.contains(text)) {
+            seen.insert(text);
+            diff.onlyASamples.push_back(text);
+        }
+    }
+    if (diff.onlyA > diff.onlyASamples.size())
+        diff.truncated = true;
+    seen.clear();
+    for (size_t i = 0; i < newStrings.strings.size() && i < kMaxStringsConsidered && diff.onlyBSamples.size() < kMaxSamples; ++i) {
+        const QString &text = newStrings.strings[i].text;
+        if (!text.isEmpty() && onlyNew.contains(text) && !seen.contains(text)) {
+            seen.insert(text);
+            diff.onlyBSamples.push_back(text);
+        }
+    }
+    if (diff.onlyB > diff.onlyBSamples.size())
+        diff.truncated = true;
+    return diff;
+}
+
+RevisionComparisonResult compareRevisions(const RevisionComparisonInput &input, const CancellationToken &token)
+{
+    RevisionComparisonResult result;
+    if (!input.oldImage || !input.newImage) {
+        result.error = tr("Both parsed firmware images are required for revision comparison.");
+        return result;
+    }
+    token.throwIfCancelled();
+    result.structural = compareStructures(*input.oldImage, *input.newImage, token);
+    if (!result.structural.ok) {
+        result.error = result.structural.error;
+        return result;
+    }
+    result.warnings = result.structural.warnings;
+    for (const StructuralDiffEntry &e : result.structural.entries) {
+        if (e.category == QStringLiteral("executable"))
+            ++result.executableChanges;
+        else if (e.category == QStringLiteral("relocation") || e.relocationMetadataChanged)
+            ++result.relocationChanges;
+        else if (e.category == QStringLiteral("metadata"))
+            ++result.metadataChanges;
+        if (e.paddingOnly)
+            ++result.paddingOnlyChanges;
+        if (e.compressionOnly)
+            ++result.compressionOnlyChanges;
+    }
+    if (input.oldStrings && input.newStrings) {
+        result.stringsCompared = true;
+        result.strings = compareExtractedStrings(*input.oldStrings, *input.newStrings);
+        if (result.strings.truncated)
+            result.warnings.append(tr("String-set comparison was bounded or sample lists were capped; counts refer to unique extracted strings within the scan limits."));
+    } else if (input.oldStrings || input.newStrings) {
+        result.warnings.append(tr("String comparison requires extracted string results for both images; it was skipped."));
+    }
+    if (input.oldGhidra && input.newGhidra) {
+        if (input.oldGhidra->ok && input.newGhidra->ok) {
+            result.functionsCompared = true;
+            result.functions = compareGhidraAnalyses(*input.oldGhidra, *input.newGhidra);
+            for (const QString &w : result.functions.warnings)
+                result.warnings.append(w);
+        } else {
+            result.warnings.append(tr("Imported function comparison requires successful Ghidra analyses for both images; it was skipped."));
+        }
+    } else if (input.oldGhidra || input.newGhidra) {
+        result.warnings.append(tr("Imported function comparison requires Ghidra analyses for both images; it was skipped."));
+    }
+
+    QStringList summary;
+    const QString a = input.oldLabel.isEmpty() ? tr("image A") : input.oldLabel;
+    const QString b = input.newLabel.isEmpty() ? tr("image B") : input.newLabel;
+    summary << tr("Observed between %1 and %2: %3 added, %4 removed, %5 content-modified, %6 metadata-modified, %7 moved/relocated structural entries.")
+                   .arg(a, b)
+                   .arg(result.structural.added)
+                   .arg(result.structural.removed)
+                   .arg(result.structural.contentChanged)
+                   .arg(result.structural.metadataChanged)
+                   .arg(result.structural.moved);
+    summary << tr("Executable-category changes: %1; relocation-metadata changes: %2; padding-only: %3; compression-only: %4.")
+                   .arg(result.executableChanges)
+                   .arg(result.relocationChanges)
+                   .arg(result.paddingOnlyChanges)
+                   .arg(result.compressionOnlyChanges);
+    if (result.stringsCompared)
+        summary << tr("Unique extracted strings: %1 in A, %2 in B, %3 common, %4 only in A, %5 only in B. String comparison is set membership over heuristic extraction, not proof of behavior.")
+                       .arg(result.strings.uniqueA)
+                       .arg(result.strings.uniqueB)
+                       .arg(result.strings.commonUnique)
+                       .arg(result.strings.onlyA)
+                       .arg(result.strings.onlyB);
+    else
+        summary << tr("Extracted string set comparison was not performed.");
+    if (result.functionsCompared)
+        summary << tr("Imported function comparison: %1 symbol-identity, %2 normalized-sequence, %3 approximate, %4 ambiguous, %5 only in A, %6 only in B. Only symbol identity is a confirmed name match; approximate/ambiguous pairings are heuristic.")
+                       .arg(result.functions.symbolMatches)
+                       .arg(result.functions.normalizedMatches)
+                       .arg(result.functions.structuralMatches)
+                       .arg(result.functions.ambiguousMatches)
+                       .arg(result.functions.onlyOld)
+                       .arg(result.functions.onlyNew);
+    else
+        summary << tr("Imported function comparison was not performed (requires completed Ghidra analysis for both revisions).");
+    summary << tr("Identical region hashes alone are not claimed as semantic equivalence; relocation-only equivalence and decompiled-code equivalence are not inferred.");
+    result.evidenceSummary = summary.join(QLatin1Char(' '));
+    result.ok = true;
     return result;
 }
 

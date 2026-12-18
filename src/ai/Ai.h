@@ -55,6 +55,8 @@ struct AiContextSection {
     QString title;
     QString content;
     int priority = 50; // smaller values are included first
+    QString locator; // optional bounded offset/address descriptor for citation grounding
+    QString address; // optional function/virtual address descriptor
 };
 
 struct AiContextBundle {

@@ -16,7 +16,7 @@
 
 namespace fs {
 
-inline constexpr const char *kParserVersion = "0.1.0";
+inline constexpr const char *kParserVersion = "0.2.0";
 
 enum class NodeType {
     Image,
@@ -44,6 +44,8 @@ struct FirmwareNode {
     uint64_t attributes = 0;
     uint32_t fileType = 0; // EFI_FV_FILETYPE for File nodes
     uint32_t sectionType = 0; // EFI_SECTION_TYPE for section nodes
+    QString moduleRole; // evidence-derived role from FFS file type: pei/dxe/smm/...
+    QString moduleRoleEvidence;
     QString attributesText;
     QString integrity = QStringLiteral("unverified"); // valid | invalid | unverified | unsupported | not-applicable
     QStringList warnings;
@@ -107,6 +109,8 @@ struct FirmwareImage {
 [[nodiscard]] QString fileTypeLabel(uint8_t type);
 [[nodiscard]] QString sectionTypeKey(uint8_t type);
 [[nodiscard]] QString fileTypeKey(uint8_t type);
+/// Stable identity key for a parsed node, matching FirmwareTreeModel navigation keys.
+[[nodiscard]] QString firmwareNodeStableKey(const FirmwareNode *node, const QString &parentKey = {});
 
 /// Parse a firmware image defensively. Never throws for malformed input; only for cancellation
 /// or unrecoverable allocation/OS errors.

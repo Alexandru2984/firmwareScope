@@ -37,6 +37,28 @@ static void ensureGhidraScriptResource()
 namespace fs {
 namespace {
 
+int parseVersionMajor(const QString &version)
+{
+    static const QRegularExpression re(QStringLiteral("(\\d+)(?:\\.(\\d+))?"));
+    const QRegularExpressionMatch m = re.match(version.trimmed());
+    if (!m.hasMatch())
+        return -1;
+    bool ok = false;
+    const int major = m.captured(1).toInt(&ok);
+    return ok ? major : -1;
+}
+
+int parseVersionMinor(const QString &version)
+{
+    static const QRegularExpression re(QStringLiteral("(\\d+)\\.(\\d+)"));
+    const QRegularExpressionMatch m = re.match(version.trimmed());
+    if (!m.hasMatch())
+        return 0;
+    bool ok = false;
+    const int minor = m.captured(2).toInt(&ok);
+    return ok ? minor : 0;
+}
+
 QString tr(const char *text)
 {
     return QCoreApplication::translate("Ghidra", text);
@@ -59,16 +81,44 @@ QString listTail(const QByteArray &bytes, int max = 4000)
     return QString::fromUtf8(bytes.right(max));
 }
 
+struct GhidraMappedAddress {
+    std::optional<uint64_t> offset;
+    QString status = QStringLiteral("unmapped");
+    QString note;
+};
+
+GhidraMappedAddress mapAddressDetailed(const ExecutableInfo &exe, uint64_t address)
+{
+    GhidraMappedAddress out;
+    if (!exe.valid) {
+        out.note = QStringLiteral("executable header was not validated");
+        return out;
+    }
+    ExecutableMapping mapping;
+    if (exe.hasImageBase) {
+        if (address < exe.imageBase) {
+            out.note = QStringLiteral("address is below the declared image base");
+            return out;
+        }
+        mapping = exe.mapVa(address);
+    } else {
+        mapping = exe.mapRva(address);
+    }
+    out.note = mapping.note;
+    if (mapping.mapped) {
+        out.offset = mapping.offset;
+        out.status = QStringLiteral("mapped");
+    } else if (mapping.ambiguous) {
+        out.status = QStringLiteral("ambiguous");
+    } else if (mapping.virtualTail) {
+        out.status = QStringLiteral("virtual-tail");
+    }
+    return out;
+}
+
 std::optional<uint64_t> mapAddress(const ExecutableInfo &exe, uint64_t address)
 {
-    if (!exe.valid)
-        return std::nullopt;
-    if (exe.hasImageBase && exe.imageBase != 0) {
-        if (auto off = exe.vaToOffset(address))
-            return off;
-        return std::nullopt;
-    }
-    return exe.rvaToOffset(address);
+    return mapAddressDetailed(exe, address).offset;
 }
 
 std::optional<uint64_t> rvaFor(const ExecutableInfo &exe, uint64_t address)
@@ -167,7 +217,10 @@ GhidraFunction parseFunction(const QJsonObject &o, const ExecutableInfo &exe, QS
         entryValid = false;
         f.name = QStringLiteral("__invalid_entry_%1").arg(index);
     } else {
-        f.fileOffset = mapAddress(exe, f.entry);
+        const GhidraMappedAddress mapped = mapAddressDetailed(exe, f.entry);
+        f.fileOffset = mapped.offset;
+        f.offsetMapping = mapped.status;
+        f.offsetMappingNote = mapped.note;
         f.rva = rvaFor(exe, f.entry);
     }
     if (o.value(QStringLiteral("bodySize")).isDouble()) {
@@ -410,14 +463,23 @@ GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
         const QString envDir = qEnvironmentVariable("GHIDRA_INSTALL_DIR").trimmed();
         if (!envDir.isEmpty())
             candidates << envDir;
+        const QString appEnvDir = qEnvironmentVariable("FIRMWARESCOPE_GHIDRA_DIR").trimmed();
+        if (!appEnvDir.isEmpty())
+            candidates << appEnvDir;
         const QString home = QDir::homePath();
         candidates << QStringLiteral("/opt/ghidra") << QStringLiteral("/usr/share/ghidra")
-                   << home + QStringLiteral("/ghidra") << home + QStringLiteral("/opt/ghidra");
-        QDir opt(QStringLiteral("/opt"));
-        if (opt.exists()) {
-            const QStringList entries = opt.entryList(QStringList() << QStringLiteral("ghidra*"), QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+                   << home + QStringLiteral("/ghidra") << home + QStringLiteral("/opt/ghidra")
+                   << home + QStringLiteral("/.local/share/ghidra") << home + QStringLiteral("/.local/opt/ghidra");
+        const QString portable = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        if (!portable.isEmpty())
+            candidates << QDir(portable).absoluteFilePath(QStringLiteral("ghidra/install"));
+        for (const QString &parent : {QStringLiteral("/opt"), home + QStringLiteral("/Applications"), home + QStringLiteral("/.local/share")}) {
+            QDir dir(parent);
+            if (!dir.exists())
+                continue;
+            const QStringList entries = dir.entryList(QStringList() << QStringLiteral("ghidra*") << QStringLiteral("Ghidra*"), QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
             for (const QString &e : entries)
-                candidates << opt.absoluteFilePath(e);
+                candidates << dir.absoluteFilePath(e);
         }
     }
     candidates.removeDuplicates();
@@ -481,13 +543,34 @@ GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
                     ghidraVersion = QString::fromUtf8(line.mid(int(std::strlen("application.version=")))).trimmed();
             }
         }
+        const int ghidraMajor = parseVersionMajor(ghidraVersion);
+        const int ghidraMinor = parseVersionMinor(ghidraVersion);
+        if (ghidraMajor < 0) {
+            lastError = tr("Could not determine the Ghidra release from Ghidra/application.properties; compatibility cannot be verified.");
+            continue;
+        }
+        if (ghidraMajor < 10 || (ghidraMajor == 10 && ghidraMinor < 4)) {
+            lastError = tr("Ghidra %1 is older than the supported minimum (Ghidra 10.4 or newer is required by the packaged export script).").arg(ghidraVersion);
+            continue;
+        }
+        const int requiredJava = ghidraMajor >= 11 ? 21 : 17;
+        if (major < requiredJava) {
+            lastError = tr("Ghidra %1 requires Java %2 or newer for compatibility; found Java %3. Install/select a compatible JDK or use a Ghidra release matching this Java runtime.")
+                            .arg(ghidraVersion)
+                            .arg(requiredJava)
+                            .arg(javaVersion);
+            continue;
+        }
         info.valid = true;
+        info.compatible = true;
         info.installDir = dir.absolutePath();
         info.headlessScript = headless;
         info.guiLauncher = gui;
         info.javaPath = javaPath;
         info.ghidraVersion = ghidraVersion;
         info.javaVersion = javaVersion;
+        info.requiredJavaMajor = requiredJava;
+        info.compatibilityNote = tr("Ghidra %1 with Java %2 (required minimum Java %3).").arg(ghidraVersion, javaVersion).arg(requiredJava);
         info.error.clear();
         return info;
     }
@@ -676,6 +759,261 @@ GhidraAnalysisResult parseGhidraExport(const QByteArray &json, const GhidraImpor
     return result;
 }
 
+QString ghidraCacheKey(const QString &payloadSha256, const QString &ghidraVersion, const QString &analysisParameters)
+{
+    const QString material = QStringLiteral("firmwarescope.ghidra.cache.v1\n") + payloadSha256.toLower() + QLatin1Char('\n') +
+                             ghidraVersion + QLatin1Char('\n') + analysisParameters;
+    const QByteArray bytes = material.toUtf8();
+    return sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())));
+}
+
+namespace {
+
+bool readBoundedRegularFile(const QString &path, qint64 maxBytes, QByteArray &out, QString *error)
+{
+    const QFileInfo fi(path);
+    if (fi.isSymLink() || !fi.exists() || !fi.isFile()) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Cache/evidence file is missing, not a regular file or is a symlink: %1").arg(path);
+        return false;
+    }
+    if (fi.size() < 0 || fi.size() > maxBytes) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Cache/evidence file exceeds the %1-byte bound: %2").arg(maxBytes).arg(path);
+        return false;
+    }
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        if (error)
+            *error = f.errorString();
+        return false;
+    }
+    out = f.read(maxBytes + 1);
+    if (out.size() > maxBytes) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Cache/evidence file exceeded the %1-byte bound while reading.").arg(maxBytes);
+        return false;
+    }
+    return true;
+}
+
+bool safeCacheDirectory(const QString &dir, QString *error)
+{
+    const QFileInfo fi(dir);
+    if (fi.exists() && (fi.isSymLink() || !fi.isDir())) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Ghidra cache path is not a safe directory: %1").arg(dir);
+        return false;
+    }
+    return true;
+}
+
+bool loadGhidraCached(const QString &baseDir, const QString &key, const QString &payloadSha, const QString &ghidraVersion,
+                      const GhidraImportContext &context, GhidraAnalysisResult &result, QString *cacheNote)
+{
+    const QString appRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra"));
+    const QString cacheRoot = QDir(appRoot).absoluteFilePath(QStringLiteral("cache"));
+    const QString cacheDir = QDir(cacheRoot).absoluteFilePath(key);
+    if (!safeCacheDirectory(appRoot, cacheNote) || !safeCacheDirectory(cacheRoot, cacheNote) || !safeCacheDirectory(cacheDir, cacheNote))
+        return false;
+    const QString metaPath = QDir(cacheDir).absoluteFilePath(QStringLiteral("metadata.json"));
+    const QString exportPath = QDir(cacheDir).absoluteFilePath(QStringLiteral("export.json"));
+    if (!QFileInfo::exists(metaPath) || !QFileInfo::exists(exportPath))
+        return false;
+    QByteArray metaBytes;
+    QString err;
+    if (!readBoundedRegularFile(metaPath, 64 * 1024, metaBytes, &err)) {
+        if (cacheNote)
+            *cacheNote = err;
+        return false;
+    }
+    const QJsonObject meta = QJsonDocument::fromJson(metaBytes).object();
+    if (meta.value(QStringLiteral("schema")).toString() != QStringLiteral("firmwarescope.ghidra.cache.v1") ||
+        meta.value(QStringLiteral("cacheKey")).toString() != key ||
+        meta.value(QStringLiteral("payloadSha256")).toString().compare(payloadSha, Qt::CaseInsensitive) != 0 ||
+        meta.value(QStringLiteral("ghidraVersion")).toString() != ghidraVersion) {
+        if (cacheNote)
+            *cacheNote = QCoreApplication::translate("Ghidra", "Ghidra cache metadata does not match the selected artifact, version or analysis parameters.");
+        return false;
+    }
+    QByteArray exportBytes;
+    if (!readBoundedRegularFile(exportPath, 64 * 1024 * 1024, exportBytes, &err)) {
+        if (cacheNote)
+            *cacheNote = err;
+        return false;
+    }
+    GhidraAnalysisResult parsed = parseGhidraExport(exportBytes, context);
+    if (!parsed.ok) {
+        if (cacheNote)
+            *cacheNote = parsed.error;
+        return false;
+    }
+    parsed.cacheHit = true;
+    parsed.cacheKey = key;
+    parsed.installDir = meta.value(QStringLiteral("installDir")).toString();
+    parsed.headlessScript = meta.value(QStringLiteral("headlessScript")).toString();
+    parsed.javaPath = meta.value(QStringLiteral("javaPath")).toString();
+    parsed.ghidraVersion = ghidraVersion;
+    const QString expectedProjectsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/projects"));
+    const QString cachedProjectDir = meta.value(QStringLiteral("projectDir")).toString();
+    if (!cachedProjectDir.isEmpty()) {
+        const QFileInfo pdi(cachedProjectDir);
+        const QString canonicalRoot = QFileInfo(expectedProjectsRoot).canonicalFilePath();
+        const QString canonicalProject = pdi.canonicalFilePath();
+        if (pdi.exists() && pdi.isDir() && !pdi.isSymLink() && !canonicalRoot.isEmpty() &&
+            canonicalProject.startsWith(canonicalRoot + QLatin1Char('/'))) {
+            parsed.projectDir = cachedProjectDir;
+            parsed.projectName = meta.value(QStringLiteral("projectName")).toString();
+            parsed.projectPath = meta.value(QStringLiteral("projectPath")).toString();
+            parsed.payloadPath = meta.value(QStringLiteral("payloadPath")).toString();
+            parsed.scriptPath = meta.value(QStringLiteral("scriptPath")).toString();
+            parsed.exportJsonPath = meta.value(QStringLiteral("exportJsonPath")).toString();
+            parsed.logPath = meta.value(QStringLiteral("logPath")).toString();
+        }
+    }
+    parsed.durationMs = meta.value(QStringLiteral("durationMs")).toVariant().toLongLong();
+    result = std::move(parsed);
+    return true;
+}
+
+bool storeGhidraCache(const QString &baseDir, const QString &key, const QString &payloadSha, const QString &ghidraVersion,
+                      const QString &analysisParameters, const GhidraAnalysisResult &result, const QByteArray &exportBytes,
+                      QString *cacheNote)
+{
+    const QString appRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra"));
+    const QString cacheRoot = QDir(appRoot).absoluteFilePath(QStringLiteral("cache"));
+    const QString cacheDir = QDir(cacheRoot).absoluteFilePath(key);
+    if (!safeCacheDirectory(appRoot, cacheNote) || !safeCacheDirectory(cacheRoot, cacheNote) || !safeCacheDirectory(cacheDir, cacheNote))
+        return false;
+    if (!QDir().mkpath(cacheDir)) {
+        if (cacheNote)
+            *cacheNote = QCoreApplication::translate("Ghidra", "Cannot create the application-owned Ghidra cache directory.");
+        return false;
+    }
+    const QString exportPath = QDir(cacheDir).absoluteFilePath(QStringLiteral("export.json"));
+    const QString metaPath = QDir(cacheDir).absoluteFilePath(QStringLiteral("metadata.json"));
+    {
+        QSaveFile sf(exportPath);
+        if (!sf.open(QIODevice::WriteOnly) || sf.write(exportBytes) != exportBytes.size() || !sf.commit()) {
+            if (cacheNote)
+                *cacheNote = QCoreApplication::translate("Ghidra", "Could not write the Ghidra cache export.");
+            return false;
+        }
+    }
+    QJsonObject meta;
+    meta.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.ghidra.cache.v1"));
+    meta.insert(QStringLiteral("cacheKey"), key);
+    meta.insert(QStringLiteral("payloadSha256"), payloadSha);
+    meta.insert(QStringLiteral("ghidraVersion"), ghidraVersion);
+    meta.insert(QStringLiteral("analysisParameters"), analysisParameters);
+    meta.insert(QStringLiteral("createdAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+    meta.insert(QStringLiteral("installDir"), result.installDir);
+    meta.insert(QStringLiteral("headlessScript"), result.headlessScript);
+    meta.insert(QStringLiteral("javaPath"), result.javaPath);
+    meta.insert(QStringLiteral("projectDir"), result.projectDir);
+    meta.insert(QStringLiteral("projectName"), result.projectName);
+    meta.insert(QStringLiteral("projectPath"), result.projectPath);
+    meta.insert(QStringLiteral("payloadPath"), result.payloadPath);
+    meta.insert(QStringLiteral("scriptPath"), result.scriptPath);
+    meta.insert(QStringLiteral("exportJsonPath"), result.exportJsonPath);
+    meta.insert(QStringLiteral("logPath"), result.logPath);
+    meta.insert(QStringLiteral("durationMs"), static_cast<double>(result.durationMs));
+    QSaveFile sf(metaPath);
+    const QByteArray metaBytes = QJsonDocument(meta).toJson(QJsonDocument::Compact);
+    if (!sf.open(QIODevice::WriteOnly) || sf.write(metaBytes) != metaBytes.size() || !sf.commit()) {
+        if (cacheNote)
+            *cacheNote = QCoreApplication::translate("Ghidra", "Could not write the Ghidra cache metadata.");
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
+QVector<GhidraProjectRecord> listGhidraProjects(const QString &baseDataDir, QString *error)
+{
+    QVector<GhidraProjectRecord> records;
+    QString base = baseDataDir.trimmed();
+    if (base.isEmpty())
+        base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString projectsRoot = QDir(base).absoluteFilePath(QStringLiteral("ghidra/projects"));
+    const QFileInfo rootInfo(projectsRoot);
+    if (!rootInfo.exists())
+        return records;
+    if (rootInfo.isSymLink() || !rootInfo.isDir()) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Ghidra projects root is not a safe directory: %1").arg(projectsRoot);
+        return records;
+    }
+    const QString payloadsRoot = QDir(base).absoluteFilePath(QStringLiteral("ghidra/payloads"));
+    QDir root(projectsRoot);
+    const QStringList names = root.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QString &name : names) {
+        if (records.size() >= 500)
+            break;
+        const QFileInfo di(root.absoluteFilePath(name));
+        if (di.isSymLink() || !di.isDir())
+            continue;
+        GhidraProjectRecord r;
+        r.projectName = name;
+        r.projectDir = di.absoluteFilePath();
+        r.projectPath = QDir(r.projectDir).absoluteFilePath(name + QStringLiteral(".gpr"));
+        r.exportJsonPath = QDir(r.projectDir).absoluteFilePath(QStringLiteral("ghidra-export.json"));
+        r.logPath = QDir(r.projectDir).absoluteFilePath(QStringLiteral("analysis.log"));
+        r.hasExport = QFileInfo::exists(r.exportJsonPath);
+        r.hasLog = QFileInfo::exists(r.logPath);
+        r.modifiedAt = QFileInfo(r.projectDir).lastModified().toUTC().toString(Qt::ISODate);
+        const QDir payloadDir(QDir(payloadsRoot).absoluteFilePath(name));
+        if (payloadDir.exists() && !QFileInfo(payloadDir.absolutePath()).isSymLink()) {
+            const QStringList payloadFiles = payloadDir.entryList(QDir::Files | QDir::NoDotAndDotDot, QDir::Name);
+            if (!payloadFiles.isEmpty())
+                r.payloadPath = payloadDir.absoluteFilePath(payloadFiles.front());
+        }
+        records.push_back(std::move(r));
+    }
+    return records;
+}
+
+bool removeGhidraProject(const QString &baseDataDir, const QString &projectName, QString *error)
+{
+    static const QRegularExpression nameRe(QStringLiteral("^[A-Za-z0-9._-]{1,128}$"));
+    if (!nameRe.match(projectName).hasMatch() || projectName == QStringLiteral(".") || projectName == QStringLiteral("..")) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Invalid Ghidra project name.");
+        return false;
+    }
+    QString base = baseDataDir.trimmed();
+    if (base.isEmpty())
+        base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString projectsRoot = QDir(base).absoluteFilePath(QStringLiteral("ghidra/projects"));
+    const QFileInfo rootInfo(projectsRoot);
+    if (!rootInfo.exists() || rootInfo.isSymLink() || !rootInfo.isDir()) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Ghidra projects root is missing or unsafe.");
+        return false;
+    }
+    const QString projectDir = QDir(projectsRoot).absoluteFilePath(projectName);
+    const QFileInfo pdi(projectDir);
+    const QString canonicalRoot = rootInfo.canonicalFilePath();
+    const QString canonicalProject = pdi.canonicalFilePath();
+    if (!pdi.exists() || pdi.isSymLink() || !pdi.isDir() || canonicalProject.isEmpty() ||
+        !canonicalProject.startsWith(canonicalRoot + QLatin1Char('/'))) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Ghidra project is missing or outside the application-owned projects root.");
+        return false;
+    }
+    if (!QDir(projectDir).removeRecursively()) {
+        if (error)
+            *error = QCoreApplication::translate("Ghidra", "Could not remove the isolated Ghidra project directory.");
+        return false;
+    }
+    const QString payloadDir = QDir(base).absoluteFilePath(QStringLiteral("ghidra/payloads/") + projectName);
+    const QFileInfo pldi(payloadDir);
+    if (pldi.exists() && !pldi.isSymLink() && pldi.isDir())
+        QDir(payloadDir).removeRecursively();
+    return true;
+}
+
 bool launchGhidraProject(const GhidraAnalysisResult &analysis, QString *error)
 {
     if (!analysis.ok || analysis.projectDir.isEmpty() || analysis.projectName.isEmpty()) {
@@ -755,6 +1093,48 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
         baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (baseDir.isEmpty())
         return finishError(tr("No application data directory is available for isolated Ghidra projects."));
+
+    GhidraImportContext context;
+    context.executableName = request.executableName;
+    context.payloadSha256 = payloadSha256;
+    context.imageSha256 = request.imageSha256;
+    context.imageLabel = request.imageLabel;
+    context.moduleGuid = request.moduleGuid;
+    context.provenance = request.provenance;
+    context.nodeSourceKind = request.nodeSourceKind;
+    context.nodePhysicalOffset = request.nodePhysicalOffset;
+    context.nodeLogicalOffset = request.nodeLogicalOffset;
+    context.nodeSize = request.nodeSize;
+    context.executable = request.executable;
+
+    const int resolvedAnalysisTimeout = std::clamp(request.analysisTimeoutSec > 0 ? request.analysisTimeoutSec : 180, 5, 3600);
+    const QString scriptSha = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(scriptBytes.constData()), static_cast<size_t>(scriptBytes.size())));
+    const QString cacheParams = QStringLiteral("%1|analysisTimeoutSec=%2|script=%3")
+                                    .arg(request.analysisParameters.trimmed(), QString::number(resolvedAnalysisTimeout), scriptSha);
+    const QString cacheKey = ghidraCacheKey(payloadSha256, install.ghidraVersion, cacheParams);
+    if (request.useCache) {
+        GhidraAnalysisResult cached;
+        QString cacheNote;
+        if (loadGhidraCached(baseDir, cacheKey, payloadSha256, install.ghidraVersion, context, cached, &cacheNote)) {
+            cached.installDir = install.installDir;
+            cached.headlessScript = install.headlessScript;
+            cached.javaPath = install.javaPath;
+            cached.ghidraVersion = install.ghidraVersion;
+            if (cached.projectDir.isEmpty()) {
+                cached.projectDir = QString();
+                cached.projectName = QString();
+                cached.projectPath = QString();
+            }
+            cached.cacheKey = cacheKey;
+            cached.durationMs = 0;
+            if (progress)
+                progress(100, 100);
+            if (!cached.warnings.contains(tr("Loaded from validated application-owned Ghidra cache (artifact hash, Ghidra version and analysis parameters matched).")))
+                cached.warnings.append(tr("Loaded from validated application-owned Ghidra cache (artifact hash, Ghidra version and analysis parameters matched)."));
+            return cached;
+        }
+    }
+
     const QString analysisId = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss")) + QLatin1Char('-') + payloadSha256.left(12) + QLatin1Char('-') + QUuid::createUuid().toString(QUuid::Id128).left(8);
     const QString projectsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/projects"));
     const QString payloadsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/payloads"));
@@ -821,7 +1201,7 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
     }
     op.payloadPath = payloadPath;
 
-    const int analysisTimeout = std::clamp(request.analysisTimeoutSec > 0 ? request.analysisTimeoutSec : 180, 5, 3600);
+    const int analysisTimeout = resolvedAnalysisTimeout;
     const QStringList args = {
         projectDir,
         projectName,
@@ -926,18 +1306,6 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
     if (exportBytes.size() > 64 * 1024 * 1024)
         return finishError(tr("The Ghidra structured export exceeds the 64 MiB import bound."));
 
-    GhidraImportContext context;
-    context.executableName = request.executableName;
-    context.payloadSha256 = payloadSha256;
-    context.imageSha256 = request.imageSha256;
-    context.imageLabel = request.imageLabel;
-    context.moduleGuid = request.moduleGuid;
-    context.provenance = request.provenance;
-    context.nodeSourceKind = request.nodeSourceKind;
-    context.nodePhysicalOffset = request.nodePhysicalOffset;
-    context.nodeLogicalOffset = request.nodeLogicalOffset;
-    context.nodeSize = request.nodeSize;
-    context.executable = request.executable;
     GhidraAnalysisResult parsed = parseGhidraExport(exportBytes, context);
     if (!parsed.ok)
         return parsed;
@@ -955,6 +1323,14 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
     parsed.durationMs = op.durationMs;
     parsed.stdoutTail = op.stdoutTail;
     parsed.stderrTail = op.stderrTail;
+    parsed.cacheKey = cacheKey;
+    if (request.useCache) {
+        QString cacheNote;
+        if (!storeGhidraCache(baseDir, cacheKey, payloadSha256, install.ghidraVersion, cacheParams, parsed, exportBytes, &cacheNote)) {
+            if (parsed.warnings.size() < 128)
+                parsed.warnings.append(tr("Ghidra analysis succeeded, but its cache entry could not be stored: %1").arg(cacheNote));
+        }
+    }
     return parsed;
 }
 

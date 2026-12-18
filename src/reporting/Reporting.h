@@ -57,6 +57,12 @@ struct ReportInput {
                                                 const QString &nameA, const QString &nameB, const QString &shaA,
                                                 const QString &shaB, QString *error = nullptr);
 
+/// Render an advanced revision comparison (structural + strings + imported functions) as a
+/// deterministic JSON or self-contained HTML report. Heuristics remain explicitly labeled.
+[[nodiscard]] QByteArray renderRevisionComparisonExport(const RevisionComparisonResult &comparison, ReportFormat format,
+                                                        const QString &nameA, const QString &nameB, const QString &shaA,
+                                                        const QString &shaB, QString *error = nullptr);
+
 /// Atomic report writer. When overwrite is false, an existing destination is never replaced.
 bool writeReportFile(const QString &path, const QByteArray &bytes, bool overwrite, QString *error = nullptr);
 

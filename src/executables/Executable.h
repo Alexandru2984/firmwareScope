@@ -58,6 +58,14 @@ struct ExecutableExport {
     QString forwarderTarget;
 };
 
+struct ExecutableMapping {
+    bool mapped = false;
+    bool ambiguous = false;
+    bool virtualTail = false;
+    uint64_t offset = kInvalidOffset;
+    QString note;
+};
+
 struct ExecutableInfo {
     bool valid = false;
     bool recognizedMagic = false;
@@ -118,6 +126,8 @@ struct ExecutableInfo {
     uint64_t containerNodeId = 0;
 
     [[nodiscard]] std::optional<uint64_t> rvaToOffset(uint64_t rva) const;
+    [[nodiscard]] ExecutableMapping mapRva(uint64_t rva) const;
+    [[nodiscard]] ExecutableMapping mapVa(uint64_t va) const;
     [[nodiscard]] std::optional<uint64_t> vaToOffset(uint64_t va) const;
     [[nodiscard]] std::optional<uint64_t> entryPointFileOffset() const;
 };

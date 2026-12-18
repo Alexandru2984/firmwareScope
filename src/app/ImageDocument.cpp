@@ -87,6 +87,14 @@ const QStringList kGhidraFunctionRoles = {
     QStringLiteral("hasDecompiled"),
     QStringLiteral("instructionCount"),
 };
+const QStringList kGhidraSymbolRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("name"),
+    QStringLiteral("address"),
+    QStringLiteral("fileOffset"),
+    QStringLiteral("type"),
+    QStringLiteral("namespace"),
+};
 const QStringList kGhidraAnalysisRoles = {
     QStringLiteral("index"),
     QStringLiteral("executable"),
@@ -103,6 +111,22 @@ const QStringList kGhidraInstructionRoles = {
     QStringLiteral("operands"),
     QStringLiteral("fileOffset"),
     QStringLiteral("index"),
+};
+const QStringList kStructureRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("key"),
+    QStringLiteral("kind"),
+    QStringLiteral("parentKey"),
+    QStringLiteral("name"),
+    QStringLiteral("offset"),
+    QStringLiteral("size"),
+    QStringLiteral("headerSize"),
+    QStringLiteral("confidence"),
+    QStringLiteral("evidence"),
+    QStringLiteral("supported"),
+    QStringLiteral("truncated"),
+    QStringLiteral("warnings"),
+    QStringLiteral("fields"),
 };
 
 QString nodeDisplay(const FirmwareNode *n)
@@ -139,8 +163,14 @@ ImageDocument::ImageDocument(quint64 id, const QString &path, std::shared_ptr<Fi
     signaturesModel_ = new RecordListModel(kSignatureRoles, this);
     statsModel_ = new RecordListModel(kStatRoles, this);
     ghidraFunctionsModel_ = new RecordListModel(kGhidraFunctionRoles, this);
+    ghidraSymbolsModel_ = new RecordListModel(kGhidraSymbolRoles, this);
     ghidraAnalysesModel_ = new RecordListModel(kGhidraAnalysisRoles, this);
     ghidraInstructionsModel_ = new RecordListModel(kGhidraInstructionRoles, this);
+    structuresModel_ = new RecordListModel(kStructureRoles, this);
+    ghidraFunctionsProxy_ = new SearchFilterProxy(this);
+    ghidraFunctionsProxy_->setSource(ghidraFunctionsModel_);
+    ghidraSymbolsProxy_ = new SearchFilterProxy(this);
+    ghidraSymbolsProxy_->setSource(ghidraSymbolsModel_);
     findingsProxy_ = new SearchFilterProxy(this);
     findingsProxy_->setSource(findingsModel_);
     stringsProxy_ = new SearchFilterProxy(this);
@@ -179,6 +209,7 @@ void ImageDocument::buildSummary()
     s.insert(QStringLiteral("rsdpPresent"), acpi_.rsdpPresent);
     s.insert(QStringLiteral("executableCount"), static_cast<int>(execRecords_.size()));
     s.insert(QStringLiteral("findingCount"), static_cast<int>(findings_.size()));
+    s.insert(QStringLiteral("structureCount"), static_cast<int>(structures_.structures.size()));
     int high = 0, medium = 0, low = 0, info = 0;
     for (const Finding &f : findings_) {
         if (f.severity == QStringLiteral("high"))
@@ -532,6 +563,47 @@ void ImageDocument::applyStatisticsResult(StatisticsResult result)
     buildSummary();
 }
 
+void ImageDocument::applyStructuresResult(StructureScanResult result)
+{
+    structures_ = std::move(result);
+    QList<QVariantMap> rows;
+    int idx = 0;
+    for (const FirmwareStructure &s : structures_.structures) {
+        QVariantMap m;
+        m.insert(QStringLiteral("index"), idx++);
+        m.insert(QStringLiteral("key"), s.key);
+        m.insert(QStringLiteral("kind"), s.kind);
+        m.insert(QStringLiteral("parentKey"), s.parentKey);
+        m.insert(QStringLiteral("name"), s.name);
+        m.insert(QStringLiteral("offset"), formatOffset(s.physicalOffset));
+        m.insert(QStringLiteral("offsetValue"), static_cast<double>(s.physicalOffset));
+        m.insert(QStringLiteral("size"), static_cast<double>(s.size));
+        m.insert(QStringLiteral("headerSize"), static_cast<double>(s.headerSize));
+        m.insert(QStringLiteral("confidence"), s.confidence);
+        m.insert(QStringLiteral("evidence"), s.evidence);
+        m.insert(QStringLiteral("supported"), s.supported);
+        m.insert(QStringLiteral("truncated"), s.truncated);
+        m.insert(QStringLiteral("warnings"), s.warnings.join(QStringLiteral(" | ")));
+        QVariantList fields;
+        for (const StructureField &f : s.fields)
+            fields.append(QVariantMap{{QStringLiteral("name"), f.name}, {QStringLiteral("value"), f.value}});
+        m.insert(QStringLiteral("fields"), fields);
+        rows.append(m);
+    }
+    structuresModel_->setRecords(rows);
+    structuresSummary_.clear();
+    structuresSummary_.insert(QStringLiteral("ok"), structures_.ok);
+    structuresSummary_.insert(QStringLiteral("count"), static_cast<int>(structures_.structures.size()));
+    structuresSummary_.insert(QStringLiteral("error"), structures_.error);
+    structuresSummary_.insert(QStringLiteral("warnings"), structures_.warnings);
+    structuresSummary_.insert(QStringLiteral("truncatedScan"), structures_.truncatedScan);
+    structuresSummary_.insert(QStringLiteral("scannedBytes"), static_cast<double>(structures_.scannedBytes));
+    structuresState_ = structures_.ok ? QStringLiteral("done") : QStringLiteral("failed");
+    emit structuresChanged();
+    emit analysisStateChanged();
+    buildSummary();
+}
+
 void ImageDocument::selectExecutable(int modelRow)
 {
     if (modelRow < 0 || modelRow >= static_cast<int>(execRecords_.size())) {
@@ -710,9 +782,13 @@ void ImageDocument::buildGhidraModels()
     }
     ghidraAnalysesModel_->setRecords(analyses);
     ghidraFunctionsModel_->clear();
+    ghidraSymbolsModel_->clear();
     ghidraInstructionsModel_->clear();
     ghidraFunctionDetail_.clear();
+    ghidraSymbolDetail_.clear();
     selectedGhidraFunction_ = -1;
+    selectedGhidraSymbol_ = -1;
+    emit ghidraSymbolSelectionChanged();
     if (ghidraCurrentAnalysis_ < 0 || ghidraCurrentAnalysis_ >= static_cast<int>(ghidraAnalyses_.size())) {
         ghidraInfo_.clear();
         ghidraFunctionDetail_.clear();
@@ -734,6 +810,19 @@ void ImageDocument::buildGhidraModels()
         funcs.append(m);
     }
     ghidraFunctionsModel_->setRecords(funcs);
+    QList<QVariantMap> symbols;
+    idx = 0;
+    for (const GhidraSymbol &sym : r.symbols) {
+        QVariantMap m;
+        m.insert(QStringLiteral("index"), idx++);
+        m.insert(QStringLiteral("name"), sym.name);
+        m.insert(QStringLiteral("address"), formatOffset(sym.address));
+        m.insert(QStringLiteral("fileOffset"), hexOpt(sym.fileOffset));
+        m.insert(QStringLiteral("type"), sym.type);
+        m.insert(QStringLiteral("namespace"), sym.namespaceName);
+        symbols.append(m);
+    }
+    ghidraSymbolsModel_->setRecords(symbols);
     ghidraInfo_.clear();
     ghidraInfo_.insert(QStringLiteral("ok"), r.ok);
     ghidraInfo_.insert(QStringLiteral("state"), QStringLiteral("done"));
@@ -772,6 +861,8 @@ void ImageDocument::buildGhidraModels()
     ghidraInfo_.insert(QStringLiteral("warnings"), r.warnings.join(QStringLiteral(" | ")));
     ghidraInfo_.insert(QStringLiteral("errors"), r.errors.join(QStringLiteral(" | ")));
     ghidraInfo_.insert(QStringLiteral("truncated"), r.truncated);
+    ghidraInfo_.insert(QStringLiteral("cacheHit"), r.cacheHit);
+    ghidraInfo_.insert(QStringLiteral("cacheKey"), r.cacheKey);
     ghidraInfo_.insert(QStringLiteral("backend"), r.backend);
     ghidraInfo_.insert(QStringLiteral("exportNote"), trDoc("Structured results exported by the trusted packaged FirmwareScopeExport.java script running under the configured Ghidra headless analyzer."));
 }
@@ -823,6 +914,9 @@ void ImageDocument::selectGhidraFunction(int row)
     d.insert(QStringLiteral("entry"), formatOffset(f.entry));
     d.insert(QStringLiteral("rva"), hexOpt(f.rva));
     d.insert(QStringLiteral("fileOffset"), f.fileOffset ? formatOffset(*f.fileOffset) : trDoc("Unmapped (not file-backed by validated section table)"));
+    d.insert(QStringLiteral("offsetMapping"), f.offsetMapping);
+    d.insert(QStringLiteral("offsetMappingNote"), f.offsetMappingNote);
+    d.insert(QStringLiteral("fileOffsetValue"), f.fileOffset ? static_cast<double>(*f.fileOffset) : -1.0);
     d.insert(QStringLiteral("signature"), f.signature);
     d.insert(QStringLiteral("callingConvention"), f.callingConvention);
     d.insert(QStringLiteral("bodySize"), static_cast<double>(f.bodySize));
@@ -867,6 +961,29 @@ void ImageDocument::selectGhidraFunction(int row)
     ghidraInstructionsModel_->setRecords(insns);
     ghidraFunctionDetail_ = d;
     emit ghidraFunctionSelectionChanged();
+}
+
+void ImageDocument::selectGhidraSymbol(int row)
+{
+    if (ghidraCurrentAnalysis_ < 0 || ghidraCurrentAnalysis_ >= static_cast<int>(ghidraAnalyses_.size()) || row < 0 ||
+        row >= static_cast<int>(ghidraAnalyses_[static_cast<size_t>(ghidraCurrentAnalysis_)].symbols.size())) {
+        selectedGhidraSymbol_ = -1;
+        ghidraSymbolDetail_.clear();
+        emit ghidraSymbolSelectionChanged();
+        return;
+    }
+    selectedGhidraSymbol_ = row;
+    const GhidraSymbol &s = ghidraAnalyses_[static_cast<size_t>(ghidraCurrentAnalysis_)].symbols[static_cast<size_t>(row)];
+    QVariantMap d;
+    d.insert(QStringLiteral("name"), s.name);
+    d.insert(QStringLiteral("type"), s.type);
+    d.insert(QStringLiteral("namespace"), s.namespaceName);
+    d.insert(QStringLiteral("address"), formatOffset(s.address));
+    d.insert(QStringLiteral("fileOffset"), s.fileOffset ? formatOffset(*s.fileOffset) : trDoc("Unmapped"));
+    d.insert(QStringLiteral("fileOffsetValue"), s.fileOffset ? static_cast<double>(*s.fileOffset) : -1.0);
+    d.insert(QStringLiteral("mappingStatus"), s.fileOffset ? QStringLiteral("mapped") : QStringLiteral("unmapped"));
+    ghidraSymbolDetail_ = d;
+    emit ghidraSymbolSelectionChanged();
 }
 
 void ImageDocument::rebuildDependencyGraph()

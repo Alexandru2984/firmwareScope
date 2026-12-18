@@ -21,6 +21,11 @@ add_executable(firmware_tests
     fixtures/Fixtures.cpp
     unit/test_core.cpp
     unit/test_firmware.cpp
+    unit/test_platform.cpp
+    unit/test_knowledge.cpp
+    unit/test_ai.cpp
+    unit/test_comparison_advanced.cpp
+    unit/test_properties.cpp
     unit/test_analysis.cpp
     integration/test_workflows.cpp
 )
@@ -78,4 +83,16 @@ if(Python3_Interpreter_FOUND)
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/check_packaging.py"
                      "${CMAKE_SOURCE_DIR}")
     set_tests_properties(packaging:metadata PROPERTIES TIMEOUT 30)
+    add_test(NAME packaging:appstream-generator
+             COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/generate_appstream_metainfo.py" --self-test)
+    set_tests_properties(packaging:appstream-generator PROPERTIES TIMEOUT 60)
+    add_test(NAME packaging:ghidra-portable-installer
+             COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/test_ghidra_portable.py")
+    set_tests_properties(packaging:ghidra-portable-installer PROPERTIES TIMEOUT 60)
+    if(UNIX AND NOT APPLE AND NOT FIRMWARESCOPE_ENABLE_SANITIZERS AND NOT CMAKE_CXX_FLAGS MATCHES "sanitize")
+        add_test(NAME packaging:relocatable
+                 COMMAND ${CMAKE_SOURCE_DIR}/tools/check_relocatable_install.sh
+                         "${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}")
+        set_tests_properties(packaging:relocatable PROPERTIES TIMEOUT 60 ENVIRONMENT "FIRMWARESCOPE_EXPECT_GUI=${FIRMWARESCOPE_BUILD_GUI}")
+    endif()
 endif()

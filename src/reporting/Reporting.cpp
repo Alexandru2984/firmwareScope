@@ -1681,6 +1681,178 @@ QByteArray renderComparisonExport(const StructuralCompareResult &comparison, Rep
     return {};
 }
 
+QByteArray renderRevisionComparisonExport(const RevisionComparisonResult &comparison, ReportFormat format, const QString &nameA,
+                                          const QString &nameB, const QString &shaA, const QString &shaB, QString *error)
+{
+    if (format != ReportFormat::Json && format != ReportFormat::Html) {
+        if (error)
+            *error = tr("Revision comparison report supports JSON and HTML.");
+        return {};
+    }
+    if (!comparison.ok) {
+        if (error)
+            *error = comparison.error.isEmpty() ? tr("Revision comparison did not complete.") : comparison.error;
+        return {};
+    }
+    if (format == ReportFormat::Json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.comparison-report.v2"));
+        root.insert(QStringLiteral("application"), QString::fromLatin1(kAppName));
+        root.insert(QStringLiteral("applicationVersion"), QString::fromLatin1(kAppVersion));
+        root.insert(QStringLiteral("methodologyVersion"), comparison.methodology);
+        QJsonObject a;
+        a.insert(QStringLiteral("name"), nameA);
+        a.insert(QStringLiteral("sha256"), shaA);
+        root.insert(QStringLiteral("imageA"), a);
+        QJsonObject b;
+        b.insert(QStringLiteral("name"), nameB);
+        b.insert(QStringLiteral("sha256"), shaB);
+        root.insert(QStringLiteral("imageB"), b);
+        root.insert(QStringLiteral("structural"), comparisonJson(comparison.structural, nameA, nameB, shaA, shaB));
+        QJsonObject summary;
+        summary.insert(QStringLiteral("executableChanges"), static_cast<double>(comparison.executableChanges));
+        summary.insert(QStringLiteral("relocationChanges"), static_cast<double>(comparison.relocationChanges));
+        summary.insert(QStringLiteral("metadataChanges"), static_cast<double>(comparison.metadataChanges));
+        summary.insert(QStringLiteral("paddingOnlyChanges"), static_cast<double>(comparison.paddingOnlyChanges));
+        summary.insert(QStringLiteral("compressionOnlyChanges"), static_cast<double>(comparison.compressionOnlyChanges));
+        summary.insert(QStringLiteral("stringsCompared"), comparison.stringsCompared);
+        summary.insert(QStringLiteral("functionsCompared"), comparison.functionsCompared);
+        root.insert(QStringLiteral("summary"), summary);
+        root.insert(QStringLiteral("evidenceSummary"), comparison.evidenceSummary);
+        QJsonObject strings;
+        strings.insert(QStringLiteral("uniqueA"), static_cast<double>(comparison.strings.uniqueA));
+        strings.insert(QStringLiteral("uniqueB"), static_cast<double>(comparison.strings.uniqueB));
+        strings.insert(QStringLiteral("commonUnique"), static_cast<double>(comparison.strings.commonUnique));
+        strings.insert(QStringLiteral("onlyA"), static_cast<double>(comparison.strings.onlyA));
+        strings.insert(QStringLiteral("onlyB"), static_cast<double>(comparison.strings.onlyB));
+        strings.insert(QStringLiteral("truncated"), comparison.strings.truncated);
+        QJsonArray onlyA, onlyB;
+        for (const QString &s : comparison.strings.onlyASamples)
+            onlyA.append(s);
+        for (const QString &s : comparison.strings.onlyBSamples)
+            onlyB.append(s);
+        strings.insert(QStringLiteral("onlyASample"), onlyA);
+        strings.insert(QStringLiteral("onlyBSample"), onlyB);
+        root.insert(QStringLiteral("strings"), strings);
+        QJsonObject funcs;
+        funcs.insert(QStringLiteral("compared"), comparison.functionsCompared);
+        funcs.insert(QStringLiteral("symbolMatches"), comparison.functions.symbolMatches);
+        funcs.insert(QStringLiteral("normalizedMatches"), comparison.functions.normalizedMatches);
+        funcs.insert(QStringLiteral("structuralApproximateMatches"), comparison.functions.structuralMatches);
+        funcs.insert(QStringLiteral("ambiguousMatches"), comparison.functions.ambiguousMatches);
+        funcs.insert(QStringLiteral("onlyOld"), comparison.functions.onlyOld);
+        funcs.insert(QStringLiteral("onlyNew"), comparison.functions.onlyNew);
+        QJsonArray functionEntries;
+        for (const GhidraFunctionMatch &m : comparison.functions.entries) {
+            if (functionEntries.size() >= 500)
+                break;
+            QJsonObject fo;
+            fo.insert(QStringLiteral("kind"), ghidraMatchKey(m.kind));
+            fo.insert(QStringLiteral("kindLabel"), ghidraMatchLabel(m.kind));
+            fo.insert(QStringLiteral("oldName"), m.oldName);
+            fo.insert(QStringLiteral("newName"), m.newName);
+            fo.insert(QStringLiteral("oldEntry"), m.oldName.isEmpty() ? QString() : formatOffset(m.oldEntry));
+            fo.insert(QStringLiteral("newEntry"), m.newName.isEmpty() ? QString() : formatOffset(m.newEntry));
+            fo.insert(QStringLiteral("oldFileOffset"), m.oldFileOffset ? formatOffset(*m.oldFileOffset) : QString());
+            fo.insert(QStringLiteral("newFileOffset"), m.newFileOffset ? formatOffset(*m.newFileOffset) : QString());
+            fo.insert(QStringLiteral("confidence"), m.confidence);
+            fo.insert(QStringLiteral("similarity"), m.similarity);
+            fo.insert(QStringLiteral("details"), m.details);
+            fo.insert(QStringLiteral("pseudocodeChanged"), m.pseudocodeChanged);
+            fo.insert(QStringLiteral("instructionsChanged"), m.instructionsChanged);
+            fo.insert(QStringLiteral("constantsChanged"), m.constantsChanged);
+            fo.insert(QStringLiteral("callRelationshipsChanged"), m.callRelationshipsChanged);
+            functionEntries.append(fo);
+        }
+        funcs.insert(QStringLiteral("entries"), functionEntries);
+        root.insert(QStringLiteral("functions"), funcs);
+        root.insert(QStringLiteral("warnings"), warningsToJson(comparison.warnings));
+        root.insert(QStringLiteral("limitations"), warningsToJson({
+                                                       tr("Structural comparison covers parsed UEFI volumes/files/sections and recursively decoded sections only."),
+                                                       tr("String differences are set membership over bounded heuristic string extraction; they do not prove behavior or intent."),
+                                                       tr("Normalized-sequence, approximate and ambiguous function pairings are heuristics; only symbol identity is a confirmed name match. Decompiled output is tool interpretation."),
+                                                       tr("Identical region hashes or relocation-only metadata changes do not establish semantic equivalence by themselves."),
+                                                   }));
+        return QJsonDocument(root).toJson(QJsonDocument::Indented);
+    }
+
+    QString body;
+    body += QStringLiteral("<header><div class=\"eyebrow\">FirmwareScope &middot; Revision Comparison</div><h1>Firmware Revision Comparison Report</h1><div class=\"meta\">Methodology %1 &middot; deterministic output (no wall-clock timestamp)</div></header>").arg(esc(comparison.methodology));
+    body += QStringLiteral("<h2>Inputs and evidence summary</h2>");
+    body += kvHtml({
+        {tr("Image A"), nameA + QStringLiteral(" | ") + shaA},
+        {tr("Image B"), nameB + QStringLiteral(" | ") + shaB},
+        {tr("Evidence summary"), comparison.evidenceSummary},
+        {tr("Executable / relocation / metadata changes"), QStringLiteral("%1 / %2 / %3").arg(comparison.executableChanges).arg(comparison.relocationChanges).arg(comparison.metadataChanges)},
+        {tr("Padding-only / compression-only"), QStringLiteral("%1 / %2").arg(comparison.paddingOnlyChanges).arg(comparison.compressionOnlyChanges)},
+    });
+    for (const QString &w : comparison.warnings)
+        body += QStringLiteral("<p class=\"callout\">") + esc(w) + QStringLiteral("</p>");
+    body += QStringLiteral("<h2>Structural differences</h2>");
+    QList<QStringList> rows;
+    for (const StructuralDiffEntry &e : comparison.structural.entries) {
+        rows.push_back({
+            esc(structuralChangeLabel(e.kind)),
+            esc(e.nodeType) + QStringLiteral("<br><span class=\"mono\">") + esc(e.guid) + QStringLiteral("</span>"),
+            QStringLiteral("<strong>") + esc(e.name) + QStringLiteral("</strong><br>") + esc(e.details),
+            QStringLiteral("<span class=\"mono\">") + esc(e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset)) + QStringLiteral(" &rarr; ") + esc(e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset)) + QStringLiteral("</span>"),
+            esc(e.category) + QStringLiteral(" &middot; ") + esc(e.confidence) + (e.compressionOnly ? QStringLiteral("<br>") + esc(tr("compression-only")) : QString()) + (e.paddingOnly ? QStringLiteral("<br>") + esc(tr("padding-only")) : QString()),
+        });
+    }
+    if (rows.isEmpty())
+        body += QStringLiteral("<p>No structural differences were recorded.</p>");
+    else
+        body += htmlTable({tr("Change"), tr("Node"), tr("Details"), tr("Offsets"), tr("Confidence")}, rows);
+
+    body += QStringLiteral("<h2>Extracted string sets</h2>");
+    if (!comparison.stringsCompared) {
+        body += QStringLiteral("<p>String-set comparison was not performed.</p>");
+    } else {
+        body += kvHtml({
+            {tr("Unique strings A / B"), QStringLiteral("%1 / %2").arg(comparison.strings.uniqueA).arg(comparison.strings.uniqueB)},
+            {tr("Common / only A / only B"), QStringLiteral("%1 / %2 / %3").arg(comparison.strings.commonUnique).arg(comparison.strings.onlyA).arg(comparison.strings.onlyB)},
+            {tr("Sample list truncated"), comparison.strings.truncated ? tr("yes") : tr("no")},
+        });
+        QList<QStringList> stringRows;
+        const size_t n = std::max(comparison.strings.onlyASamples.size(), comparison.strings.onlyBSamples.size());
+        for (size_t i = 0; i < n && i < 200; ++i) {
+            const QString a = i < comparison.strings.onlyASamples.size() ? comparison.strings.onlyASamples[i] : QString();
+            const QString b = i < comparison.strings.onlyBSamples.size() ? comparison.strings.onlyBSamples[i] : QString();
+            stringRows.push_back({QStringLiteral("<span class=\"mono\">") + esc(a) + QStringLiteral("</span>"), QStringLiteral("<span class=\"mono\">") + esc(b) + QStringLiteral("</span>")});
+        }
+        if (!stringRows.isEmpty())
+            body += htmlTable({tr("Only in A (sample)"), tr("Only in B (sample)")}, stringRows);
+    }
+
+    body += QStringLiteral("<h2>Imported function comparison</h2>");
+    if (!comparison.functionsCompared) {
+        body += QStringLiteral("<p>Imported function comparison was not performed; completed Ghidra analyses for both revisions are required.</p>");
+    } else {
+        body += kvHtml({
+            {tr("Symbol identity / normalized sequence"), QStringLiteral("%1 / %2").arg(comparison.functions.symbolMatches).arg(comparison.functions.normalizedMatches)},
+            {tr("Approximate / ambiguous"), QStringLiteral("%1 / %2").arg(comparison.functions.structuralMatches).arg(comparison.functions.ambiguousMatches)},
+            {tr("Only in A / only in B"), QStringLiteral("%1 / %2").arg(comparison.functions.onlyOld).arg(comparison.functions.onlyNew)},
+        });
+        QList<QStringList> fnRows;
+        for (const GhidraFunctionMatch &m : comparison.functions.entries) {
+            if (fnRows.size() >= 500)
+                break;
+            fnRows.push_back({
+                esc(ghidraMatchLabel(m.kind)),
+                esc(m.oldName) + QStringLiteral(" &rarr; ") + esc(m.newName),
+                QStringLiteral("<span class=\"mono\">") + esc(m.oldFileOffset ? formatOffset(*m.oldFileOffset) : QStringLiteral("-")) + QStringLiteral(" &rarr; ") + esc(m.newFileOffset ? formatOffset(*m.newFileOffset) : QStringLiteral("-")) + QStringLiteral("</span>"),
+                esc(m.confidence) + QStringLiteral(" &middot; ") + esc(m.details) +
+                    (m.pseudocodeChanged ? QStringLiteral("<br>") + esc(tr("decompiled text differs")) : QString()) +
+                    (m.instructionsChanged ? QStringLiteral("<br>") + esc(tr("instructions differ")) : QString()),
+            });
+        }
+        if (!fnRows.isEmpty())
+            body += htmlTable({tr("Match class"), tr("Functions"), tr("Mapped files"), tr("Evidence")}, fnRows);
+    }
+    body += QStringLiteral("<h2>Limitations</h2><ul class=\"limits\">") + QStringLiteral("<li>") + esc(tr("Structural comparison covers parsed firmware structures only; unsupported compressed payloads are compared as raw bytes.")) + QStringLiteral("</li>") + QStringLiteral("<li>") + esc(tr("String sets are bounded heuristic extraction; presence/absence does not prove behavior or intent.")) + QStringLiteral("</li>") + QStringLiteral("<li>") + esc(tr("Function matching beyond unique symbol identity is heuristic; decompiler output is not verified source code.")) + QStringLiteral("</li>") + QStringLiteral("<li>") + esc(tr("Identical hashes of individual regions or relocation-only metadata differences do not establish semantic equivalence.")) + QStringLiteral("</li>") + QStringLiteral("</ul>");
+    return htmlDocument(QStringLiteral("FirmwareScope Revision Comparison"), body).toUtf8();
+}
+
 bool writeReportFile(const QString &path, const QByteArray &bytes, bool overwrite, QString *error)
 {
     const QFileInfo fi(path);

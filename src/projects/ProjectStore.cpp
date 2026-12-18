@@ -19,6 +19,7 @@
 #include <QSqlQuery>
 #include <QVariant>
 
+#include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <cstring>
@@ -232,6 +233,37 @@ bool ProjectStore::applyMigrations(QString *error, int targetVersion)
                                      "exported_at TEXT NOT NULL)"),
                       &err)) {
                 ok = false;
+            }
+        } else if (next == 3) {
+            const QStringList statements = {
+                QStringLiteral("CREATE TABLE knowledge ("
+                               "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                               "image_sha TEXT NOT NULL, "
+                               "kind TEXT NOT NULL, "
+                               "stable_key TEXT NOT NULL, "
+                               "name TEXT NOT NULL, "
+                               "search_text TEXT NOT NULL DEFAULT '', "
+                               "payload TEXT NOT NULL DEFAULT '{}', "
+                               "created_at TEXT NOT NULL, "
+                               "UNIQUE(image_sha, kind, stable_key))"),
+                QStringLiteral("CREATE INDEX idx_knowledge_image ON knowledge(image_sha)"),
+                QStringLiteral("CREATE INDEX idx_knowledge_kind ON knowledge(kind)"),
+                QStringLiteral("CREATE INDEX idx_knowledge_name ON knowledge(name)"),
+                QStringLiteral("CREATE TABLE analysis_history ("
+                               "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                               "image_sha TEXT NOT NULL, "
+                               "analysis_kind TEXT NOT NULL, "
+                               "status TEXT NOT NULL, "
+                               "details TEXT NOT NULL DEFAULT '{}', "
+                               "provenance TEXT NOT NULL DEFAULT '', "
+                               "created_at TEXT NOT NULL)"),
+                QStringLiteral("CREATE INDEX idx_analysis_history_image ON analysis_history(image_sha, id)"),
+            };
+            for (const QString &sql : statements) {
+                if (!exec(sql, &err)) {
+                    ok = false;
+                    break;
+                }
             }
         }
         if (ok && !exec(QStringLiteral("PRAGMA user_version = %1").arg(next), &err))
@@ -911,6 +943,262 @@ QVector<ProjectAiMessage> ProjectStore::aiMessages(const QString &imageSha, QStr
     while (q.next())
         out.push_back({q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toString(), q.value(3).toString(),
                        q.value(4).toString(), q.value(5).toString()});
+    return out;
+}
+
+bool ProjectStore::upsertKnowledgeEntities(const QVector<ProjectKnowledgeEntity> &entities, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    if (entities.size() > kMaxKnowledgeBatch) {
+        setError(error, tr("Knowledge batch of %1 entities exceeds the %2-entity transaction bound.").arg(entities.size()).arg(kMaxKnowledgeBatch));
+        return false;
+    }
+    if (entities.isEmpty())
+        return true;
+    if (!db_.transaction()) {
+        setError(error, tr("Cannot start knowledge index transaction: %1").arg(db_.lastError().text()));
+        return false;
+    }
+    QSqlQuery q(db_);
+    if (!q.prepare(QStringLiteral("INSERT INTO knowledge(image_sha, kind, stable_key, name, search_text, payload, created_at) "
+                                  "VALUES(?, ?, ?, ?, ?, ?, ?) "
+                                  "ON CONFLICT(image_sha, kind, stable_key) DO UPDATE SET "
+                                  "name = excluded.name, search_text = excluded.search_text, payload = excluded.payload"))) {
+        setError(error, tr("Cannot prepare knowledge index statement: %1").arg(q.lastError().text()));
+        db_.rollback();
+        return false;
+    }
+    const QString now = nowIso();
+    for (const ProjectKnowledgeEntity &e : entities) {
+        if (!validSha(e.imageSha) || e.kind.trimmed().isEmpty() || e.kind.size() > 64 || e.stableKey.isEmpty() ||
+            e.stableKey.size() > 512 || e.name.size() > 1024 || e.searchText.size() > 8192 ||
+            e.payloadJson.size() > 16 * 1024) {
+            setError(error, tr("Knowledge entity fields are empty or exceed their size limits (kind, key, name, search text or payload)."));
+            db_.rollback();
+            return false;
+        }
+        const QString payload = e.payloadJson.isEmpty() ? QStringLiteral("{}") : e.payloadJson;
+        QJsonParseError pe;
+        const QJsonDocument doc = QJsonDocument::fromJson(payload.toUtf8(), &pe);
+        if (pe.error != QJsonParseError::NoError || !doc.isObject()) {
+            setError(error, tr("Knowledge entity payload is not a JSON object."));
+            db_.rollback();
+            return false;
+        }
+        q.bindValue(0, e.imageSha.toLower());
+        q.bindValue(1, e.kind);
+        q.bindValue(2, e.stableKey);
+        q.bindValue(3, e.name);
+        q.bindValue(4, e.searchText);
+        q.bindValue(5, payload);
+        q.bindValue(6, e.createdAt.isEmpty() ? now : e.createdAt);
+        if (!q.exec()) {
+            setError(error, tr("Cannot store knowledge entity: %1").arg(q.lastError().text()));
+            db_.rollback();
+            return false;
+        }
+    }
+    if (!db_.commit()) {
+        setError(error, tr("Cannot commit knowledge index transaction: %1").arg(db_.lastError().text()));
+        db_.rollback();
+        return false;
+    }
+    return true;
+}
+
+ProjectKnowledgePage ProjectStore::searchKnowledge(const ProjectKnowledgeQuery &query, QString *error) const
+{
+    ProjectKnowledgePage page;
+    page.limit = std::clamp(query.limit, 1, kMaxKnowledgePage);
+    page.offset = std::max(0, query.offset);
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return page;
+    }
+    if (query.text.size() > 256 || query.kind.size() > 64 || query.imageSha.size() > 128) {
+        setError(error, tr("Knowledge search text, kind or image filter exceeds its bounded size."));
+        return page;
+    }
+    QString where = QStringLiteral(" WHERE 1=1");
+    QVariantList binds;
+    if (!query.imageSha.trimmed().isEmpty()) {
+        where += QStringLiteral(" AND image_sha = ?");
+        binds.append(query.imageSha.trimmed().toLower());
+    }
+    if (!query.kind.trimmed().isEmpty() && query.kind.trimmed().compare(QStringLiteral("all"), Qt::CaseInsensitive) != 0) {
+        where += QStringLiteral(" AND kind = ?");
+        binds.append(query.kind.trimmed());
+    }
+    const QString needle = query.text.trimmed();
+    if (!needle.isEmpty()) {
+        QString escaped;
+        escaped.reserve(needle.size() + 8);
+        for (const QChar c : needle) {
+            if (c == QLatin1Char('\\') || c == QLatin1Char('%') || c == QLatin1Char('_'))
+                escaped.append(QLatin1Char('\\'));
+            escaped.append(c);
+        }
+        const QString pattern = QLatin1Char('%') + escaped + QLatin1Char('%');
+        where += QStringLiteral(" AND (search_text LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')");
+        binds.append(pattern);
+        binds.append(pattern);
+    }
+    {
+        QSqlQuery countQ(db_);
+        if (!countQ.prepare(QStringLiteral("SELECT COUNT(*) FROM knowledge") + where)) {
+            setError(error, countQ.lastError().text());
+            return page;
+        }
+        for (const QVariant &b : binds)
+            countQ.addBindValue(b);
+        if (!countQ.exec() || !countQ.next()) {
+            setError(error, countQ.lastError().text());
+            return page;
+        }
+        page.total = countQ.value(0).toLongLong();
+    }
+    QSqlQuery q(db_);
+    if (!q.prepare(QStringLiteral("SELECT id, image_sha, kind, stable_key, name, search_text, payload, created_at "
+                                  "FROM knowledge") +
+                   where +
+                   QStringLiteral(" ORDER BY kind, name, id LIMIT ? OFFSET ?"))) {
+        setError(error, q.lastError().text());
+        return page;
+    }
+    for (const QVariant &b : binds)
+        q.addBindValue(b);
+    q.addBindValue(page.limit);
+    q.addBindValue(page.offset);
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return page;
+    }
+    while (q.next()) {
+        ProjectKnowledgeEntity e;
+        e.id = q.value(0).toLongLong();
+        e.imageSha = q.value(1).toString();
+        e.kind = q.value(2).toString();
+        e.stableKey = q.value(3).toString();
+        e.name = q.value(4).toString();
+        e.searchText = q.value(5).toString();
+        e.payloadJson = q.value(6).toString();
+        e.createdAt = q.value(7).toString();
+        page.items.push_back(std::move(e));
+    }
+    page.hasMore = qint64(page.offset) + page.items.size() < page.total;
+    return page;
+}
+
+QHash<QString, qint64> ProjectStore::knowledgeCounts(const QString &imageSha, QString *error) const
+{
+    QHash<QString, qint64> counts;
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return counts;
+    }
+    QSqlQuery q(db_);
+    if (imageSha.trimmed().isEmpty()) {
+        if (!q.exec(QStringLiteral("SELECT kind, COUNT(*) FROM knowledge GROUP BY kind ORDER BY kind"))) {
+            setError(error, q.lastError().text());
+            return counts;
+        }
+    } else {
+        if (!q.prepare(QStringLiteral("SELECT kind, COUNT(*) FROM knowledge WHERE image_sha = ? GROUP BY kind ORDER BY kind"))) {
+            setError(error, q.lastError().text());
+            return counts;
+        }
+        q.addBindValue(imageSha.trimmed().toLower());
+        if (!q.exec()) {
+            setError(error, q.lastError().text());
+            return counts;
+        }
+    }
+    while (q.next())
+        counts.insert(q.value(0).toString(), q.value(1).toLongLong());
+    return counts;
+}
+
+bool ProjectStore::clearKnowledge(const QString &imageSha, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    if (imageSha.trimmed().isEmpty()) {
+        setError(error, tr("Clearing knowledge requires an explicit image SHA-256 scope."));
+        return false;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("DELETE FROM knowledge WHERE image_sha = ?"));
+    q.addBindValue(imageSha.trimmed().toLower());
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return false;
+    }
+    return true;
+}
+
+bool ProjectStore::addAnalysisHistory(const QString &imageSha, const QString &analysisKind, const QString &status,
+                                      const QString &detailsJson, const QString &provenance, QString *error)
+{
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return false;
+    }
+    if (!validSha(imageSha) || analysisKind.trimmed().isEmpty() || analysisKind.size() > 64 || status.trimmed().isEmpty() ||
+        status.size() > 32 || provenance.size() > 1024 || detailsJson.size() > 32 * 1024) {
+        setError(error, tr("Analysis history fields are invalid or exceed their size limits."));
+        return false;
+    }
+    const QString details = detailsJson.isEmpty() ? QStringLiteral("{}") : detailsJson;
+    QJsonParseError pe;
+    const QJsonDocument doc = QJsonDocument::fromJson(details.toUtf8(), &pe);
+    if (pe.error != QJsonParseError::NoError || !doc.isObject()) {
+        setError(error, tr("Analysis history details must be a JSON object."));
+        return false;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("INSERT INTO analysis_history(image_sha, analysis_kind, status, details, provenance, created_at) VALUES(?, ?, ?, ?, ?, ?)"));
+    q.addBindValue(imageSha.toLower());
+    q.addBindValue(analysisKind.trimmed());
+    q.addBindValue(status.trimmed());
+    q.addBindValue(details);
+    q.addBindValue(provenance);
+    q.addBindValue(nowIso());
+    if (!q.exec()) {
+        setError(error, tr("Cannot record analysis history: %1").arg(q.lastError().text()));
+        return false;
+    }
+    return true;
+}
+
+QVector<ProjectAnalysisHistory> ProjectStore::analysisHistory(const QString &imageSha, int limit, QString *error) const
+{
+    QVector<ProjectAnalysisHistory> out;
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return out;
+    }
+    const int bounded = std::clamp(limit, 1, 500);
+    QSqlQuery q(db_);
+    if (imageSha.trimmed().isEmpty()) {
+        q.prepare(QStringLiteral("SELECT id, image_sha, analysis_kind, status, details, provenance, created_at FROM analysis_history ORDER BY id DESC LIMIT ?"));
+        q.addBindValue(bounded);
+    } else {
+        q.prepare(QStringLiteral("SELECT id, image_sha, analysis_kind, status, details, provenance, created_at FROM analysis_history WHERE image_sha = ? ORDER BY id DESC LIMIT ?"));
+        q.addBindValue(imageSha.trimmed().toLower());
+        q.addBindValue(bounded);
+    }
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return out;
+    }
+    while (q.next())
+        out.push_back({q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toString(), q.value(3).toString(),
+                       q.value(4).toString(), q.value(5).toString(), q.value(6).toString()});
     return out;
 }
 

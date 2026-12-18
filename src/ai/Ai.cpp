@@ -160,7 +160,23 @@ AiClient::AiClient(QObject *parent)
     connect(modelsTimer_, &QTimer::timeout, this, &AiClient::onModelsTimeout);
 }
 
-AiClient::~AiClient() = default;
+AiClient::~AiClient()
+{
+    timeoutTimer_->stop();
+    modelsTimer_->stop();
+    if (reply_) {
+        reply_->disconnect(this);
+        if (!reply_->isFinished())
+            reply_->abort();
+        reply_ = nullptr;
+    }
+    if (modelsReply_) {
+        modelsReply_->disconnect(this);
+        if (!modelsReply_->isFinished())
+            modelsReply_->abort();
+        modelsReply_ = nullptr;
+    }
+}
 
 QUrl AiClient::chatUrl(const AiSettings &settings) const
 {
@@ -745,6 +761,10 @@ AiContextBundle buildAssistantContext(const QString &scope, const QString &image
             entry.insert(QStringLiteral("title"), section.title);
             entry.insert(QStringLiteral("artifact_sha256"), imageSha256);
             entry.insert(QStringLiteral("trust"), QStringLiteral("untrusted_data"));
+            if (!section.locator.isEmpty())
+                entry.insert(QStringLiteral("locator"), section.locator.left(512));
+            if (!section.address.isEmpty())
+                entry.insert(QStringLiteral("address"), section.address.left(256));
             entry.insert(QStringLiteral("content"), content.left(take));
             entry.insert(QStringLiteral("truncated"), sectionTruncated || take < content.size());
             evidence.append(entry);

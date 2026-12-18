@@ -3,7 +3,9 @@
 #include "binary/Binary.h"
 #include "core/Cancellation.h"
 #include "core/Hash.h"
+#include "analysis/Analysis.h"
 #include "firmware/FirmwareParser.h"
+#include "ghidra/Ghidra.h"
 
 #include <QString>
 #include <QStringList>
@@ -123,5 +125,56 @@ struct StructuralCompareResult {
                                                         const CancellationToken &token = {});
 [[nodiscard]] QString structuralChangeKey(StructuralChangeKind kind);
 [[nodiscard]] QString structuralChangeLabel(StructuralChangeKind kind);
+
+// ---------------------------------------------------------------------------
+// Advanced revision comparison: strings, executable metadata and imported functions
+// ---------------------------------------------------------------------------
+
+struct StringDiff {
+    uint64_t uniqueA = 0;
+    uint64_t uniqueB = 0;
+    uint64_t commonUnique = 0;
+    uint64_t onlyA = 0;
+    uint64_t onlyB = 0;
+    std::vector<QString> onlyASamples;
+    std::vector<QString> onlyBSamples;
+    bool truncated = false;
+};
+
+struct RevisionComparisonInput {
+    const FirmwareImage *oldImage = nullptr;
+    const FirmwareImage *newImage = nullptr;
+    const StringScanResult *oldStrings = nullptr;
+    const StringScanResult *newStrings = nullptr;
+    const GhidraAnalysisResult *oldGhidra = nullptr;
+    const GhidraAnalysisResult *newGhidra = nullptr;
+    QString oldLabel;
+    QString newLabel;
+};
+
+struct RevisionComparisonResult {
+    bool ok = false;
+    QString error;
+    StructuralCompareResult structural;
+    StringDiff strings;
+    bool stringsCompared = false;
+    bool functionsCompared = false;
+    GhidraComparisonResult functions;
+    uint64_t executableChanges = 0;
+    uint64_t relocationChanges = 0;
+    uint64_t metadataChanges = 0;
+    uint64_t paddingOnlyChanges = 0;
+    uint64_t compressionOnlyChanges = 0;
+    QString evidenceSummary;
+    QString methodology = QStringLiteral("firmwarescope.comparison.methodology.v3");
+    QStringList warnings;
+};
+
+/// Compare exact string sets (excluding binary payloads), structural/executable differences and
+/// optional imported function metadata. Matching heuristics are labeled and never promoted to
+/// semantic equivalence from hashes alone.
+[[nodiscard]] StringDiff compareExtractedStrings(const StringScanResult &oldStrings, const StringScanResult &newStrings);
+[[nodiscard]] RevisionComparisonResult compareRevisions(const RevisionComparisonInput &input,
+                                                        const CancellationToken &token = {});
 
 } // namespace fs

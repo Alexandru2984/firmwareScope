@@ -113,7 +113,7 @@ private slots:
     void qmlNavigatesEmptyPages()
     {
         const QStringList pages = {"overview", "explorer", "hex", "compare", "executables", "disassembly", "acpi",
-                                   "graph", "entropy", "strings", "security", "reports", "ghidra", "assistant", "settings"};
+                                   "graph", "entropy", "strings", "security", "knowledge", "reports", "ghidra", "assistant", "settings"};
         for (const QString &p : pages) {
             gQmlWarnings.clear();
             app_->setCurrentPage(p);
@@ -368,6 +368,43 @@ private slots:
         app_->addActiveImageToProject();
         QTRY_VERIFY_WITH_TIMEOUT(app_->projectImagesModel()->rowCount() == 1, 3000);
         QCOMPARE(doc->projectImageId > 0, true);
+        auto *knowledge = qobject_cast<RecordListModel *>(app_->knowledgeModel());
+        QVERIFY(knowledge);
+        QTRY_VERIFY_WITH_TIMEOUT(knowledge->count() > 0, 3000);
+        app_->setCurrentPage(QStringLiteral("knowledge"));
+        checkQml("knowledge page indexed");
+        app_->setKnowledgeQuery(QStringLiteral("GUI Driver"));
+        app_->searchKnowledge();
+        QVERIFY(knowledge->count() > 0);
+        checkQml("knowledge filtered");
+        int nodeKnowledgeRow = -1;
+        for (int i = 0; i < knowledge->count(); ++i) {
+            if (knowledge->recordAt(i).value(QStringLiteral("navTarget")).toString().startsWith(QStringLiteral("node:"))) {
+                nodeKnowledgeRow = i;
+                break;
+            }
+        }
+        QVERIFY(nodeKnowledgeRow >= 0);
+        app_->navigateKnowledgeRow(nodeKnowledgeRow);
+        checkQml("knowledge navigation to node");
+        QCOMPARE(app_->currentPage(), QStringLiteral("explorer"));
+        QVERIFY(doc->treeModel()->currentNodeId() >= 0);
+        app_->knowledgeClearFilters();
+        QVERIFY(app_->knowledgeQuery().isEmpty());
+        checkQml("knowledge cleared filters");
+        const int oldSidebar = app_->sidebarWidth();
+        const int oldInspector = app_->inspectorWidth();
+        const int oldDock = app_->dockHeight();
+        app_->setSidebarWidth(999);
+        app_->setInspectorWidth(1);
+        app_->setDockHeight(999);
+        QCOMPARE(app_->sidebarWidth(), 380);
+        QCOMPARE(app_->inspectorWidth(), 260);
+        QCOMPARE(app_->dockHeight(), 340);
+        app_->setSidebarWidth(oldSidebar);
+        app_->setInspectorWidth(oldInspector);
+        app_->setDockHeight(oldDock);
+        checkQml("layout bounds restored");
         const int node = doc->treeModel()->nodeIdForGuid(QStringLiteral("A1000000-1111-2222-3333-444444444444"));
         QVERIFY(node >= 0);
         app_->setCurrentPage(QStringLiteral("explorer"));
@@ -403,6 +440,7 @@ private slots:
         QVERIFY(app_->projectBookmarksModel()->rowCount() == 1);
         QVERIFY(app_->projectNotesModel()->rowCount() == 1);
         QVERIFY(app_->projectGuidModel()->rowCount() == 1);
+        QVERIFY(app_->knowledgeModel()->rowCount() > 0);
         app_->setCurrentPage(QStringLiteral("overview"));
         checkQml("overview after reopen");
     }
@@ -451,6 +489,57 @@ private slots:
         checkQml("ghidra unavailable page");
         app_->setGhidraInstallDir(temp_->filePath(QStringLiteral("no-ghidra-here")));
         checkQml("ghidra invalid dir");
+
+        // Imported-result models remain searchable and navigable without a real Ghidra installation.
+        if (doc && !doc->execRecords_.empty()) {
+            GhidraAnalysisResult fake;
+            fake.ok = true;
+            fake.imageSha256 = doc->sha256_;
+            fake.payloadSha256 = QString(64, QLatin1Char('e'));
+            fake.ghidraVersion = QStringLiteral("10.4.2-FAKE");
+            fake.executableName = doc->execRecords_.front().node && !doc->execRecords_.front().node->name.isEmpty()
+                                      ? doc->execRecords_.front().node->name
+                                      : doc->name();
+            GhidraFunction fn;
+            fn.name = QStringLiteral("GuiDriverEntry");
+            fn.entry = 0x180001000;
+            fn.fileOffset = 0x200;
+            fn.signature = QStringLiteral("int GuiDriverEntry(void)");
+            fn.decompiled = QStringLiteral("int GuiDriverEntry(void) { return 1; }");
+            fn.decompilationAvailable = true;
+            fn.bodySize = 32;
+            fake.functions.push_back(fn);
+            GhidraSymbol sym;
+            sym.name = QStringLiteral("GuiDriverSymbol");
+            sym.address = 0x180001000;
+            sym.fileOffset = 0x200;
+            sym.type = QStringLiteral("Function");
+            fake.symbols.push_back(sym);
+            doc->applyGhidraResult(fake);
+            QCOMPARE(doc->ghidraState(), QStringLiteral("done"));
+            QCOMPARE(doc->ghidraFunctionsModel()->rowCount(), 1);
+            QCOMPARE(doc->ghidraSymbolsModel()->rowCount(), 1);
+            doc->ghidraFunctionsProxy()->setFilterText(QStringLiteral("GuiDriver"));
+            QCOMPARE(doc->ghidraFunctionsProxy()->rowCount(), 1);
+            doc->ghidraFunctionsProxy()->setFilterText(QStringLiteral("no-such-function"));
+            QCOMPARE(doc->ghidraFunctionsProxy()->rowCount(), 0);
+            doc->ghidraFunctionsProxy()->setFilterText(QString());
+            doc->ghidraSymbolsProxy()->setFilterText(QStringLiteral("GuiDriverSymbol"));
+            QCOMPARE(doc->ghidraSymbolsProxy()->rowCount(), 1);
+            app_->selectGhidraSymbolRow(0);
+            QCOMPARE(doc->selectedGhidraSymbol_, 0);
+            app_->setCurrentPage(QStringLiteral("ghidra"));
+            checkQml("ghidra populated with imported result");
+            app_->navigateGhidraFunctionToHex();
+            checkQml("ghidra function hex navigation");
+            QCOMPARE(app_->currentPage(), QStringLiteral("hex"));
+            QVERIFY(app_->hexInspection().value(QStringLiteral("fields")).toList().size() >= 3);
+            app_->setCurrentPage(QStringLiteral("ghidra"));
+            app_->selectGhidraSymbolRow(0);
+            app_->navigateGhidraSymbolToHex();
+            checkQml("ghidra symbol hex navigation");
+            QCOMPARE(app_->currentPage(), QStringLiteral("hex"));
+        }
         app_->setAiEndpoint(QStringLiteral("http://127.0.0.1:8080"));
 
         app_->setLanguage(QStringLiteral("ro"));

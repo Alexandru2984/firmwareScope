@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 0.1.0 LANGUAGES CXX)
+project(FirmwareScope VERSION 0.2.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -19,6 +19,8 @@ option(FIRMWARESCOPE_BUILD_FUZZERS "Build libFuzzer targets (requires Clang)" OF
 option(FIRMWARESCOPE_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(FIRMWARESCOPE_REPRODUCIBLE_BUILD "Normalize source/build path prefixes and link build-id for reproducible binaries" OFF)
 set(FIRMWARESCOPE_DEPENDENCY_PREFIX "" CACHE PATH "Optional project-local extracted dependency prefix (headers and libraries)")
+set(FIRMWARESCOPE_PROJECT_LICENSE "" CACHE STRING "Optional user-selected project SPDX license (needed only to generate AppStream metadata)")
+set(FIRMWARESCOPE_METADATA_LICENSE "" CACHE STRING "Optional user-selected AppStream metadata license")
 
 if(FIRMWARESCOPE_ENABLE_SANITIZERS)
     add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
@@ -68,9 +70,11 @@ add_library(firmware_core STATIC
     src/core/Guid.cpp
     src/core/Hash.cpp
     src/core/FormatDetection.cpp
+    src/core/Diagnostics.cpp
     src/firmware/Decompress.cpp
     src/firmware/UefiDecompress.cpp
     src/firmware/FirmwareParser.cpp
+    src/firmware/StructureScanner.cpp
     src/firmware/Depex.cpp
     src/acpi/Acpi.cpp
     src/executables/Executable.cpp
@@ -79,10 +83,12 @@ add_library(firmware_core STATIC
     src/search/Search.cpp
     src/comparison/Compare.cpp
     src/guid/GuidDatabase.cpp
+    src/knowledge/Knowledge.cpp
     src/extraction/Extraction.cpp
     src/projects/ProjectStore.cpp
     src/reporting/Reporting.cpp
     src/ai/Ai.cpp
+    src/ai/Retrieval.cpp
     src/ghidra/Ghidra.cpp
 )
 target_include_directories(firmware_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -146,6 +152,23 @@ if(TARGET firmwareScope)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/edk2/LICENSE.txt")
         install(FILES third_party/edk2/LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME LICENSE-EDK2.txt)
     endif()
+endif()
+
+# AppStream metadata is generated only when the user explicitly supplies both license identifiers.
+if(FIRMWARESCOPE_PROJECT_LICENSE AND FIRMWARESCOPE_METADATA_LICENSE)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    set(_appstream_out "${CMAKE_BINARY_DIR}/packaging/org.firmwarescope.FirmwareScope.metainfo.xml")
+    execute_process(
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_appstream_metainfo.py"
+                --project-license "${FIRMWARESCOPE_PROJECT_LICENSE}"
+                --metadata-license "${FIRMWARESCOPE_METADATA_LICENSE}"
+                --version "${PROJECT_VERSION}"
+                --output "${_appstream_out}"
+        RESULT_VARIABLE _appstream_result)
+    if(NOT _appstream_result EQUAL 0)
+        message(FATAL_ERROR "AppStream metadata generation failed")
+    endif()
+    install(FILES "${_appstream_out}" DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 endif()
 
 if(FIRMWARESCOPE_BUILD_FUZZERS)

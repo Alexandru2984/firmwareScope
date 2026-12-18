@@ -3,10 +3,12 @@
 #include "acpi/Acpi.h"
 #include "analysis/Analysis.h"
 #include "comparison/Compare.h"
+#include "core/Diagnostics.h"
 #include "core/Hash.h"
 #include "core/Version.h"
 #include "executables/Executable.h"
 #include "firmware/FirmwareParser.h"
+#include "firmware/StructureScanner.h"
 #include "reporting/Reporting.h"
 #include "search/Search.h"
 
@@ -194,6 +196,8 @@ Commands:
   report <image> --format html|json|csv|pdf|txt --output FILE [--force]
                  [--min N] [--window-size N] [--max-nodes N]
       Generate a report containing actual analysis results, provenance and limitations.
+  doctor [--json]
+      Check runtime dependencies, version metadata and optional local tools without network access.
   --help, -h                               Show this help.
   --version                                Show version information.
 
@@ -278,6 +282,10 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
             o.insert(QStringLiteral("supported"), node->supported);
             o.insert(QStringLiteral("attributes"), QStringLiteral("0x%1").arg(node->attributes, 0, 16));
             o.insert(QStringLiteral("attributesText"), node->attributesText);
+            if (!node->moduleRole.isEmpty()) {
+                o.insert(QStringLiteral("moduleRole"), node->moduleRole);
+                o.insert(QStringLiteral("moduleRoleEvidence"), node->moduleRoleEvidence);
+            }
             if (!node->warnings.isEmpty())
                 o.insert(QStringLiteral("warnings"), stringArray(node->warnings));
             nodes.append(o);
@@ -288,6 +296,8 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
                 line += QStringLiteral("  guid=%1").arg(QString::fromStdString(node->guid->toString()));
             if (!node->name.isEmpty())
                 line += QStringLiteral("  name=\"%1\"").arg(node->name);
+            if (!node->moduleRole.isEmpty())
+                line += QStringLiteral("  role=%1").arg(node->moduleRole);
             if (node->derived)
                 line += QStringLiteral("  [derived: %1]").arg(node->provenance);
             if (node->integrity != "valid" && node->integrity != "not-applicable")
@@ -300,7 +310,36 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
             stack.push_back({it->get(), depth + 1});
     }
 
+    const StructureScanResult structures = scanFirmwareStructures(*source);
     if (r.json) {
+        QJsonArray structureArray;
+        for (const FirmwareStructure &s : structures.structures) {
+            if (structureArray.size() >= 512)
+                break;
+            QJsonObject so;
+            so.insert(QStringLiteral("key"), s.key);
+            so.insert(QStringLiteral("kind"), s.kind);
+            so.insert(QStringLiteral("parentKey"), s.parentKey);
+            so.insert(QStringLiteral("name"), s.name);
+            so.insert(QStringLiteral("physicalOffset"), QStringLiteral("0x%1").arg(s.physicalOffset, 0, 16));
+            so.insert(QStringLiteral("size"), double(s.size));
+            so.insert(QStringLiteral("headerSize"), double(s.headerSize));
+            so.insert(QStringLiteral("confidence"), s.confidence);
+            so.insert(QStringLiteral("supported"), s.supported);
+            so.insert(QStringLiteral("truncated"), s.truncated);
+            so.insert(QStringLiteral("evidence"), s.evidence);
+            if (!s.warnings.isEmpty())
+                so.insert(QStringLiteral("warnings"), stringArray(s.warnings));
+            QJsonArray fields;
+            for (const StructureField &f : s.fields) {
+                QJsonObject fo;
+                fo.insert(QStringLiteral("name"), f.name);
+                fo.insert(QStringLiteral("value"), f.value);
+                fields.append(fo);
+            }
+            so.insert(QStringLiteral("fields"), fields);
+            structureArray.append(so);
+        }
         QJsonObject root;
         root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.inspect.v1"));
         root.insert(QStringLiteral("tool"), toolObject());
@@ -311,9 +350,13 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
         root.insert(QStringLiteral("warnings"), stringArray(image->warnings));
         root.insert(QStringLiteral("nodes"), nodes);
         root.insert(QStringLiteral("nodesTruncated"), image->stats.nodeCount > static_cast<uint64_t>(nodes.size()));
+        root.insert(QStringLiteral("structures"), structureArray);
+        root.insert(QStringLiteral("structureWarnings"), stringArray(structures.warnings));
+        root.insert(QStringLiteral("structureScanTruncated"), structures.truncatedScan);
         root.insert(QStringLiteral("limitations"), stringArray({
                                                        QCoreApplication::translate("Cli", "Read-only structural inspection; no code from the image is executed."),
                                                        QCoreApplication::translate("Cli", "UEFI standard and Tiano decompression are bounded and enabled; LZMA-F86, unsupported compression types and unknown GUID-defined processing are not decoded."),
+                                                       QCoreApplication::translate("Cli", "Intel flash descriptor/microcode and AMD PSP directory signatures are parsed conservatively; unsupported/vendor entries remain explicit and are never guessed."),
                                                    }));
         printOut(jsonText(root));
     } else {
@@ -323,6 +366,14 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
         printOut(QStringLiteral("Format: %1 [%2] - %3").arg(image->detection.description, QString::fromLatin1(confidenceKey(image->detection.confidence)), image->detection.evidence));
         printOut(QStringLiteral("Parser: FirmwareScope %1, parser %2").arg(QString::fromLatin1(kAppVersion), image->parserVersion));
         printOut(QStringLiteral("Nodes: %1 parsed; tree output capped at %2 nodes").arg(image->stats.nodeCount).arg(maxNodes));
+        for (const FirmwareStructure &s : structures.structures) {
+            if (s.physicalOffset > 0 && structures.structures.size() > 64)
+                break;
+            printOut(QStringLiteral("Structure: %1 at %2 size=%3 confidence=%4%5")
+                         .arg(s.name, formatOffset(s.physicalOffset))
+                         .arg(s.size)
+                         .arg(s.confidence, s.supported ? QString() : QStringLiteral(" [unsupported]")));
+        }
     }
     return kExitOk;
 }
@@ -828,6 +879,42 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
     return kExitOk;
 }
 
+int cmdDoctor(OptionReader r)
+{
+    const DiagnosticsResult d = diagnoseRuntime();
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.doctor.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), d.ok);
+        root.insert(QStringLiteral("application"), d.appName);
+        root.insert(QStringLiteral("applicationVersion"), d.appVersion);
+        root.insert(QStringLiteral("parserVersion"), d.parserVersion);
+        root.insert(QStringLiteral("projectSchemaVersion"), d.schemaVersion);
+        root.insert(QStringLiteral("platform"), d.platform);
+        QJsonArray checks;
+        for (const DiagnosticCheck &c : d.checks) {
+            QJsonObject co;
+            co.insert(QStringLiteral("id"), c.id);
+            co.insert(QStringLiteral("status"), c.status);
+            co.insert(QStringLiteral("detail"), c.detail);
+            checks.append(co);
+        }
+        root.insert(QStringLiteral("checks"), checks);
+        printOut(jsonText(root));
+    } else {
+        printOut(QStringLiteral("FirmwareScope %1 (parser %2, project schema v%3) on %4")
+                     .arg(d.appVersion, d.parserVersion)
+                     .arg(d.schemaVersion)
+                     .arg(d.platform));
+        for (const DiagnosticCheck &c : d.checks)
+            printOut(QStringLiteral("[%1] %2: %3").arg(c.status, c.id, c.detail));
+        printOut(d.ok ? QStringLiteral("Required runtime checks passed. Optional tools are reported above.")
+                      : QStringLiteral("One or more required runtime checks failed."));
+    }
+    return d.ok ? kExitOk : kExitAnalysis;
+}
+
 } // namespace
 
 int runCli(int argc, char **argv)
@@ -854,7 +941,7 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "doctor"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
@@ -982,6 +1069,13 @@ int runCli(int argc, char **argv)
                 return kExitUsage;
             }
             return cmdReport(r, positionals[0], formatStr, outputPath, force, windowSize, stringOptions, maxNodes);
+        }
+        if (command == "doctor") {
+            if (!positionals.isEmpty()) {
+                printErr(QStringLiteral("doctor does not accept positional arguments."), json);
+                return kExitUsage;
+            }
+            return cmdDoctor(r);
         }
     } catch (const Cancelled &) {
         printErr(QStringLiteral("Operation cancelled."), json);

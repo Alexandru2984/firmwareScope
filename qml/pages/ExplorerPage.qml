@@ -217,7 +217,29 @@ Item {
                         id: rowMouse
                         anchors.fill: parent
                         hoverEnabled: true
-                        onClicked: { treeList.forceActiveFocus(); app.selectTreeNode(model.nodeId) }
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: {
+                            treeList.forceActiveFocus()
+                            app.selectTreeNode(model.nodeId)
+                            if (mouse.button === Qt.RightButton)
+                                treeMenu.popup()
+                        }
+                    }
+                    Menu {
+                        id: treeMenu
+                        MenuItem {
+                            text: qsTr("Inspect node and show in hex")
+                            onClicked: app.selectTreeNode(model.nodeId)
+                        }
+                        MenuItem {
+                            text: qsTr("Toggle bookmark")
+                            enabled: app.projectOpen
+                            onClicked: { app.selectTreeNode(model.nodeId); app.inspectorAction("toggle_bookmark") }
+                        }
+                        MenuItem {
+                            text: qsTr("Explain selected node")
+                            onClicked: { app.selectTreeNode(model.nodeId); app.askAssistant("node") }
+                        }
                     }
                     RowLayout {
                         anchors.fill: parent

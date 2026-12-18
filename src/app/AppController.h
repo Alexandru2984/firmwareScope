@@ -9,6 +9,7 @@
 #include "executables/Disassembler.h"
 #include "executables/Executable.h"
 #include "firmware/FirmwareParser.h"
+#include "firmware/StructureScanner.h"
 #include "ghidra/Ghidra.h"
 #include "projects/ProjectStore.h"
 
@@ -57,8 +58,14 @@ class ImageDocument : public QObject {
     Q_PROPERTY(QAbstractItemModel *signaturesModel READ signaturesModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *statsModel READ statsModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *ghidraFunctionsModel READ ghidraFunctionsModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *ghidraSymbolsModel READ ghidraSymbolsModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *ghidraFunctionsProxy READ ghidraFunctionsProxy CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *ghidraSymbolsProxy READ ghidraSymbolsProxy CONSTANT)
     Q_PROPERTY(QAbstractItemModel *ghidraAnalysesModel READ ghidraAnalysesModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *ghidraFunctionInstructionsModel READ ghidraFunctionInstructionsModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *structuresModel READ structuresModel CONSTANT)
+    Q_PROPERTY(QString structuresState READ structuresState NOTIFY analysisStateChanged)
+    Q_PROPERTY(QVariantMap structuresSummary READ structuresSummary NOTIFY structuresChanged)
     Q_PROPERTY(SearchFilterProxy *findingsProxy READ findingsProxy CONSTANT)
     Q_PROPERTY(SearchFilterProxy *stringsProxy READ stringsProxy CONSTANT)
     Q_PROPERTY(SearchFilterProxy *executableProxy READ executableProxy CONSTANT)
@@ -87,6 +94,8 @@ class ImageDocument : public QObject {
     Q_PROPERTY(QVariantMap ghidraFunctionDetail READ ghidraFunctionDetail NOTIFY ghidraFunctionSelectionChanged)
     Q_PROPERTY(int selectedGhidraFunction READ selectedGhidraFunction NOTIFY ghidraFunctionSelectionChanged)
     Q_PROPERTY(int ghidraCurrentAnalysis READ ghidraCurrentAnalysis NOTIFY ghidraChanged)
+    Q_PROPERTY(QVariantMap ghidraSymbolDetail READ ghidraSymbolDetail NOTIFY ghidraSymbolSelectionChanged)
+    Q_PROPERTY(int selectedGhidraSymbol READ selectedGhidraSymbol NOTIFY ghidraSymbolSelectionChanged)
 
     friend class AppController;
 
@@ -126,8 +135,14 @@ public:
     QAbstractItemModel *signaturesModel() const { return signaturesModel_; }
     QAbstractItemModel *statsModel() const { return statsModel_; }
     QAbstractItemModel *ghidraFunctionsModel() const { return ghidraFunctionsModel_; }
+    QAbstractItemModel *ghidraSymbolsModel() const { return ghidraSymbolsModel_; }
+    SearchFilterProxy *ghidraFunctionsProxy() const { return ghidraFunctionsProxy_; }
+    SearchFilterProxy *ghidraSymbolsProxy() const { return ghidraSymbolsProxy_; }
     QAbstractItemModel *ghidraAnalysesModel() const { return ghidraAnalysesModel_; }
     QAbstractItemModel *ghidraFunctionInstructionsModel() const { return ghidraInstructionsModel_; }
+    QAbstractItemModel *structuresModel() const { return structuresModel_; }
+    QString structuresState() const { return structuresState_; }
+    QVariantMap structuresSummary() const { return structuresSummary_; }
     SearchFilterProxy *findingsProxy() const { return findingsProxy_; }
     SearchFilterProxy *stringsProxy() const { return stringsProxy_; }
     SearchFilterProxy *executableProxy() const { return executableProxy_; }
@@ -156,6 +171,8 @@ public:
     QVariantMap ghidraFunctionDetail() const { return ghidraFunctionDetail_; }
     int selectedGhidraFunction() const { return selectedGhidraFunction_; }
     int ghidraCurrentAnalysis() const { return ghidraCurrentAnalysis_; }
+    QVariantMap ghidraSymbolDetail() const { return ghidraSymbolDetail_; }
+    int selectedGhidraSymbol() const { return selectedGhidraSymbol_; }
 
     // Baseline results captured when the image is opened.
     AcpiScanResult acpi_;
@@ -189,8 +206,10 @@ public:
     std::vector<GhidraAnalysisResult> ghidraAnalyses_;
     int ghidraCurrentAnalysis_ = -1;
     int selectedGhidraFunction_ = -1;
+    int selectedGhidraSymbol_ = -1;
     QVariantMap ghidraInfo_;
     QVariantMap ghidraFunctionDetail_;
+    QVariantMap ghidraSymbolDetail_;
     QHash<int, int> ghidraIndexByExecutable_;
 
     // Assistant history for this image.
@@ -264,9 +283,11 @@ public:
     void applyStringsResult(StringScanResult result);
     void applySignaturesResult(SignatureScanResult result);
     void applyStatisticsResult(StatisticsResult result);
+    void applyStructuresResult(StructureScanResult result);
     void selectExecutable(int modelRow);
     void applyGhidraResult(GhidraAnalysisResult result);
     void selectGhidraFunction(int row);
+    void selectGhidraSymbol(int row);
     void selectGhidraAnalysis(int index);
     void setGhidraState(const QString &state, const QString &error, const QString &logPath = {});
     void rebuildDependencyGraph();
@@ -281,9 +302,11 @@ signals:
     void signaturesChanged();
     void statsChanged();
     void dependencyGraphChanged();
+    void structuresChanged();
     void executableSelectionChanged();
     void ghidraChanged();
     void ghidraFunctionSelectionChanged();
+    void ghidraSymbolSelectionChanged();
     void hexViewChanged();
     void hexOverlaysChanged();
     void hexJumpRequested(qulonglong offset, qulonglong length);
@@ -301,8 +324,12 @@ private:
     RecordListModel *signaturesModel_ = nullptr;
     RecordListModel *statsModel_ = nullptr;
     RecordListModel *ghidraFunctionsModel_ = nullptr;
+    RecordListModel *ghidraSymbolsModel_ = nullptr;
     RecordListModel *ghidraAnalysesModel_ = nullptr;
     RecordListModel *ghidraInstructionsModel_ = nullptr;
+    SearchFilterProxy *ghidraFunctionsProxy_ = nullptr;
+    SearchFilterProxy *ghidraSymbolsProxy_ = nullptr;
+    RecordListModel *structuresModel_ = nullptr;
     SearchFilterProxy *findingsProxy_ = nullptr;
     SearchFilterProxy *stringsProxy_ = nullptr;
     SearchFilterProxy *executableProxy_ = nullptr;
@@ -315,7 +342,10 @@ private:
     QVariantMap signaturesSummary_;
     QVariantMap statsSummary_;
     QVariantMap findingsSummary_;
+    QVariantMap structuresSummary_;
     QVariantMap dependencyGraph_;
+    StructureScanResult structures_;
+    QString structuresState_ = QStringLiteral("idle");
     QVariantMap executableDetail_;
     QString acpiState_ = QStringLiteral("idle");
     QString executablesState_ = QStringLiteral("idle");
@@ -337,6 +367,7 @@ private:
 /// comparison state, Ghidra workflow and the local-only AI assistant.
 class AppController : public QObject {
     Q_OBJECT
+    Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     Q_PROPERTY(QVariantList images READ images NOTIFY imagesChanged)
     Q_PROPERTY(int imageCount READ imageCount NOTIFY imagesChanged)
     Q_PROPERTY(int activeImageIndex READ activeImageIndex WRITE setActiveImageIndex NOTIFY activeImageChanged)
@@ -395,6 +426,9 @@ class AppController : public QObject {
     Q_PROPERTY(QString aiModel READ aiModel WRITE setAiModel NOTIFY aiSettingsChanged)
     Q_PROPERTY(int aiContextBudget READ aiContextBudget WRITE setAiContextBudget NOTIFY aiSettingsChanged)
     Q_PROPERTY(int aiMaxTokens READ aiMaxTokens WRITE setAiMaxTokens NOTIFY aiSettingsChanged)
+    Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY layoutChanged)
+    Q_PROPERTY(int inspectorWidth READ inspectorWidth WRITE setInspectorWidth NOTIFY layoutChanged)
+    Q_PROPERTY(int dockHeight READ dockHeight WRITE setDockHeight NOTIFY layoutChanged)
     Q_PROPERTY(int aiTimeoutMs READ aiTimeoutMs WRITE setAiTimeoutMs NOTIFY aiSettingsChanged)
     Q_PROPERTY(double aiTemperature READ aiTemperature WRITE setAiTemperature NOTIFY aiSettingsChanged)
     Q_PROPERTY(bool aiStreaming READ aiStreaming WRITE setAiStreaming NOTIFY aiSettingsChanged)
@@ -417,11 +451,18 @@ class AppController : public QObject {
     Q_PROPERTY(QAbstractItemModel *projectGuidModel READ projectGuidModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *projectSearchesModel READ projectSearchesModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *exportHistoryModel READ exportHistoryModel CONSTANT)
+    // Unified project knowledge / evidence navigation.
+    Q_PROPERTY(QAbstractItemModel *knowledgeModel READ knowledgeModel CONSTANT)
+    Q_PROPERTY(QString knowledgeQuery READ knowledgeQuery WRITE setKnowledgeQuery NOTIFY knowledgeChanged)
+    Q_PROPERTY(QString knowledgeKind READ knowledgeKind WRITE setKnowledgeKind NOTIFY knowledgeChanged)
+    Q_PROPERTY(QString knowledgeStatus READ knowledgeStatus NOTIFY knowledgeChanged)
+    Q_PROPERTY(QVariantMap knowledgeSummary READ knowledgeSummary NOTIFY knowledgeChanged)
 
 public:
     explicit AppController(QObject *parent = nullptr);
     ~AppController() override;
 
+    QString appVersion() const;
     QVariantList images() const;
     int imageCount() const { return static_cast<int>(documents_.size()); }
     int activeImageIndex() const { return activeIndex_; }
@@ -490,6 +531,12 @@ public:
     void setAiContextBudget(int value);
     int aiMaxTokens() const { return aiMaxTokens_; }
     void setAiMaxTokens(int value);
+    int sidebarWidth() const { return sidebarWidth_; }
+    void setSidebarWidth(int value);
+    int inspectorWidth() const { return inspectorWidth_; }
+    void setInspectorWidth(int value);
+    int dockHeight() const { return dockHeight_; }
+    void setDockHeight(int value);
     int aiTimeoutMs() const { return aiTimeoutMs_; }
     void setAiTimeoutMs(int value);
     double aiTemperature() const { return aiTemperature_; }
@@ -515,6 +562,13 @@ public:
     QAbstractItemModel *projectGuidModel() const { return projectGuidModel_; }
     QAbstractItemModel *projectSearchesModel() const { return projectSearchesModel_; }
     QAbstractItemModel *exportHistoryModel() const { return exportHistoryModel_; }
+    QAbstractItemModel *knowledgeModel() const { return knowledgeModel_; }
+    QString knowledgeQuery() const { return knowledgeQuery_; }
+    void setKnowledgeQuery(const QString &text);
+    QString knowledgeKind() const { return knowledgeKind_; }
+    void setKnowledgeKind(const QString &kind);
+    QString knowledgeStatus() const { return knowledgeStatus_; }
+    QVariantMap knowledgeSummary() const { return knowledgeSummary_; }
 
     // Image tabs.
     Q_INVOKABLE void openImageDialog();
@@ -553,6 +607,10 @@ public:
     Q_INVOKABLE void selectStructDiffRow(int row);
     Q_INVOKABLE void selectDisasmRow(int row);
     Q_INVOKABLE void selectGhidraFunctionRow(int row);
+    Q_INVOKABLE void selectGhidraSymbolRow(int row);
+    Q_INVOKABLE void navigateGhidraFunctionToHex();
+    Q_INVOKABLE void navigateGhidraSymbolToHex();
+    Q_INVOKABLE void navigateGhidraToExecutableTree();
     Q_INVOKABLE void selectGhidraCompareRow(int row);
     Q_INVOKABLE void selectGhidraAnalysisRow(int row);
 
@@ -604,6 +662,14 @@ public:
     Q_INVOKABLE void cancelJob(int id);
     Q_INVOKABLE void goToHexOffset(qint64 offset, int length = 64);
 
+    // Knowledge workspace.
+    Q_INVOKABLE void searchKnowledge();
+    Q_INVOKABLE void indexActiveImageKnowledge();
+    Q_INVOKABLE void navigateKnowledgeRow(int row);
+    Q_INVOKABLE void knowledgeNextPage();
+    Q_INVOKABLE void knowledgePrevPage();
+    Q_INVOKABLE void knowledgeClearFilters();
+
 signals:
     void imagesChanged();
     void activeImageChanged();
@@ -633,9 +699,11 @@ signals:
     void aiSettingsChanged();
     void aiModelsChanged();
     void aiBusyChanged();
+    void layoutChanged();
     void ghidraSettingsChanged();
     void projectChanged();
     void projectStatusChanged();
+    void knowledgeChanged();
 
 private:
     ImageDocument *documentAt(int index) const;
@@ -662,6 +730,9 @@ private:
     void cancelJobsByTag(const QString &tag);
     void refreshProjectModels();
     void refreshProjectInfo();
+    void refreshKnowledgeSearch();
+    bool indexDocumentKnowledge(ImageDocument *doc, bool announce = false);
+    ImageDocument *documentForSha(const QString &sha) const;
     void refreshDocMarks(ImageDocument *doc);
     void setProjectStatus(const QString &text);
     QString mimeForFormat(const QString &format) const;
@@ -684,6 +755,9 @@ private:
     QTranslator *translator_ = nullptr;
     int bytesPerRow_ = 16;
     int grouping_ = 1;
+    int sidebarWidth_ = 214;
+    int inspectorWidth_ = 342;
+    int dockHeight_ = 164;
     QVariantList messages_;
     QVariantMap inspector_;
     QString currentPage_ = QStringLiteral("overview");
@@ -717,6 +791,7 @@ private:
     QString rawNameA_, rawNameB_, rawShaA_, rawShaB_;
     RawCompareResult rawResult_;
     StructuralCompareResult structResult_;
+    RevisionComparisonResult revisionResult_;
     QString structNameA_, structNameB_, structShaA_, structShaB_;
     int selectedRawRow_ = -1;
     int selectedStructRow_ = -1;
@@ -748,6 +823,7 @@ private:
     QVariantMap assistantContextInfo_;
     QVariantMap assistantStatus_;
     QString assistantDraft_;
+    QList<AiContextSection> pendingCandidateSections_;
     AiContextBundle pendingBundle_;
     bool hasPendingBundle_ = false;
     QString pendingQuestion_;
@@ -778,6 +854,13 @@ private:
     RecordListModel *projectGuidModel_ = nullptr;
     RecordListModel *projectSearchesModel_ = nullptr;
     RecordListModel *exportHistoryModel_ = nullptr;
+    RecordListModel *knowledgeModel_ = nullptr;
+    QString knowledgeQuery_;
+    QString knowledgeKind_;
+    QString knowledgeStatus_;
+    QVariantMap knowledgeSummary_;
+    int knowledgeOffset_ = 0;
+    int knowledgeTotal_ = 0;
     QVector<ProjectImage> cachedProjectImages_;
 
     // Ephemeral selection / context state.

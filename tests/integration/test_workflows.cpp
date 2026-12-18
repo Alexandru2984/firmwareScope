@@ -66,7 +66,7 @@ bool makeFakeGhidra(const QString &dirPath, const QString &scriptBody, QString *
             *error = QStringLiteral("cannot create fake ghidra dirs");
         return false;
     }
-    if (!writeFile(dir.filePath(QStringLiteral("Ghidra/application.properties")), "application.version=11.3.2-FAKE\n")) {
+    if (!writeFile(dir.filePath(QStringLiteral("Ghidra/application.properties")), "application.version=10.4.2-FAKE\n")) {
         if (error)
             *error = QStringLiteral("cannot write fake application.properties");
         return false;
@@ -539,9 +539,28 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         REQUIRE(makeFakeGhidra(fakeRoot, fakeGhidraBody(ghidraExportJson())));
         const GhidraInstallationInfo install = discoverGhidra(fakeRoot);
         REQUIRE(install.valid);
-        REQUIRE(install.ghidraVersion == "11.3.2-FAKE");
+        REQUIRE(install.compatible);
+        REQUIRE(install.ghidraVersion == "10.4.2-FAKE");
+        REQUIRE(install.requiredJavaMajor == 17);
         REQUIRE(install.javaPath.endsWith("java"));
         REQUIRE_FALSE(discoverGhidra(temp.filePath("does-not-exist")).valid);
+
+        // Old Ghidra releases and Java-runtime mismatches are rejected with explicit reasons.
+        const QString oldRoot = temp.filePath("old-ghidra");
+        REQUIRE(makeFakeGhidra(oldRoot, fakeGhidraBody(ghidraExportJson())));
+        REQUIRE(writeFile(oldRoot + "/Ghidra/application.properties", "application.version=9.2-FAKE\n"));
+        const GhidraInstallationInfo oldInstall = discoverGhidra(oldRoot);
+        REQUIRE_FALSE(oldInstall.valid);
+        REQUIRE_THAT(oldInstall.error.toStdString(), ContainsSubstring("older than the supported minimum"));
+
+        const QString newRoot = temp.filePath("new-ghidra");
+        REQUIRE(makeFakeGhidra(newRoot, fakeGhidraBody(ghidraExportJson())));
+        REQUIRE(writeFile(newRoot + "/Ghidra/application.properties", "application.version=11.3.2-FAKE\n"));
+        const GhidraInstallationInfo newInstall = discoverGhidra(newRoot);
+        if (!newInstall.valid)
+            REQUIRE_THAT(newInstall.error.toStdString(), ContainsSubstring("requires Java 21"));
+        else
+            REQUIRE(newInstall.requiredJavaMajor == 21);
 
         // Missing-tool states are explicit and never fall back to an implicit system install.
         const QString noLauncher = temp.filePath("no-launcher-ghidra");
@@ -630,7 +649,7 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         REQUIRE(r.symbols.size() == 1);
         REQUIRE(r.dataTypes.size() == 1);
         REQUIRE(r.backend == "ghidra-headless");
-        REQUIRE(r.ghidraVersion == "11.3.2-FAKE");
+        REQUIRE(r.ghidraVersion == "10.4.2-FAKE");
         // Fake installation so never claim a real verification marker.
         REQUIRE_THAT(r.logPath.toStdString(), ContainsSubstring("analysis.log"));
 
@@ -647,6 +666,63 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         REQUIRE(verified.programSha256.compare(peSha, Qt::CaseInsensitive) == 0);
         REQUIRE_FALSE(verified.warnings.join(" ").contains("did not include program.sha256"));
         REQUIRE(verified.functions.front().fileOffset.has_value());
+
+        // A completed analysis is cached by payload hash, Ghidra version and analysis parameters.
+        GhidraAnalyzeRequest cachedReq = req;
+        const GhidraAnalysisResult cached = runGhidraHeadless(cachedReq);
+        INFO(cached.error.toStdString());
+        REQUIRE(cached.ok);
+        REQUIRE(cached.cacheHit);
+        REQUIRE(cached.cacheKey == r.cacheKey);
+        REQUIRE(cached.functions.size() == 2);
+        REQUIRE_THAT(cached.warnings.join(" ").toStdString(), ContainsSubstring("cache"));
+        // Changing analysis parameters must bypass the cache entry.
+        GhidraAnalyzeRequest otherParams = req;
+        otherParams.analysisParameters = QStringLiteral("alternate-parameter-set");
+        const GhidraAnalysisResult other = runGhidraHeadless(otherParams);
+        REQUIRE(other.ok);
+        REQUIRE_FALSE(other.cacheHit);
+        REQUIRE(other.cacheKey != r.cacheKey);
+        GhidraAnalyzeRequest noCache = req;
+        noCache.useCache = false;
+        const GhidraAnalysisResult uncached = runGhidraHeadless(noCache);
+        REQUIRE(uncached.ok);
+        REQUIRE_FALSE(uncached.cacheHit);
+
+        // Application-owned project listing and safe removal.
+        const auto listed = listGhidraProjects(req.baseDataDir);
+        REQUIRE_FALSE(listed.isEmpty());
+        const QString projectDirName = QFileInfo(r.projectDir).fileName();
+        bool foundProject = false;
+        for (const GhidraProjectRecord &pr : listed) {
+            if (pr.projectName == projectDirName) {
+                foundProject = true;
+                REQUIRE(pr.projectDir == r.projectDir);
+                REQUIRE(pr.hasExport);
+                REQUIRE(pr.hasLog);
+                REQUIRE_FALSE(pr.modifiedAt.isEmpty());
+            }
+        }
+        REQUIRE(foundProject);
+        QString removeErr;
+        REQUIRE_FALSE(removeGhidraProject(req.baseDataDir, QStringLiteral("../escape"), &removeErr));
+        REQUIRE_FALSE(removeErr.isEmpty());
+        REQUIRE(removeGhidraProject(req.baseDataDir, projectDirName, &removeErr));
+        REQUIRE_FALSE(QFileInfo::exists(r.projectDir));
+
+        // Ambiguous overlapping section mappings are reported rather than guessed.
+        GhidraImportContext ambiguousCtx = sampleImportContext(exe);
+        ambiguousCtx.executable.sections.push_back(ambiguousCtx.executable.sections.front());
+        if (!ambiguousCtx.executable.sections.empty()) {
+            ambiguousCtx.executable.sections.back().rawOffset = ambiguousCtx.executable.sections.front().rawOffset + 0x40;
+            ambiguousCtx.executable.sections.back().name = QStringLiteral(".alias");
+        }
+        const GhidraAnalysisResult ambiguous = parseGhidraExport(ghidraExportJson(), ambiguousCtx);
+        REQUIRE(ambiguous.ok);
+        REQUIRE(ambiguous.functions.size() == 2);
+        REQUIRE_FALSE(ambiguous.functions.front().fileOffset.has_value());
+        REQUIRE(ambiguous.functions.front().offsetMapping == QStringLiteral("ambiguous"));
+        REQUIRE_THAT(ambiguous.functions.front().offsetMappingNote.toStdString(), ContainsSubstring("overlapping"));
     }
 
     SECTION("process failure, cancellation and unsupported formats")
@@ -664,6 +740,20 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         REQUIRE_FALSE(failed.ok);
         REQUIRE_THAT(failed.error.toStdString(), ContainsSubstring("exit code 7"));
         REQUIRE(QFileInfo(failed.logPath).exists());
+
+        // A process that exits successfully without writing the structured export is a failure.
+        const QString noExportRoot = temp.filePath("no-export-ghidra");
+        REQUIRE(makeFakeGhidra(noExportRoot, "#!/bin/sh\necho 'silent success' >&2\nexit 0\n"));
+        GhidraAnalyzeRequest noExportReq = req;
+        noExportReq.installDir = noExportRoot;
+        noExportReq.baseDataDir = temp.filePath("appdata-noexport");
+        const GhidraAnalysisResult noExport = runGhidraHeadless(noExportReq);
+        REQUIRE_FALSE(noExport.ok);
+        REQUIRE_THAT(noExport.error.toStdString(), ContainsSubstring("without producing"));
+        REQUIRE(QFileInfo(noExport.logPath).exists());
+
+        // Application-owned project listing is empty for a missing root, not an error/crash.
+        REQUIRE(listGhidraProjects(temp.filePath("no-ghidra-base")).isEmpty());
 
         const QString slowRoot = temp.filePath("slow-ghidra");
         REQUIRE(makeFakeGhidra(slowRoot, "#!/bin/sh\nsleep 30\nexit 0\n"));
