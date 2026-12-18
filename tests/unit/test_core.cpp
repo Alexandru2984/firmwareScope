@@ -234,6 +234,35 @@ TEST_CASE("file byte source uses immutable snapshots across source lifecycle fau
     REQUIRE(empty->size() == 0);
     REQUIRE(empty->originalIdentityUnchanged(&reason));
     REQUIRE_THROWS_AS(empty->read(0, 1), BinaryError);
+
+    // Page-release strategies are semantic hints only: they never alter bytes and expose
+    // the documented residency/refault trade-off.
+    const PageReleaseStrategy previousStrategy = pageReleaseStrategy();
+    const QByteArray strategyData(1024 * 1024, 'S');
+    const QString strategyPath = temp.filePath(QStringLiteral("strategy.bin"));
+    REQUIRE(writeFile(strategyPath, strategyData));
+    auto strategySource = FileByteSource::open(strategyPath);
+    setPageReleaseStrategy(PageReleaseStrategy::Off);
+    REQUIRE(pageReleaseStrategy() == PageReleaseStrategy::Off);
+    uint64_t checksum = 0;
+    const Bytes allStrategy = strategySource->read(0, strategySource->size());
+    for (uint64_t off = 0; off < allStrategy.size(); off += 4096)
+        checksum += allStrategy[static_cast<size_t>(off)];
+    REQUIRE(checksum == 0x53ULL * 256ULL);
+    const uint64_t residentOff = strategySource->residentBytes();
+    REQUIRE(residentOff > 0);
+    strategySource->releaseRange(0, strategySource->size());
+    REQUIRE(strategySource->residentBytes() >= residentOff / 2);
+    setPageReleaseStrategy(PageReleaseStrategy::Adaptive);
+    REQUIRE(pageReleaseStrategy() == PageReleaseStrategy::Adaptive);
+    strategySource->releaseRange(0, strategySource->size());
+    const uint64_t residentAdaptive = strategySource->residentBytes();
+    REQUIRE(residentAdaptive <= residentOff);
+    REQUIRE(toQByteArray(strategySource->read(123, 16)) == strategyData.mid(123, 16));
+    setPageReleaseStrategy(PageReleaseStrategy::Aggressive);
+    REQUIRE(pageReleaseStrategy() == PageReleaseStrategy::Aggressive);
+    REQUIRE(toQByteArray(strategySource->read(0, 16)) == strategyData.left(16));
+    setPageReleaseStrategy(previousStrategy);
 }
 
 TEST_CASE("GUID on-disk mixed endianness and canonical text", "[core][guid]")

@@ -4,8 +4,10 @@
 // growth and open descriptor counts. Never modifies or accesses firmware devices.
 
 #include "binary/Binary.h"
+#include "acpi/Acpi.h"
 #include "comparison/Compare.h"
 #include "core/Guid.h"
+#include "executables/Executable.h"
 #include "firmware/FirmwareParser.h"
 #include "projects/ProjectStore.h"
 #include "search/Search.h"
@@ -21,12 +23,19 @@
 #include <QTemporaryDir>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
+#include <sys/resource.h>
+#include <thread>
 #include <unistd.h>
 #include <vector>
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
 
 using namespace fs;
 
@@ -83,6 +92,21 @@ bool dropFileCache(const QString &path)
     return rc == 0;
 }
 
+bool flushFixtureFile(const QString &path)
+{
+    // Only used on synthetic generated fixtures so cold-cache measurements evict clean pages
+    // rather than observing dirty writeback pages. Never called on vendor firmware inputs.
+    const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        return false;
+    int rc = 0;
+    do {
+        rc = ::fsync(fd);
+    } while (rc != 0 && errno == EINTR);
+    ::close(fd);
+    return rc == 0;
+}
+
 quint64 peakRssKiB()
 {
     return statusKiB("VmHWM:");
@@ -90,6 +114,116 @@ quint64 peakRssKiB()
 quint64 currentRssKiB()
 {
     return statusKiB("VmRSS:");
+}
+
+struct ResourceSample {
+    double cpuMs = 0.0;
+    quint64 rchar = 0;
+    quint64 readBytes = 0;
+    quint64 syscr = 0;
+    qint64 minflt = 0;
+    qint64 majflt = 0;
+    quint64 heapBytes = 0;
+};
+
+double processCpuMs()
+{
+    struct rusage ru {};
+    if (::getrusage(RUSAGE_SELF, &ru) != 0)
+        return 0.0;
+    const auto toMs = [](const struct timeval &tv) { return static_cast<double>(tv.tv_sec) * 1000.0 + static_cast<double>(tv.tv_usec) / 1000.0; };
+    return toMs(ru.ru_utime) + toMs(ru.ru_stime);
+}
+
+ResourceSample sampleResource()
+{
+    ResourceSample s;
+    s.cpuMs = processCpuMs();
+    QFile io(QStringLiteral("/proc/self/io"));
+    if (io.open(QIODevice::ReadOnly)) {
+        for (const QByteArray &raw : io.readAll().split('\n')) {
+            const QByteArray line = raw.trimmed();
+            const int colon = line.indexOf(':');
+            if (colon <= 0)
+                continue;
+            const QByteArray key = line.left(colon);
+            const quint64 value = line.mid(colon + 1).trimmed().toULongLong();
+            if (key == "rchar")
+                s.rchar = value;
+            else if (key == "read_bytes")
+                s.readBytes = value;
+            else if (key == "syscr")
+                s.syscr = value;
+        }
+    }
+    struct rusage ru {};
+    if (::getrusage(RUSAGE_SELF, &ru) == 0) {
+        s.minflt = static_cast<qint64>(ru.ru_minflt);
+        s.majflt = static_cast<qint64>(ru.ru_majflt);
+    }
+#if defined(__GLIBC__)
+    const struct mallinfo2 mi = ::mallinfo2();
+    s.heapBytes = static_cast<quint64>(mi.uordblks) + static_cast<quint64>(mi.hblkhd);
+#endif
+    return s;
+}
+
+struct ResourceDelta {
+    double cpuMs = 0.0;
+    quint64 rchar = 0;
+    quint64 readBytes = 0;
+    quint64 syscr = 0;
+    qint64 minflt = 0;
+    qint64 majflt = 0;
+    quint64 heapBytes = 0;
+};
+
+ResourceDelta resourceDelta(const ResourceSample &before, const ResourceSample &after)
+{
+    ResourceDelta d;
+    d.cpuMs = std::max(0.0, after.cpuMs - before.cpuMs);
+    d.rchar = after.rchar >= before.rchar ? after.rchar - before.rchar : 0;
+    d.readBytes = after.readBytes >= before.readBytes ? after.readBytes - before.readBytes : 0;
+    d.syscr = after.syscr >= before.syscr ? after.syscr - before.syscr : 0;
+    d.minflt = std::max<qint64>(0, after.minflt - before.minflt);
+    d.majflt = std::max<qint64>(0, after.majflt - before.majflt);
+    d.heapBytes = after.heapBytes;
+    return d;
+}
+
+void addResourceMetrics(QJsonObject &root, const QString &prefix, const ResourceDelta &d)
+{
+    root.insert(prefix + QStringLiteral("CpuMs"), d.cpuMs);
+    root.insert(prefix + QStringLiteral("Minflt"), static_cast<double>(d.minflt));
+    root.insert(prefix + QStringLiteral("Majflt"), static_cast<double>(d.majflt));
+    root.insert(prefix + QStringLiteral("RcharBytes"), static_cast<double>(d.rchar));
+    root.insert(prefix + QStringLiteral("ReadBytes"), static_cast<double>(d.readBytes));
+    root.insert(prefix + QStringLiteral("ReadSyscalls"), static_cast<double>(d.syscr));
+    root.insert(prefix + QStringLiteral("HeapBytes"), static_cast<double>(d.heapBytes));
+}
+
+void applyEvictionFromEnvironment()
+{
+    const QString raw = qEnvironmentVariable("FS_WORKLOAD_EVICTION").trimmed().toLower();
+    if (raw == QStringLiteral("off"))
+        setPageReleaseStrategy(PageReleaseStrategy::Off);
+    else if (raw == QStringLiteral("aggressive"))
+        setPageReleaseStrategy(PageReleaseStrategy::Aggressive);
+    else
+        setPageReleaseStrategy(PageReleaseStrategy::Adaptive);
+}
+
+QString evictionName(PageReleaseStrategy s)
+{
+    switch (s) {
+    case PageReleaseStrategy::Off:
+        return QStringLiteral("off");
+    case PageReleaseStrategy::Aggressive:
+        return QStringLiteral("aggressive");
+    case PageReleaseStrategy::Adaptive:
+        break;
+    }
+    return QStringLiteral("adaptive");
 }
 
 QByteArray makeFvHeader(quint64 totalSize, quint32 blockSize)
@@ -266,6 +400,145 @@ QVariantMap benchmarkDatabase(const QString &workDir, const QString &imagePath, 
     return out;
 }
 
+int runRealBenchmark(const QString &imagePath, const QString &workDir)
+{
+    QJsonObject root;
+    root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.workload.v1"));
+    root.insert(QStringLiteral("mode"), QStringLiteral("real"));
+    root.insert(QStringLiteral("cacheDropRequested"), qEnvironmentVariableIsSet("FS_WORKLOAD_DROP_CACHE"));
+    applyEvictionFromEnvironment();
+    root.insert(QStringLiteral("evictionStrategy"), evictionName(pageReleaseStrategy()));
+    QFileInfo fi(imagePath);
+    root.insert(QStringLiteral("imageName"), fi.fileName());
+    if (!QDir().mkpath(workDir)) {
+        root.insert(QStringLiteral("ok"), false);
+        root.insert(QStringLiteral("error"), QStringLiteral("cannot create work directory"));
+        printf("%s\n", QJsonDocument(root).toJson(QJsonDocument::Compact).constData());
+        return 2;
+    }
+    if (qEnvironmentVariableIsSet("FS_WORKLOAD_DROP_CACHE"))
+        root.insert(QStringLiteral("cacheDropped"), dropFileCache(imagePath));
+    const quint64 fdBefore = countOpenDescriptors();
+    root.insert(QStringLiteral("fdBefore"), static_cast<double>(fdBefore));
+    QString error;
+    QElapsedTimer timer;
+    QElapsedTimer total;
+    total.start();
+    ResourceSample totalBefore = sampleResource();
+    timer.start();
+    std::shared_ptr<FileByteSource> source;
+    try {
+        source = FileByteSource::open(imagePath);
+    } catch (const std::exception &e) {
+        error = QStringLiteral("cannot open snapshot: %1").arg(QString::fromUtf8(e.what()));
+    }
+    root.insert(QStringLiteral("snapshotOpenMs"), static_cast<double>(timer.elapsed()));
+    if (source) {
+        root.insert(QStringLiteral("sizeMiB"), static_cast<double>(source->size()) / (1024.0 * 1024.0));
+        root.insert(QStringLiteral("sizeBytes"), static_cast<double>(source->size()));
+
+        timer.restart();
+        ResourceSample before = sampleResource();
+        QString sha;
+        try {
+            sha = sha256Hex(*source);
+        } catch (const std::exception &e) {
+            error = QStringLiteral("hash failed: %1").arg(QString::fromUtf8(e.what()));
+        }
+        const ResourceDelta hashDelta = resourceDelta(before, sampleResource());
+        root.insert(QStringLiteral("hashMs"), static_cast<double>(timer.elapsed()));
+        root.insert(QStringLiteral("sha256"), sha);
+        addResourceMetrics(root, QStringLiteral("hash"), hashDelta);
+        root.insert(QStringLiteral("hashResidentBytesAfter"), static_cast<double>(source->residentBytes()));
+
+        timer.restart();
+        before = sampleResource();
+        std::shared_ptr<FirmwareImage> image;
+        try {
+            image = parseFirmware(source);
+        } catch (const std::exception &e) {
+            error = QStringLiteral("parse failed: %1").arg(QString::fromUtf8(e.what()));
+        }
+        const ResourceDelta parseDelta = resourceDelta(before, sampleResource());
+        root.insert(QStringLiteral("parseMs"), static_cast<double>(timer.elapsed()));
+        addResourceMetrics(root, QStringLiteral("parse"), parseDelta);
+        root.insert(QStringLiteral("parsePeakRssKiB"), static_cast<double>(peakRssKiB()));
+        root.insert(QStringLiteral("parseResidentBytesAfter"), static_cast<double>(source->residentBytes()));
+        if (image && image->root) {
+            root.insert(QStringLiteral("nodes"), static_cast<double>(image->stats.nodeCount));
+            root.insert(QStringLiteral("parsedFiles"), static_cast<double>(image->stats.fileCount));
+            root.insert(QStringLiteral("parsedSections"), static_cast<double>(image->stats.sectionCount));
+            root.insert(QStringLiteral("parserWarnings"), static_cast<int>(image->warnings.size()));
+            root.insert(QStringLiteral("firmwareVolumes"), static_cast<double>(image->stats.firmwareVolumeCount));
+
+            timer.restart();
+            before = sampleResource();
+            AcpiScanResult acpi;
+            try {
+                acpi = scanAcpiInFirmware(*image);
+            } catch (const std::exception &e) {
+                error = QStringLiteral("ACPI scan failed: %1").arg(QString::fromUtf8(e.what()));
+            }
+            root.insert(QStringLiteral("acpiMs"), static_cast<double>(timer.elapsed()));
+            addResourceMetrics(root, QStringLiteral("acpi"), resourceDelta(before, sampleResource()));
+            int derivedTables = 0;
+            for (const AcpiTable &t : acpi.tables) {
+                if (t.derived)
+                    ++derivedTables;
+            }
+            root.insert(QStringLiteral("acpiTables"), static_cast<int>(acpi.tables.size()));
+            root.insert(QStringLiteral("acpiDerivedTables"), derivedTables);
+            root.insert(QStringLiteral("acpiRsdpPresent"), acpi.rsdpPresent);
+
+            timer.restart();
+            before = sampleResource();
+            int validatedExecutables = 0;
+            std::vector<const FirmwareNode *> stack;
+            if (image->root)
+                stack.push_back(image->root.get());
+            int visited = 0;
+            while (!stack.empty() && visited < 250000) {
+                const FirmwareNode *n = stack.back();
+                stack.pop_back();
+                if (!n)
+                    continue;
+                ++visited;
+                if ((n->type == NodeType::Section || n->type == NodeType::CompressedSection || n->type == NodeType::GuidDefinedSection) &&
+                    n->source && n->payloadSize() >= 4 && n->payloadSize() <= 64ULL * 1024 * 1024 &&
+                    n->source->inRange(n->payloadOffset(), n->payloadSize())) {
+                    const Bytes payload = n->source->read(n->payloadOffset(), n->payloadSize());
+                    const bool magic = (payload[0] == 'M' && payload[1] == 'Z') || (payload[0] == 'V' && payload[1] == 'Z') ||
+                                       (payload[0] == 0x7F && payload[1] == 'E' && payload[2] == 'L' && payload[3] == 'F');
+                    if (magic) {
+                        const ExecutableInfo exe = inspectExecutable(payload);
+                        if (exe.valid)
+                            ++validatedExecutables;
+                    }
+                }
+                for (const auto &child : n->children)
+                    stack.push_back(child.get());
+            }
+            root.insert(QStringLiteral("executableMs"), static_cast<double>(timer.elapsed()));
+            addResourceMetrics(root, QStringLiteral("executable"), resourceDelta(before, sampleResource()));
+            root.insert(QStringLiteral("validatedExecutables"), validatedExecutables);
+            root.insert(QStringLiteral("executablePeakRssKiB"), static_cast<double>(peakRssKiB()));
+            root.insert(QStringLiteral("executableResidentBytesAfter"), static_cast<double>(source->residentBytes()));
+        } else if (error.isEmpty()) {
+            error = QStringLiteral("parse produced no root image");
+        }
+    }
+    root.insert(QStringLiteral("totalMs"), static_cast<double>(total.elapsed()));
+    addResourceMetrics(root, QStringLiteral("total"), resourceDelta(totalBefore, sampleResource()));
+    root.insert(QStringLiteral("peakRssKiB"), static_cast<double>(peakRssKiB()));
+    root.insert(QStringLiteral("currentRssKiB"), static_cast<double>(currentRssKiB()));
+    root.insert(QStringLiteral("fdAfter"), static_cast<double>(countOpenDescriptors()));
+    root.insert(QStringLiteral("ok"), error.isEmpty());
+    if (!error.isEmpty())
+        root.insert(QStringLiteral("error"), error);
+    printf("%s\n", QJsonDocument(root).toJson(QJsonDocument::Compact).constData());
+    return error.isEmpty() ? 0 : 1;
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -273,8 +546,10 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("FirmwareScopeTests"));
     QCoreApplication::setApplicationName(QStringLiteral("FirmwareScopeWorkload"));
+    if (argc == 4 && QString::fromLocal8Bit(argv[1]) == QStringLiteral("real"))
+        return runRealBenchmark(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
     if (argc != 3) {
-        fprintf(stderr, "usage: firmware_workload <sizeMiB> <workDir>\n");
+        fprintf(stderr, "usage: firmware_workload <sizeMiB> <workDir> | firmware_workload real <imagePath> <workDir>\n");
         return 2;
     }
     bool okSize = false;
@@ -288,9 +563,15 @@ int main(int argc, char **argv)
         fprintf(stderr, "cannot create work directory\n");
         return 2;
     }
+    applyEvictionFromEnvironment();
+    QElapsedTimer totalTimer;
+    totalTimer.start();
+    const ResourceSample totalBefore = sampleResource();
 
     QJsonObject root;
     root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.workload.v1"));
+    root.insert(QStringLiteral("mode"), QStringLiteral("synthetic"));
+    root.insert(QStringLiteral("evictionStrategy"), evictionName(pageReleaseStrategy()));
     root.insert(QStringLiteral("sizeMiB"), static_cast<int>(sizeMiB));
     const quint64 fdBefore = countOpenDescriptors();
     root.insert(QStringLiteral("fdBefore"), static_cast<double>(fdBefore));
@@ -354,17 +635,25 @@ int main(int argc, char **argv)
     QString error;
     const bool dropCache = qEnvironmentVariableIsSet("FS_WORKLOAD_DROP_CACHE");
     root.insert(QStringLiteral("cacheDropRequested"), dropCache);
-    if (dropCache)
+    if (dropCache) {
+        const bool flushed = flushFixtureFile(basePath) && flushFixtureFile(changedPath);
+        root.insert(QStringLiteral("cacheFlushed"), flushed);
         root.insert(QStringLiteral("cacheDropped"), dropFileCache(basePath) && dropFileCache(changedPath));
+    }
     root.insert(QStringLiteral("beforeParsePeakRssKiB"), static_cast<double>(peakRssKiB()));
     {
+        timer.restart();
         auto sourceA = FileByteSource::open(basePath);
+        root.insert(QStringLiteral("sourceOpenMs"), static_cast<double>(timer.elapsed()));
         if (!sourceA) {
             error = QStringLiteral("cannot open generated workload A");
         } else {
+            ResourceSample beforeStage = sampleResource();
             timer.restart();
             auto imageA = parseFirmware(sourceA);
             const qint64 parseMs = timer.elapsed();
+            addResourceMetrics(root, QStringLiteral("parse"), resourceDelta(beforeStage, sampleResource()));
+            root.insert(QStringLiteral("parseResidentBytesAfter"), static_cast<double>(sourceA->residentBytes()));
             if (!imageA || !imageA->root) {
                 error = QStringLiteral("parse failed for workload A");
             } else {
@@ -376,35 +665,51 @@ int main(int argc, char **argv)
                 root.insert(QStringLiteral("parserWarnings"), static_cast<int>(imageA->warnings.size()));
                 root.insert(QStringLiteral("firmwareVolumes"), static_cast<double>(imageA->stats.firmwareVolumeCount));
 
+                beforeStage = sampleResource();
                 timer.restart();
                 const BytePattern pattern = parseBytePattern(QStringLiteral("46 53 43 4F 50 45 2D 53 45 41 52 43 48 2D 4D 41 52 4B"));
                 const SearchResult search = searchBytes(*sourceA, pattern, 0, 16);
                 root.insert(QStringLiteral("searchMs"), static_cast<double>(timer.elapsed()));
+                addResourceMetrics(root, QStringLiteral("search"), resourceDelta(beforeStage, sampleResource()));
+                root.insert(QStringLiteral("searchResidentBytesAfter"), static_cast<double>(sourceA->residentBytes()));
                 root.insert(QStringLiteral("searchPeakRssKiB"), static_cast<double>(peakRssKiB()));
                 root.insert(QStringLiteral("searchHits"), static_cast<int>(search.hits.size()));
                 root.insert(QStringLiteral("searchOk"), search.ok);
 
+                timer.restart();
                 auto sourceB = FileByteSource::open(changedPath);
+                root.insert(QStringLiteral("sourceBOpenMs"), static_cast<double>(timer.elapsed()));
                 if (!sourceB) {
                     error = QStringLiteral("cannot open generated workload B");
                 } else {
+                    beforeStage = sampleResource();
                     timer.restart();
                     const RawCompareResult raw = compareRaw(*sourceA, *sourceB);
                     root.insert(QStringLiteral("rawCompareMs"), static_cast<double>(timer.elapsed()));
+                    addResourceMetrics(root, QStringLiteral("rawCompare"), resourceDelta(beforeStage, sampleResource()));
+                    root.insert(QStringLiteral("rawCompareResidentBytesA"), static_cast<double>(sourceA->residentBytes()));
+                    root.insert(QStringLiteral("rawCompareResidentBytesB"), static_cast<double>(sourceB->residentBytes()));
                     root.insert(QStringLiteral("rawComparePeakRssKiB"), static_cast<double>(peakRssKiB()));
                     root.insert(QStringLiteral("rawOk"), raw.ok);
                     root.insert(QStringLiteral("rawEqualBytes"), static_cast<double>(raw.equalBytes));
                     root.insert(QStringLiteral("rawChangedBytesA"), static_cast<double>(raw.changedBytesA));
                     root.insert(QStringLiteral("rawSegments"), static_cast<double>(raw.segmentCount));
 
+                    beforeStage = sampleResource();
                     timer.restart();
                     auto imageB = parseFirmware(sourceB);
                     root.insert(QStringLiteral("parseChangedMs"), static_cast<double>(timer.elapsed()));
+                    addResourceMetrics(root, QStringLiteral("parseChanged"), resourceDelta(beforeStage, sampleResource()));
+                    root.insert(QStringLiteral("parseChangedResidentBytesAfter"), static_cast<double>(sourceB->residentBytes()));
                     root.insert(QStringLiteral("parseChangedPeakRssKiB"), static_cast<double>(peakRssKiB()));
+                    beforeStage = sampleResource();
                     timer.restart();
                     if (imageB && imageB->root) {
                         const StructuralCompareResult structural = compareStructures(*imageA, *imageB);
                         root.insert(QStringLiteral("structuralCompareMs"), static_cast<double>(timer.elapsed()));
+                        addResourceMetrics(root, QStringLiteral("structuralCompare"), resourceDelta(beforeStage, sampleResource()));
+                        root.insert(QStringLiteral("structuralCompareResidentBytesA"), static_cast<double>(sourceA->residentBytes()));
+                        root.insert(QStringLiteral("structuralCompareResidentBytesB"), static_cast<double>(sourceB->residentBytes()));
                         root.insert(QStringLiteral("structuralComparePeakRssKiB"), static_cast<double>(peakRssKiB()));
                         root.insert(QStringLiteral("structuralOk"), structural.ok);
                         root.insert(QStringLiteral("structuralFilesCompared"), static_cast<double>(structural.filesCompared));
@@ -416,6 +721,33 @@ int main(int argc, char **argv)
                     }
                     sourceB.reset();
                 }
+
+                // Cancellation responsiveness on the same immutable snapshot.
+                CancellationToken preCancelled;
+                preCancelled.cancel();
+                bool preHonored = false;
+                try {
+                    (void)sha256Hex(*sourceA, preCancelled);
+                } catch (const Cancelled &) {
+                    preHonored = true;
+                }
+                root.insert(QStringLiteral("preCancelledHonored"), preHonored);
+                CancellationToken timedCancel;
+                std::thread cancelThread([&timedCancel]() {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    timedCancel.cancel();
+                });
+                timer.restart();
+                bool timedObserved = false;
+                try {
+                    (void)sha256Hex(*sourceA, timedCancel);
+                } catch (const Cancelled &) {
+                    timedObserved = true;
+                }
+                cancelThread.join();
+                root.insert(QStringLiteral("cancelHashMs"), static_cast<double>(timer.elapsed()));
+                root.insert(QStringLiteral("timedCancelObserved"), timedObserved);
+                root.insert(QStringLiteral("residentBytesBeforeClose"), static_cast<double>(sourceA->residentBytes()));
             }
             sourceA.reset();
         }
@@ -424,6 +756,8 @@ int main(int argc, char **argv)
     const QVariantMap db = benchmarkDatabase(workDir, basePath, gen.totalBytes);
     root.insert(QStringLiteral("database"), QJsonObject::fromVariantMap(db));
     root.insert(QStringLiteral("fdAfter"), static_cast<double>(countOpenDescriptors()));
+    root.insert(QStringLiteral("totalMs"), static_cast<double>(totalTimer.elapsed()));
+    addResourceMetrics(root, QStringLiteral("total"), resourceDelta(totalBefore, sampleResource()));
     root.insert(QStringLiteral("peakRssKiB"), static_cast<double>(peakRssKiB()));
     root.insert(QStringLiteral("currentRssKiB"), static_cast<double>(currentRssKiB()));
     root.insert(QStringLiteral("ok"), error.isEmpty());

@@ -41,6 +41,16 @@ constexpr uint64_t kInvalidOffset = std::numeric_limits<uint64_t>::max();
     return checkedAdd(offset, length, end) && end <= limit;
 }
 
+enum class PageReleaseStrategy {
+    Adaptive, // default: evict consumed ranges with a small fault-around guard band
+    Off, // retain mapped pages for repeated access; higher residency
+    Aggressive, // evict consumed ranges without a guard band; lowest residency, more refaults
+};
+
+/// Process-wide hint used by ByteSource::releaseRange implementations. It never changes bytes.
+void setPageReleaseStrategy(PageReleaseStrategy strategy) noexcept;
+[[nodiscard]] PageReleaseStrategy pageReleaseStrategy() noexcept;
+
 /// Read-only, random-access byte source. All reads are range checked.
 class ByteSource {
 public:
@@ -57,6 +67,9 @@ public:
         Q_UNUSED(offset);
         Q_UNUSED(length);
     }
+    /// Approximate currently resident mapped bytes for residency measurements. In-memory
+    /// sources report their full size; mapped files report mincore-resident pages.
+    [[nodiscard]] virtual uint64_t residentBytes() const noexcept { return size(); }
     /// Convenience: checked single-byte read, or nullopt.
     [[nodiscard]] std::optional<uint8_t> byteAt(uint64_t offset) const noexcept;
     [[nodiscard]] bool inRange(uint64_t offset, uint64_t length) const noexcept;
@@ -78,6 +91,7 @@ public:
     [[nodiscard]] std::string name() const override { return path_.toStdString(); }
     [[nodiscard]] Bytes read(uint64_t offset, uint64_t length) const override;
     void releaseRange(uint64_t offset, uint64_t length) const noexcept override;
+    [[nodiscard]] uint64_t residentBytes() const noexcept override;
     [[nodiscard]] const QString &path() const noexcept { return path_; }
     [[nodiscard]] bool isImmutableSnapshot() const noexcept { return true; }
     /// True when the source path still resolves to the same regular file identity/size/timestamps

@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QFileInfo>
 
+#include <atomic>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
@@ -13,6 +14,22 @@
 #include <unistd.h>
 
 namespace fs {
+
+namespace {
+
+std::atomic<int> gPageReleaseStrategy{static_cast<int>(PageReleaseStrategy::Adaptive)};
+
+} // namespace
+
+void setPageReleaseStrategy(PageReleaseStrategy strategy) noexcept
+{
+    gPageReleaseStrategy.store(static_cast<int>(strategy), std::memory_order_relaxed);
+}
+
+PageReleaseStrategy pageReleaseStrategy() noexcept
+{
+    return static_cast<PageReleaseStrategy>(gPageReleaseStrategy.load(std::memory_order_relaxed));
+}
 
 namespace {
 
@@ -270,9 +287,51 @@ Bytes FileByteSource::read(uint64_t offset, uint64_t length) const
     return Bytes(data_ + offset, static_cast<size_t>(length));
 }
 
+uint64_t FileByteSource::residentBytes() const noexcept
+{
+    if (!data_ || size_ == 0)
+        return 0;
+    QFile smaps(QStringLiteral("/proc/self/smaps"));
+    if (!smaps.open(QIODevice::ReadOnly))
+        return 0;
+    const uintptr_t mapStart = reinterpret_cast<uintptr_t>(data_);
+    const uintptr_t mapEnd = mapStart + static_cast<uintptr_t>(size_);
+    const uintptr_t guardStart = mapStart;
+    const uintptr_t guardEnd = mapEnd;
+    uint64_t totalRss = 0;
+    bool inOverlappingRegion = false;
+    int linesRead = 0;
+    while (linesRead < 200000) {
+        const QByteArray line = smaps.readLine();
+        if (line.isEmpty())
+            break;
+        ++linesRead;
+        if (line.contains('-') && line.contains(' ') && !line.startsWith(' ')) {
+            const QByteArray range = line.left(line.indexOf(' '));
+            const int dash = range.indexOf('-');
+            bool okStart = false, okEnd = false;
+            const uintptr_t start = static_cast<uintptr_t>(range.left(dash).toULongLong(&okStart, 16));
+            const uintptr_t end = static_cast<uintptr_t>(range.mid(dash + 1).toULongLong(&okEnd, 16));
+            inOverlappingRegion = okStart && okEnd && start < guardEnd && end > guardStart;
+            continue;
+        }
+        if (inOverlappingRegion && line.startsWith("Rss:")) {
+            const QByteArray value = line.mid(4).trimmed().split(' ').value(0);
+            bool ok = false;
+            const uint64_t kib = value.toULongLong(&ok);
+            if (ok)
+                totalRss += kib * 1024ULL;
+        }
+    }
+    return std::min<uint64_t>(size_, totalRss);
+}
+
 void FileByteSource::releaseRange(uint64_t offset, uint64_t length) const noexcept
 {
     if (!data_ || size_ == 0 || length == 0 || offset >= size_)
+        return;
+    const PageReleaseStrategy strategy = pageReleaseStrategy();
+    if (strategy == PageReleaseStrategy::Off)
         return;
     const long pageSizeRaw = ::sysconf(_SC_PAGESIZE);
     if (pageSizeRaw <= 1)
@@ -282,8 +341,10 @@ void FileByteSource::releaseRange(uint64_t offset, uint64_t length) const noexce
     // Include a guard band for kernel filemap fault-around pages (and any pages a recent read
     // pulled in around the requested range) so sequential loops cannot accumulate resident pages
     // behind their cursor. Evicting a page that another caller still references is safe for this
-    // read-only source: the next access refaults the unchanged file data.
-    constexpr uint64_t kGuardBand = 64 * 1024;
+    // read-only snapshot: the next access refaults the unchanged snapshot data.
+    const uint64_t kGuardBand = strategy == PageReleaseStrategy::Adaptive     ? 64 * 1024
+                                : strategy == PageReleaseStrategy::Aggressive ? 256 * 1024
+                                                                              : 0;
     const uint64_t guardedStart = offset > kGuardBand ? offset - kGuardBand : 0;
     const uint64_t guardedEnd = rangeEnd > std::numeric_limits<uint64_t>::max() - kGuardBand
                                     ? size_
