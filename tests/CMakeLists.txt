@@ -74,4 +74,8 @@ if(Python3_Interpreter_FOUND)
                      "${CMAKE_SOURCE_DIR}/translations/firmwareScope_ro.ts"
                      "${CMAKE_SOURCE_DIR}/translations/firmwareScope_ro.qm")
     set_tests_properties(localization:catalog PROPERTIES TIMEOUT 30)
+    add_test(NAME packaging:metadata
+             COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/check_packaging.py"
+                     "${CMAKE_SOURCE_DIR}")
+    set_tests_properties(packaging:metadata PROPERTIES TIMEOUT 30)
 endif()

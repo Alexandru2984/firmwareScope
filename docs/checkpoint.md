@@ -2,9 +2,11 @@
 
 Baseline: commit `5c1d1804c45f6853d0d9059cfaa266ecdd042903` on `main`.
 Local environment (2026-12-18): GCC 15.2, CMake 4.2.3, Ninja 1.13.2, Java 17,
-Ollama with `gemma3:4b` on loopback, no installed Ghidra, no `llama-server`,
-no Clang compiler locally. Local Qt verification uses a project-local extracted
-dependency prefix under `/tmp/opencode/qt-dev` (never installed system-wide).
+Ollama with `gemma3:4b` on loopback, no installed Ghidra, no `llama-server`.
+Clang 21 is installed separately from compiler-rt; a project-local extracted
+compiler-rt runtime under `/tmp/opencode/llvm-rt` enabled local libFuzzer runs.
+Local Qt/Capstone verification uses a project-local extracted dependency prefix
+under `/tmp/opencode/qt-dev` (never installed system-wide).
 
 ## Gate status
 
@@ -17,8 +19,8 @@ dependency prefix under `/tmp/opencode/qt-dev` (never installed system-wide).
 | 4 | Semantic comparison matching and reproducible reports | done | Duplicate FVs pair exact content first; recursive nested/decoded section comparison; padding-only detection (verified header/section ranges + changed gap bytes); compression-only detection (different LZMA streams same decoded SHA-256); nested child content entries with depth; PE relocation-metadata classification; deterministic JSON/CSV/HTML comparison exports (no wall-clock timestamp, methodology v2) with categories/flags/stable keys; Compare page + inspector evidence navigation actions to tree/hex. New Catch2 semantic test passes 62 assertions |
 | 5 | Local AI workflows, editable limits, grounded citations | done | Added editable `aiTimeoutMs` (1,000–600,000 ms, persisted/default 180,000) to AppController/Settings/QML and assistant status; context panel shows artifact label + SHA-256; every evidence JSON object carries `artifact_sha256`; EN/RO system prompts require SHA/offset grounding and separating observed facts from interpretations/hypotheses; model-list HTTP/redirect/JSON error states fixed/tested; cancelled streamed partial text preserved as untrusted content. `tst_ai` 8 pass + 1 opt-in skip; opt-in live Ollama `gemma3:4b` test passed (8 tokens, 6,341 ms). GUI timeout property test passes |
 | 6 | EN/RO localization, tree/dialog/accessibility/export-history UX | done | Regenerated catalog with `lupdate`; all 1,471 messages translated (0 unfinished), placeholders/newlines validated by `tools/check_localization.py` CTest `localization:catalog`; `.qm` rebuilt with `lrelease` (1,471 finished). Tree auto-scroll via `currentVisibleRow` + `positionViewAtIndex`; tree/nav keyboard navigation; TechButton tab focus/Enter/Space + Accessible roles/names; high-DPI pass-through rounding and 1024×680 minimum; parented transient QFileDialog helpers; manifest exports recorded in export history; job dock percent/error coloring; GUI tests pass at scale 1.0 and 1.5 offscreen, including comparison tree/hex navigation |
-| 7 | Automated performance/reliability suite, sanitizers/fuzz/format/reproducible builds | done (CI push pending) | Added `firmware_workload` + `tools/run_workloads.py` for 32/64/128 MiB synthetic FVs (Release: parse 7/7/10 ms; raw compare 2/6/11 ms; structural 446/857/1693 ms; search 14/28/57 ms; peak RSS 120/216/408 MiB; FD 5→5; SQLite 4,096→147,456 B). GUI 32 MiB offscreen test: load max gap 9 ms, four concurrent jobs max gap 91 ms. ASan/UBSan 34/34; TSan 33/33 core (tst_ai GLib eventfd race documented); local Clang 21 fuzz 60,124 runs/16 s with 9-seed generator; clang-format 18-clean 65 files; two Release builds byte-identical with `SOURCE_DATE_EPOCH=0`; new tests for malformed DB, mid-write extraction cancel, failed report publication, manifest export history, concurrent GUI work. CI updated with format, workload, reproducible, TSan and corpus fuzz steps |
-| 8 | Linux packaging metadata, desktop entry, icon, checksums, docs/acceptance | pending | — |
+| 7 | Automated performance/reliability suite, sanitizers/fuzz/format/reproducible builds | done (CI push pending) | Added `firmware_workload` + `tools/run_workloads.py` for 32/64/128 MiB synthetic FVs (Release final run: parse 8/7/10 ms; raw compare 2/5/11 ms; structural 434/843/1653 ms; search 15/28/56 ms; peak RSS 120/216/408 MiB; FD 5→5; SQLite 4,096→147,456 B). GUI 32 MiB offscreen test (Release): load max gap 9 ms, four concurrent jobs max gap 51 ms (Debug 9/91 ms). ASan/UBSan 35/35; TSan 33/33 headless subset (tst_ai GLib eventfd and Ghidra fork/QProcess exclusions documented); local Clang 21 fuzz 60,124 runs/16 s with 9-seed generator; clang-format 18-clean 65 files; two Release builds byte-identical with `SOURCE_DATE_EPOCH=0`; new tests for malformed DB, mid-write extraction cancel, failed report publication, manifest export history, concurrent GUI work. CI workflow updated with format, workload, reproducible, TSan and corpus fuzz steps; first run exposed two workflow/TSan environment issues fixed and re-pushed. |
+| 8 | Linux packaging metadata, desktop entry, icon, checksums, docs/acceptance | done (CI push pending) | `packaging/linux/` desktop entry (`desktop-file-validate` clean), original SVG icon (valid XML, rendered by `rsvg-convert` to 256×256 PNG), installation rules for binary/desktop/icon/docs/EDK2 license, CPack TGZ archive + emitted SHA-256 (`sha256sum -c` OK), extracted package binary `FirmwareScope 0.1.0` and 3 s offscreen launch with zero output. `tools/check_packaging.py` CTest `packaging:metadata` passes (CTest 36/36 Debug/Release). Dependency/optional-tool/manual-acceptance guide added; AppStream omitted pending license decision; no publication/signing/license decision |
 
 ## Known blockers and boundaries
 
@@ -26,10 +28,11 @@ dependency prefix under `/tmp/opencode/qt-dev` (never installed system-wide).
   Mock lifecycle tests are not evidence of real Ghidra compatibility.
 - No legally supplied ASUS ROG Strix G16 G614FM BIOS 303/317 images: only
   benign synthetic fixtures are used and no vendor images are downloaded.
-- No `clang++`/compiler-rt locally: local libFuzzer build is unavailable; CI
-  remains the documented Clang fuzz-smoke gate.
 - No `llama-server` locally: llama.cpp paths stay mock-verified only; local
   Ollama may be used for bounded, loopback-only tests without model downloads.
+- TSan excludes `tst_ai` (external GLib eventfd race under Qt networking) and
+  the Ghidra fork/QProcess lifecycle test (TSan runtime CHECK in CI); normal
+  Debug/Release jobs run both.
 - No `sudo`, system package installs, desktop automation, remote AI, flashing,
   raw-device access or firmware execution.
 

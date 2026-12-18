@@ -150,10 +150,10 @@ jobs:
         run: cmake -S . -B build/ci-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=ON -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer -g" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
       - name: Build ThreadSanitizer core build
         run: cmake --build build/ci-tsan --parallel 4
-      - name: Run ThreadSanitizer tests (network test excluded - GLib eventfd race)
+      - name: Run ThreadSanitizer tests (network GLib and fork/exec Ghidra tests excluded)
         env:
           TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
-        run: ctest --test-dir build/ci-tsan -E 'integration:tst_ai' --output-on-failure
+        run: ctest --test-dir build/ci-tsan -E 'integration:tst_ai|optional Ghidra' --output-on-failure
 
   fuzz-smoke:
     runs-on: ubuntu-24.04

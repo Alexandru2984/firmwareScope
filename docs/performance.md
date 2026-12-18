@@ -12,13 +12,13 @@ Measured 2026-12-18, GCC 15.2 Release, Qt 6.10.2, single run per size:
 
 | Size | Parse | Raw compare (1 byte changed) | Structural compare (8,192 files) | Byte search | Peak RSS | Open FDs | SQLite growth |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 32 MiB | 7 ms | 2 ms | 446 ms | 14 ms | 120.1 MiB | 5 -> 5 | 143,360 B |
-| 64 MiB | 7 ms | 6 ms | 857 ms | 28 ms | 216.1 MiB | 5 -> 5 | 143,360 B |
-| 128 MiB | 10 ms | 11 ms | 1,693 ms | 57 ms | 408.1 MiB | 5 -> 5 | 143,360 B |
+| 32 MiB | 8 ms | 2 ms | 434 ms | 15 ms | 120.1 MiB | 5 -> 5 | 143,360 B |
+| 64 MiB | 7 ms | 5 ms | 843 ms | 28 ms | 216.1 MiB | 5 -> 5 | 143,360 B |
+| 128 MiB | 10 ms | 11 ms | 1,653 ms | 56 ms | 408.1 MiB | 5 -> 5 | 143,360 B |
 
 Notes: parse timing covers metadata/tree parsing (payloads are not hashed during parse); structural comparison hashes/compares all files. Peak RSS includes both mapped input files and parsed nodes; SQLite growth was identical across sizes for a temporary project seeded with 200 bookmarks, notes, GUID labels, saved searches and export records (4,096 B before -> 147,456 B after; 200 records in each table). No open descriptor growth occurred.
 
-GUI event-loop responsiveness measured in `tst_gui::concurrentWorkloadAndResponsiveness` (offscreen, 32 MiB deterministic raw image, 5 ms QTimer ticker): Debug build load 314 ms with max event-loop gap 9 ms; four concurrent background jobs (strings, entropy, signatures, statistics) 529 ms with max event-loop gap 91 ms. This is a regression signal, not frame-time instrumentation on a physical display.
+GUI event-loop responsiveness measured in `tst_gui::concurrentWorkloadAndResponsiveness` (offscreen, 32 MiB deterministic raw image, 5 ms QTimer ticker): Release build load 163 ms with max event-loop gap 9 ms; four concurrent background jobs (strings, entropy, signatures, statistics) 224 ms with max event-loop gap 51 ms. Debug build on the same test: load 314 ms/gap 9 ms; concurrent jobs 529 ms/gap 91 ms. This is a regression signal, not frame-time instrumentation on a physical display.
 
 ## Earlier process-level measurements (indicative, 16–256 MiB)
 

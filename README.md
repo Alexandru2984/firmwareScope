@@ -8,7 +8,7 @@ FirmwareScope is an original Linux desktop workstation for inspecting untrusted 
 
 ## Supported platforms
 
-- **Linux**: primary target, built and tested on Linux with GCC 15 and Qt 6.10 in this environment.
+- **Linux**: primary target, built and tested on Linux with GCC 15 and Qt 6.10 in this environment; CI also verifies Ubuntu 24.04 Qt 6.4.2. Linux packaging metadata, `.desktop` entry, original SVG icon and CPack TGZ + SHA-256 output are provided under `packaging/linux/`.
 - **Windows / macOS**: not implemented. The core byte-source abstraction, CMake layout and Qt Quick UI are designed to be portable; only POSIX file mapping/extraction paths currently exist. No untested portability claims are made.
 
 ## Implemented features
@@ -20,18 +20,19 @@ FirmwareScope is an original Linux desktop workstation for inspecting untrusted 
 | UEFI parser | FV header/block map/checksum/ext header, FFS files (standard + large header), file checksum/state, common/extended sections, nested sections, compression/GUID-defined sections, free space | LZMA-F86 and unknown GUID processing are recognized as unsupported; LZMA GUID-defined, UEFI standard and Tiano compressed sections decode with bounded decoders (see third-party notices) |
 | Firmware Explorer | Lazy flat-visible virtualized tree, expand/collapse, bounded expand-all, search by GUID/type/name/offset/size, type/problem/bookmark filters, breadcrumb, inspector, bookmarks, project notes | Derived/decoded nodes are explicitly labelled |
 | Hex viewer | Native painted virtualized read-only view, configurable bytes/row and grouping, mouse/keyboard selection, structural highlights, wildcard/text/UTF-16 search, hit navigation, data inspector, copy actions | No in-place editing |
-| Comparison | Raw byte diff with bounded resynchronization; structural UEFI diff with duplicate-GUID pairing, moves, section-level refinement; JSON/CSV/HTML export | Resynchronization is bounded by lookahead; moves are labelled probable |
-| Executables / disassembly | Static PE32/PE32+, TE and ELF headers, sections, imports/exports, relocations, debug references, certificate presence; Capstone x86-16/32/64, ARM, Thumb, AArch64 bounded linear disassembly | No PE semantics invented for TE; certificate presence is not verification |
+| Comparison | Raw byte diff with bounded resynchronization; structural UEFI diff with duplicate-GUID pairing, recursive nested/decoded section refinement, padding-only/compression-only/relocation-metadata classifications, deterministic JSON/CSV/HTML exports and tree/hex evidence navigation | Does not diff undecoded compressed payloads as structures; moves are probable, not certain |
+| Executables / disassembly | Static PE32/PE32+, TE and ELF32/64 headers, sections, segments, imports/exports (hints/forwarders), relocation type histograms, debug references, certificate presence; Capstone x86-16/32/64, ARM, Thumb, AArch64 bounded linear disassembly | Parse status distinguishes unrecognized/malformed/unsupported; certificate presence is not verification; LIEF is evaluated but not integrated |
 | ACPI Explorer | RSDP, DSDT/SSDT (raw AML only), FADT, MADT, MCFG, SRAT, SLIT, HPET, DMAR summaries, checksums | Embedded discovery requires checksum + plausible fields; AML is never decoded/executed |
 | Dependency graph | Static DXE/MM dependency-expression parser, GUID nodes/edges, unresolved references, cycle detection, deterministic layout, native painted graph with zoom/pan/search/filter, SVG/JSON export | PEI depex grammar is unsupported; no execution order inferred |
 | Analysis tools | Windowed Shannon entropy + interactive chart, ASCII/UTF-8/UTF-16LE/BE strings, validated/heuristic signature scan, byte statistics/duplicate blocks, hex inspector | High entropy is never reported as proof of encryption |
 | Security review | Evidence-based findings with severity, confidence, source region, spec reference, guidance; sorted and filterable | Not a vulnerability report or authenticity claim |
 | Reporting | JSON, CSV, self-contained HTML, plain text, pure-C++ PDF; atomic no-clobber writes | PDF uses built-in Latin-1 fonts and documents its limitation |
-| Projects | SQLite schema migrations (v1→v2), image SHA-256 references, missing/modified detection, verified relinking, bookmarks, notes, user GUID labels, saved searches, export history, opt-in AI history, manifest export/import | Images are never copied into the database; no silent overwrite |
+| Projects | SQLite schema migrations (v1→v2), image SHA-256 references, missing/modified detection, verified relinking, bookmarks, notes, user GUID labels, saved searches, export history (reports, structural comparisons, dependency graphs, manifests), opt-in AI history, manifest export/import | Images are never copied into the database; no silent overwrite |
 | Extraction | Full node, payload, decoded payload or selected bytes; sanitized names; collision-safe atomic publication; symlink/path-traversal protection | Never overwrites existing files |
 | Ghidra (optional) | Discovery/config, Java/headless validation, isolated app-owned projects, trusted packaged `FirmwareScopeExport.java`, timeout/cancel QProcess lifecycle, structured JSON import, function/call/xref/pseudocode views, analysis comparison | Real Ghidra was not installed in the development environment; lifecycle is verified with a fake headless installation and the report states this honestly |
-| Local AI assistant (optional) | Ollama and llama.cpp local API clients, loopback-only endpoints, redirect refusal, streaming/non-streaming, model listing, bounded JSON evidence bundles, prompt-injection containment, `[ev:id]` validation, evidence navigation, optional project persistence | A bounded live request against local Ollama `gemma3:4b` succeeded; mock HTTP integration tests run in CI |
+| Local AI assistant (optional) | Editable loopback provider endpoint/model/timeout/context/max-token/temperature/streaming settings; Ollama and llama.cpp local API clients, redirect refusal, bounded streaming/non-streaming, model listing with error states, bounded JSON evidence bundles carrying artifact SHA-256/offsets, prompt-injection containment, `[ev:id]` validation/navigation, partial-text preservation on cancellation, optional project persistence | Mock HTTP tests plus bounded live Ollama `gemma3:4b` request succeeded; no remote upload or tool execution |
 | Localization | English and Romanian `.ts`/`.qm`; dynamic translator reload; `localization:catalog` regression check | All 1,471 catalog messages translated (0 unfinished; local Ollama-assisted, placeholders/newlines validated); native-speaker review recommended |
+| Linux packaging | `.desktop` entry, original SVG icon, CPack TGZ archive with SHA-256 checksum, install rules/docs/EDK2 license notice, dependency and manual acceptance guide | No AppStream metainfo (pending metadata/project license), signing, publication, `.deb`/AppImage; project license not selected |
 | CLI | `inspect`, `hash`, `strings`, `entropy`, `validate`, `compare`, `report` with `--json`, documented exit codes | Uses the same core engine without GUI initialization |
 
 ## Screenshots
@@ -74,6 +75,18 @@ cmake --preset debug \
 Headless CLI-only build: `cmake --preset cli-only && cmake --build --preset cli-only`. ASan/UBSan core build: `cmake --preset sanitizers && cmake --build --preset sanitizers && ctest --preset sanitizers`. Fuzzers require Clang: `cmake --preset fuzzing && cmake --build --preset fuzzing`.
 
 See [docs/building.md](docs/building.md) for details and system-package notes. No system packages were installed or modified during development; missing Qt QML/Capstone development files were extracted under `/tmp/opencode` for local verification only.
+
+## Packaging and distribution metadata
+
+Linux metadata lives in [`packaging/linux/`](packaging/linux/README.md): desktop entry, original vector icon, dependency/optional-tool notes and a manual acceptance checklist. CPack creates a reproducible-style binary archive and SHA-256 checksum without root, installation or publication:
+
+```sh
+cmake --build --preset release
+tools/package_linux.sh build/release /tmp/opencode/firmwareScope-artifacts
+# or: cpack --config build/release/CPackConfig.cmake -G TGZ -B /tmp/opencode/firmwareScope-artifacts
+```
+
+The archive contains `usr/bin/firmwareScope`, the desktop entry/icon, README/CHANGELOG/limitations/third-party notices and the EDK2 BSD-2-Clause-Patent license text. User-local install without root: `cmake --install build/release --prefix "$HOME/.local"`. CPack emits `FirmwareScope-0.1.0-Linux-<arch>.tar.gz.sha256`; verify with `sha256sum -c`. `tools/check_packaging.py` validates the committed metadata in CTest. No signing keys, publication, AppStream metadata or project license decision are included.
 
 ## CLI examples
 
@@ -124,6 +137,8 @@ Full details: [docs/security-model.md](docs/security-model.md), [docs/limitation
 - Signatures/trust chains are never verified; a certificate table is only reported as present.
 - Ghidra was not installed in the development environment; real Ghidra runs are unverified (mock lifecycle tests pass).
 - Romanian catalog covers all 1,471 current messages; translations are local-model-assisted and have not received full native-speaker review. PDF uses Latin-1 built-in fonts.
+- Linux package metadata includes CPack TGZ + SHA-256 checksum, desktop entry and original SVG icon; no AppStream metadata, `.deb`/AppImage, signing/publication pipeline or project license decision yet.
+- TSan excludes the networking (`tst_ai`) and Ghidra fork/QProcess tests for documented external/runtime reasons; no real Ghidra, no real `llama-server`, no live vendor firmware validation; LIEF is evaluated but not integrated.
 - PDF reports are Latin-1 with built-in Helvetica/Courier fonts; non-Latin glyphs are transliterated/replaced.
 - Raw comparison resynchronization is bounded by a 64 KiB lookahead; completely different data is reported in replaced blocks.
 - Structural compare operand/export details are conservative and heuristic moves are labelled `probable`.
@@ -132,13 +147,16 @@ Full details: [docs/security-model.md](docs/security-model.md), [docs/limitation
 
 See [docs/limitations.md](docs/limitations.md) and [docs/implementation-report.md](docs/implementation-report.md).
 
-## Testing
+## Testing and reliability
 
-- Catch2: **30 test cases / 2,024 assertions** (unit, malformed-input, integration core).
-- Qt Test: **GUI 10 passed**; **AI network 8 passed + 1 optional live test skipped unless `FS_LIVE_OLLAMA=1`**.
-- CTest: **32/32 passed** in Debug and Release locally (Qt 6.10.2, offscreen platform).
-- GitHub Actions: **success on commit `19ea331`** — [run 50144295884](https://github.com/Alexandru2984/firmwareScope/actions/runs/50144295884): hygiene, Ubuntu 24.04 Qt 6.4.2 debug build/tests/CLI smoke, release build/tests, ASan/UBSan tests, and Clang libFuzzer build + 20 s smoke run all passed. No real Ghidra or real firmware validation is implied.
-- Sanitizer, fuzzer and CI details: [docs/testing.md](docs/testing.md).
+- Catch2: **32 test cases / 2,297 assertions passed** (unit, malformed-input, semantic comparison, decompression, project integrity and integration core).
+- Qt Test: **GUI 11 passed** (including tree auto-scroll/keyboard/navigation, comparison evidence navigation, concurrent 32 MiB responsiveness and Romanian reload); **AI network 8 passed + 1 optional live test skipped unless `FS_LIVE_OLLAMA=1`** (live `gemma3:4b` run passed in 6.3 s).
+- CTest: **36/36 passed** in Debug and Release locally (Qt 6.10.2, offscreen platform; includes `localization:catalog` and `packaging:metadata`); Gui tests also pass with `QT_SCALE_FACTOR=1.5`.
+- Sanitizers and race checks: **ASan/UBSan 35/35 passed** headless; **TSan 33/33 passed** for the headless subset excluding `tst_ai` (external GLib eventfd race under Qt networking) and the Ghidra fork/QProcess lifecycle test (TSan runtime limitation). Normal Debug/Release jobs run both.
+- Fuzzing: Clang 21 + local extracted compiler-rt built `fuzz_firmware`; a bounded run with 9 generated seeds completed **60,124 executions in 16 s** with no findings. CI configures Clang's own libFuzzer smoke with the same corpus generator.
+- Formatting/reproducibility: all C++/headers are clang-format 18-clean; two Release build directories produced byte-identical `firmwareScope` and `firmware_workload` binaries with normalized path prefixes and `SOURCE_DATE_EPOCH=0`.
+- Automated performance/reliability harness: 32/64/128 MiB synthetic FV workloads measure parse/search/raw+structural compare time, RSS, SQLite growth and descriptor counts; see [docs/performance.md](docs/performance.md).
+- CI results and caveats: [docs/testing.md](docs/testing.md). No real Ghidra or real vendor firmware validation is implied.
 
 ## Contributions and third-party provenance
 

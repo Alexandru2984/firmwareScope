@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=FirmwareScope
+GenericName=Firmware Analysis Studio
+Comment=Offline read-only firmware analysis workstation
+Exec=firmwareScope %f
+Icon=org.firmwarescope.FirmwareScope
+Terminal=false
+Categories=Development;
+Keywords=firmware;UEFI;BIOS;ACPI;reverse-engineering;offline;
+StartupNotify=true
+StartupWMClass=FirmwareScope

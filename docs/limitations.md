@@ -2,8 +2,7 @@
 
 ## Format and parser limitations
 
-- **UEFI standard compression (`CompressionType=1`) is not decoded.** Recognized sections are marked `unsupported`, with raw bytes accessible.
-- **LZMA-F86** and unknown GUID-defined processing are recognized but not decoded; no vendor algorithm is guessed. UEFI standard compression (type 1) and Tiano-compatible GUID-defined compression (version 2) use a bounded audited EDK2-derived decoder with input/output/ratio/time limits and cancellation.
+- **LZMA-F86** and unknown GUID-defined processing are recognized but not decoded; no vendor algorithm is guessed. UEFI standard compression (type 1) and Tiano-compatible GUID-defined compression (version 2) use a bounded audited EDK2-derived decoder with input/output/ratio/time limits and cancellation; failures keep raw bytes accessible and are marked invalid/unsupported.
 - Section-bearing files: only known section-bearing FFS file types (0x02–0x0F) are parsed for sections; RAW (0x01), PAD (0xF0), vendor/unknown file types expose a raw payload (the UI/API do not claim sections inside them).
 - The parser is strict about volume/file/section boundaries and reports confirmed inconsistencies, but it is not a complete implementation of every vendor extension, alignment quirk or PI specification feature (e.g. block-map erase-polarity physical layout checks, FFS state-machine semantics beyond raw display, capsule vendor layouts, FMP dependency/version semantics).
 - Compressed section sizes/counts are clamped and flagged when truncated; once a corrupt section/file size cannot establish the next boundary, remaining siblings inside that parent are not guessed.
@@ -44,13 +43,10 @@
 ## Platform, packaging, tests
 
 - Linux only. POSIX `mmap`, `openat`, `linkat`, `fsync` paths have no Windows/macOS equivalent yet.
-- No installer/packaging (`.deb`, AppImage, etc.), desktop icon or release signing is produced. The window icon uses an in-interface mark, not an installed theme icon.
-- No clang-format enforcement; formatting is style-reviewed and CI checks whitespace/tabs/conflict markers.
-- ThreadSanitizer was not run. Fuzz smoke was not run locally (no Clang compiler-rt); it is configured in CI. Real CI status is reported only after GitHub execution.
-- No real vendor firmware validation was possible (no ASUS ROG Strix G16 G614FM 303/317 images were available). All fixtures are synthetic.
-- No release signing/publishing pipeline; reproducible Release binaries are verified across build directories with `SOURCE_DATE_EPOCH=0` and path prefix maps. Real vendor firmware validation remains unavailable.
-- ThreadSanitizer covers the 33-test headless subset excluding `tst_ai` (whose Qt/GLib networking path triggers an external `libglib-2.0` eventfd TSan report); normal Debug/Release jobs run `tst_ai` without TSan.
-- Physical-display frame timing, cold/warm cache and multiple filesystems are not benchmarked; offscreen GUI event-loop gaps and 32/64/128 MiB synthetic workloads are measured by automated tools.
+- Linux distribution metadata: CPack TGZ binary archive with emitted SHA-256 artifact checksum, `.desktop` entry and original SVG icon; install rules/docs/EDK2 license notice. No `.deb`/AppImage/Flatpak, `.desktop` install test on a physical desktop, AppStream metainfo (requires metadata/project license decision) or release signing/publication pipeline is included. No project license has been selected; do not redistribute until the user chooses one and third-party notices are finalized.
+- `clang-format` 18 is enforced by CI hygiene and all 65 C++/header files are formatted; TSan headless run passed 33/33 core/context/localization/packaging tests with the networking (`tst_ai`, external GLib eventfd race) and Ghidra fork/QProcess tests excluded, while normal jobs run both; local Clang 21 libFuzzer run completed 60,124 executions in 16 s; reproducible Release binaries were verified across build directories.
+- Real vendor firmware validation was not possible (no ASUS ROG Strix G16 G614FM 303/317 images were supplied). All fixtures are synthetic and no vendor image was downloaded.
+- Physical-display frame timing, screen-reader testing (Orca/NVDA), cold/warm cache, multiple filesystems and native dialog behavior across desktop environments were not physically verified; offscreen GUI event-loop gaps (including 1.5 scale), transparent-parent dialog code and 32/64/128 MiB synthetic workloads are covered by automated tools/tests.
 
 ## Safety and reporting boundaries (by design, not bugs)
 

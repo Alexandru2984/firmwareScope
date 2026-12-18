@@ -1,89 +1,184 @@
 # Implementation Report — FirmwareScope 0.1.0
 
-Date: 2026-12-17 (UTC). Application version `0.1.0`; UEFI parser version `0.1.0`; project schema version 2.
+Date: 2026-12-18 (UTC). Application version `0.1.0`; UEFI parser version `0.1.0`; project schema version 2.
+Baseline: `5c1d1804c45f6853d0d9059cfaa266ecdd042903`. Follow-up engineering milestones are recorded in
+`docs/checkpoint.md`; this report summarizes all verified work and honest remaining blockers.
 
-## Final commit and CI status
+## Current verification status
 
-- **Verified code commit**: `19ea331b7825f82832b4970012f0e3949f1b3f23` (code/tests/docs verified by CI; this report update is a follow-up documentation commit)
-- **GitHub Actions run**: [run 50144295884](https://github.com/Alexandru2984/firmwareScope/actions/runs/50144295884) (head `19ea331`)
-- **Actual CI status**: **success** — all 5 jobs passed: hygiene (6 s), linux-debug (1 m 11 s, Qt 6.4.2 apt packages, all CTest + CLI smoke + report no-overwrite checks), linux-release (2 m 4 s, build + CTest), sanitizers (59 s, ASan/UBSan tests), fuzz-smoke (1 m 23 s, Clang libFuzzer build + 20 s bounded smoke run). GitHub annotation only notes Node.js 20 deprecation for actions/checkout@v4, not a test failure.
-- Repository: `https://github.com/Alexandru2984/firmwareScope` (branch `main`). Git author identity preserved from the configured user (`Alexandru2984`).
+- **Local final verified code**: working tree on `main` containing the eight follow-up milestones below
+  (commits through the packaging/creation commit; see `git log`).
+- **CI workflow**: six jobs — `hygiene` (whitespace/conflict markers/no tabs/clang-format 18),
+  `linux-debug` (Ubuntu 24.04 Qt 6.4.2 build, CTest 36 tests, CLI smoke, report no-overwrite),
+  `linux-release` (build, CTest, 32/64/128 MiB workloads, reproducible Release comparison),
+  `sanitizers` (ASan+UBSan headless tests), `tsan` (headless subset excluding networking and Ghidra
+  fork/QProcess tests), `fuzz-smoke` (Clang libFuzzer build + 20 s smoke with 9-seed generated corpus).
+- **Actual CI runs**: the first expanded run (`50301992243`) failed before jobs due to a workflow file YAML
+  colon in a step name; the corrected run (`50302155590` on `3c21675`) passed five jobs
+  (`linux-debug`, `hygiene`, `fuzz-smoke`, `sanitizers`, `linux-release`) and failed only `tsan` on the
+  Ghidra feature-test fork/QProcess TSan runtime CHECK. The workflow was corrected to exclude that test
+  alongside `tst_ai`; the final CI result is recorded by the follow-up commit/push after this report is
+  finalized (see `docs/checkpoint.md` and GitHub Actions history).
+- **Real Ghidra unavailable**: no compatible Ghidra installation exists on this host; only fake headless
+  lifecycle/provenance contract tests pass. Real script compilation/API compatibility remains unverified.
+- **Real vendor firmware unavailable**: no legally supplied ASUS ROG Strix G16 G614FM BIOS 303/317 images
+  were provided and none were downloaded. All fixtures/workloads are benign synthetic data.
+- **No project license selected**: do not redistribute binaries until the user chooses one and third-party
+  notices (Qt LGPL obligations, EDK2 BSD-2-Clause-Patent, Capstone, liblzma, Catch2) are finalized.
 
-## Implemented modules (actual)
+## Milestone implementations and evidence
 
-- **Core binary engine**: read-only mapped files, bounded memory/slice sources, checked add/mul/range arithmetic, LE/BE readers, GUID mixed-endian conversion/formatting, streaming SHA-256 + SHA-1/MD5, evidence-based format detection.
-- **UEFI parser**: validated FV headers/block maps/checksums/ext headers, FFS standard/large headers + checksums, common/extended section headers, nested parsing, free space/padding, compression/type handling, GUID-defined LZMA decoding via liblzma with limits, FMP/generic capsule headers, FMP items and nested FVs.
-- **Depex/graph**: static DXE/MM dependency-expression parser, GUID-reference graph with unresolved references, cycle detection, layered layout, native painted zoom/pan/search/filter graph, SVG/JSON export.
-- **ACPI**: RSDP and table recognition/checksum validation; FADT, MADT, MCFG, SRAT, SLIT, HPET, DMAR, RSDT/XSDT summaries; DSDT/SSDT raw-only display.
-- **Executables/disassembly**: PE32/PE32+, TE, ELF32/64 static inspection; section/RVA mapping, imports, exports, relocations, debug refs, certificate-table presence; Capstone x86-16/32/64, ARM, Thumb, AArch64 bounded disassembly; hex jump from instructions.
-- **Analysis**: windowed Shannon entropy + native chart, ASCII/valid UTF-8/UTF-16LE/BE strings, validated/heuristic signature candidates, byte statistics/runs/duplicate blocks, hex data inspector, evidence-based security review.
-- **Comparison**: raw byte diff with bounded rolling-hash resynchronization and segment caps; structural UEFI diff with duplicate-GUID handling, section refinement, metadata/content/moved classification; JSON/CSV/HTML comparison exports.
-- **Persistence/extraction/reports**: SQLite project database (schema v1→v2 migration, transactions/WAL/FK), image SHA verification/relink, bookmarks/notes/GUID labels/saved searches/export history/opt-in AI history, manifest export/import with validation and rollback; safe no-clobber extraction; JSON/CSV/HTML/TXT/PDF reports with provenance/escaping/formula protection.
-- **GUI**: 15 native QML workspaces (Overview, Firmware Explorer, Hex Viewer, Binary Compare, Executables, Disassembly, ACPI Explorer, Dependency Graph, Entropy, Strings, Security Review, Reports, Ghidra, Assistant, Settings), tabs, inspector, jobs/messages/findings dock, dark/light/system themes, bounded lazy tree, virtualized hex tree/table views, native painted hex/entropy/graph items, background jobs with progress/cancel/close guards.
-- **CLI**: `inspect`, `hash`, `strings`, `entropy`, `validate`, `compare`, `report`; JSON schemas and exit codes; CLI-only build without Qt Quick/QML.
-- **Ghidra optional**: discovery/validation, isolated projects, packaged trusted export script, bounded QProcess lifecycle, structured import/mapping/views/comparison, mock lifecycle tests.
-- **AI optional**: loopback-only Ollama/llama.cpp clients (streaming/non-streaming/models), loopback/redirect/proxy enforcement, bounded JSON evidence bundles, prompt-injection containment, citation validation/navigation, UI, opt-in persistence, mock tests + live Ollama test.
-- **Localization**: English source + Romanian catalog (163 translated messages), dynamic translator + QML reload.
-- **Build/CI/docs**: CMake presets (debug/release/cli-only/sanitizers/fuzzing), synthetic fixtures, Catch2/Qt Test suites, libFuzzer harness, GitHub Actions workflow, documentation set.
+### 1. Ghidra adapter hardening
+- Explicit configured installation directory now validates only that directory (no silent fallback);
+  missing/non-executable launcher and unusable Java states return explicit errors.
+- Export schema remains `firmwarescope.ghidra.export.v1`; optional generator identity is checked; optional
+  `program.sha256` must match the selected payload SHA-256 or import is rejected; missing hash warns that
+  identity relies on adapter context. Program entry point, memory sections (name/start/end/flags), MD5 and
+  SHA-256 are exported via reflection-safe script helpers and imported with validated file-offset mapping.
+- Bounded timeout minimum lowered/tested at 1 s; timeout kills process and logs; pre-cancelled request creates
+  no directories; empty payload/TE rejection; malformed/oversized fields/sections are bounded and reported.
+- Files: `src/ghidra/Ghidra.{h,cpp}`, `resources/ghidra/FirmwareScopeExport.java`,
+  `tests/integration/test_workflows.cpp`, `docs/ghidra-integration.md`.
 
-## Supported formats (verified by synthetic fixtures/tests)
+### 2. Audited UEFI standard and Tiano decompression
+- `src/firmware/UefiDecompress.{h,cpp}` adapts EDK2 `BaseUefiDecompressLib` (BSD-2-Clause-Patent, upstream
+  commit `6f73fbea977818342dd3992aa443f867957ad1c4`; license/readme in `third_party/edk2/`).
+- Supports UEFI standard (version 1) and Tiano (version 2) bitstreams with bounded bit reader, checked
+  Huffman table construction/traversal/back-reference checks, input/output/ratio/time limits, cancellation
+  polling and zero-padding tolerance with non-zero trailing rejection.
+- Parser decodes type-1 compressed sections (validating declared vs stream output size) and Tiano GUID
+  sections (`A31280AD-481E-41B6-95E8-127F4C984779`), parsing nested sections on derived `ByteSource`s with
+  original-physical anchors/provenance. Failures retain raw bytes and mark invalid/unsupported.
+- Known-answer vectors generated with EDK2 BaseTools EfiCompress/TianoCompress (568-byte nested sections,
+  128-byte streams) decode byte-exactly; tests cover truncation, corrupt bitstream, trailing zeros/non-zero
+  bytes, input/output/ratio limits, cancellation, declared-length mismatch, parser budget and short Tiano
+  data. Fuzz harness exercises both decoders.
+- FMP capsule item offsets must be strictly increasing; invalid/duplicate entries warn and skip.
 
-Raw UEFI firmware with embedded volumes, UEFI FV/FFS/sections (standard + extended headers, FMP/generic capsule headers, FMP images), LZMA GUID-defined sections (bounded decoding), uncompressed nested compression sections, PE32+, UEFI TE, ELF64, ACPI RSDP/table headers, LZMA-alone candidate, generic binary data (inspect/search/analysis/compare/report).
+### 3. Static executable metadata and LIEF evaluation
+- `ExecutableInfo::parseStatus` separates `unrecognized`, `malformed`, `unsupported` and `valid`.
+- PE: linker version, COFF/DLL characteristics with observation labels, subsystem raw value, timestamp,
+  baseOfCode/alignments/sizes/checksum (`checksumVerified=false` in reports), import hints, export forwarder
+  targets, relocation block/entry counts and type histogram, debug entries, certificate table presence and
+  strengthened alignment/machine/bounds warnings.
+- UEFI TE: adjusted section mapping, entry-point backing warning, relocation/debug metadata.
+- ELF32/64: OS ABI/flags/type, program-header segments, bounded relocation-section entry/type summaries,
+  symbol tables, file-backed mapping, truncation/error states.
+- Fixtures include PE relocation/debug directories and an ELF64 with PT_LOAD plus `.rela.text`.
+- Optional pinned LIEF evaluation: `import lief`/pkg-config/apt package absent locally; upstream tag
+  `0.16.4` exists (`10f74acf...`). LIEF was not downloaded or integrated; rationale and future opt-in
+  cross-check plan documented in `docs/executable-analysis.md`.
 
-## Unsupported or partially supported formats (explicit in UI/reports)
+### 4. Semantic comparison and reproducible exports
+- Duplicate firmware-volume GUIDs pair exact content hashes first, then deterministic order.
+- Sections are compared recursively through decoded/nested children with depth and stable tree keys.
+- Classifications/flags: `padding` (`paddingOnly`, verified headers/checksum exceptions/section ranges and
+  changed gap bytes), `compression` (`compressionOnly`, raw bytes differ but decoded SHA-256 identical),
+  `relocation` (`relocationMetadataChanged`, explicit statement that relocation-only equivalence is not
+  claimed), `executable`, `content`, `metadata`, `layout`, `moved`, `added`, `removed`.
+- JSON (`firmwarescope.structural-comparison.v1`, methodology v2), CSV and HTML exports are deterministic
+  (no wall-clock timestamp) and include category/flags/stable keys/hashes/offsets; identical inputs produce
+  byte-identical exports.
+- Compare page/inspector actions reveal exact A/B tree nodes and show A/B hex bytes (decoded source for
+  derived nodes) with active-document switching guarded by AI busy state.
+- Tests cover padding-only, LZMA compression-only (different presets same decoded), nested decoded content,
+  PE relocation metadata, duplicate FV reordering, duplicate FV content-first pairing and export determinism.
 
-UEFI standard compression (type 1), Tiano-compatible compression, LZMA-F86, unknown GUID-defined processing, PEI dependency-expression grammar, AML decoding/execution, vendor capsule payload semantics, vendor/unknown FFS file-type section interpretation, certificate/signature/trust-chain verification, real Ghidra execution (unverified), real llama.cpp server (mock only).
+### 5. Local AI workflows and grounded citations
+- Editable `aiTimeoutMs` (1,000–600,000 ms, persisted, default 180,000) exposed via `AppController`,
+  Settings QML, assistant status; existing context budget/max tokens/temperature/streaming/model/provider
+  settings remain editable.
+- Model listing now surfaces HTTP status, redirect refusal and invalid JSON errors distinctly.
+- Cancelled/timed-out/errored requests return any already-streamed partial content as untrusted partial text;
+  AppController preserves it and validates any citations present.
+- Evidence bundles carry `artifact_sha256` per evidence object; context panel shows artifact label/SHA-256
+  prefix; EN/RO system prompts require SHA/offset grounding, `[ev:<id>]` citations, separating observed facts
+  from interpretations/hypotheses, and treating tool/decompiler output as untrusted.
+- Tests: `tst_ai` 8 passed + 1 opt-in skip (live loopback Ollama `gemma3:4b` run passed: 8 completion
+  tokens in 6,341 ms); integration context/injection/citation tests updated; GUI timeout setting test passes.
 
-## Test results (actual local runs)
+### 6. UX, localization, accessibility and export history
+- Regenerated Romanian catalog with Qt `lupdate`; all 1,471 messages translated (0 unfinished), placeholders
+  and newline structure validated by `tools/check_localization.py` (CTest `localization:catalog`); `.qm`
+  rebuilt with `lrelease` (1,471 finished). Translations are local-model-assisted with terminology cleanup,
+  not fully native-speaker reviewed.
+- Tree auto-scroll via `FirmwareTreeModel::currentVisibleRow` + `ListView.positionViewAtIndex`; tree
+  Up/Down/Left/Right keyboard navigation; workspace list keyboard navigation; `TechButton` tab focus,
+  Enter/Space activation and Accessible roles/names; tree delegate/list accessibility metadata.
+- Native dialog helper creates `QFileDialog` instances with initial paths, overwrite confirmation and
+  transient parent set to the active QML window when available (all 13 static `nullptr` dialog calls replaced).
+- High-DPI pass-through scale rounding in `main.cpp`; minimum window 1024×680; offscreen GUI tests pass at
+  scale 1.0 and 1.5.
+- Manifest exports now record an export-history entry (empty image SHA rendered as `-`); Reports page notes
+  reports, comparison exports, dependency graphs and manifests are recorded.
+- Job dock shows numeric progress percent and state-aware bar/message colors.
 
-- Catch2: **30 test cases / 2,024 assertions passed** (ran directly and via CTest).
-- Qt Test GUI (`tst_gui`): **10 passed** (init + 8 workflow tests + cleanup), including all 15 workspaces, image open, derived stream semantics, analysis, compare, project persistence/reopen, language/theme reload, clean close and zero QML warnings/errors.
-- Qt Test AI/network (`tst_ai`): **8 passed, 1 skipped** normally; opt-in live Ollama run with `gemma3:4b`: **all 9 passed** (24-token cap, 8 completion tokens, ~71.2 s, real local HTTP client/stream parsing).
-- CTest Debug (GUI build): **32/32 passed**; CTest Release (preset `release`): **32/32 passed** (last run 8.95 s total).
-- ASan+UBSan headless (preset `sanitizers`): build succeeded; **31/31 passed**. Leak detection disabled for Qt/platform internals; halt-on-error enabled.
-- Ghidra: mock headless lifecycle/comparison tests passed; **real Ghidra not installed → real integration unverified**.
-- Fuzz: libFuzzer target syntax-checked with GCC; **not built/run locally (no Clang/compiler-rt)**; CI job `fuzz-smoke` built it with Clang and completed the bounded 20 s run successfully.
-- Known failing tests: **none** in local runs. Skipped: optional live Ollama test by default (passed when enabled); no skipped tests in Debug/Release CTest runs.
+### 7. Reliability, performance, sanitizers, fuzzing, formatting, reproducibility
+- `tools/WorkloadBenchmark.cpp` (`firmware_workload`) deterministically generates valid 32/64/128 MiB FVs
+  with 8,192 RAW FFS files and measures in-process parse, wildcard search, raw compare, structural compare,
+  peak RSS, open descriptors and SQLite project growth. `tools/run_workloads.py` orchestrates sizes and
+  validates JSON schema. Release results: parse 8/7/10 ms; raw compare 2/5/11 ms; structural compare
+  434/843/1653 ms; search 15/28/56 ms; peak RSS 120.1/216.1/408.1 MiB; FDs 5→5; SQLite growth 143,360 B
+  for 200 records per type (4,096→147,456 B).
+- GUI responsiveness test (Release, offscreen, 32 MiB): load 163 ms/max event-loop gap 9 ms; four concurrent
+  analysis jobs 224 ms/max gap 51 ms. Debug: 314 ms/9 ms and 529 ms/91 ms.
+- New tests: malformed/truncated/garbage project DBs, mid-write extraction cancellation through a slow
+  source with temp cleanup, failed atomic report publication leaving no temp files, manifest export-history
+  recording, concurrent GUI jobs/responsiveness. Existing cancellation coverage extends parse/search/
+  decompression/entropy/strings/signatures/compare/AI/Ghidra/extraction.
+- ASan+UBSan headless (GCC 15.2): 35/35 passed. TSan headless: 33/33 passed excluding `integration:tst_ai`
+  (external `libglib-2.0` eventfd race under Qt networking) and Ghidra lifecycle (fork/QProcess TSan runtime
+  CHECK in Ubuntu 24.04 CI); both exclusions documented, and normal Debug/Release runs include both tests.
+- Local fuzz: Clang 21 plus project-local extracted compiler-rt built `fuzz_firmware`; 9 seeds from
+  `tools/make_fuzz_corpus.py`; bounded run completed 60,124 executions in 16 s without findings.
+- clang-format: `.clang-format` added; all 65 C++/header files formatted with clang-format 18.1 and
+  `--dry-run --Werror` clean (also verified output with 21); CI hygiene enforces it.
+- Reproducible builds: `FIRMWARESCOPE_REPRODUCIBLE_BUILD` path-prefix maps + `--build-id=sha1`;
+  `tools/check_reproducible_builds.sh` produced byte-identical Release `firmwareScope` (`ec331612...` GUI
+  build) and `firmware_workload` (`7f894678...`) across two build directories with `SOURCE_DATE_EPOCH=0`.
+  CI's release job runs this check with GUI OFF and compares CLI binary + workload tool.
 
-## Performance measurements (Release, single runs, indicative)
+### 8. Linux distribution metadata and acceptance docs
+- `packaging/linux/org.firmwarescope.FirmwareScope.desktop` validated with `desktop-file-validate` (single
+  main category Development; launches `firmwareScope %f`, icon id matches installed icon).
+- Original `packaging/linux/icons/hicolor/scalable/apps/org.firmwarescope.FirmwareScope.svg` (shapes/paths
+  only, no third-party assets/fonts); valid XML, rendered with `rsvg-convert` to 256×256 RGBA PNG.
+- CMake GNUInstallDirs install rules: binary, desktop entry, icon, README/CHANGELOG/limitations/
+  third-party-components and EDK2 license notice. CPack TGZ configured with SHA-256 checksum
+  (`CPACK_PACKAGE_CHECKSUM`); `tools/package_linux.sh` produces archive + verifies checksum.
+- Local package verification: CPack produced `FirmwareScope-0.1.0-Linux-x86_64.tar.gz` and `.sha256`;
+  `sha256sum -c` passed; extracted package binary printed `FirmwareScope 0.1.0`; offscreen launch ran 3 s
+  with zero output; desktop entry and icon validated from extracted tree.
+- AppStream metainfo intentionally omitted: AppStream requires a metadata/project license declaration and no
+  project license decision has been made. No `.deb`/AppImage/Flatpak, signing keys, publication or root
+  installer included.
+- `packaging/linux/README.md` documents dependencies, optional tools (Java/Ghidra, Ollama/llama.cpp, Clang,
+  clang-format, desktop validation tools), packaging/install commands and an 8-step manual desktop
+  acceptance checklist (explicitly not automated on the user's desktop).
+- `tools/check_packaging.py` validates metadata/icon in CTest `packaging:metadata`.
 
-Recorded in `docs/performance.md`: `hash` 64 MiB 0.69 s (~97 MB/s combined SHA-256/SHA-1/MD5), 256 MiB 2.70 s (~99 MB/s); `inspect` 16/64/256 MiB synthetic FV (4k/16k/65k files) 0.18/0.53/1.90 s; `validate` 64 MiB 1.30 s; `entropy` 64 MiB 0.52 s; `strings` 64 MiB 0.84 s (315 MB RSS), 256 MiB 2.08 s (497 MB RSS) after reducing result defaults; `compare` 64 MiB one-byte change 0.88 s. RSS includes mapped file pages touched. Not measured: 32/128 MiB, GUI interaction latency instrumentation, SQLite growth, fd counts.
+## Final local test results
 
-## Confirmed defects found and corrected during verification
+- Catch2: **32 test cases / 2,297 assertions passed** (Debug and Release).
+- Qt Test GUI: **11 test functions passed** (Release/Debug offscreen; also `QT_SCALE_FACTOR=1.5`).
+- Qt Test AI/network: **8 passed, 1 optional skipped**; `FS_LIVE_OLLAMA=1`: **9 passed** (6,341 ms).
+- CTest Debug and Release: **36/36 passed** (32 Catch2 + GUI + AI + localization + packaging).
+- CTest ASan/UBSan headless: **35/35 passed**.
+- CTest TSan headless subset: **33/33 passed** (exclusions documented above).
+- Local fuzz: **60,124 runs in 16 s**, zero findings.
+- Known failing tests: none in executed local suites. Skipped: optional live AI test unless enabled.
 
-1. GUID `std::hash` specialization definition compiled incorrectly → moved inline into the specialization.
-2. FV header checksum verification used carry folding inconsistent with the modular 16-bit sum produced/tested → corrected validators to modular sum; fixture confidence tests now pass.
-3. LZMA ratio guard allowed a 64 KiB constant allowance that defeated low-ratio tests → reduced to 1 KiB with overflow-safe arithmetic.
-4. Rolling comparison hash initialization/XOR used FNV-style arithmetic inconsistent with the rolling formula → switched to pure polynomial addition; resynchronization now finds insertions/changes correctly.
-5. UTF-8 string scanner advanced only one byte instead of the decoded sequence length; text after multibyte characters was split incorrectly → advanced by sequence length after fixing scanner path.
-6. PE `recognizedMagic` was set for bare `MZ` before validating the PE signature; malformed-PE warnings were discarded by an info reset → only set after signature validation and preserved diagnostics.
-7. Hex inspector float interpretation test initially inspected bytes at the wrong offset (test corrected) and integer formatting trimmed trailing zeros incorrectly for float display → deterministic formatting/trims added.
-8. GUI QML runtime errors fixed via automated tests: unsupported `selectByMouse` on `Text`, missing `hovered` property on `TechButton`, Settings `.trimmed()` not a JS function, Overview project delegate using `modelData` instead of roles, Ghidra ScrollView `contentWidth` binding loop, Assistant undefined property/scope-key mismatch, Ghidra comparison undefined `shadowed` identifier.
-9. String extraction defaults consumed ~1.2 GB RSS on 64 MiB all-long-string synthetic workload → reduced result/length defaults and GUI cap to 20000/1024 (256 MiB run 497 MB RSS).
-10. AI client HTTP error message dropped status code when the server returned a JSON error body; redirect response body could be misreported as invalid JSON instead of redirect refusal → HTTP status prefixing and redirect precedence fixed.
-11. Mock AI server teardown could dereference destroyed state via socket `disconnected` callbacks → destructor disconnects sockets; timeout/cancel tests stable.
-12. CLI-only CMake build failed because `main.cpp` included GUI/Qt Quick headers before the `#ifdef` → guarded includes; headless sanitizer preset builds cleanly.
-13. Test harness MockAiServer/CLI/preset integration issues (translation resource path, fixture linkage, test-event ordering, js `trim`) corrected; no failing test was disabled.
-14. QML default AI timeout increased to 180 s after live local `gemma3:4b` took ~71 s for a 24-token completion (60 s default would have timed out).
+## Security limitations and honest remaining debt
 
-## Remaining technical debt
-
-- Romanian translation coverage is ~163 UI messages; generated technical/finding strings and many secondary labels remain English/fallback.
-- Local verification used Qt 6.10.2; Ubuntu 24.04 Qt 6.4.2 compatibility was verified by the successful CI debug/release/GUI/network/sanitizer/fuzz jobs (not executed locally under 6.4.2).
-- Real Ghidra script compilation/decompiler export and Ghidra GUI launch are unverified.
-- No clang-format gate; no installer/packaging/icon; no Windows/macOS backends.
-- `.gitignore` originally had an unanchored `core` pattern that hid `src/core/` from the first commit; CI configure caught it, the pattern was corrected to `core.[0-9]*`, and `src/core/` was committed in `19ea331`.
-- No LIEF integration was implemented; native bounded PE/TE/ELF parsers are used instead. (LIEF is in the requested mandatory stack; its value over the implemented parser was not established within this milestone and this omission is recorded as debt.)
-- ThreadSanitizer not run; fuzzer not run locally; performance harness is manual, not automated.
-- Some unused declarations/helpers and low-level warnings remain in non-Werror builds; broader cleanup desirable.
-- UI scroll-to-selected tree row is not implemented for evidence navigation (selection updates, but the list may need manual scrolling).
-- Project export history records reports/manifests/structural comparison exports, not every comparison; AI timeout is not editable in Settings UI.
-- `QFileDialog` static calls run with `nullptr` parent (application-modal native dialog rather than parented); verified only offscreen/logically, not manually on a desktop.
-
-## Security limitations
-
-As documented in `docs/security-model.md` and `docs/limitations.md`: no authenticity/signature verification, no AML/standard-compression decoding, heuristic analysis clearly labelled, high entropy not proof of encryption, Ghidra/AI outputs untrusted interpretations, loopback-only AI enforced, all firmware-derived content treated as hostile data. The application is offline/read-only with no flashing, `/dev/mem`, raw-device, NVRAM or execution paths.
-
-## Recommended next milestones
-
-See `docs/roadmap.md`: real Ghidra validation; standard/Tiano decompression; localization completion; GUI accessibility/high-DPI polish; portability/packaging/license decision; deeper ACPI/executable formats; export-history and settings polish; ThreadSanitizer/fuzz corpus/performance harness; evaluate LIEF against native parsers; authorized ASUS ROG Strix G16 G614FM revision 303/317 validation when images are supplied.
+- Offline/read-only by design: no flashing, SPI, `/dev/mem`, raw devices, NVRAM/boot changes, kernel
+  modules, privilege escalation, execution of analyzed code or host package installation.
+- Firmware-derived data, model output and Ghidra output are untrusted data/interpretations; signature and
+  certificate trust are never verified; high entropy is not proof of encryption; heuristics are labelled.
+- Real Ghidra execution/script API compatibility remains unverified (Ghidra absent).
+- Real vendor BIOS validation (ASUS 303/317) remains blocked on user-supplied images; no unauthorized
+  firmware download occurred.
+- `llama-server` is mock-verified only; real live test used local Ollama `gemma3:4b`.
+- LIEF is evaluated but not integrated; native bounded PE/TE/ELF parsers remain default.
+- No AppStream metadata, `.deb`/AppImage/Flatpak, signing/publication, project license, Windows/macOS port,
+  manual physical-desktop dialog/scaling/screen-reader verification, or full native-speaker review of
+  machine-assisted Romanian translations.

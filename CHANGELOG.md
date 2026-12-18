@@ -37,8 +37,21 @@ All notable changes to FirmwareScope. Dates are UTC. Versions are pre-1.0 engine
 - Performance measurements recorded for 16/64/256 MiB synthetic firmware; string-memory defaults reduced after measurement.
 - GitHub Actions CI run 50144295884 succeeded across hygiene, Qt 6.4.2 debug build/tests/CLI smoke, release build/tests, ASan/UBSan tests and bounded Clang libFuzzer smoke.
 
+## [0.1.0] — engineering follow-up 2026-12-18
+
+### Verified follow-up milestones
+- Ghidra adapter hardening: explicit installation-directory validation, missing/non-executable launcher tests, export SHA-256 provenance/mismatch rejection, generator validation, sections/entry-point/program metadata import with file-offset mapping, bounded timeout termination and pre-cancel no-project checks. Real Ghidra remains unavailable/unverified.
+- Bounded UEFI standard (version 1) and Tiano (version 2) decoding adapted from EDK2 BaseUefiDecompressLib (BSD-2-Clause-Patent, `third_party/edk2/`), with checked Huffman tables/traversal, input/output/ratio/time limits, cancellation, known-answer vectors, malformed/trailing tests and fuzz-harness coverage.
+- Static executable analysis enrichment: parseStatus (`unrecognized`/`malformed`/`unsupported`/`valid`), PE linker/COFF/DLL characteristics/alignments/checksum status/import hints/export forwarders/relocation type histograms, ELF OS ABI/flags/program segments/relocation sections. Pinned LIEF 0.16.4 candidate evaluated (absent locally) and documented in `docs/executable-analysis.md`.
+- Semantic comparison: duplicate FV content-first pairing, recursive nested/decoded section matching, padding-only/compression-only/relocation-metadata classifications with flags/stable keys, deterministic JSON/CSV/HTML exports (no wall-clock timestamp) and tree/hex evidence navigation.
+- Local AI: editable request timeout (1,000–600,000 ms) in Settings/controller, artifact SHA-256 context metadata, stronger EN/RO grounding/uncertainty prompts, model-list HTTP/redirect/JSON error states and preserved partial streamed text on cancellation; mock suite plus live Ollama `gemma3:4b` request passed.
+- UX/localization: complete Romanian catalog (1,471 messages, 0 unfinished; placeholder/newline CTest check), tree auto-scroll and keyboard navigation, accessible button roles/tab focus/Enter/Space, transient-parent dialog helpers, high-DPI pass-through rounding and 1024×680 minimum, manifest export history, job percent/error colors; offscreen GUI pass at 1.0 and 1.5 scale.
+- Reliability: repeatable `firmware_workload` + `run_workloads.py` harness for 32/64/128 MiB workloads (parse/search/raw/structural/RSS/FD/SQLite growth), 32 MiB GUI responsiveness test, malformed-project and interrupted-write/cancellation tests, ASan/UBSan 35/35, TSan 33/33 subset, 60,124-run local fuzz smoke with 9-seed corpus generator, clang-format 18 enforcement, reproducible Release binaries.
+- Linux distribution metadata: desktop entry, original SVG icon, CPack TGZ archive + SHA-256 checksum, install rules/docs/EDK2 notice, dependency/optional-tool/manual-acceptance guide in `packaging/linux/`. No publication, signing, license decision or AppStream metadata.
+- CI expanded with clang-format, workloads, reproducible build comparison, TSan and corpus fuzz steps.
+
 ### Not implemented / not verified
 - Real Ghidra execution and script compilation against Ghidra APIs (Ghidra not installed locally).
-- Real llama.cpp server (mock only); live Ollama verified once.
-- UEFI standard/Tiano/LZMA-F86 decoding; AML decoding; signature verification.
-- Windows/macOS ports, packaging/installer, project license selection, ThreadSanitizer, local Clang libFuzzer execution (configured in CI), real vendor firmware validation.
+- Real llama.cpp server (mock only); real Ollama verified with bounded live request.
+- LZMA-F86 decoding; AML decoding; signature verification; LIEF integration; real vendor firmware validation (no ASUS 303/317 images supplied).
+- Windows/macOS ports, project license selection, AppStream metadata, signing/publication.
