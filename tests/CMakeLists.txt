@@ -39,6 +39,47 @@ if(FIRMWARESCOPE_MINGW_GXX)
     add_custom_target(benign_pe_fixture ALL DEPENDS "${FIRMWARESCOPE_BENIGN_PE_FIXTURE}")
 endif()
 
+
+add_executable(research_fixture_o0 fixtures/research_source.cpp)
+target_compile_options(research_fixture_o0 PRIVATE -O0 -g -fno-inline -fno-omit-frame-pointer)
+add_executable(research_fixture_o2 fixtures/research_source.cpp)
+target_compile_options(research_fixture_o2 PRIVATE -O2 -g)
+add_executable(research_fixture_renamed fixtures/research_source.cpp)
+target_compile_options(research_fixture_renamed PRIVATE -O0 -g -fno-inline -fno-omit-frame-pointer)
+target_compile_definitions(research_fixture_renamed PRIVATE RESEARCH_RENAME_SYMBOL=1)
+add_library(research_fixture_lib SHARED fixtures/research_source.cpp)
+target_compile_options(research_fixture_lib PRIVATE -O0 -g -fno-inline -fPIC)
+target_compile_definitions(research_fixture_lib PRIVATE RESEARCH_SHARED_LIB=1)
+add_library(research_fixture_lib_stripped SHARED fixtures/research_source.cpp)
+target_compile_options(research_fixture_lib_stripped PRIVATE -O0 -g -fno-inline -fPIC)
+target_compile_definitions(research_fixture_lib_stripped PRIVATE RESEARCH_SHARED_LIB=1)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT APPLE)
+    target_link_options(research_fixture_lib_stripped PRIVATE -s)
+endif()
+add_library(research_fixture_lib_diffdeps SHARED fixtures/research_source.cpp)
+target_compile_options(research_fixture_lib_diffdeps PRIVATE -O0 -g -fno-inline -fPIC)
+target_compile_definitions(research_fixture_lib_diffdeps PRIVATE RESEARCH_SHARED_LIB=1)
+if(UNIX AND NOT APPLE)
+    target_link_options(research_fixture_lib_diffdeps PRIVATE -Wl,--as-needed -Wl,--no-as-needed -lm)
+endif()
+set(research_fixture_disable_sanitize)
+if(FIRMWARESCOPE_ENABLE_SANITIZERS)
+    list(APPEND research_fixture_disable_sanitize -fno-sanitize=address,undefined)
+endif()
+if(CMAKE_CXX_FLAGS MATCHES "-fsanitize=thread")
+    list(APPEND research_fixture_disable_sanitize -fno-sanitize=thread)
+endif()
+if(research_fixture_disable_sanitize)
+    # Fixture binaries are parsed as test inputs, never executed by tests. Keep their
+    # canonical code/linkage independent of the host sanitizer runtime so metadata,
+    # symbol and dependency assertions exercise the same fixture layout in every build.
+    foreach(research_fixture_target IN ITEMS research_fixture_o0 research_fixture_o2 research_fixture_renamed
+            research_fixture_lib research_fixture_lib_stripped research_fixture_lib_diffdeps)
+        target_compile_options(${research_fixture_target} PRIVATE ${research_fixture_disable_sanitize})
+        target_link_options(${research_fixture_target} PRIVATE ${research_fixture_disable_sanitize})
+    endforeach()
+endif()
+
 add_executable(firmware_tests
     test_main.cpp
     fixtures/Fixtures.cpp
@@ -58,11 +99,19 @@ add_executable(firmware_tests
     unit/test_embedded.cpp
     unit/test_crypto.cpp
     unit/test_forensics.cpp
+    unit/test_research.cpp
     integration/test_workflows.cpp
 )
 target_include_directories(firmware_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_link_libraries(firmware_tests PRIVATE firmware_core Catch2::Catch2)
-target_compile_definitions(firmware_tests PRIVATE FIRMWARESCOPE_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+target_compile_definitions(firmware_tests PRIVATE FIRMWARESCOPE_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+    FIRMWARESCOPE_RESEARCH_O0="$<TARGET_FILE:research_fixture_o0>"
+    FIRMWARESCOPE_RESEARCH_O2="$<TARGET_FILE:research_fixture_o2>"
+    FIRMWARESCOPE_RESEARCH_RENAMED="$<TARGET_FILE:research_fixture_renamed>"
+    FIRMWARESCOPE_RESEARCH_LIB="$<TARGET_FILE:research_fixture_lib>"
+    FIRMWARESCOPE_RESEARCH_LIB_STRIPPED="$<TARGET_FILE:research_fixture_lib_stripped>"
+    FIRMWARESCOPE_RESEARCH_LIB_DIFFDEPS="$<TARGET_FILE:research_fixture_lib_diffdeps>")
+add_dependencies(firmware_tests research_fixture_o0 research_fixture_o2 research_fixture_renamed research_fixture_lib research_fixture_lib_stripped research_fixture_lib_diffdeps)
 target_compile_options(firmware_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 
 include(Catch)
@@ -75,6 +124,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
         qt/tst_gui.cpp
         fixtures/Fixtures.cpp
         ${CMAKE_SOURCE_DIR}/src/app/AppController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/ResearchController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
         ${CMAKE_SOURCE_DIR}/src/app/HexView.cpp

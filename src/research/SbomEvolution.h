@@ -1,0 +1,109 @@
+#pragma once
+
+#include "core/Cancellation.h"
+#include "research/CorpusIndex.h"
+
+#include <QByteArray>
+#include <QJsonObject>
+#include <QString>
+#include <QStringList>
+#include <QVector>
+
+namespace fs {
+
+struct SbomEvolutionOptions {
+    int maxEntries = 4000;
+    bool includeEvidenceChanges = true;
+};
+
+struct SbomComponentDelta {
+    QString key; // layer|componentId
+    QString componentId;
+    QString name;
+    QString layer;
+    QString change; // added | removed | version_changed | version_became_unresolved | version_newly_resolved |
+        // identification_became_uncertain | identification_newly_resolved | conflicting_evidence | evidence_changed | unchanged
+    QString oldVersion;
+    QString newVersion;
+    QString oldVersionConfidence;
+    QString newVersionConfidence;
+    QString oldIdentificationState;
+    QString newIdentificationState;
+    QString oldConfidence;
+    QString newConfidence;
+    QStringList oldConflicts;
+    QStringList newConflicts;
+    QStringList oldEvidenceIds;
+    QStringList newEvidenceIds;
+    QStringList details;
+    QString limitation;
+};
+
+struct SbomPackageDelta {
+    QString manager;
+    QString name;
+    QString change; // added | removed | version_changed | dependency_declaration_changed | unchanged
+    QString oldVersion;
+    QString newVersion;
+    QString oldDepends;
+    QString newDepends;
+    QStringList details;
+};
+
+struct SbomEvolutionResult {
+    bool ok = false;
+    QString error;
+    QString oldFirmwareSha;
+    QString newFirmwareSha;
+    QString oldLabel;
+    QString newLabel;
+    int oldComponentCount = 0;
+    int newComponentCount = 0;
+    int added = 0;
+    int removed = 0;
+    int versionChanged = 0;
+    int newlyResolvedVersions = 0;
+    int nowUnresolvedVersions = 0;
+    int newlyResolvedIdentities = 0;
+    int becameUncertain = 0;
+    int evidenceChanged = 0;
+    int conflicting = 0;
+    int unchanged = 0;
+    int packageAdded = 0;
+    int packageRemoved = 0;
+    int packageVersionChanged = 0;
+    int dependencyDeclarationChanged = 0;
+    QStringList addedComponents;
+    QStringList removedComponents;
+    QStringList changedVersions;
+    QStringList unresolvedVersions;
+    QStringList newlyResolved;
+    QStringList becameUncertainComponents;
+    QStringList dependencyChanges;
+    QStringList addedPackages;
+    QStringList removedPackages;
+    QStringList changedPackages;
+    QVector<SbomComponentDelta> components;
+    QVector<SbomPackageDelta> packages;
+    QString summary;
+    QString limitation;
+};
+
+[[nodiscard]] SbomEvolutionResult compareSbomInventories(const QVector<CorpusComponentRecord> &oldComponents,
+                                                         const QVector<CorpusComponentRecord> &newComponents,
+                                                         const QVector<CorpusPackageRecord> &oldPackages,
+                                                         const QVector<CorpusPackageRecord> &newPackages,
+                                                         const SbomEvolutionOptions &options = {},
+                                                         const CancellationToken &token = {});
+
+[[nodiscard]] SbomEvolutionResult compareCorpusSbomEvolution(const CorpusIndex &corpus, const QString &oldFirmwareSha,
+                                                             const QString &newFirmwareSha,
+                                                             const SbomEvolutionOptions &options = {},
+                                                             const CancellationToken &token = {},
+                                                             QString *error = nullptr);
+
+[[nodiscard]] QJsonObject sbomEvolutionToJson(const SbomEvolutionResult &result);
+[[nodiscard]] bool validateSbomEvolutionDocument(const QByteArray &json, QString *error = nullptr);
+[[nodiscard]] QByteArray renderSbomEvolutionMarkdown(const SbomEvolutionResult &result);
+
+} // namespace fs

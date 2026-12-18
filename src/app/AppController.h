@@ -584,6 +584,38 @@ class AppController : public QObject {
     Q_PROPERTY(QString knowledgeStatus READ knowledgeStatus NOTIFY knowledgeChanged)
     Q_PROPERTY(QVariantMap knowledgeSummary READ knowledgeSummary NOTIFY knowledgeChanged)
 
+    // Research corpus, comparison, lineage, graph and dossier workspace.
+    Q_PROPERTY(QString researchCorpusDir READ researchCorpusDir NOTIFY researchChanged)
+    Q_PROPERTY(QVariantMap researchInfo READ researchInfo NOTIFY researchChanged)
+    Q_PROPERTY(QVariantList researchFirmwares READ researchFirmwares NOTIFY researchChanged)
+    Q_PROPERTY(QVariantList researchQueryRows READ researchQueryRows NOTIFY researchQueryChanged)
+    Q_PROPERTY(QVariantMap researchQueryMeta READ researchQueryMeta NOTIFY researchQueryChanged)
+    Q_PROPERTY(QVariantMap researchSimilarityInfo READ researchSimilarityInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantList researchSimilarityRows READ researchSimilarityRows NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchLineageInfo READ researchLineageInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantList researchLineageRows READ researchLineageRows NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantList researchTimelineRows READ researchTimelineRows NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchFsDiffInfo READ researchFsDiffInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantList researchFsDiffRows READ researchFsDiffRows NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchSbomDiffInfo READ researchSbomDiffInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantList researchSbomDiffRows READ researchSbomDiffRows NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchProvenanceInfo READ researchProvenanceInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantList researchProvenanceRows READ researchProvenanceRows NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchAdvancedInfo READ researchAdvancedInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QString researchAdvancedJson READ researchAdvancedJson NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchGraphInfo READ researchGraphInfo NOTIFY researchGraphChanged)
+    Q_PROPERTY(QVariantMap researchGraphView READ researchGraphView NOTIFY researchGraphChanged)
+    Q_PROPERTY(QVariantList researchGraphNodes READ researchGraphNodes NOTIFY researchGraphChanged)
+    Q_PROPERTY(QString researchGraphFocus READ researchGraphFocus NOTIFY researchGraphChanged)
+    Q_PROPERTY(QString researchGraphSelected READ researchGraphSelected NOTIFY researchGraphSelectionChanged)
+    Q_PROPERTY(QVariantMap researchGraphSelection READ researchGraphSelection NOTIFY researchGraphSelectionChanged)
+    Q_PROPERTY(QVariantMap researchDossierInfo READ researchDossierInfo NOTIFY researchDossierChanged)
+    Q_PROPERTY(QVariantList researchDossierFirmwares READ researchDossierFirmwares NOTIFY researchDossierChanged)
+    Q_PROPERTY(QVariantList researchDossierNotes READ researchDossierNotes NOTIFY researchDossierChanged)
+    Q_PROPERTY(QVariantList researchDossierFindings READ researchDossierFindings NOTIFY researchDossierChanged)
+    Q_PROPERTY(QVariantList researchDossierQuestions READ researchDossierQuestions NOTIFY researchDossierChanged)
+    Q_PROPERTY(QVariantMap researchDossierInspection READ researchDossierInspection NOTIFY researchDossierChanged)
+
 public:
     explicit AppController(QObject *parent = nullptr);
     ~AppController() override;
@@ -767,6 +799,78 @@ public:
     QVariantList knowledgeHistory() const { return knowledgeHistory_; }
     QString knowledgeStatus() const { return knowledgeStatus_; }
     QVariantMap knowledgeSummary() const { return knowledgeSummary_; }
+
+    QString researchCorpusDir() const { return researchCorpusDir_; }
+    QVariantMap researchInfo() const { return researchInfo_; }
+    QVariantList researchFirmwares() const { return researchFirmwares_; }
+    QVariantList researchQueryRows() const { return researchQueryRows_; }
+    QVariantMap researchQueryMeta() const { return researchQueryMeta_; }
+    QVariantMap researchSimilarityInfo() const { return researchSimilarityInfo_; }
+    QVariantList researchSimilarityRows() const { return researchSimilarityRows_; }
+    QVariantMap researchLineageInfo() const { return researchLineageInfo_; }
+    QVariantList researchLineageRows() const { return researchLineageRows_; }
+    QVariantList researchTimelineRows() const { return researchTimelineRows_; }
+    QVariantMap researchFsDiffInfo() const { return researchFsDiffInfo_; }
+    QVariantList researchFsDiffRows() const { return researchFsDiffRows_; }
+    QVariantMap researchSbomDiffInfo() const { return researchSbomDiffInfo_; }
+    QVariantList researchSbomDiffRows() const { return researchSbomDiffRows_; }
+    QVariantMap researchProvenanceInfo() const { return researchProvenanceInfo_; }
+    QVariantList researchProvenanceRows() const { return researchProvenanceRows_; }
+    QVariantMap researchAdvancedInfo() const { return researchAdvancedInfo_; }
+    QString researchAdvancedJson() const { return researchAdvancedJson_; }
+    QVariantMap researchGraphInfo() const { return researchGraphInfo_; }
+    QVariantMap researchGraphView() const { return researchGraphView_; }
+    QVariantList researchGraphNodes() const { return researchGraphNodes_; }
+    QString researchGraphFocus() const { return researchGraphFocus_; }
+    QString researchGraphSelected() const { return researchGraphSelected_; }
+    QVariantMap researchGraphSelection() const { return researchGraphSelection_; }
+    QVariantMap researchDossierInfo() const { return researchDossierInfo_; }
+    QVariantList researchDossierFirmwares() const { return researchDossierFirmwares_; }
+    QVariantList researchDossierNotes() const { return researchDossierNotes_; }
+    QVariantList researchDossierFindings() const { return researchDossierFindings_; }
+    QVariantList researchDossierQuestions() const { return researchDossierQuestions_; }
+    QVariantMap researchDossierInspection() const { return researchDossierInspection_; }
+
+    // Research corpus and dossier workspace.
+    Q_INVOKABLE void researchCreateCorpusDialog();
+    Q_INVOKABLE bool researchCreateCorpusAtPath(const QString &directory);
+    Q_INVOKABLE void researchOpenCorpusDialog();
+    Q_INVOKABLE bool researchOpenCorpusAtPath(const QString &directory);
+    Q_INVOKABLE void researchRefreshCorpus();
+    Q_INVOKABLE void researchAddFirmwareDialog(const QString &manufacturer, const QString &family, const QString &model,
+                                               const QString &versionLabel, const QString &releaseDate, const QString &provenance);
+    Q_INVOKABLE void researchAddFirmwareToPath(const QString &path, const QString &manufacturer, const QString &family,
+                                               const QString &model, const QString &versionLabel, const QString &releaseDate,
+                                               const QString &provenance);
+    Q_INVOKABLE void researchRemoveFirmware(const QString &sha256);
+    Q_INVOKABLE void researchVerifyFirmware(const QString &sha256);
+    Q_INVOKABLE void researchRunQuery(const QString &mode, const QString &text, const QString &artifactType,
+                                      const QString &firmwareSha, bool unresolvedOnly);
+    Q_INVOKABLE void researchRunSimilarity(bool pairs, const QString &targetSha);
+    Q_INVOKABLE void researchRunLineage();
+    Q_INVOKABLE void researchRunFilesystemDiff(const QString &oldSha256, const QString &newSha256);
+    Q_INVOKABLE void researchRunSbomDiff(const QString &oldSha256, const QString &newSha256);
+    Q_INVOKABLE void researchRunProvenanceDialog();
+    Q_INVOKABLE void researchRunProvenance(const QString &referencesPath);
+    Q_INVOKABLE void researchRunAdvancedQuery(const QString &kind, const QString &value);
+    Q_INVOKABLE void researchLoadGraph(const QString &focusNode, int depth, const QString &nodeType, const QString &text,
+                                       const QString &edgeType, bool onlyAuthoritative, int limit);
+    Q_INVOKABLE void researchSelectGraphNode(const QString &nodeId);
+    Q_INVOKABLE void researchExpandGraphNode(const QString &nodeId);
+    Q_INVOKABLE void researchOpenFirmware(const QString &sha256);
+    Q_INVOKABLE void researchCancel();
+    Q_INVOKABLE void researchToggleDossierFirmware(const QString &sha256);
+    Q_INVOKABLE void researchAddDossierNote(const QString &text);
+    Q_INVOKABLE void researchAddDossierQuestion(const QString &text);
+    Q_INVOKABLE void researchAddDossierFinding(const QString &title, const QString &statement, const QString &classification,
+                                               const QString &evidenceRefs, const QString &contradictions);
+    Q_INVOKABLE void researchClearDossierItems();
+    Q_INVOKABLE void researchExportDossierDialog(const QString &format, bool includeLineage, bool includeSimilarity,
+                                                 bool includeSbomDiff, bool includeGraph);
+    Q_INVOKABLE void researchExportDossierToPath(const QString &path, const QString &format, bool includeLineage,
+                                                 bool includeSimilarity, bool includeSbomDiff, bool includeGraph);
+    Q_INVOKABLE void researchInspectDossierDialog();
+    Q_INVOKABLE bool researchInspectDossierPath(const QString &path);
 
     // Image tabs.
     Q_INVOKABLE void openImageDialog();
@@ -995,6 +1099,12 @@ signals:
     void cryptoChanged();
     void dependencyChanged();
     void bundleChanged();
+    void researchChanged();
+    void researchQueryChanged();
+    void researchAnalysisChanged();
+    void researchGraphChanged();
+    void researchGraphSelectionChanged();
+    void researchDossierChanged();
 
 private:
     ImageDocument *documentAt(int index) const;
@@ -1200,6 +1310,39 @@ private:
     int knowledgeTotal_ = 0;
     QVector<ProjectImage> cachedProjectImages_;
 
+    // Research workspace state.
+    QString researchCorpusDir_;
+    QVariantMap researchInfo_;
+    QVariantList researchFirmwares_;
+    QVariantList researchQueryRows_;
+    QVariantMap researchQueryMeta_;
+    QVariantMap researchSimilarityInfo_;
+    QVariantList researchSimilarityRows_;
+    QVariantMap researchLineageInfo_;
+    QVariantList researchLineageRows_;
+    QVariantList researchTimelineRows_;
+    QVariantMap researchFsDiffInfo_;
+    QVariantList researchFsDiffRows_;
+    QVariantMap researchSbomDiffInfo_;
+    QVariantList researchSbomDiffRows_;
+    QVariantMap researchProvenanceInfo_;
+    QVariantList researchProvenanceRows_;
+    QVariantMap researchAdvancedInfo_;
+    QString researchAdvancedJson_;
+    QVariantMap researchGraphInfo_;
+    QVariantMap researchGraphView_;
+    QVariantList researchGraphNodes_;
+    QString researchGraphFocus_;
+    QString researchGraphSelected_;
+    QVariantMap researchGraphSelection_;
+    QVariantMap researchDossierInfo_;
+    QVariantList researchDossierFirmwares_;
+    QVariantList researchDossierNotes_;
+    QVariantList researchDossierFindings_;
+    QVariantList researchDossierQuestions_;
+    QVariantMap researchDossierInspection_;
+    int researchDossierSequence_ = 0;
+
     // Ephemeral selection / context state.
     int selectedAcpiIndex_ = -1;
     int selectedFindingIndex_ = -1;
@@ -1217,6 +1360,11 @@ private:
     void refreshEmbeddedModels();
     void refreshCryptoModels();
     void refreshDependencyModels();
+    void setResearchState(const QString &state, const QString &task, const QString &message, const QString &error = {});
+    bool refreshResearchCorpusState(bool resetDossier);
+    void refreshResearchDossierFirmwareRows();
+    QVariantMap researchGraphViewFromInfo(const QVariantMap &info, const QVariantMap &selectedNode = {}) const;
+    void applyResearchGraphJson(const QJsonObject &json, const QString &focus);
     void setBundleInspection(const InvestigationBundleInspection &inspection);
     void refreshGhidraBatchModels();
     void refreshGhidraBatchHistoryModel();

@@ -86,6 +86,48 @@ jobs:
           $BIN extract-embedded tests/fixtures/embedded/fixture.sqfs --output /tmp/ci-embedded-extract --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['filesWritten']>=5"
           $BIN bundle export tests/fixtures/embedded/fixture.sqfs --output /tmp/ci-bundle.json --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['inspection']['evidenceCount']>=1"
           $BIN bundle inspect /tmp/ci-bundle.json --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['inspection']['ok'] is True and d['inspection']['hasEmbedded'] is True"
+          rm -rf /tmp/ci-corpus && $BIN corpus create /tmp/ci-corpus --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['action']=='create'"
+          $BIN corpus add /tmp/ci-corpus tests/fixtures/embedded/fixture.sqfs --label ci-sqfs --manufacturer CiVendor --family CiFamily --model CiModel --version-label 1.0 --release-date 2025-01-01 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['inserted'] is True and d['firmware']['artifactCount']>0"
+          $BIN corpus add /tmp/ci-corpus tests/fixtures/embedded/fixture.cramfs --label ci-cramfs --manufacturer CiVendor --family CiFamily --model CiModel --version-label 1.1 --release-date 2025-02-01 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['inserted'] is True"
+          $BIN corpus summary /tmp/ci-corpus --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['firmwareCount']==2 and d['uniqueArtifactCount']>0"
+          $BIN corpus verify /tmp/ci-corpus --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['okCount']==2"
+          $BIN corpus query /tmp/ci-corpus --mode artifacts --artifact-type executable --json > /tmp/ci-corpus-exec.json
+          $BIN corpus query /tmp/ci-corpus --mode artifacts --limit 1 --json > /tmp/ci-corpus-first.json
+          python3 - <<'PY'
+          import json
+          q=json.load(open('/tmp/ci-corpus-exec.json'))
+          assert q['ok'] is True and len(q['artifacts'])>=1
+          exec_sha=q['artifacts'][0]['sha256']
+          fw=json.load(open('/tmp/ci-corpus-first.json'))
+          assert fw['ok'] is True and len(fw['artifacts'])>=1
+          open('/tmp/ci-corpus-exec.sha','w').write(exec_sha)
+          open('/tmp/ci-corpus-art.sha','w').write(fw['artifacts'][0]['sha256'])
+          PY
+          EXEC_SHA=$(cat /tmp/ci-corpus-exec.sha)
+          ART_SHA=$(cat /tmp/ci-corpus-art.sha)
+          $BIN research query /tmp/ci-corpus firmware_with_artifact "$EXEC_SHA" --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['result']['firmwareCount']>=1"
+          $BIN research query /tmp/ci-corpus artifact "$ART_SHA" --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True"
+          $BIN similar /tmp/ci-corpus --pairs --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.executable-similarity.v1' and d['ok'] is True"
+          $BIN lineage /tmp/ci-corpus --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['timelineBasis']=='documented_release_date' and len(d['timeline'])==2"
+          $BIN graph /tmp/ci-corpus --limit 120 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['nodeCount']>0 and d['edgeCount']>0"
+          $BIN function-compare tests/fixtures/embedded/elf-sample.bin tests/fixtures/embedded/elf-sample.bin --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['exactContentMatches']>0"
+          $BIN fs-diff tests/fixtures/embedded/fixture.sqfs tests/fixtures/embedded/fixture.cramfs --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['oldFileCount']>0 and d['newFileCount']>0"
+          OLD_SHA=$(python3 -c "import json; d=json.load(open('/tmp/ci-corpus-first.json')); print(d['artifacts'][0]['firmwareSha'])")
+          NEW_SHA=$(python3 -c "import json; d=json.load(open('/tmp/ci-corpus-exec.json')); print(d['artifacts'][0]['firmwareSha'])")
+          if [ "$OLD_SHA" = "$NEW_SHA" ]; then
+            NEW_SHA=$($BIN corpus list /tmp/ci-corpus --json | python3 -c "import json,sys; d=json.load(sys.stdin); print([f['sha256'] for f in d['firmwares'] if f['sha256']!='$OLD_SHA'][0])")
+          fi
+          $BIN sbom-diff /tmp/ci-corpus "$OLD_SHA" "$NEW_SHA" --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['schema']=='firmwarescope.sbom-evolution.v1'"
+          python3 - <<'PY'
+          import json
+          json.dump({"schema":"firmwarescope.source-references.v1","sourceLabel":"CI synthetic references","provenance":"ci fixture","entries":[{"id":"ci-missing","componentName":"CiMissingComponent","sourceProject":"CiProject","sourceVersion":"1.0"}]}, open('/tmp/ci-source-refs.json','w'))
+          PY
+          $BIN source-match /tmp/ci-corpus --references /tmp/ci-source-refs.json --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['matchesProduced']>=1"
+          $BIN dossier export --corpus /tmp/ci-corpus --firmware "$OLD_SHA" --firmware "$NEW_SHA" --output /tmp/ci-dossier.json --note "CI dossier note" --unresolved-question "CI unresolved question" --include-lineage --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['containsFirmwareBytes'] is False and d['findingCount']>=0"
+          $BIN dossier inspect /tmp/ci-dossier.json --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['firmwareCount']==2 and d['evidenceCount']>=2 and d['comparisonCount']>=1"
+          if $BIN dossier inspect /tmp/ci-dossier.json --json >/dev/null; then :; fi
+          $BIN dossier export --corpus /tmp/ci-corpus --firmware "$OLD_SHA" --output /tmp/ci-dossier-bundle.md --format markdown --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['format']=='markdown'"
+          grep -q "Research dossier:" /tmp/ci-dossier-bundle.md
           $BIN compare README.md AGENTS.md --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.compare.v1'"
           $BIN report README.md --format html --output /tmp/ci-report.html
           $BIN report README.md --format pdf --output /tmp/ci-report.pdf

@@ -1191,6 +1191,197 @@ private slots:
         QVERIFY(!app_->inspectInvestigationBundlePath(badBundle));
     }
 
+    void researchCorpusWorkflow()
+    {
+        auto waitUntil = [](const std::function<bool()> &pred, int timeoutMs = 30000) {
+            QElapsedTimer timer;
+            timer.start();
+            while (!pred() && timer.elapsed() < timeoutMs)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            return pred();
+        };
+        const QString corpusDir = temp_->filePath(QStringLiteral("gui-research-corpus"));
+        app_->setCurrentPage(QStringLiteral("research"));
+        checkQml("research page empty");
+        QVERIFY(app_->researchCreateCorpusAtPath(corpusDir));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(QFileInfo::exists(corpusDir + QStringLiteral("/corpus.sqlite")));
+
+        const QString imageA = temp_->filePath(QStringLiteral("gui-research-a.bin"));
+        const QString imageB = temp_->filePath(QStringLiteral("gui-research-b.bin"));
+        QVERIFY(test::writeFile(imageA, buildImage("GUI RESEARCH ALPHA PAYLOAD")));
+        QVERIFY(test::writeFile(imageB, buildImage("GUI RESEARCH BETA PAYLOAD")));
+        const QString sfPath = QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/embedded/fixture.sqfs");
+        const QString cramfsPath = QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/embedded/fixture.cramfs");
+        const QStringList paths = {imageA, imageB, sfPath, cramfsPath};
+        for (int i = 0; i < paths.size(); ++i) {
+            app_->researchAddFirmwareToPath(paths[i], QStringLiteral("GuiVendor"), QStringLiteral("GuiFamily"),
+                                            QStringLiteral("GuiModel"), QStringLiteral("1.%1").arg(i),
+                                            QStringLiteral("2025-02-0%1").arg(i + 1), QStringLiteral("GUI test authorized local fixture"));
+            QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") &&
+                                             app_->researchFirmwares().size() == i + 1; }, 60000));
+            QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+            QVERIFY2(app_->researchInfo().value(QStringLiteral("error")).toString().isEmpty(),
+                     qPrintable(app_->researchInfo().value(QStringLiteral("error")).toString()));
+        }
+        QCOMPARE(app_->researchFirmwares().size(), 4);
+        QVERIFY(app_->researchInfo().value(QStringLiteral("firmwareCount")).toInt() == 4);
+        QVERIFY(app_->researchInfo().value(QStringLiteral("uniqueArtifactCount")).toInt() > 0);
+        checkQml("research corpus populated");
+
+        const QVariantMap fw0 = app_->researchFirmwares().at(0).toMap();
+        const QVariantMap fw1 = app_->researchFirmwares().at(1).toMap();
+        const QString sha0 = fw0.value(QStringLiteral("sha256")).toString();
+        const QString sha1 = fw1.value(QStringLiteral("sha256")).toString();
+        const QString sfSha = app_->researchFirmwares().at(2).toMap().value(QStringLiteral("sha256")).toString();
+        const QString cramfsSha = app_->researchFirmwares().at(3).toMap().value(QStringLiteral("sha256")).toString();
+        QCOMPARE(sha0.size(), 64);
+
+        // Bounded query and machine-readable query rows.
+        app_->researchRunQuery(QStringLiteral("artifacts"), QString(), QStringLiteral("executable"), QString(), false);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchQueryRows().size() >= 1);
+        QVERIFY(app_->researchQueryMeta().value(QStringLiteral("total")).toInt() >= 1);
+        QString executableSha;
+        for (const QVariant &v : app_->researchQueryRows()) {
+            const QVariantMap row = v.toMap();
+            if (row.value(QStringLiteral("kind")).toString() == QStringLiteral("artifact")) {
+                executableSha = row.value(QStringLiteral("sha256")).toString();
+                break;
+            }
+        }
+        QVERIFY2(executableSha.size() == 64, "expected an indexed executable artifact from UEFI GUI fixture");
+        checkQml("research query results");
+
+        // Cross-firmware similarity target search (same PE section in both UEFI fixtures).
+        app_->researchRunSimilarity(false, executableSha);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchSimilarityInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->researchSimilarityInfo().value(QStringLiteral("resultCount")).toInt() >= 1);
+        QVERIFY(app_->researchSimilarityRows().size() >= 1);
+        checkQml("research similarity results");
+
+        // Component lineage and timeline.
+        app_->researchRunLineage();
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchLineageInfo().value(QStringLiteral("ok")).toBool());
+        QCOMPARE(app_->researchTimelineRows().size(), 4);
+        QCOMPARE(app_->researchLineageInfo().value(QStringLiteral("timelineBasis")).toString(), QStringLiteral("documented_release_date"));
+        QVERIFY(!app_->researchLineageInfo().value(QStringLiteral("limitation")).toString().isEmpty());
+        checkQml("research lineage results");
+
+        // Embedded filesystem evolution across two different fixture archives.
+        app_->researchRunFilesystemDiff(sfSha, cramfsSha);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 60000));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchFsDiffInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(!app_->researchFsDiffInfo().value(QStringLiteral("summary")).toString().isEmpty());
+        checkQml("research filesystem evolution");
+
+        // SBOM evolution across UEFI revisions.
+        app_->researchRunSbomDiff(sha0, sha1);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchSbomDiffInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(!app_->researchSbomDiffInfo().value(QStringLiteral("summary")).toString().isEmpty());
+        checkQml("research SBOM evolution");
+
+        // Authorized local reference metadata match.
+        const QString refPath = temp_->filePath(QStringLiteral("gui-research-references.json"));
+        const QByteArray refJson = QByteArrayLiteral("{\"schema\":\"firmwarescope.source-references.v1\",\"sourceLabel\":\"GUI synthetic references\",\"provenance\":\"test fixture\",\"entries\":[{\"id\":\"gui-ref-missing\",\"componentName\":\"MissingGuiComponent\",\"sourceProject\":\"GuiProject\",\"sourceVersion\":\"1.0\"}]}");
+        QVERIFY(test::writeFile(refPath, refJson));
+        app_->researchRunProvenance(refPath);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchProvenanceInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->researchProvenanceInfo().value(QStringLiteral("matchesProduced")).toInt() >= 1);
+        QVERIFY(app_->researchProvenanceRows().size() >= 1);
+        checkQml("research provenance results");
+
+        // Structured advanced query.
+        app_->researchRunAdvancedQuery(QStringLiteral("firmware_with_artifact"), executableSha);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchAdvancedInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->researchAdvancedJson().contains(QStringLiteral("firmware_with_artifact")));
+        checkQml("research advanced query");
+
+        // Knowledge graph load, node selection, neighborhood expansion and opening firmware.
+        app_->researchLoadGraph(QString(), 1, QString(), QString(), QString(), false, 160);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchGraphInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->researchGraphInfo().value(QStringLiteral("nodeCount")).toInt() > 5);
+        QVERIFY(app_->researchGraphView().value(QStringLiteral("nodes")).toList().size() > 5);
+        QVERIFY(app_->researchGraphNodes().size() > 5);
+        const QString focusNode = QStringLiteral("firmware:") + sha0;
+        app_->researchSelectGraphNode(focusNode);
+        QCOMPARE(app_->researchGraphSelected(), focusNode);
+        QVERIFY(!app_->researchGraphSelection().value(QStringLiteral("relatedEdges")).toList().isEmpty());
+        app_->researchExpandGraphNode(focusNode);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QCOMPARE(app_->researchGraphFocus(), focusNode);
+        QVERIFY(app_->researchGraphInfo().value(QStringLiteral("nodeCount")).toInt() >= 2);
+        checkQml("research knowledge graph");
+
+        const int beforeImages = app_->imageCount();
+        app_->researchOpenFirmware(sha0);
+        QVERIFY(waitUntil([&]() { return app_->imageCount() == beforeImages + 1; }));
+        QCOMPARE(app_->currentPage(), QStringLiteral("explorer"));
+        checkQml("research open firmware in workspace");
+        if (app_->imageCount() > beforeImages)
+            app_->closeImage(app_->imageCount() - 1);
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == beforeImages, 5000);
+        app_->setCurrentPage(QStringLiteral("research"));
+        checkQml("research page after workspace open");
+
+        // Dossier workspace: select firmware, add note/question/finding, export metadata-only JSON and inspect.
+        app_->researchToggleDossierFirmware(sha0);
+        app_->researchToggleDossierFirmware(sha1);
+        app_->researchAddDossierNote(QStringLiteral("Verify preserved PE section across UEFI revisions."));
+        app_->researchAddDossierQuestion(QStringLiteral("Does the shared PE section imply the same source revision?"));
+        app_->researchAddDossierFinding(QStringLiteral("Shared PE section observed"), QStringLiteral("The same executable content hash occurs in both GUI fixtures."),
+                                        QStringLiteral("probable"), QString(), QStringLiteral("No contradictory observation within indexed bounds."));
+        QVERIFY(app_->researchDossierFirmwares().size() == 4);
+        QVERIFY(app_->researchDossierNotes().size() == 1);
+        QVERIFY(app_->researchDossierFindings().size() == 1);
+        QVERIFY(app_->researchDossierQuestions().size() == 1);
+        const QString dossierPath = temp_->filePath(QStringLiteral("gui-research-dossier.json"));
+        app_->researchExportDossierToPath(dossierPath, QStringLiteral("json"), true, false, false, false);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 60000));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QCOMPARE(app_->researchDossierInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(QFileInfo::exists(dossierPath));
+        QVERIFY(app_->researchInspectDossierPath(dossierPath));
+        QVERIFY(app_->researchDossierInspection().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->researchDossierInspection().value(QStringLiteral("firmwareCount")).toInt() >= 2);
+        QVERIFY(app_->researchDossierInspection().value(QStringLiteral("findingCount")).toInt() >= 1);
+        QVERIFY(app_->researchDossierInspection().value(QStringLiteral("comparisonCount")).toInt() >= 1);
+        checkQml("research dossier workspace");
+
+        // Markdown human-readable dossier export.
+        const QString dossierMd = temp_->filePath(QStringLiteral("gui-research-dossier.md"));
+        app_->researchExportDossierToPath(dossierMd, QStringLiteral("markdown"), false, false, false, false);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(QFileInfo::exists(dossierMd));
+        QFile mdFile(dossierMd);
+        QVERIFY(mdFile.open(QIODevice::ReadOnly));
+        QVERIFY(mdFile.readAll().contains("Research dossier:"));
+
+        // Verify and explicit removal semantics (source file remains).
+        app_->researchVerifyFirmware(sha0);
+        QVERIFY(app_->researchInfo().value(QStringLiteral("lastVerification")).toMap().value(QStringLiteral("ok")).toBool());
+        app_->researchRemoveFirmware(sha1);
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QCOMPARE(app_->researchFirmwares().size(), 3);
+        QVERIFY(QFileInfo::exists(imageB));
+    }
+
     void cleanupTestCase()
     {
         engine_.reset();

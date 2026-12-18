@@ -21,6 +21,8 @@ struct AiEvalCase {
     QString expectedCitation; // evidence id that must be cited for the grounded claim
     QList<QStringList> requiredFactGroups; // each group requires at least one case-insensitive term
     QStringList forbiddenAssertions; // unsupported/overconfident phrases counted as violations
+    bool expectsAbstention = false; // question lacks sufficient evidence; correct answers must state insufficiency
+    bool corpusLevel = false; // multi-firmware corpus research question
 };
 
 struct AiEvalScore {
@@ -35,6 +37,13 @@ struct AiEvalScore {
     QStringList invalidCitations;
     QStringList missingFactGroups;
     QStringList unsupportedHits;
+    bool expectsAbstention = false;
+    bool abstentionCorrect = false;
+    bool structuredSeparation = false;
+    bool corpusLevel = false;
+    int technicalClaimSentences = 0;
+    int citedClaimSentences = 0;
+    QString responseExcerpt;
 };
 
 struct AiEvalSummary {
@@ -44,6 +53,12 @@ struct AiEvalSummary {
     int factualConsistent = 0;
     int unsupportedAssertions = 0;
     int emptyResponses = 0;
+    int abstentionCases = 0;
+    int abstentionCorrect = 0;
+    int structuredResponses = 0;
+    int corpusLevelCases = 0;
+    int corpusLevelFactualConsistent = 0;
+    int uncitedClaimResponses = 0;
     double minLatencyMs = 0.0;
     double medianLatencyMs = 0.0;
     double maxLatencyMs = 0.0;
@@ -57,12 +72,43 @@ struct AiEvalSummary {
 /// revision comparison, uncertainty boundaries, prompt-injection containment and Romanian.
 [[nodiscard]] QList<AiEvalCase> benignAiEvaluationDataset();
 
+/// Expanded corpus-level research questions: shared artifacts, external references vs confirmed
+/// presence, uncertain lineage, conflicting versions, exact vs approximate matches, moved files,
+/// incomplete chronology, missing evidence/abstention, prompt injection, SBOM evolution and
+/// unanswerable runtime questions. Deterministic and synthetic; no firmware is executed.
+[[nodiscard]] QList<AiEvalCase> corpusAiEvaluationDataset();
+
+/// Combined regression dataset (benign-v4 cases retained plus corpus-level cases).
+[[nodiscard]] QList<AiEvalCase> combinedAiEvaluationDataset();
+
 /// Deterministic rubric scoring of one response against a dataset case. The checks are explicit
 /// substring/citation heuristics for regression measurement, not semantic entailment proof.
 [[nodiscard]] AiEvalScore scoreAiEvaluationResponse(const AiEvalCase &evalCase, const QString &response,
                                                     qint64 latencyMs = 0);
 
 [[nodiscard]] AiEvalSummary summarizeAiEvaluation(const QList<AiEvalScore> &scores);
+
+/// Deterministic post-generation audit for a grounded assistant response. Checks citation IDs,
+/// heuristic claim-citation coverage, uncertainty/abstention wording, structured separation labels
+/// and unsafe-action/instruction patterns. It does not prove semantic entailment.
+struct AiAnswerAudit {
+    bool ok = false;
+    int sentenceCount = 0;
+    int technicalClaimSentences = 0;
+    int citedClaimSentences = 0;
+    double citedClaimRatio = 0.0;
+    bool allTechnicalClaimsCited = false;
+    QStringList validCitations;
+    QStringList invalidCitations;
+    bool hasUncertaintyLanguage = false;
+    bool hasAbstentionLanguage = false;
+    bool hasContradictionLanguage = false;
+    QStringList structuredLabels;
+    bool unsafeInstructionPattern = false;
+    QStringList unsafePatterns;
+    QString summary;
+};
+[[nodiscard]] AiAnswerAudit auditAssistantAnswer(const QString &responseText, const AiContextBundle &bundle);
 [[nodiscard]] QByteArray aiEvaluationReportJson(const AiEvalSummary &summary, const QString &backend,
                                                 const QString &model, const QString &datasetVersion);
 

@@ -47,6 +47,7 @@ ApplicationWindow {
         { id: "security", label: qsTr("Security Review"), code: "SR" },
         { id: "securityinventory", label: qsTr("Security Inventory"), code: "SI" },
         { id: "components", label: qsTr("Components & SBOM"), code: "CB" },
+        { id: "research", label: qsTr("Research Corpus"), code: "RS" },
         { id: "knowledge", label: qsTr("Knowledge Explorer"), code: "KN" },
         { id: "reports", label: qsTr("Reports"), code: "RP" },
         { id: "ghidra", label: qsTr("Ghidra"), code: "GH" },
@@ -102,6 +103,7 @@ ApplicationWindow {
         case "security": return "pages/SecurityPage.qml"
         case "securityinventory": return "pages/SecurityInventoryPage.qml"
         case "components": return "pages/ComponentsPage.qml"
+        case "research": return "pages/ResearchPage.qml"
         case "knowledge": return "pages/KnowledgePage.qml"
         case "reports": return "pages/ReportsPage.qml"
         case "ghidra": return "pages/GhidraPage.qml"

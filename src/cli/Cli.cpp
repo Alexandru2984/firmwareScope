@@ -1,4 +1,5 @@
 #include "cli/Cli.h"
+#include "cli/ResearchCli.h"
 
 #include "acpi/Acpi.h"
 #include "acpi/Aml.h"
@@ -234,6 +235,56 @@ Commands:
                        [--advisory-db FILE] [--json]
   bundle inspect <bundle.json> [--json]
       Investigation metadata/evidence bundle export and bounded structural inspection (no firmware bytes).
+  corpus create <dir>
+  corpus add <dir> <image> [--label T] [--manufacturer T] [--family T] [--model T] [--hardware-rev T]
+             [--version-label T] [--release-date T] [--architecture T] [--os T] [--provenance T]
+             [--collection T] [--tag T]... [--parent-sha SHA] [--project ID]... [--tool K=V]...
+             [--force] [--deterministic-timestamps] [--json]
+  corpus update <dir> <sha256> [metadata options] [--json]
+  corpus remove <dir> <sha256> --yes [--json]
+  corpus list <dir> [--json]
+  corpus show <dir> <sha256> [--json]
+  corpus summary <dir> [--json]
+  corpus verify <dir> [--sha SHA] [--json]
+  corpus rebuild <dir> <sha256> [metadata options] [--json]
+  corpus integrity <dir> [--json]
+  corpus query <dir> [--mode artifacts|components|symbols|strings|firmwares] [--text T] [--kind K]
+               [--firmware SHA] [--manufacturer T] [--family T] [--model T] [--version T]
+               [--architecture T] [--format-key K] [--collection T] [--tag T] [--artifact-type T]
+               [--component-id ID] [--component-name T] [--layer T] [--evidence-class C]
+               [--direction import|export|acpi_candidate] [--sha SHA] [--path T] [--guid G]
+               [--library T] [--acpi-method T] [--symbol T] [--unresolved] [--limit N] [--offset N] [--json]
+      Persistent local multi-firmware research corpus and content-addressed artifact index (metadata only).
+  research query <corpusDir> <queryKind> <value> [filters] [--approximate] [--json]
+      Structured corpus research queries: artifact, firmware_with_artifact, guid, component_versions,
+      certificate, same_content_paths, similar_executables, first_appearance, unresolved_components,
+      acpi_method, library_component, component.
+  similar <corpusDir> (--target SHA256 | --pairs) [--limit N] [--max-candidates N] [--max-pairs N]
+          [--include-same-firmware] [--output FILE [--force]] [--json]
+      Evidence-level cross-firmware executable similarity over indexed metadata (bounded candidates).
+  function-compare <oldExecutable> <newExecutable> [--max-functions N] [--json]
+                   [--output FILE [--force]]
+      Static function-level comparison with symbol metadata, bounded Capstone disassembly and evidence lists.
+  lineage <corpusDir> [--min-shared N] [--json] [--output FILE [--force]]
+      Component lineage, observed revision timeline and explicit versus heuristic firmware relationships.
+  fs-diff <oldImage> <newImage> [--max-entries N] [--max-text-bytes N] [--max-diff-lines N]
+          [--json] [--output FILE [--force]]
+      Embedded filesystem tree evolution: added/removed/modified/renamed/moved/metadata/package changes.
+  sbom-diff <corpusDir> <oldSha> <newSha> [--format json|markdown] [--json]
+            [--output FILE [--force]]
+      Comparative component/package SBOM evolution across two indexed firmware images.
+  source-match <corpusDir> --references FILE [--max-matches N] [--json] [--output FILE [--force]]
+      Conservative source-to-binary evidence matching against locally authorized reference metadata.
+  graph <corpusDir> [--focus NODE] [--depth N] [--node-type T] [--text Q] [--edge-type T]
+        [--start NODE] [--limit N] [--only-authoritative] [--json] [--output FILE [--force]]
+      Bounded corpus-level research knowledge graph and neighborhood/filter views with provenance.
+  dossier export --corpus DIR --firmware SHA... --output FILE [--format json|markdown] [--force]
+                 [--title T] [--scope T] [--methodology T] [--note T]... [--unresolved-question T]...
+                 [--limitation T]... [--artifact-sha SHA]... [--findings-file FILE]... [--notes-file FILE]...
+                 [--comparison-file FILE]... [--include-lineage] [--include-similarity]
+                 [--include-sbom-diff] [--references FILE] [--include-graph] [--no-notes] [--json]
+  dossier inspect <file> [--json]
+      Reproducible research dossier export/inspection as an extended investigation bundle (metadata only).
   verify cert|pkcs7|image <path> [--trust-anchor PEM_OR_DER]... [--content DETACHED_FILE] [--json]
       Offline OpenSSL-backed signature/chain verification using explicit trust anchors only (no system CA store).
       Certificates alone never establish Secure Boot, TPM or runtime state.
@@ -2226,6 +2277,11 @@ int cmdDoctor(OptionReader r)
 
 } // namespace
 
+CancellationToken cliCancellationToken()
+{
+    return gCliToken;
+}
+
 int runCli(int argc, char **argv)
 {
     gCliToken = CancellationToken{};
@@ -2250,10 +2306,15 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
+    }
+    if (command == "corpus" || command == "research" || command == "similar" || command == "function-compare" ||
+        command == "lineage" || command == "fs-diff" || command == "sbom-diff" || command == "source-match" ||
+        command == "graph" || command == "dossier") {
+        return runResearchCli(command, args);
     }
 
     OptionReader r;

@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 PLACEHOLDER_RE = re.compile(r"%[0-9]+")
 QML_CALL_RE = re.compile(r"\bqsTr\s*\(\s*(\"(?:\\.|[^\"\\])*\")")
-CPP_CALL_RE = re.compile(r"\b(?:trApp|trDoc|trText|trTool|trComp|trSec|trSem|trAml|trApp|tr|trEmbedded|trFs|trExtract|trElf|trEmb|trCrypto|trExec|trDeps|trBundle)\s*\(\s*(\"(?:\\.|[^\"\\])*\")")
+CPP_CALL_RE = re.compile(r"\b(?:tr[A-Z][A-Za-z0-9_]*|tr)\s*\(\s*(\"(?:\\.|[^\"\\])*\")")
 CPP_TRANSLATE_RE = re.compile(r"QCoreApplication::translate\s*\(\s*\"(?:\\.|[^\"\\])*\"\s*,\s*(\"(?:\\.|[^\"\\])*\")")
 
 

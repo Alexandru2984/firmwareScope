@@ -4,6 +4,7 @@
 #include "extraction/Extraction.h"
 
 #include "core/ProcessRunner.h"
+#include "core/Version.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -802,7 +803,8 @@ GhidraAnalysisResult parseGhidraExport(const QByteArray &json, const GhidraImpor
 
 QString ghidraCacheKey(const QString &payloadSha256, const QString &ghidraVersion, const QString &analysisParameters)
 {
-    const QString material = QStringLiteral("firmwarescope.ghidra.cache.v1\n") + payloadSha256.toLower() + QLatin1Char('\n') +
+    const QString material = QStringLiteral("firmwarescope.ghidra.cache.v2\nparser=") + QString::fromLatin1(kParserVersion) +
+                             QStringLiteral("\nexportSchema=firmwarescope.ghidra.export.v1\n") + payloadSha256.toLower() + QLatin1Char('\n') +
                              ghidraVersion + QLatin1Char('\n') + analysisParameters;
     const QByteArray bytes = material.toUtf8();
     return sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())));
@@ -869,12 +871,15 @@ bool loadGhidraCached(const QString &baseDir, const QString &key, const QString 
         return false;
     }
     const QJsonObject meta = QJsonDocument::fromJson(metaBytes).object();
+    const QString staleNote = QCoreApplication::translate("Ghidra", "Ghidra cache entry is stale for the current artifact/tool/parser/schema configuration and was not reused.");
     if (meta.value(QStringLiteral("schema")).toString() != QStringLiteral("firmwarescope.ghidra.cache.v1") ||
         meta.value(QStringLiteral("cacheKey")).toString() != key ||
         meta.value(QStringLiteral("payloadSha256")).toString().compare(payloadSha, Qt::CaseInsensitive) != 0 ||
-        meta.value(QStringLiteral("ghidraVersion")).toString() != ghidraVersion) {
+        meta.value(QStringLiteral("ghidraVersion")).toString() != ghidraVersion ||
+        meta.value(QStringLiteral("parserVersion")).toString() != QString::fromLatin1(kParserVersion) ||
+        meta.value(QStringLiteral("exportSchemaVersion")).toString() != QStringLiteral("firmwarescope.ghidra.export.v1")) {
         if (cacheNote)
-            *cacheNote = QCoreApplication::translate("Ghidra", "Ghidra cache metadata does not match the selected artifact, version or analysis parameters.");
+            *cacheNote = staleNote;
         return false;
     }
     QByteArray exportBytes;
@@ -946,6 +951,8 @@ bool storeGhidraCache(const QString &baseDir, const QString &key, const QString 
     meta.insert(QStringLiteral("cacheKey"), key);
     meta.insert(QStringLiteral("payloadSha256"), payloadSha);
     meta.insert(QStringLiteral("ghidraVersion"), ghidraVersion);
+    meta.insert(QStringLiteral("parserVersion"), QString::fromLatin1(kParserVersion));
+    meta.insert(QStringLiteral("exportSchemaVersion"), QStringLiteral("firmwarescope.ghidra.export.v1"));
     meta.insert(QStringLiteral("analysisParameters"), analysisParameters);
     meta.insert(QStringLiteral("createdAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
     meta.insert(QStringLiteral("installDir"), result.installDir);

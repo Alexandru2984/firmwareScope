@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 0.6.0 LANGUAGES CXX)
+project(FirmwareScope VERSION 0.7.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -121,6 +121,17 @@ add_library(firmware_core STATIC
     src/security/CryptoVerification.cpp
     src/component/ComponentInventory.cpp
     src/ghidra/Ghidra.cpp
+    src/research/CorpusIndex.cpp
+    src/research/CorpusIndexIndex.cpp
+    src/research/ExecutableSimilarity.cpp
+    src/research/FunctionCompare.cpp
+    src/research/ComponentLineage.cpp
+    src/research/FilesystemEvolution.cpp
+    src/research/SourceProvenance.cpp
+    src/research/SbomEvolution.cpp
+    src/research/ResearchDossier.cpp
+    src/research/ResearchGraph.cpp
+    src/research/ResearchQueries.cpp
 )
 target_include_directories(firmware_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_definitions(firmware_core PUBLIC FIRMWARESCOPE_VERSION="${PROJECT_VERSION}")
@@ -144,7 +155,7 @@ qt_add_resources(firmware_core "firmwareScope_ghidra"
     FILES resources/ghidra/FirmwareScopeExport.java)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/cli/Cli.cpp")
-    add_library(firmware_cli STATIC src/cli/Cli.cpp)
+    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp)
     target_link_libraries(firmware_cli PUBLIC firmware_core)
     target_compile_options(firmware_cli PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 endif()
@@ -153,6 +164,7 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
     add_executable(firmwareScope
         src/app/main.cpp
         src/app/AppController.cpp
+        src/app/ResearchController.cpp
         src/app/ImageDocument.cpp
         src/app/Models.cpp
         src/app/HexView.cpp

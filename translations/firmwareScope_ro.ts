@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="ro_RO">
     <context>
         <name>AcpiPage</name>
@@ -1692,6 +1692,10 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>empty program path</source>
             <translation>cale de program goală</translation>
         </message>
+        <message>
+            <source>Ghidra cache entry is stale for the current artifact/tool/parser/schema configuration and was not reused.</source>
+            <translation>Intrarea în cache a Ghidra este depășită pentru configurația curentă a artefactului/instrumentului/parserului/schemei și nu a fost reutilizată.</translation>
+        </message>
     </context>
     <context>
         <name>GhidraPage</name>
@@ -2737,6 +2741,10 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Embedded &amp; Filesystems</source>
             <translation>ÎNREGISTRATURI ȘI SISTEME DE FIȘIERE</translation>
         </message>
+        <message>
+            <source>Research Corpus</source>
+            <translation>Corpus de Cercetare</translation>
+        </message>
     </context>
     <context>
         <name>OverviewPage</name>
@@ -3451,6 +3459,10 @@ Confidence: %3 · %4</source>
         <message>
             <source>Working…</source>
             <translation>În lucru...</translation>
+        </message>
+        <message>
+            <source>State: %1</source>
+            <translation>Stare: %1</translation>
         </message>
     </context>
     <context>
@@ -12120,6 +12132,894 @@ Text (date neîncrezute din imagine): %4</translation>
             <source>mapped slice; not original whole image</source>
             <translation>fâșie mapată; nu imaginea completă originală</translation>
         </message>
+        <message>
+            <source>%1 bytes</source>
+            <translation>%1 octeți</translation>
+        </message>
+        <message>
+            <source>%1 evidence-backed similarity result(s) across indexed executables.</source>
+            <translation>%1 rezultat(e) de similaritate bazată pe dovezi în executabile indexate.</translation>
+        </message>
+        <message>
+            <source>%1 firmware %2 (%3 artifacts, %4 components, status %5)</source>
+            <translation>%1 imagine de firmware %2 (%3 artefacte, %4 componente, stare %5)</translation>
+        </message>
+        <message>
+            <source>%1 firmware image(s)</source>
+            <translation>%1 imagini de firmware</translation>
+        </message>
+        <message>
+            <source>A dossier finding requires a title or statement.</source>
+            <translation>Un rezultat din dosar necesită un titlu sau o declarație.</translation>
+        </message>
+        <message>
+            <source>ACPI Explorer</source>
+            <translation>ACPI Explorer</translation>
+        </message>
+        <message>
+            <source>ACPI table %1</source>
+            <translation>Tabelul ACPI %1</translation>
+        </message>
+        <message>
+            <source>ACPI tables</source>
+            <translation>Tabelele ACPI</translation>
+        </message>
+        <message>
+            <source>Add authorized local firmware to research corpus</source>
+            <translation>Adăugați firmware-ul local autorizat în corpul de cercetare</translation>
+        </message>
+        <message>
+            <source>Advanced query cancelled.</source>
+            <translation>Căutarea avansată a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Advanced query complete</source>
+            <translation>Căutarea avansată a fost finalizată</translation>
+        </message>
+        <message>
+            <source>Advanced query failed: %1</source>
+            <translation>Căutarea avansată eșuată: %1</translation>
+        </message>
+        <message>
+            <source>Advanced research query</source>
+            <translation>Căutare de cercetare avansată</translation>
+        </message>
+        <message>
+            <source>Analyzing embedded Linux metadata/packages…</source>
+            <translation>Analizez metadata/pachete Linux încorporat…</translation>
+        </message>
+        <message>
+            <source>Analyzing observed component appearances and content evidence…</source>
+            <translation>Analizez aparițiile și probele conexe ale componentelor observate…</translation>
+        </message>
+        <message>
+            <source>Architecture</source>
+            <translation>Arhitectură</translation>
+        </message>
+        <message>
+            <source>Body size</source>
+            <translation>Dimensiunea corpului</translation>
+        </message>
+        <message>
+            <source>Both selected firmware images must be indexed in the corpus.</source>
+            <translation>Ambele imagini de firmware selectate trebuie indexate în corpus.</translation>
+        </message>
+        <message>
+            <source>Building bounded corpus knowledge graph neighborhood…</source>
+            <translation>Construirea graficului de cunoștințe limitat al vecinătății corpus... </translation>
+        </message>
+        <message>
+            <source>Building bounded research knowledge graph snapshot…</source>
+            <translation>Construirea unui moment snapshot al graficului de cunoștințe de cercetare limitat…</translation>
+        </message>
+        <message>
+            <source>Building component lineage and observed revision timeline…</source>
+            <translation>Construirea istoricului de componente și a cronologiei observațiilor reviziunilor…</translation>
+        </message>
+        <message>
+            <source>Building reproducible research dossier (%1 selected firmware)…</source>
+            <translation>Construirea dosarului reproductibil de cercetare (%1 firmware selectat)…</translation>
+        </message>
+        <message>
+            <source>Byte statistics</source>
+            <translation>Statistici pe biți</translation>
+        </message>
+        <message>
+            <source>Cancelled.</source>
+            <translation>Anulat.</translation>
+        </message>
+        <message>
+            <source>Cannot create corpus: %1</source>
+            <translation>Nu se poate crea corpusul: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open corpus: %1</source>
+            <translation>Nu se poate deschide corpusul: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open firmware source read-only: %1</source>
+            <translation>Nu se poate deschide sursa firmware-ului în modul read-only: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open research corpus: %1</source>
+            <translation>Nu se poate deschide corpusul de cercetare: %1</translation>
+        </message>
+        <message>
+            <source>Cannot remove corpus entry: %1</source>
+            <translation>Nu se poate elimina intrarea din corpus: %1</translation>
+        </message>
+        <message>
+            <source>Change</source>
+            <translation>Modificare</translation>
+        </message>
+        <message>
+            <source>Comparing component and package SBOM metadata across firmware revisions…</source>
+            <translation>Compararea metadatelor componentelor și pachetelor SBOM în traversări ale firmware…</translation>
+        </message>
+        <message>
+            <source>Comparing embedded filesystem trees in background…</source>
+            <translation>Compară arborii sistemelor de fișiere incorporate în fundal…</translation>
+        </message>
+        <message>
+            <source>Comparing paths, content hashes, permissions, links and packages…</source>
+            <translation>Compară căi, hash-uri de conținut, permisiuni, link-uri și pachete…</translation>
+        </message>
+        <message>
+            <source>Comparison detail</source>
+            <translation>Detalii comparare</translation>
+        </message>
+        <message>
+            <source>Component lineage and firmware timeline</source>
+            <translation>Linia componentelor și cronologia firmware-ului</translation>
+        </message>
+        <message>
+            <source>Computing SBOM evolution for dossier…</source>
+            <translation>Calcularea evoluției SBOM pentru dosar…</translation>
+        </message>
+        <message>
+            <source>Computing bounded executable similarity for dossier…</source>
+            <translation>Calcularea similarității executabilelor limitate pentru dosar…</translation>
+        </message>
+        <message>
+            <source>Computing component lineage for dossier…</source>
+            <translation>Calcularea genealogiei componentelor pentru dosar…</translation>
+        </message>
+        <message>
+            <source>Confidence</source>
+            <translation>Încredere</translation>
+        </message>
+        <message>
+            <source>Constants</source>
+            <translation>Constante</translation>
+        </message>
+        <message>
+            <source>Corpus indexing cancelled.</source>
+            <translation>Indexarea corpului de date a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Corpus query cancelled.</source>
+            <translation>Query-ul Corpus a fost anulat.</translation>
+        </message>
+        <message>
+            <source>Corpus query failed: %1</source>
+            <translation>Query-ul Corpus a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus research knowledge graph</source>
+            <translation>Corpus research knowledge graph</translation>
+        </message>
+        <message>
+            <source>Corpus summary refreshed: %1 firmware image(s).</source>
+            <translation>Rezumatul Corpului a fost reîmprospătat: %1 imagine(s) firmware.</translation>
+        </message>
+        <message>
+            <source>Create FirmwareScope research corpus directory</source>
+            <translation>Creează directorul de cercetare FirmwareScope al Corpului</translation>
+        </message>
+        <message>
+            <source>Created research corpus</source>
+            <translation>Creat corpus de cercetare</translation>
+        </message>
+        <message>
+            <source>Created research corpus at %1 (schema v%2).</source>
+            <translation>Creat corpus de cercetare la %1 (schema v%2).</translation>
+        </message>
+        <message>
+            <source>Created research corpus at %1.</source>
+            <translation>Creat corpus de cercetare la %1.</translation>
+        </message>
+        <message>
+            <source>Cross-firmware executable similarity</source>
+            <translation>Similaritate a executabilului firmware</translation>
+        </message>
+        <message>
+            <source>Dependency Graph</source>
+            <translation>Grafic al dependențelor</translation>
+        </message>
+        <message>
+            <source>Description</source>
+            <translation>Descriere</translation>
+        </message>
+        <message>
+            <source>Details</source>
+            <translation>Detalii</translation>
+        </message>
+        <message>
+            <source>Detection confidence</source>
+            <translation>Încrederea în detectare</translation>
+        </message>
+        <message>
+            <source>Detection evidence</source>
+            <translation>Dovezile de detecție</translation>
+        </message>
+        <message>
+            <source>Disassembly</source>
+            <translation>Dezasamblare</translation>
+        </message>
+        <message>
+            <source>Dossier export cancelled.</source>
+            <translation>Exportul dosarului a fost anulat.</translation>
+        </message>
+        <message>
+            <source>Dossier export failed: %1</source>
+            <translation>Eșecul exportului dosarului: %1</translation>
+        </message>
+        <message>
+            <source>Dossier inspection failed: %1</source>
+            <translation>Eșecul inspecției dosarului: %1</translation>
+        </message>
+        <message>
+            <source>Dossier validated: %1 firmware, %2 evidence link(s), %3 finding(s), %4 comparison(s); metadata-only structure.</source>
+            <translation>Dosarul a fost validat: %1 firmware, %2 legătură(e) de probă, %3 concluzie(i), %4 comparare(s); structură doar cu metadate.</translation>
+        </message>
+        <message>
+            <source>Embedded filesystem evolution comparison</source>
+            <translation>Evoluția sistemelor de fișiere integrate</translation>
+        </message>
+        <message>
+            <source>Entropy analysis</source>
+            <translation>Analiza entropiei</translation>
+        </message>
+        <message>
+            <source>Evidence</source>
+            <translation>Dovezi</translation>
+        </message>
+        <message>
+            <source>Executable similarity produced %1 result(s); levels are static evidence classes, not behavioral equivalence.</source>
+            <translation>Similaritatea artefactului executabil a produs rezultatul %1; nivelurile sunt clase statice de dovezi, nu echivalență comportamentală.</translation>
+        </message>
+        <message>
+            <source>Executables</source>
+            <translation>Executabile</translation>
+        </message>
+        <message>
+            <source>Executing structured corpus research query…</source>
+            <translation>Execută o interogare structurată de cercetare a corpului…</translation>
+        </message>
+        <message>
+            <source>Executing structured research query '%1'…</source>
+            <translation>Execută o interogare de cercetare structurată '%1'…</translation>
+        </message>
+        <message>
+            <source>Explain with Assistant</source>
+            <translation>Explică cu Asistentul</translation>
+        </message>
+        <message>
+            <source>Export JSON</source>
+            <translation>Exportare JSON</translation>
+        </message>
+        <message>
+            <source>Export reproducible research dossier</source>
+            <translation>Exportare dosar pentru cercetare reproductibilă</translation>
+        </message>
+        <message>
+            <source>Export research dossier</source>
+            <translation>Exportare dosar de cercetare</translation>
+        </message>
+        <message>
+            <source>Exported research dossier</source>
+            <translation>Dosarul de cercetare exportat</translation>
+        </message>
+        <message>
+            <source>Extract strings</source>
+            <translation>Extrage șiruri</translation>
+        </message>
+        <message>
+            <source>Extraction failed: %1</source>
+            <translation>Eșecul extragerii a avut loc: %1</translation>
+        </message>
+        <message>
+            <source>Filesystem comparison cancelled.</source>
+            <translation>Comparația sistemelor de fișiere a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Filesystem comparison complete</source>
+            <translation>Comparația sistemelor de fișiere este completă</translation>
+        </message>
+        <message>
+            <source>Filesystem comparison failed: %1</source>
+            <translation>Comparația sistemului de fișiere a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Firmware Explorer</source>
+            <translation>Explorator Firmware</translation>
+        </message>
+        <message>
+            <source>Firmware and binary images (*.bin *.rom *.cap *.fd *.img *.cpio *.gz *.xz *.zst *.efi *.iso);;All files (*)</source>
+            <translation>Imagini firmware și binare (*.bin *.rom *.cap *.fd *.img *.cpio *.gz *.xz *.zst *.efi *.iso);; Toate fișierele (*)</translation>
+        </message>
+        <message>
+            <source>Firmware indexed</source>
+            <translation>Firmware indexat</translation>
+        </message>
+        <message>
+            <source>Firmware indexing failed: %1</source>
+            <translation>Indexarea firmware-ului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Firmware is not indexed in the open corpus: %1</source>
+            <translation>Firmware-ul nu este indexat în corpusul open: %1</translation>
+        </message>
+        <message>
+            <source>Firmware source verification (%1): %2</source>
+            <translation>Verificarea sursei firmware (%1): %2</translation>
+        </message>
+        <message>
+            <source>Firmware source verified: %1</source>
+            <translation>Sursa firmware verificată: %1</translation>
+        </message>
+        <message>
+            <source>Firmware summary</source>
+            <translation>Rezumat firmware</translation>
+        </message>
+        <message>
+            <source>Format</source>
+            <translation>Format</translation>
+        </message>
+        <message>
+            <source>GUID</source>
+            <translation>GUID</translation>
+        </message>
+        <message>
+            <source>Ghidra</source>
+            <translation>Ghidra</translation>
+        </message>
+        <message>
+            <source>Ghidra function</source>
+            <translation>Funcție Ghidra</translation>
+        </message>
+        <message>
+            <source>Hashing and indexing firmware (embedded/UEFI artifacts, components, symbols, analyses)…</source>
+            <translation>Calcularea hash-urilor și indexarea firmware-ului (artefacte, componente, simboluri, analize integrate/UEFI)…</translation>
+        </message>
+        <message>
+            <source>Index firmware into research corpus: %1</source>
+            <translation>Indexează firmware-ul în corpus de cercetare: %1</translation>
+        </message>
+        <message>
+            <source>Indexed</source>
+            <translation>Indexat</translation>
+        </message>
+        <message>
+            <source>Indexed firmware into corpus</source>
+            <translation>Indexat firmware-ul în corpus</translation>
+        </message>
+        <message>
+            <source>Indexing complete with explicit partial/truncation limitations.</source>
+            <translation>Finalizare indexare cu limitări explicite parțiale/truncare.</translation>
+        </message>
+        <message>
+            <source>Indexing corpus graph nodes and typed relationships…</source>
+            <translation>Indexarea nodurilor și a relațiilor tipizate ale graficului corpusului…</translation>
+        </message>
+        <message>
+            <source>Indexing firmware %1 into the corpus (metadata and hashes only)…</source>
+            <translation>Indexarea firmware-ului %1 în corpus (metadate și hash-uri doar)…</translation>
+        </message>
+        <message>
+            <source>Indexing firmware metadata and content-addressed artifacts…</source>
+            <translation>Indexarea metadatelor firmware-ului și a artefactlor cu adresare conținut…</translation>
+        </message>
+        <message>
+            <source>Inspect research dossier</source>
+            <translation>Inspectați dosarul de cercetare</translation>
+        </message>
+        <message>
+            <source>Inspected research dossier</source>
+            <translation>Dosarul de cercetare inspectat.</translation>
+        </message>
+        <message>
+            <source>Internal dossier validation failed: %1</source>
+            <translation>Validarea internă a dosarului eșuată: %1</translation>
+        </message>
+        <message>
+            <source>JSON dossier/bundle (*.json)</source>
+            <translation>JSON dossier/bundle (*.json)</translation>
+        </message>
+        <message>
+            <source>Knowledge graph failed: %1</source>
+            <translation>Graficul de cunoștințe eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Knowledge graph load cancelled.</source>
+            <translation>Încărcarea graficului de cunoștințe a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Knowledge graph loaded (%1 node(s), %2 edge(s)).</source>
+            <translation>Graficul de cunoștințe încărcat (%1 nod(uri), %2 edge(uri)).</translation>
+        </message>
+        <message>
+            <source>Knowledge graph ready</source>
+            <translation>Graficul de cunoștințe gata</translation>
+        </message>
+        <message>
+            <source>Lineage analysis cancelled.</source>
+            <translation>Analiza liniei de descendență anulat.</translation>
+        </message>
+        <message>
+            <source>Lineage analysis complete</source>
+            <translation>Analiza liniei de descendență completă</translation>
+        </message>
+        <message>
+            <source>Lineage analysis failed: %1</source>
+            <translation>Analiza liniei de descendență eșuată: %1</translation>
+        </message>
+        <message>
+            <source>Loading local source reference metadata…</source>
+            <translation>Încărcare metadate de referință locală…</translation>
+        </message>
+        <message>
+            <source>Loading observed component and package records…</source>
+            <translation>Încarcă înregistrările componentelor și pachetelor observate…</translation>
+        </message>
+        <message>
+            <source>Markdown report (*.md)</source>
+            <translation>Raport Markdown (*.md)</translation>
+        </message>
+        <message>
+            <source>Matching component/artifact evidence conservatively…</source>
+            <translation>Potrivește în mod conservator dovezile componentelor/artefactelor…</translation>
+        </message>
+        <message>
+            <source>Matching local authorized source references against corpus evidence…</source>
+            <translation>Potrivește referințele surse autorizate locale împotriva dovezilor corpusului…</translation>
+        </message>
+        <message>
+            <source>New firmware embedded parse failed: %1</source>
+            <translation>Parsearea firmware-ului nou a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>No dossier output path was selected.</source>
+            <translation>Nu a fost selectat niciun director de ieșire pentru dosarul (dossier).</translation>
+        </message>
+        <message>
+            <source>No firmware image is open.</source>
+            <translation>Nimic din firmware nu este deschis.</translation>
+        </message>
+        <message>
+            <source>No firmware path was selected.</source>
+            <translation>Nu a fost selectat niciun director de firmware.</translation>
+        </message>
+        <message>
+            <source>No project is open.</source>
+            <translation>Nu este deschis niciun proiect.</translation>
+        </message>
+        <message>
+            <source>No research corpus is open.</source>
+            <translation>Nu este deschis niciun corpus de cercetare.</translation>
+        </message>
+        <message>
+            <source>Offset</source>
+            <translation>Offset</translation>
+        </message>
+        <message>
+            <source>Offset in payload</source>
+            <translation>Offset în payload</translation>
+        </message>
+        <message>
+            <source>Old firmware embedded parse failed: %1</source>
+            <translation>Parsearea firmware-ului vechi a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Open FirmwareScope research corpus directory</source>
+            <translation>Directorul corporației de cercetare Open FirmwareScope</translation>
+        </message>
+        <message>
+            <source>Open a research corpus before SBOM comparison.</source>
+            <translation>Deschideți o corporație de cercetare înainte de compararea SBOM-ului.</translation>
+        </message>
+        <message>
+            <source>Open a research corpus before exporting a dossier.</source>
+            <translation>Deschideți o corporație de cercetare înainte de exportarea unui dosar.</translation>
+        </message>
+        <message>
+            <source>Open a research corpus before filesystem comparison.</source>
+            <translation>Deschideți o corporație de cercetare înainte de compararea sistemului de fișiere.</translation>
+        </message>
+        <message>
+            <source>Open a research corpus before lineage analysis.</source>
+            <translation>Deschideți o corporație de cercetare înainte de analiza genealogică.</translation>
+        </message>
+        <message>
+            <source>Open a research corpus before loading the knowledge graph.</source>
+            <translation>Deschideți o corporație de cercetare înainte de încărcarea graficului de cunoștințe.</translation>
+        </message>
+        <message>
+            <source>Open a research corpus before matching source references.</source>
+            <translation>Deschideți o corporație de cercetare înainte de potrivirea referințelor surselor.</translation>
+        </message>
+        <message>
+            <source>Open a research corpus before running advanced queries.</source>
+            <translation>Deschideți o corporație de cercetare înainte de rularea interogărilor avansate.</translation>
+        </message>
+        <message>
+            <source>Open a research corpus before similarity analysis.</source>
+            <translation>Deschide un corpus de cercetare înainte de analiza de similaritate.</translation>
+        </message>
+        <message>
+            <source>Open a research corpus first.</source>
+            <translation>Deschide mai întâi un corpus de cercetare.</translation>
+        </message>
+        <message>
+            <source>Open isolated project in Ghidra GUI</source>
+            <translation>Deschide proiectul izolat în Ghidra GUI</translation>
+        </message>
+        <message>
+            <source>Open or create a research corpus before adding firmware.</source>
+            <translation>Deschide sau creează un corpus de cercetare înainte de a adăuga firmware.</translation>
+        </message>
+        <message>
+            <source>Open or create a research corpus before searching.</source>
+            <translation>Deschide sau creează un corpus de cercetare înainte de a căuta.</translation>
+        </message>
+        <message>
+            <source>Open or create a research corpus first.</source>
+            <translation>Deschide sau creează un corpus de cercetare mai întâi.</translation>
+        </message>
+        <message>
+            <source>Opened corpus firmware in workspace</source>
+            <translation>Corpusul de firmware deschis în spațiul de lucru</translation>
+        </message>
+        <message>
+            <source>Opened research corpus</source>
+            <translation>Corpusul de cercetare deschis</translation>
+        </message>
+        <message>
+            <source>Opened research corpus %1 (%2 firmware image(s)).</source>
+            <translation>A fost deschis corpusul de cercetare %1 (%2 imagine de firmware).</translation>
+        </message>
+        <message>
+            <source>Opened research corpus (%1 indexed firmware image(s), schema v%2).</source>
+            <translation>A fost deschis corpusul de cercetare (%1 imagini de firmware indexate, schema v%2).</translation>
+        </message>
+        <message>
+            <source>Opening corpus database…</source>
+            <translation>Se deschide baza de date a corpului…</translation>
+        </message>
+        <message>
+            <source>Original firmware source is missing or no longer a safe regular file: %1</source>
+            <translation>Firmware-ul original este lipsă sau nu mai este un fișier regulat sigur: %1</translation>
+        </message>
+        <message>
+            <source>Original image bytes</source>
+            <translation>Byte-urile imaginii originale</translation>
+        </message>
+        <message>
+            <source>Parameters</source>
+            <translation>Parametrii</translation>
+        </message>
+        <message>
+            <source>Parser version</source>
+            <translation>Versiunea parserului</translation>
+        </message>
+        <message>
+            <source>Parsing new embedded filesystem tree…</source>
+            <translation>Parsează nou arbore embedded filesystem…</translation>
+        </message>
+        <message>
+            <source>Parsing old embedded filesystem tree…</source>
+            <translation>Parsează vechiul arbore embedded filesystem…</translation>
+        </message>
+        <message>
+            <source>Physical offset</source>
+            <translation>Offset fizic</translation>
+        </message>
+        <message>
+            <source>Project backup failed: %1</source>
+            <translation>Backup-ul proiectului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Query complete</source>
+            <translation>Interogarea completă</translation>
+        </message>
+        <message>
+            <source>Query failed: %1</source>
+            <translation>Interogarea a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Query returned %1 row(s) of %2 total (%3 mode).</source>
+            <translation>Interogarea a returnat %1 rând(uri) din %2 în total (%3 mod).</translation>
+        </message>
+        <message>
+            <source>Querying indexed corpus metadata…</source>
+            <translation>Interogarea metadatelor corpusului indexat…</translation>
+        </message>
+        <message>
+            <source>RVA (derived)</source>
+            <translation>RVA (derivat)</translation>
+        </message>
+        <message>
+            <source>Raw binary comparison</source>
+            <translation>Compararea binarului brut</translation>
+        </message>
+        <message>
+            <source>Refresh baseline review</source>
+            <translation>Revizuirea bazei de date</translation>
+        </message>
+        <message>
+            <source>Refreshed corpus index summary.</source>
+            <translation>Rezumat actualizat al indexului corpului de date.</translation>
+        </message>
+        <message>
+            <source>Removed corpus index entry</source>
+            <translation>Intrare ștersă din indexul corpului de date</translation>
+        </message>
+        <message>
+            <source>Removed corpus index entry %1; the original firmware source file was not modified or deleted.</source>
+            <translation>Ștersă intrarea din indexul corpului de date %1; fișierul sursă original al firmware-ului nu a fost modificat sau șters.</translation>
+        </message>
+        <message>
+            <source>Reports</source>
+            <translation>Rapoarte</translation>
+        </message>
+        <message>
+            <source>Research corpus query</source>
+            <translation>Interogarea corpusului de cercetare</translation>
+        </message>
+        <message>
+            <source>Research dossier export failed: %1</source>
+            <translation>Exportul dosarului de cercetare eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Research dossier exported</source>
+            <translation>Dosarul de cercetare a fost exportat</translation>
+        </message>
+        <message>
+            <source>Research dossier exported (%1 bytes); metadata/evidence links only.</source>
+            <translation>Dosarul de cercetare a fost exportat (%1 octeți); link-uri către dovezi/metadate doar.</translation>
+        </message>
+        <message>
+            <source>Research dossier inspection failed: %1</source>
+            <translation>Eșecul inspecției dosarului de cercetare: %1</translation>
+        </message>
+        <message>
+            <source>Research dossiers/bundles (*.json);;All files (*)</source>
+            <translation>Dosare/pachete de cercetare (*.json);;Toate fișierele (*)</translation>
+        </message>
+        <message>
+            <source>Running bounded corpus query…</source>
+            <translation>Se rulează interogarea limitată a corpusului…</translation>
+        </message>
+        <message>
+            <source>Running bounded executables similarity over corpus metadata…</source>
+            <translation>Se rulează similaritatea executabililor peste metadata corpus…</translation>
+        </message>
+        <message>
+            <source>SBOM comparison cancelled.</source>
+            <translation>Compararea SBOM a fost anulată.</translation>
+        </message>
+        <message>
+            <source>SBOM comparison complete</source>
+            <translation>Compararea SBOM a fost finalizată</translation>
+        </message>
+        <message>
+            <source>SBOM comparison failed: %1</source>
+            <translation>Compararea SBOM eșuată: %1</translation>
+        </message>
+        <message>
+            <source>SBOM evolution comparison</source>
+            <translation>Compararea evoluției SBOM</translation>
+        </message>
+        <message>
+            <source>SHA-256</source>
+            <translation>SHA-256</translation>
+        </message>
+        <message>
+            <source>Security Review</source>
+            <translation>Revizuire Securitate</translation>
+        </message>
+        <message>
+            <source>Select a local authorized source reference JSON file.</source>
+            <translation>Selectați un fișier JSON de referință local autorizat.</translation>
+        </message>
+        <message>
+            <source>Select a target executable artifact SHA-256 or run all pairs.</source>
+            <translation>Selectați SHA-256 al artefactului executabil țintă sau rulați toate perechile.</translation>
+        </message>
+        <message>
+            <source>Select at least one corpus firmware for the research dossier.</source>
+            <translation>Selectați cel puțin un firmware corpus pentru dosarul de cercetare.</translation>
+        </message>
+        <message>
+            <source>Select authorized local source reference metadata</source>
+            <translation>Selectați metadate de referință locale autorizate</translation>
+        </message>
+        <message>
+            <source>Select two indexed firmware images for SBOM evolution.</source>
+            <translation>Selectați două imagini de firmware indexate pentru evoluția SBOM.</translation>
+        </message>
+        <message>
+            <source>Select two indexed firmware images for filesystem comparison.</source>
+            <translation>Selectați două imagini de firmware indexate pentru compararea sistemului de fișiere.</translation>
+        </message>
+        <message>
+            <source>Selected executable</source>
+            <translation>Executabil selectat</translation>
+        </message>
+        <message>
+            <source>Selected finding</source>
+            <translation>Găsit selectat</translation>
+        </message>
+        <message>
+            <source>Selected firmware is not indexed in the corpus: %1</source>
+            <translation>Imaginea de firmware selectată nu este indexată în corpus: %1</translation>
+        </message>
+        <message>
+            <source>Selected string</source>
+            <translation>Șir selectat</translation>
+        </message>
+        <message>
+            <source>Selecting bounded executable candidates…</source>
+            <translation>Se selectează candidați execuabili limitați…</translation>
+        </message>
+        <message>
+            <source>Serializing and validating metadata-only dossier…</source>
+            <translation>Serializează și validează dossierea cu metadate numai…</translation>
+        </message>
+        <message>
+            <source>Settings</source>
+            <translation>Setări</translation>
+        </message>
+        <message>
+            <source>Severity</source>
+            <translation>Severitate</translation>
+        </message>
+        <message>
+            <source>Signature</source>
+            <translation>Semnătură</translation>
+        </message>
+        <message>
+            <source>Signature scan</source>
+            <translation>Scanare semnături</translation>
+        </message>
+        <message>
+            <source>Similarity analysis cancelled.</source>
+            <translation>Analiza de similaritate anulată.</translation>
+        </message>
+        <message>
+            <source>Similarity analysis complete</source>
+            <translation>Analiza de similaritate completă</translation>
+        </message>
+        <message>
+            <source>Similarity analysis failed: %1</source>
+            <translation>Analiza de similaritate eșuată: %1</translation>
+        </message>
+        <message>
+            <source>Size</source>
+            <translation>Dimensiune</translation>
+        </message>
+        <message>
+            <source>Source evidence matching complete</source>
+            <translation>Verificarea completă a dovezilor din sursă finalizată.</translation>
+        </message>
+        <message>
+            <source>Source matching cancelled.</source>
+            <translation>Încetarea verificării sursei.</translation>
+        </message>
+        <message>
+            <source>Source matching failed: %1</source>
+            <translation>Verificarea sursei eșuată: %1</translation>
+        </message>
+        <message>
+            <source>Source reference metadata (*.json);;All files (*)</source>
+            <translation>Metadate surse ( *.json);;Toate fișierele (*)</translation>
+        </message>
+        <message>
+            <source>Source region</source>
+            <translation>Regiunea sursă</translation>
+        </message>
+        <message>
+            <source>Source-to-binary evidence matching</source>
+            <translation>Potrivire a dovezilor de analiză sursă-binar</translation>
+        </message>
+        <message>
+            <source>Strings</source>
+            <translation>Șiruri de caractere</translation>
+        </message>
+        <message>
+            <source>Structural comparison export supports JSON, CSV and HTML.</source>
+            <translation>Exportul comparației structurale suportă JSON, CSV și HTML.</translation>
+        </message>
+        <message>
+            <source>Structural firmware comparison</source>
+            <translation>Compararea firmware-ului structural</translation>
+        </message>
+        <message>
+            <source>Text</source>
+            <translation>Text</translation>
+        </message>
+        <message>
+            <source>The selected executable payload exceeds the 64 MiB Ghidra import bound.</source>
+            <translation>Fișierele executabile selectate depășesc limita de import Ghidra de 64 MiB.</translation>
+        </message>
+        <message>
+            <source>Timeline: %1 firmware image(s) (%2); %3 component histories; %4 explicit and %5 heuristic content relation(s).</source>
+            <translation>Cronologie: %1 imagine(i) de firmware (%2); %3 istoricul componentelor; %4 relații explicite și %5 relații de conținut heuristice.</translation>
+        </message>
+        <message>
+            <source>Unsupported report format.</source>
+            <translation>Format de raport neacceptat.</translation>
+        </message>
+        <message>
+            <source>Updated</source>
+            <translation>Actualizat</translation>
+        </message>
+        <message>
+            <source>Validated executables</source>
+            <translation>Executabile validate</translation>
+        </message>
+        <message>
+            <source>Warnings</source>
+            <translation>Atenționări</translation>
+        </message>
+        <message>
+            <source>checksum mismatch</source>
+            <translation>incompatibilitate checksum</translation>
+        </message>
+        <message>
+            <source>checksum valid</source>
+            <translation>checksum valid</translation>
+        </message>
+        <message>
+            <source>mismatch</source>
+            <translation>mismatch</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>nimic</translation>
+        </message>
+        <message>
+            <source>not available</source>
+            <translation>nu este disponibil</translation>
+        </message>
+        <message>
+            <source>resolved</source>
+            <translation>rezolvat</translation>
+        </message>
+        <message>
+            <source>unknown</source>
+            <translation>necunoscut</translation>
+        </message>
+        <message>
+            <source>unresolved</source>
+            <translation>neîntregit</translation>
+        </message>
+        <message>
+            <source>unversioned</source>
+            <translation>neversificat</translation>
+        </message>
+        <message>
+            <source>valid</source>
+            <translation>valid</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>da</translation>
+        </message>
     </context>
     <context>
         <name>ImageDocument</name>
@@ -12322,6 +13222,58 @@ Text (date neîncrezute din imagine): %4</translation>
         <message>
             <source>unmapped</source>
             <translation>necartat</translation>
+        </message>
+        <message>
+            <source>Architecture</source>
+            <translation>Arhitectură</translation>
+        </message>
+        <message>
+            <source>Duplicate block groups</source>
+            <translation>Grupuri de blocuri duplicate</translation>
+        </message>
+        <message>
+            <source>Entry point</source>
+            <translation>Punct de intrare</translation>
+        </message>
+        <message>
+            <source>Exports</source>
+            <translation>Exporturi</translation>
+        </message>
+        <message>
+            <source>Failed</source>
+            <translation>Eșec</translation>
+        </message>
+        <message>
+            <source>Format</source>
+            <translation>Format</translation>
+        </message>
+        <message>
+            <source>Imports</source>
+            <translation>Importuri</translation>
+        </message>
+        <message>
+            <source>Large erased runs</source>
+            <translation>Rulări mari șterse</translation>
+        </message>
+        <message>
+            <source>Large zero runs</source>
+            <translation>Rulări mari zero</translation>
+        </message>
+        <message>
+            <source>Printable byte ratio</source>
+            <translation>Raport de biți imprimabile</translation>
+        </message>
+        <message>
+            <source>Sections</source>
+            <translation>Secțiuni</translation>
+        </message>
+        <message>
+            <source>Warnings</source>
+            <translation>Atenționări</translation>
+        </message>
+        <message>
+            <source>Zero bytes</source>
+            <translation>Zero bytes</translation>
         </message>
     </context>
     <context>
@@ -13372,6 +14324,22 @@ Fișier: %5 %6</translation>
             <source>unparsed subject</source>
             <translation>subiect neparsat</translation>
         </message>
+        <message>
+            <source>Firmware update</source>
+            <translation>Actualizare firmware</translation>
+        </message>
+        <message>
+            <source>SHA-256: %1</source>
+            <translation>SHA-256: %1</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>da</translation>
+        </message>
     </context>
     <context>
         <name>SemanticCompare</name>
@@ -13546,6 +14514,26 @@ Fișier: %5 %6</translation>
         <message>
             <source>timestamp %1 -&gt; %2</source>
             <translation>timestamp %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>mismatch</source>
+            <translation>mismatch</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>section count %1 -&gt; %2</source>
+            <translation>număr de secțiuni %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>valid</source>
+            <translation>valid</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>da</translation>
         </message>
     </context>
     <context>
@@ -14344,6 +15332,10 @@ Fișier: %5 %6</translation>
             <source>Unnamed FFS module</source>
             <translation>Modul FFS neanunat</translation>
         </message>
+        <message>
+            <source>No parsed firmware image is available.</source>
+            <translation>Nu este disponibilă imaginea de firmware parsată.</translation>
+        </message>
     </context>
     <context>
         <name>EmbeddedAnalysis</name>
@@ -14450,6 +15442,10 @@ Fișier: %5 %6</translation>
         <message>
             <source>startup configuration present: %1</source>
             <translation>Configurația de pornire este prezentă: %1</translation>
+        </message>
+        <message>
+            <source>; bounded/truncated</source>
+            <translation>; limitat/truncat</translation>
         </message>
     </context>
     <context>
@@ -15313,6 +16309,46 @@ Fișier: %5 %6</translation>
             <source>uImage uncompressed payload</source>
             <translation>Payload-ul uImage necomprimat</translation>
         </message>
+        <message>
+            <source>; bounded/truncated</source>
+            <translation>; limitat/truncat</translation>
+        </message>
+        <message>
+            <source>Compressed input is empty.</source>
+            <translation>Intrarea comprimată este goală.</translation>
+        </message>
+        <message>
+            <source>Decoded payload</source>
+            <translation>Payload decodat</translation>
+        </message>
+        <message>
+            <source>Firmware image</source>
+            <translation>Imagine firmware</translation>
+        </message>
+        <message>
+            <source>Image</source>
+            <translation>Imagine</translation>
+        </message>
+        <message>
+            <source>Original image bytes</source>
+            <translation>Byte-urile imaginii originale</translation>
+        </message>
+        <message>
+            <source>TE image</source>
+            <translation>Imagine TE</translation>
+        </message>
+        <message>
+            <source>UEFI capsule</source>
+            <translation>Capsulă UEFI</translation>
+        </message>
+        <message>
+            <source>UEFI firmware volume</source>
+            <translation>Volum de firmware UEFI</translation>
+        </message>
+        <message>
+            <source>Unknown</source>
+            <translation>Necunoscut</translation>
+        </message>
     </context>
     <context>
         <name>EmbeddedPage</name>
@@ -15485,6 +16521,42 @@ Sursă: %4 · original: %5</translation>
         <message>
             <source>not observed</source>
             <translation>nu a fost observat</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>Certificates</source>
+            <translation>Certificate</translation>
+        </message>
+        <message>
+            <source>EVIDENCE DETAIL</source>
+            <translation>DETALII PROBE</translation>
+        </message>
+        <message>
+            <source>Executables</source>
+            <translation>Executabile</translation>
+        </message>
+        <message>
+            <source>Extraction failed: %1</source>
+            <translation>Eșecul extragerii a avut loc: %1</translation>
+        </message>
+        <message>
+            <source>Format</source>
+            <translation>Format</translation>
+        </message>
+        <message>
+            <source>No image open</source>
+            <translation>Nu este deschisă nicio imagine</translation>
+        </message>
+        <message>
+            <source>Nodes</source>
+            <translation>Noduri</translation>
+        </message>
+        <message>
+            <source>Warnings: %1</source>
+            <translation>Atenționări: %1</translation>
         </message>
     </context>
     <context>
@@ -16027,6 +17099,14 @@ Sursă: %4 · original: %5</translation>
             <source>short read</source>
             <translation>Citire scurt</translation>
         </message>
+        <message>
+            <source>Destination file already exists; refusing to overwrite: %1</source>
+            <translation>Fișierul de destinație există deja; refuz să suprascriu: %1</translation>
+        </message>
+        <message>
+            <source>Extraction failed: %1</source>
+            <translation>Eșecul extragerii a avut loc: %1</translation>
+        </message>
     </context>
     <context>
         <name>ElfMetadata</name>
@@ -16061,6 +17141,2207 @@ Sursă: %4 · original: %5</translation>
         <message>
             <source>Unsupported ELF class/endianness/version identification.</source>
             <translation>Identificarea claselor/endian-urilor/versiunilor ELF nu este suportată.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ComponentLineage</name>
+        <message>
+            <source>Artifact content evidence is incomplete across observations; preserved versus modified content cannot be established.</source>
+            <translation>Probele conexe ale obiectului sunt incomplete în observațiile efectuate; nu poate fi stabilit dacă conținutul a fost modificat sau nu.</translation>
+        </message>
+        <message>
+            <source>Artifact content is unchanged but directory location differs (%1 -&gt; %2).</source>
+            <translation>Conținutul obiectului este nealterat, dar locația directorului diferă (%1 -&gt; %2).</translation>
+        </message>
+        <message>
+            <source>Artifact content is unchanged but file name differs (%1 -&gt; %2).</source>
+            <translation>Conținutul obiectului este nealterat, dar numele fișierului diferă (%1 -&gt; %2).</translation>
+        </message>
+        <message>
+            <source>Artifact content is unchanged while source paths differ.</source>
+            <translation>Conținutul obiectului rămâne neîntrecut în timp ce traseele sursă diferă.</translation>
+        </message>
+        <message>
+            <source>At least one observation is reference-only and is not counted as confirmed component presence.</source>
+            <translation>O observație este doar referințială și nu este numărată ca prezență confirmată a componentei.</translation>
+        </message>
+        <message>
+            <source>Candidate relation ordered by timeline position only; shared content is not proof of direct firmware descent or version ordering.</source>
+            <translation>Relația candidat ordonată doar după poziția în cronologie; conținutul partajat nu este dovada unei descendențe directe de firmware sau a ordinii versiunilor.</translation>
+        </message>
+        <message>
+            <source>Component evidence conflicts are also present; review conflicts before relying on lineage.</source>
+            <translation>Există, de asemenea, conflicte de dovezi pentru componente; revizuiți conflictele înainte de a vă baza pe linia genealogică.</translation>
+        </message>
+        <message>
+            <source>Component evidence conflicts are present (%1).</source>
+            <translation>Există conflicte de dovezi pentru componente (%1).</translation>
+        </message>
+        <message>
+            <source>Component history bound (%1) reached; remaining components were not analyzed.</source>
+            <translation>A fost atinsă limita pentru istoria componentei (%1); componentele rămase nu au fost analizate.</translation>
+        </message>
+        <message>
+            <source>Component lineage is assembled from observed indexed metadata and content hashes. Absence in another firmware, version ordering and shared content do not prove addition, removal, direct descent or ancestry. Explicit user parent metadata is marked separately.</source>
+            <translation>Linia componentelor este asamblată din metadate indexate observate și hash-uri de conținut. Absența în alt firmware, ordinea versiunilor și conținutul partajat nu dovedesc adăugare, eliminare, descendență directă sau ancestrie. Metadatele părinte explicite sunt marcate separat.</translation>
+        </message>
+        <message>
+            <source>Conflicting component evidence was recorded across revisions without content hash resolution.</source>
+            <translation>Dovezile conflictuale au fost înregistrate pe parcursul reviziunilor fără rezolvarea hash-ului conținutului.</translation>
+        </message>
+        <message>
+            <source>Conflicting observation recorded: %1</source>
+            <translation>Observație conflictuală înregistrată: %1</translation>
+        </message>
+        <message>
+            <source>Corpus contains no indexed firmware images.</source>
+            <translation>Corpul nu conține imagini de firmware indexate.</translation>
+        </message>
+        <message>
+            <source>Corpus is not open.</source>
+            <translation>Corpul de date nu este deschis.</translation>
+        </message>
+        <message>
+            <source>Explicit user metadata is not independently verified firmware descent evidence.</source>
+            <translation>Metadatele utilizator explicite nu sunt dovezi independente de descendență a firmware-ului.</translation>
+        </message>
+        <message>
+            <source>Explicit user-supplied parent metadata links child %1 to parent %2.</source>
+            <translation>Metadatele părinte furnizate de utilizator leagă copilul %1 de parentul %2.</translation>
+        </message>
+        <message>
+            <source>Explicit version metadata differs (%1 -&gt; %2) but no linked artifact content hashes are available; rebuilt/modified state is ambiguous.</source>
+            <translation>Metadatele explicite ale versiunii diferă (%1 -&gt; %2), dar nu sunt disponibile hash-uri de conținut ale artefactelor legate; starea reconstruită/modificată este ambiguă.</translation>
+        </message>
+        <message>
+            <source>Explicit version metadata differs across observations (%1 -&gt; %2).</source>
+            <translation>Metadatele explicite ale versiunii diferă în observații (%1 -&gt; %2).</translation>
+        </message>
+        <message>
+            <source>Firmware record declares parent SHA-256 %1 (user-provided metadata).</source>
+            <translation>Înregistrarea de firmware declară părinte SHA-256 %1 (metadate furnizate de utilizator).</translation>
+        </message>
+        <message>
+            <source>First observed after earlier indexed firmware %1 in the same device family; observed addition candidate only (absence in earlier incomplete/other images is not proof).</source>
+            <translation>A apărut prima dată după firmware-ul indexat anterior %1 din aceeași familie de dispozitive; candidatul la adăugare este doar (lipsa în imagini anterioare incomplete/alte imagini nu este o dovadă).</translation>
+        </message>
+        <message>
+            <source>Heuristic relationship based on shared indexed content only; branching families and missing intermediate releases are not ruled out. Version labels are never used to infer ancestry.</source>
+            <translation>Relație heuristică bazată doar pe conținut indexat în comun; ramurile genealogice și versiunile intermediare lipsă nu sunt excluse. Etichetele de versiune nu sunt niciodată folosite pentru a deduce originea.</translation>
+        </message>
+        <message>
+            <source>Identical artifact content SHA-256 set preserved across observations (%1 hash(es)): %2.</source>
+            <translation>Conținutul artefactului identic SHA-256 (%1 hash(uri)): %2.</translation>
+        </message>
+        <message>
+            <source>Linked artifact content hashes are disjoint across observations while explicit version metadata did not change; content modification is observed.</source>
+            <translation>Hash-urile conținutului artefactului legat sunt disjuncte în observații, în timp ce metadatele explicite de versiune nu s-au schimbat; modificarea conținutului este observată.</translation>
+        </message>
+        <message>
+            <source>Linked artifact content hashes are disjoint and explicit version metadata differs (%1 -&gt; %2).</source>
+            <translation>Hash-urile conținutului artefactului legat sunt disjuncte și metadatele explicite de versiune diferă (%1 -&gt; %2).</translation>
+        </message>
+        <message>
+            <source>Multiple observations exist without linked artifact content or differing explicit version metadata; lineage state is ambiguous.</source>
+            <translation>Există mai multe observații fără conținut de artefacte legate sau cu metadate explicite de versiune diferite; starea de filiație este ambiguă.</translation>
+        </message>
+        <message>
+            <source>No content or version evidence distinguishes preserved from modified components.</source>
+            <translation>Niciun conținut sau dovadă de versiune nu distinge componentele conservate de cele modificate.</translation>
+        </message>
+        <message>
+            <source>Not observed in later indexed firmware %1 in the same device family; removal is not proved.</source>
+            <translation>Nu a fost observat în firmware-ul indexat mai târziu %1 din aceeași familie de dispozitive; eliminarea nu este dovedită.</translation>
+        </message>
+        <message>
+            <source>Observed in %1 indexed firmware image(s) between timeline positions %2 and %3 (%4).</source>
+            <translation>Observat în %1 firmware-ul indexat imagine(a/e) din intervalul cronologic dintre pozițiile %2 și %3 (%4).</translation>
+        </message>
+        <message>
+            <source>Observed only as references or strings; component presence in the firmware is not established.</source>
+            <translation>Observat doar ca referințe sau șiruri; prezența componentelor în firmware nu este stabilită.</translation>
+        </message>
+        <message>
+            <source>Only one indexed firmware observation is available; no lineage change is inferred.</source>
+            <translation>Doar o observație indexată privind firmware-ul este disponibilă; nu se inferează nicio schimbare de linie genealogică.</translation>
+        </message>
+        <message>
+            <source>Only one or some observations link to indexed artifact SHA-256 values; content identity across revisions is ambiguous.</source>
+            <translation>Doar una sau câteva observații fac legătura cu valorile SHA-256 ale artefactlor indexate; identitatea conținutului în reviziuni este ambiguă.</translation>
+        </message>
+        <message>
+            <source>Shared artifact SHA-256: %1 (%2).</source>
+            <translation>Fișier SHA-256 partajat: %1 (%2).</translation>
+        </message>
+        <message>
+            <source>Shared content-addressed artifacts: %1 (ratio %2 of the smaller firmware's indexed artifacts).</source>
+            <translation>Fișiere conținând informații partajate: %1 (raport %2 din numărul total de fișiere indexate ale firmware-ului mai mic).</translation>
+        </message>
+        <message>
+            <source>Some artifact content hashes are shared (%1) while observation artifact sets differ; component content changed or additional artifacts were linked.</source>
+            <translation>Unele hash-uri de conținut ale artefactelor sunt împărțite (%1) în timp ce seturile de artefacte observate diferă; conținutul componentelor s-a schimbat sau au fost legate artefacte suplimentare.</translation>
+        </message>
+        <message>
+            <source>Source path set changed across observations (%1 path(s) first, %2 path(s) last); path mapping is heuristic.</source>
+            <translation>Calea sursei a fost modificată în timpul observațiilor (%1 cale(uri) inițial, %2 cale(uri) ulterior); maparea căilor este heuristică.</translation>
+        </message>
+        <message>
+            <source>Timeline of %1 firmware image(s) (%2); %3 component histories: %4 exact preserved, %5 modified, %6 rebuilt, %7 renamed, %8 moved, %9 ambiguous, %10 referenced-only, %11 single-observation; %12 explicit and %13 heuristic content relations.</source>
+            <translation>Cronologie a %1 imagini de firmware (%2); %3 istorii ale componentelor: %4 păstrate exact, %5 modificate, %6 reconstruite, %7 redenumite, %8 mutate, %9 ambigue, %10 referite doar, %11 cu o singură observație; %12 explicite și %13 relații de conținut euristice.</translation>
+        </message>
+        <message>
+            <source>Version metadata alone does not establish direct descent, content modification or ancestry.</source>
+            <translation>Eticheta de versiune singură nu stabilește o descendență directă, modificarea conținutului sau ascendenta.</translation>
+        </message>
+    </context>
+    <context>
+        <name>CorpusIndex</name>
+        <message>
+            <source>Artifact count bound (%1) reached; remaining artifacts were not indexed.</source>
+            <translation>Numărul de artefacte limitat (%1) atins; artefactle rămase nu au fost indexate.</translation>
+        </message>
+        <message>
+            <source>Cannot commit corpus indexing transaction: %1</source>
+            <translation>Nu se poate confirma tranzacția de indexare a corpusului: %1</translation>
+        </message>
+        <message>
+            <source>Cannot configure corpus database: %1</source>
+            <translation>Nu se poate configura baza de date a corpusului: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create corpus directory '%1'.</source>
+            <translation>Nu se poate crea directorul corpusului '%1'.</translation>
+        </message>
+        <message>
+            <source>Cannot open corpus database '%1': %2</source>
+            <translation>Nu se poate deschide baza de date a corpusului '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot open firmware read-only: %1</source>
+            <translation>Nu se poate deschide firmware-ul în modul read-only: %1</translation>
+        </message>
+        <message>
+            <source>Cannot read corpus schema version: %1</source>
+            <translation>Nu se poate citi schema versiunii corpusului: %1</translation>
+        </message>
+        <message>
+            <source>Cannot start corpus indexing transaction: %1</source>
+            <translation>Nu se poate începe tranzacția de indexare a corpusului: %1</translation>
+        </message>
+        <message>
+            <source>Cannot start corpus removal transaction: %1</source>
+            <translation>Nu se poate începe tranzacția de eliminare a corpusului: %1</translation>
+        </message>
+        <message>
+            <source>Corpus SQLite integrity check reported: %1</source>
+            <translation>Verificarea integrității bazei de date SQLite 'Corpus' raportată: %1</translation>
+        </message>
+        <message>
+            <source>Corpus database already exists; refusing to overwrite: %1</source>
+            <translation>Baza de date 'Corpus' există deja; refuzul de a suprascrie: %1</translation>
+        </message>
+        <message>
+            <source>Corpus database is missing, not a regular file or is a symbolic link: %1</source>
+            <translation>Baza de date 'Corpus' lipsește, nu este un fișier obișnuit sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Corpus directory already exists and is not empty; refusing to reuse or overwrite: %1</source>
+            <translation>Directorul corpului de date există deja și nu este gol; refuz să reutilizez sau să suprascriu: %1</translation>
+        </message>
+        <message>
+            <source>Corpus firmware indexing failed: %1</source>
+            <translation>Indexarea firmware-ului din corpul de date a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus foreign-key check failed: %1</source>
+            <translation>Verificarea referințelor externe ale corpului de date a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus foreign-key check reported an orphaned reference in table '%1'.</source>
+            <translation>Verificarea referințelor externe a raportat o referință orphan în tabelul '%1'.</translation>
+        </message>
+        <message>
+            <source>Corpus indexing limits are outside supported bounds.</source>
+            <translation>Limitele indexării corpului de date se află în afara intervalului suportat.</translation>
+        </message>
+        <message>
+            <source>Corpus indexing transaction failed: %1</source>
+            <translation>Tranzacția de indexare a corpului de date a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus integrity check failed: %1</source>
+            <translation>Verificarea integrității corpului de date a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus is not open.</source>
+            <translation>Corpul de date nu este deschis.</translation>
+        </message>
+        <message>
+            <source>Corpus root directory path is empty.</source>
+            <translation>Calea către directorul rădăcină al Corpului este goală.</translation>
+        </message>
+        <message>
+            <source>Corpus root is missing, not a directory or is a symbolic link: %1</source>
+            <translation>Directorul rădăcină al Corpului lipsește, nu este un director sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Corpus root is not a safe directory: %1</source>
+            <translation>Directorul rădăcină al Corpului nu este un director sigur: %1</translation>
+        </message>
+        <message>
+            <source>Corpus root must be a real directory (not a symbolic link or file): %1</source>
+            <translation>Directorul rădăcină al Corpului trebuie să fie un director real (nu un link simbolic sau fișier): %1</translation>
+        </message>
+        <message>
+            <source>Database is not a FirmwareScope research corpus (missing schema identifier).</source>
+            <translation>Baza de date nu este un corpus de cercetare FirmwareScope (lipsesc identificatorii schemei).</translation>
+        </message>
+        <message>
+            <source>Embedded analysis reported truncation or unsupported content; some evidence may be incomplete.</source>
+            <translation>Analiza încorporată a raportat tăierea sau conținutul neacceptat; unele probe pot fi incomplete.</translation>
+        </message>
+        <message>
+            <source>Embedded file exceeded artifact/hash bounds and was not indexed.</source>
+            <translation>Fișierul încorporat a depășit limitele artefactului/hash-ului și nu a fost indexat.</translation>
+        </message>
+        <message>
+            <source>Embedded filesystem tree</source>
+            <translation>Arborele sistemului de fișiere integrat</translation>
+        </message>
+        <message>
+            <source>Embedded node exceeds configured read bound.</source>
+            <translation>Nodul integrat depășește limita configurată de citire.</translation>
+        </message>
+        <message>
+            <source>Embedded node has no readable content.</source>
+            <translation>Nodul integrat nu are conținut lizibil.</translation>
+        </message>
+        <message>
+            <source>Embedded parser reported truncation; additional embedded content was not indexed.</source>
+            <translation>Parser-ul integrat a raportat tăiere; conținut suplimentar integrat nu a fost indexat.</translation>
+        </message>
+        <message>
+            <source>Explicit parent SHA-256 is not a 64-character lowercase hex digest.</source>
+            <translation>SHA-256 părinte explicit nu este un hash hexadecimal de 64 de caractere minuscule.</translation>
+        </message>
+        <message>
+            <source>Firmware hash is not registered in the corpus.</source>
+            <translation>Hash-ul firmware-ului nu este înregistrat în corpus.</translation>
+        </message>
+        <message>
+            <source>Firmware is not registered in this corpus: %1</source>
+            <translation>Firmware-ul nu este înregistrat în acest corpus: %1</translation>
+        </message>
+        <message>
+            <source>Firmware path is missing, not a regular file or is a symbolic link: %1</source>
+            <translation>Calea firmware-ului lipsește, nu este un fișier obișnuit sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Genealogy link requires two distinct valid firmware SHA-256 values.</source>
+            <translation>Legătura genealogică necesită două valori distincte și valide SHA-256 pentru firmware.</translation>
+        </message>
+        <message>
+            <source>Internal corpus indexing error: invalid artifact SHA-256.</source>
+            <translation>Eroare internă de indexare a corpusului: SHA-256 invalid al artefactului.</translation>
+        </message>
+        <message>
+            <source>Invalid artifact SHA-256.</source>
+            <translation>SHA-256 invalid al artefactului.</translation>
+        </message>
+        <message>
+            <source>Invalid firmware SHA-256.</source>
+            <translation>SHA-256 invalid al firmware-ului.</translation>
+        </message>
+        <message>
+            <source>Original executable file</source>
+            <translation>Fișier executabil original</translation>
+        </message>
+        <message>
+            <source>Original firmware file is missing or no longer a safe regular file; corpus entry cannot be rebuilt: %1</source>
+            <translation>Fișierul de firmware original este lipsă sau nu mai este un fișier regulat sigur; nu poate fi reconstruit intrarea din corpus: %1</translation>
+        </message>
+        <message>
+            <source>Original firmware source file is missing or no longer a safe regular file.</source>
+            <translation>Fișierul sursă de firmware original este lipsă sau nu mai este un fișier regulat sigur.</translation>
+        </message>
+        <message>
+            <source>Parsed UEFI firmware tree</source>
+            <translation>Arborele firmware-ului UEFI parsat</translation>
+        </message>
+        <message>
+            <source>Per-kind artifact bound (%1) reached for '%2'.</source>
+            <translation>Legătura per-tip de artefacte (%1) a fost atinsă pentru '%2'.</translation>
+        </message>
+        <message>
+            <source>Short read from embedded node content.</source>
+            <translation>Citire scurtă din conținutul nodului încorporat.</translation>
+        </message>
+        <message>
+            <source>Some embedded file content could not be hashed within bounds.</source>
+            <translation>Anumit conținut al fișierelor incorporate nu putea fi hash-uit în limitele definite.</translation>
+        </message>
+        <message>
+            <source>Source bytes match the registered SHA-256 and size.</source>
+            <translation>Bytele surse corespund identificatorului SHA-256 și dimensiunii înregistrate.</translation>
+        </message>
+        <message>
+            <source>Source file bytes or size no longer match the registered corpus identity.</source>
+            <translation>Bytele sau dimensiunea fișierului sursă nu mai corespund identității înregistrate a corpusului.</translation>
+        </message>
+        <message>
+            <source>UEFI artifact exceeded configured artifact/hash bounds and was skipped.</source>
+            <translation>Articolul UEFI a depășit limitele configurate pentru artefacte/hash-uri și a fost omis.</translation>
+        </message>
+        <message>
+            <source>Unrecognized firmware/binary</source>
+            <translation>Firmware/binar necunoscut</translation>
+        </message>
+        <message>
+            <source>Unsupported corpus query mode '%1'.</source>
+            <translation>Modul de interogare al corpusului neacceptat '%1'.</translation>
+        </message>
+        <message>
+            <source>Unsupported corpus schema version %1 / identifier '%2' (expected %3 / %4).</source>
+            <translation>Schema versiunii corpusului neacceptată %1 / identificatorul '%2' (așteptată %3 / %4).</translation>
+        </message>
+        <message>
+            <source>User-authorized local firmware file</source>
+            <translation>Fișier firmware autorizat de utilizator</translation>
+        </message>
+    </context>
+    <context>
+        <name>ExecutableSimilarity</name>
+        <message>
+            <source>%1 (%2): %3 evidence item(s).</source>
+            <translation>%1 (%2): %3 element(e) de dovezi.</translation>
+        </message>
+        <message>
+            <source>, executable</source>
+            <translation>, executabil</translation>
+        </message>
+        <message>
+            <source>An inconclusive result means this metadata comparison found no evidence; it does not prove unrelated origin.</source>
+            <translation>Un rezultat inconcludent înseamnă că această comparație de metadate nu a găsit nicio dovadă; nu demonstrează originea neînrudită.</translation>
+        </message>
+        <message>
+            <source>At least one executable payload could not be normalized for comparison.</source>
+            <translation>Unul sau mai multe payload-uri executabile nu au putut fi normalizate pentru comparare.</translation>
+        </message>
+        <message>
+            <source>Build identifier metadata is identical (%1); this does not prove the same source revision.</source>
+            <translation>Metadatele identificatorului de construire sunt identice (%1); acest lucru nu demonstrează aceeași revizuire a sursei.</translation>
+        </message>
+        <message>
+            <source>Content section name layout matches (%1 sections) but section content hashes do not fully match.</source>
+            <translation>Aranjamentul numelor de secțiuni ale conținutului se potrivește (%1 secțiuni), dar hash-urile conținutului secțiunilor nu corespund în totalitate.</translation>
+        </message>
+        <message>
+            <source>Corpus is not open.</source>
+            <translation>Corpul de date nu este deschis.</translation>
+        </message>
+        <message>
+            <source>Cross-architecture comparison is metadata-level only; matching instructions are not compared.</source>
+            <translation>Compararea pe arhitecturi este doar la nivel de metadate; instrucțiunile nu sunt comparate.</translation>
+        </message>
+        <message>
+            <source>Exact full-content identity</source>
+            <translation>Identitate completă a conținutului</translation>
+        </message>
+        <message>
+            <source>Exact normalized-content identity</source>
+            <translation>Identitate exactă normalizată conținut</translation>
+        </message>
+        <message>
+            <source>Executable sizes are within 5% (%1 vs %2 bytes).</source>
+            <translation>Dimensiunile executabile se află în limitele de +/- 5% (%1 față de %2 bytes).</translation>
+        </message>
+        <message>
+            <source>Format/architecture differs: %1 %2-bit %3 %4 vs %5 %6-bit %7 %8; instruction-level equivalence is not evaluated.</source>
+            <translation>Diferă formatul/arhitectura: %1 %2-bit %3 %4 față de %5 %6-bit %7 %8; nu este evaluată echivalența la nivel de instrucțiune.</translation>
+        </message>
+        <message>
+            <source>Full-file SHA-256 values are identical: %1.</source>
+            <translation>Valorile SHA-256 complete ale fișierului sunt identice: %1.</translation>
+        </message>
+        <message>
+            <source>Imported/exported function-level similarity</source>
+            <translation>Similaritate la nivel de funcție importată/exportată</translation>
+        </message>
+        <message>
+            <source>Inconclusive relationship</source>
+            <translation>Relație nesigură</translation>
+        </message>
+        <message>
+            <source>Metadata similarity</source>
+            <translation>Similaritate a metadatelor</translation>
+        </message>
+        <message>
+            <source>No matching content, section, symbol or build metadata evidence was found within the supported comparison classes.</source>
+            <translation>Nu au fost găsite conținuturi, secțiuni, simboluri sau metadate de build potrivite în clasele de comparare suportate.</translation>
+        </message>
+        <message>
+            <source>Non-executable content sections matched (%1 section(s), %2 bytes) without a significant executable-section match; this is weaker than structural code evidence.</source>
+            <translation>Secțiunile fără execuție au fost potrivite (%1 secțiune(a/e), %2 octeți) fără o potrivire semnificativă cu secțiuni executabile; acesta este un nivel mai slab decât dovezile de cod structural.</translation>
+        </message>
+        <message>
+            <source>Normalized content SHA-256 values are identical (%1) while full-file hashes differ (layout/metadata or symbol-table difference).</source>
+            <translation>Valorile SHA-256 ale conținutului normalizat sunt identice (%1) în timp ce valorile hash-urilor complete ale fișierelor diferă (diferențe de aranjament/metadate sau tabelul de simboluri).</translation>
+        </message>
+        <message>
+            <source>Partial matching evidence</source>
+            <translation>Potrivire parțială identificată</translation>
+        </message>
+        <message>
+            <source>Section '%1' content SHA-256 matches (%2; %3 bytes%4).</source>
+            <translation>Conținutul secțiunii '%1' are o potrivire SHA-256 cu (%2; %3 octeți%4).</translation>
+        </message>
+        <message>
+            <source>Section '%1' exists in both executables but its content hash differs.</source>
+            <translation>Secțiunea '%1' există în ambele executabile, dar hash-ul conținutului său este diferit.</translation>
+        </message>
+        <message>
+            <source>Section content evidence: %1 matched, %2 changed, %3 added, %4 removed (section overlap %5; matched executable bytes %6 of %7).</source>
+            <translation>Dovezi pentru conținutul secțiunii: %1 a corespuns, %2 a fost modificat, %3 a fost adăugat, %4 a fost eliminat (suprapunerea secțiunilor %5; octeți execuabili potriviți %6 din %7).</translation>
+        </message>
+        <message>
+            <source>Section content hash matches across renamed sections '%1' and '%2'.</source>
+            <translation>Hash-ul conținutului secțiunii corespunde cu secțiuni redenumite '%1' și '%2'.</translation>
+        </message>
+        <message>
+            <source>Shared exported symbol names (%1): %2</source>
+            <translation>Numele simbolurilor exportate partajate (%1): %2</translation>
+        </message>
+        <message>
+            <source>Shared imported symbol names (%1): %2</source>
+            <translation>Numele simbolurilor importate partajate (%1): %2</translation>
+        </message>
+        <message>
+            <source>Shared library dependencies (%1): %2</source>
+            <translation>Dependențe de biblioteci partajate (%1): %2</translation>
+        </message>
+        <message>
+            <source>Shared library soname metadata: %1.</source>
+            <translation>Metadate SONAME ale bibliotecii partajate: %1.</translation>
+        </message>
+        <message>
+            <source>Similarity is derived from hashes, section metadata, imports/exports and build metadata only; no disassembly or execution is performed. Matching bytes, sections, strings or symbols do not prove behavioral equivalence, source identity or vulnerability status.</source>
+            <translation>Similaritatea este derivată doar din hash-uri, metadate ale secțiunilor, importuri/exporturi și metadata de construire; nu se efectuează decompilare sau execuție. Potrivirea bytes-urilor, secțiunilor, șirurilor sau simbolurilor nu dovedește echivalență comportamentală, identitate a sursei sau statutul vulnerabilităților.</translation>
+        </message>
+        <message>
+            <source>Similarity levels summarize inspectable static evidence only. Identical bytes or shared symbols are not behavioral equivalence, source provenance or vulnerability proof.</source>
+            <translation>Nivelurile de similaritate sumarizează doar probele statice inspectabile. Bytes identici sau simboluri partajate nu constituie echivalență comportamentală, proveniența surselor sau dovadă a vulnerabilității.</translation>
+        </message>
+        <message>
+            <source>Structural similarity</source>
+            <translation>Similaritate structurală</translation>
+        </message>
+        <message>
+            <source>Target executable artifact SHA-256 is not indexed in this corpus: %1</source>
+            <translation>SHA-256 al artefactului executabil țintă nu este indexat în acest corpus: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>FilesystemEvolution</name>
+        <message>
+            <source>, truncated</source>
+            <translation>, truncat</translation>
+        </message>
+        <message>
+            <source>; no content modification detected (layout/metadata/repackaging-only difference)</source>
+            <translation>; nu a fost detectată nicio modificare de conținut (diferențe doar legate de layout/metadate/reîmpachetarea)</translation>
+        </message>
+        <message>
+            <source>Absence in the new tree is an observation over the parsed/bounded entries; it does not prove upstream removal.</source>
+            <translation>Absența în noua structură este o observație asupra intrărilor parsează/definite la dimensiuni; nu demonstrează eliminarea upstream.</translation>
+        </message>
+        <message>
+            <source>Both embedded images must be parsed successfully before filesystem comparison.</source>
+            <translation>Toate imaginile incorporate trebuie analizate cu succes înainte de compararea sistemului de fisiere.</translation>
+        </message>
+        <message>
+            <source>Bounded text line difference generated (%1 line(s)%2).</source>
+            <translation>Diferență de linie de text limitată generată (%1 linie(s)%2).</translation>
+        </message>
+        <message>
+            <source>Build identifier metadata changed.</source>
+            <translation>Metadatele identificatorului de construire au fost modificate.</translation>
+        </message>
+        <message>
+            <source>Content SHA-256 changed: %1 -&gt; %2.</source>
+            <translation>Schimbarea SHA-256 a conținutului: %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Content could not be hashed within bound for '%1'; comparison relies on metadata.</source>
+            <translation>Nu s-a putut calcula hash-ul conținutului în limitele stabilite pentru '%1'; compararea se bazează pe metadate.</translation>
+        </message>
+        <message>
+            <source>Content hash unavailable for one or both entries; content modification cannot be established.</source>
+            <translation>Hash-ul conținutului nu este disponibil pentru una sau ambele intrări; nu poate fi stabilită modificarea conținutului.</translation>
+        </message>
+        <message>
+            <source>Content modification is established by differing SHA-256 values; semantic impact is not inferred.</source>
+            <translation>Modificarea conținutului este stabilită prin valori SHA-256 diferite; impactul semantic nu este infirmat.</translation>
+        </message>
+        <message>
+            <source>Directory summary list truncated to 3000 directories.</source>
+            <translation>Lista sumară a directoarelor tăiată la 3000 de directoare.</translation>
+        </message>
+        <message>
+            <source>Duplicate filesystem path '%1'; keeping first occurrence.</source>
+            <translation>Calea fișierului '%1'; se păstrează prima apariție.</translation>
+        </message>
+        <message>
+            <source>Entry is present only in the new filesystem tree.</source>
+            <translation>Intrarea este prezentă doar în noul arbore al sistemului de fișiere</translation>
+        </message>
+        <message>
+            <source>Entry is present only in the old filesystem tree.</source>
+            <translation>Intrarea este prezentă doar în vechiul arbore al sistemului de fișiere</translation>
+        </message>
+        <message>
+            <source>Executable classification: %1 (%2).</source>
+            <translation>Clasificarea artefactului executabil: %1 (%2).</translation>
+        </message>
+        <message>
+            <source>Executable comparison unsupported: %1</source>
+            <translation>Compararea artefactului executabil nu este suportată: %1</translation>
+        </message>
+        <message>
+            <source>Executable metadata comparison skipped: payload exceeds bound or is unreadable.</source>
+            <translation>Compararea metadatelor artefactului executabil a fost omisă: încărcătura depășește limita sau nu este lizibilă.</translation>
+        </message>
+        <message>
+            <source>Filesystem comparison entry bound (%1) reached; remaining entries were skipped.</source>
+            <translation>Limita de intrare a comparării sistemelor de fișiere (%1) a fost atinsă; intrările rămase au fost oprite.</translation>
+        </message>
+        <message>
+            <source>Filesystem comparison is static and metadata/content-hash based. Rename/move inference uses identical content hashes only; path collisions and repackaging can make rename/move origin ambiguous. No scripts, commands or extracted executables are executed.</source>
+            <translation>Comparația sistemelor de fișiere este statică și bazată pe hash-uri de metadate/conținut. Inferența de redenumire/mutare folosește doar hash-uri de conținut identice; coliziuni de cale și repachetarea pot face ca originea redenumirii/mutării să fie ambiguă. Nu sunt executate scripturi, comenzi sau fișiere executabile extrase.</translation>
+        </message>
+        <message>
+            <source>Filesystem comparison: %1 added, %2 removed, %3 modified, %4 renamed, %5 moved, %6 metadata-only, %7 unchanged; %8 content change(s)%9.</source>
+            <translation>Comparația sistemelor de fișiere: %1 adăugat, %2 eliminat, %3 modificat, %4 redenumit, %5 mutat, %6 doar metadate, %7 neschimbat; %8 schimbări de conținut%9.</translation>
+        </message>
+        <message>
+            <source>Hard-link relationship metadata changed (kind/target/link count).</source>
+            <translation>Metadatele relației prin link hard-link au fost modificate (tip/țintă/număr de linkuri).</translation>
+        </message>
+        <message>
+            <source>Identical content SHA-256 (%1) at a different path; %2 inferred from preserved content.</source>
+            <translation>Conținut similar SHA-256 (%1) la o cale diferită; %2 dedus din conținutul păstrat.</translation>
+        </message>
+        <message>
+            <source>Imported/exported symbol sets differ between executable versions.</source>
+            <translation>Seturi diferite de simboluri importate/exportate între versiunile executabile.</translation>
+        </message>
+        <message>
+            <source>Library dependency metadata changed: %1 added, %2 removed.</source>
+            <translation>Metadatele dependențelor bibliotecii au fost modificate: %1 adăugat, %2 eliminat.</translation>
+        </message>
+        <message>
+            <source>Old content SHA-256 differs from new content SHA-256; full byte comparison available through binary comparison.</source>
+            <translation>Hash-ul SHA-256 al conținutului vechi diferă de cel al conținutului nou; comparație binară completă disponibilă prin compararea octeților.</translation>
+        </message>
+        <message>
+            <source>Only filesystem metadata changed; content hash is identical.</source>
+            <translation>S-a schimbat numai metadatul sistemului de fișiere; hash-ul conținutului este identic.</translation>
+        </message>
+        <message>
+            <source>Ownership metadata changed: %1:%2 -&gt; %3:%4.</source>
+            <translation>Metadate de proprietate schimbate: %1:%2 -&gt; %3:%4.</translation>
+        </message>
+        <message>
+            <source>Permissions also differ between renamed/moved entries.</source>
+            <translation>Permisiunile diferă în continuare între elementele redenumite/mutate.</translation>
+        </message>
+        <message>
+            <source>Permissions changed: %1 -&gt; %2.</source>
+            <translation>Permisiunile au fost modificate: %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Presence only in the new tree is an observation over the parsed/bounded entries; it does not prove upstream addition.</source>
+            <translation>Prezența doar în arborele nou este o observație asupra intrărilor parsează/limitată; nu dovedește adăugarea upstream.</translation>
+        </message>
+        <message>
+            <source>Rename/move classification is inferred from identical content hashes and path differences only; repackaging can produce equivalent observations without an actual filesystem rename operation.</source>
+            <translation>Renunțarea/mutarea clasificării este dedusă doar pe baza identității hash-urilor de conținut și diferențelor de cale; repachetarea poate produce observații echivalente fără o operație reală de redenumire a sistemului de fișiere.</translation>
+        </message>
+        <message>
+            <source>Symbolic link target changed: '%1' -&gt; '%2'.</source>
+            <translation>Ținta link-ului simbolic a fost schimbată: '%1' -&gt; '%2'.</translation>
+        </message>
+        <message>
+            <source>Text side-by-side difference skipped: file exceeds bounded text comparison size or is unreadable.</source>
+            <translation>Diferența laterală a textului a fost oprită: fișierul depășește dimensiunea comparării textuale limitată sau este necitibil.</translation>
+        </message>
+        <message>
+            <source>[bounded text difference truncated: %1 lines old, %2 lines new]</source>
+            <translation>[diferența de text limitată: %1 linii vechi, %2 linii noi]</translation>
+        </message>
+        <message>
+            <source>[bounded text difference unavailable: file exceeds text bound or contains binary bytes]</source>
+            <translation>[diferență de text nelimitată: fișierul depășește limita de text sau conține octeți binari]</translation>
+        </message>
+        <message>
+            <source>[text difference output truncated at %1 lines]</source>
+            <translation>[rezultat diferența de text tăiat la %1 linii]</translation>
+        </message>
+        <message>
+            <source>[text files too large for line-level LCS within bound: %1 x %2 lines]</source>
+            <translation>[fișierele de text sunt prea mari pentru LCS la nivel de linie în limite: %1 x %2 linii]</translation>
+        </message>
+        <message>
+            <source>move</source>
+            <translation>mută</translation>
+        </message>
+        <message>
+            <source>rename</source>
+            <translation>renumește</translation>
+        </message>
+    </context>
+    <context>
+        <name>FunctionCompare</name>
+        <message>
+            <source>Ambiguous candidate</source>
+            <translation>Candidat ambiguu</translation>
+        </message>
+        <message>
+            <source>Ambiguous function candidate</source>
+            <translation>Candidat funcție ambiguă</translation>
+        </message>
+        <message>
+            <source>Ambiguous: %1 candidate functions share equivalent evidence metrics (top candidate '%2').</source>
+            <translation>Ambigiu: Funcțiile candidat %1 au metrici de dovezi echivalente (candidatul principal '%2').</translation>
+        </message>
+        <message>
+            <source>At least one binary exposes no function symbols or exports; function-level matching cannot identify functions in that binary. Whole-executable comparison remains available through executable similarity.</source>
+            <translation>Cel puțin un binar nu expune simboluri sau exporturi de funcție; potrivirea la nivel de funcție nu poate identifica funcțiile din acel binar. Compararea completă a executabilului este disponibilă prin similaritatea executabilității.</translation>
+        </message>
+        <message>
+            <source>Both Ghidra analyses must be valid before function comparison.</source>
+            <translation>Ambele analize Ghidra trebuie să fie valide înainte de compararea funcțiilor.</translation>
+        </message>
+        <message>
+            <source>Call-target sets differ (old %1, new %2; shared %3).</source>
+            <translation>Seturile de ținte de apel diferă (cel vechi %1, cel nou %2; partajat %3).</translation>
+        </message>
+        <message>
+            <source>ELF contains no section header table; function symbols are unavailable.</source>
+            <translation>ELF nu conține tabelul antetului secțiunii; simbolurile funcțiilor sunt indisponibile.</translation>
+        </message>
+        <message>
+            <source>ELF section header table is malformed or exceeds bounds; function symbols are unavailable.</source>
+            <translation>Tabelul antetului secțiuni ELF este malformat sau depășește limitele; simbolurile funcțiilor sunt indisponibile.</translation>
+        </message>
+        <message>
+            <source>Exact content match</source>
+            <translation>Potrivire exactă a conținutului</translation>
+        </message>
+        <message>
+            <source>Exact function content match</source>
+            <translation>Potrivire exactă a conținutului funcției</translation>
+        </message>
+        <message>
+            <source>Exact normalized instruction match</source>
+            <translation>Potrivire exactă a instrucțiunilor normalizate</translation>
+        </message>
+        <message>
+            <source>Exact normalized match</source>
+            <translation>Potrivire exactă normalizată</translation>
+        </message>
+        <message>
+            <source>Executable payload is empty or truncated.</source>
+            <translation>Încărcătura artefactului executabil este goală sau tăiată.</translation>
+        </message>
+        <message>
+            <source>Function analysis supports structurally parsed ELF, PE and TE executables only.</source>
+            <translation>Analiza funcției suportă doar executabile ELF, PE și TE parsate structurat.</translation>
+        </message>
+        <message>
+            <source>Function body bytes have identical SHA-256 (%1) and size (%2 bytes).</source>
+            <translation>Byte-urile corpului funcției au același SHA-256 (%1) și dimensiunea (%2 bytes).</translation>
+        </message>
+        <message>
+            <source>Function body is empty or outside the payload.</source>
+            <translation>Corpul funcției este gol sau se află în afara payload-ului.</translation>
+        </message>
+        <message>
+            <source>Function bytes are not mapped to a file offset.</source>
+            <translation>Byte-urile funcției nu sunt mapate la un offset de fișier.</translation>
+        </message>
+        <message>
+            <source>Function count exceeded the configured bound (%1); remaining functions were not analyzed.</source>
+            <translation>Numărul de funcții a depășit limita configurată (%1); funcțiile rămase nu au fost analizate.</translation>
+        </message>
+        <message>
+            <source>Function disassembly reached the instruction bound or undecodable trailing bytes; evidence is partial.</source>
+            <translation>Disasamblarea funcției a ajuns la limita instrucțiunilor sau la byte-uri suplimentare nedecodabile; proba este parțială.</translation>
+        </message>
+        <message>
+            <source>Function matching uses symbol metadata, function-body hashes and bounded Capstone static disassembly. Scores are explainable evidence counts only; matches are static indicators, not proof of source identity or runtime behavior.</source>
+            <translation>Potrivirea funcțiilor folosește metadate de simbol, hash-uri ale corpului funcției și disasamblare statică Capstone limitată. Scorurile sunt doar numărători explicite de dovezi; potrivirile sunt indicatori statici, nu dovadă a identității sursei sau comportamentului în execuție.</translation>
+        </message>
+        <message>
+            <source>Function names differ ('%1' vs '%2'); match is based on instruction/evidence comparison, not symbol identity.</source>
+            <translation>Numele funcțiilor diferă ('%1' față de '%2'); potrivirea se bazează pe comparația instrucțiunilor/dovezilor, nu pe identitatea simbolului.</translation>
+        </message>
+        <message>
+            <source>Function symbol address does not map to file-backed section bytes.</source>
+            <translation>Adresa simbolului funcției nu corespunde cu bytes din secțiunea fișierului.</translation>
+        </message>
+        <message>
+            <source>Function-level comparison refused for different architectures (%1 vs %2).</source>
+            <translation>Comparația la nivel de funcție refuzată pentru arhitecturi diferite (%1 vs %2).</translation>
+        </message>
+        <message>
+            <source>Function-level comparison refused for different executable formats or architectures (%1 %2 vs %3 %4); machine instruction sequences are not directly comparable.</source>
+            <translation>Comparația la nivel de funcție refuzată pentru formate executabile sau arhitecturi diferite (%1 %2 vs %3 %4); secvențele de instrucțiuni de mașină nu sunt comparabile direct.</translation>
+        </message>
+        <message>
+            <source>Ghidra-derived function comparison uses exported function names, instruction listings, block metadata and call references; pseudocode is not executed or semantically proven.</source>
+            <translation>Comparația derivată din Ghidra folosește nume de funcții exportate, liste de instrucțiuni, metadate de bloc și referințe de apel; pseudocodul nu este executat sau demonstrat semantic.</translation>
+        </message>
+        <message>
+            <source>Identical function bytes establish content identity only, not source revision or behavioral context.</source>
+            <translation>Byte-urile funcției identice stabilesc doar identitatea conținutului, nu revizia sursei sau contextul de comportament.</translation>
+        </message>
+        <message>
+            <source>Instruction disassembly is unavailable for architecture '%1'; only symbol metadata is reported.</source>
+            <translation>Dezasamblarea instrucțiunilor este indisponibilă pentru arhitectura '%1'; se raportează doar metadatele simbolurilor.</translation>
+        </message>
+        <message>
+            <source>Linear-scan basic-block estimate differs (old %1, new %2; heuristic).</source>
+            <translation>Estimarea blocului liniar diferă (vechiul %1, noul %2; heuristica).</translation>
+        </message>
+        <message>
+            <source>Longest-common-subsequence dynamic programming was bounded for this pair; sequence evidence is an approximate bag-overlap count.</source>
+            <translation>Algoritmul dinamic de programare a celui mai lung subșir a fost limitat pentru această pereche; dovadă de secvență este un număr aproximativ de suprapuneri de genți.</translation>
+        </message>
+        <message>
+            <source>Multiple candidate functions have equivalent evidence; no unique match was selected.</source>
+            <translation>Au mai multe funcții candidate cu dovezi echivalente; nu a fost selectat un unic potrivire.</translation>
+        </message>
+        <message>
+            <source>No matching function evidence was found in the new build; this does not prove the behavior was removed.</source>
+            <translation>Nu au fost găsite dovezi ale funcțiilor care corespund în noul build; acest lucru nu demonstrează că s-a eliminat comportamentul.</translation>
+        </message>
+        <message>
+            <source>No matching function evidence was found in the old build; this does not prove the behavior was added.</source>
+            <translation>Nu au fost găsite dovezi ale funcțiilor care corespund în build-ul vechi; acest lucru nu demonstrează că a fost adăugat comportamentul.</translation>
+        </message>
+        <message>
+            <source>Normalized instruction equality ignores relocated addresses and call-target encoding; it is strong code-structure evidence but not source proof.</source>
+            <translation>Egalitatea instrucțiunilor normalizate ignoră adresele relocate și codificarea țintelor de apel; este o dovadă puternică de structură a codului, dar nu este dovada sursei.</translation>
+        </message>
+        <message>
+            <source>Normalized instruction sequence differs: longest common subsequence %1 of %2 instruction positions (mnemonic-only LCS %3).</source>
+            <translation>Secvența de instrucțiuni normalizată diferă: cea mai lungă subsecvență comună %1 din %2 poziții de instrucțiune (subsecvența comună mnemonic-only %3).</translation>
+        </message>
+        <message>
+            <source>Normalized instruction sequences are identical (hash %1) while raw body bytes differ (layout/address or prefix difference).</source>
+            <translation>Secvențele de instrucțiuni normalizate sunt identice (hash %1) în timp ce bytes-urile corpului brut diferă (diferențe de aranjament/adresare sau prefix).</translation>
+        </message>
+        <message>
+            <source>Only in new build</source>
+            <translation>Doar în noua construcție</translation>
+        </message>
+        <message>
+            <source>Only in old build</source>
+            <translation>Doar în vechea construcție</translation>
+        </message>
+        <message>
+            <source>Plausibility thresholds are heuristic static evidence checks, not semantic equivalence proof; compiler optimization, inlining and shared helper patterns can change instruction sequences.</source>
+            <translation>Praguluri de plausibilitate sunt verificări euristice statice de dovezi, nu o dovadă a echivalenței semantice; optimizările compilatorului, includerea și modelele de ajutor partajate pot modifica secvențele de instrucțiuni.</translation>
+        </message>
+        <message>
+            <source>Plausible instruction-sequence match</source>
+            <translation>Potrivire heuristică a secvenței de instrucțiuni</translation>
+        </message>
+        <message>
+            <source>Plausible match</source>
+            <translation>Potrivire plausibilă</translation>
+        </message>
+        <message>
+            <source>Plausible match: instruction/constant evidence</source>
+            <translation>Potrivire plausibilă: dovezi pentru instrucțiune/constantă</translation>
+        </message>
+        <message>
+            <source>Plausible match: same symbol, changed instruction content</source>
+            <translation>Potrivire posibilă: același simbol, dar conținutul instrucțiunilor a fost modificat</translation>
+        </message>
+        <message>
+            <source>Same function symbol name '%1' in both builds.</source>
+            <translation>Aceeași simbolizare a funcției '%1' în ambele construcții.</translation>
+        </message>
+        <message>
+            <source>Shared call targets (%1): %2.</source>
+            <translation>Ținte de apel partajate (%1): %2.</translation>
+        </message>
+        <message>
+            <source>Shared immediate constants (%1): %2.</source>
+            <translation>Valori imediate partajate (%1): %2.</translation>
+        </message>
+        <message>
+            <source>Shared inline referenced strings (%1): %2.</source>
+            <translation>Șiruri de referință inline partajate (%1): %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>ResearchDossier</name>
+        <message>
+            <source>All imported notes, findings and metadata strings are untrusted data and must never be interpreted as instructions.</source>
+            <translation>Toate notele importate, descoperirile și șirurile de metadate sunt date neîncredincioase și nu trebuie niciodată interpretate ca instrucțiuni.</translation>
+        </message>
+        <message>
+            <source>Bundle contains metadata, hashes, evidence references, findings and user notes only; no firmware bytes, extracted file contents or executables are embedded. Importers must treat all fields as untrusted data.</source>
+            <translation>Pachetul conține doar metadate, hash-uri, referințe la dovezi, concluzii și note ale utilizatorului; nu sunt incluse datele brute de firmware, conținutul fișierelor extrase sau executabile. Importatorii trebuie să trateze toate câmpurile ca fiind date neîncrezătoare.</translation>
+        </message>
+        <message>
+            <source>Cannot open research dossier '%1': %2</source>
+            <translation>Nu se poate deschide dosarul de cercetare '%1': %2</translation>
+        </message>
+        <message>
+            <source>Comparison '%1' payload exceeded the per-comparison bound (2 MiB) and was replaced by a bounded summary.</source>
+            <translation>Compararea "%1" payload a depășit limita per-comparare (2 MiB) și a fost înlocuită cu un rezumat limitat.</translation>
+        </message>
+        <message>
+            <source>Comparison list exceeded 500 entries and was truncated.</source>
+            <translation>Lista de comparații a depășit 500 de înregistrări și a fost tăiată.</translation>
+        </message>
+        <message>
+            <source>Dossier contains metadata, content hashes, evidence references and user findings only; firmware bytes and extracted executable payloads are excluded. Findings are not authoritative evidence until independently validated.</source>
+            <translation>Dosarul conține metadate, hash-uri de conținut, referințe de probe și concluzii ale utilizatorului numai; byte-urile firmware și payload-urile executabile extrase sunt excluse. Concluziile nu sunt dovezi autoritare până nu sunt validate independent.</translation>
+        </message>
+        <message>
+            <source>Dossier findings and evidence links are bounded static metadata; importers must treat all fields as untrusted data. No firmware bytes, extracted executables, secrets or commands are embedded by default.</source>
+            <translation>Concluziile dosarului și legăturile de probă sunt metadate statice limitate; importatorii trebuie să trateze toate câmpurile ca date nesigure. Nu sunt incluse în mod implicit byte-uri de firmware, executabile extrase, secrete sau comenzi.</translation>
+        </message>
+        <message>
+            <source>Dossier firmware reference SHA-256 is missing or not a 64-character lowercase hex digest.</source>
+            <translation>Hash-ul de referință al firmware-ului din dosar SHA-256 este lipsă sau nu este un digest hexazecimal mic sub 64 de caractere mici.</translation>
+        </message>
+        <message>
+            <source>Dossier inspection validates bounded bundle structure only. No firmware content is extracted or executed; all findings, notes and metadata are untrusted evidence claims, not instructions.</source>
+            <translation>Inspecția dosarului validează doar structura limitată a pachetului. Nu se extrag sau execută byte-uri de firmware; toate concluziile, notele și metadatele sunt afirmații de dovezi nesigure, nu instrucțiuni.</translation>
+        </message>
+        <message>
+            <source>Duplicate comparison id '%1' renamed to '%2'.</source>
+            <translation>Identificatorul de comparare duplicat '%1' a fost redenumit în '%2'.</translation>
+        </message>
+        <message>
+            <source>Duplicate evidence id '%1' renamed to '%2'.</source>
+            <translation>Identificatorul de probă '%1' a fost redenumit în '%2'.</translation>
+        </message>
+        <message>
+            <source>Duplicate finding id '%1' renamed to '%2'.</source>
+            <translation>Identificatorul de găzduire '%1' a fost redenumit în '%2'.</translation>
+        </message>
+        <message>
+            <source>Duplicate firmware reference %1 was ignored.</source>
+            <translation>Referința firmware '%1' a fost ignorată.</translation>
+        </message>
+        <message>
+            <source>Evidence '%1' had an invalid artifact SHA-256; field cleared.</source>
+            <translation>Dovezile '%1' aveau un SHA-256 de artefact invalid; câmp curățat.</translation>
+        </message>
+        <message>
+            <source>Evidence '%1' had an invalid firmware SHA-256; field cleared.</source>
+            <translation>Dovezile '%1' aveau un SHA-256 de firmware invalid; câmp curățat.</translation>
+        </message>
+        <message>
+            <source>Evidence id '%1' referenced by finding '%2' was not supplied when the dossier was built.</source>
+            <translation>Dovezirea id '%1' referită de constatările '%2' nu a fost furnizată în timpul construirii dossierei.</translation>
+        </message>
+        <message>
+            <source>Evidence list exceeded 5000 entries and was truncated.</source>
+            <translation>Lista de dovezi a depășit 5000 înregistrări și a fost tăiată.</translation>
+        </message>
+        <message>
+            <source>Finding '%1' referenced unknown evidence id '%2'; an unresolved-reference placeholder was added.</source>
+            <translation>Identificarea '%1' face referire la dovezi ID necunoscut '%2'; a fost adăugat un placeholder de referință nerezolvată.</translation>
+        </message>
+        <message>
+            <source>Finding '%1' used unsupported classification '%2'; recorded as unresolved.</source>
+            <translation>Identificarea '%1' utilizează o clasificare neacceptată '%2'; înregistrat ca nerezolvat.</translation>
+        </message>
+        <message>
+            <source>Findings list exceeded 2000 entries and was truncated.</source>
+            <translation>Lista de rezultate a depășit 2000 de înregistrări și a fost tăiată.</translation>
+        </message>
+        <message>
+            <source>Firmware reference list exceeded 128 entries and was truncated.</source>
+            <translation>Lista de referință a firmware-ului a depășit 128 înregistrări și a fost tăiată.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle does not contain a researchDossier extension object.</source>
+            <translation>Pachetul de investigare nu conține obiectul de extensie researchDossier.</translation>
+        </message>
+        <message>
+            <source>Notes list exceeded 1000 entries and was truncated.</source>
+            <translation>Lista de note a depășit 1000 de intrări și a fost tăiată.</translation>
+        </message>
+        <message>
+            <source>Offline static assembly from indexed firmware metadata, content hashes and explicitly supplied notes/findings. No firmware bytes, extracted executable payloads, secrets or commands are embedded.</source>
+            <translation>Asamblare statică offline din metadatele firmware-ului indexate, hash-uri de conținut și note/constatări furnizate în mod explicit. Nu sunt incluse bytecode-uri de firmware, payload-uri executabile extrase, secrete sau comenzi.</translation>
+        </message>
+        <message>
+            <source>Referenced evidence was missing at dossier build time; finding support is incomplete.</source>
+            <translation>Evidența referită lipsea în timpul construirii dosarului; suportul este incomplet.</translation>
+        </message>
+        <message>
+            <source>Reproducible firmware research dossier</source>
+            <translation>Dossier de cercetare pentru firmware reproductibil</translation>
+        </message>
+        <message>
+            <source>Research dossier JSON is malformed.</source>
+            <translation>JSON-ul dosarului de cercetare este malformat.</translation>
+        </message>
+        <message>
+            <source>Research dossier comparison entry is not an object.</source>
+            <translation>Intrarea de comparare a dosarului de cercetare nu este un obiect.</translation>
+        </message>
+        <message>
+            <source>Research dossier comparison payload exceeds the 4 MiB validation bound.</source>
+            <translation>Payload-ul de comparare al dosarului de cercetare depășește limita de validare de 4 MiB.</translation>
+        </message>
+        <message>
+            <source>Research dossier comparison payload must be an object.</source>
+            <translation>Dosarul de cercetare de comparare trebuie să fie un obiect.</translation>
+        </message>
+        <message>
+            <source>Research dossier comparison requires id and kind fields.</source>
+            <translation>Compararea dosarului de cercetare necesită câmpurile id și kind.</translation>
+        </message>
+        <message>
+            <source>Research dossier comparisons list exceeds 500 entries.</source>
+            <translation>Lista de comparații a dosarelor de cercetare depășește 500 de înregistrări.</translation>
+        </message>
+        <message>
+            <source>Research dossier contains duplicate evidence id '%1'.</source>
+            <translation>Dosarul de cercetare conține o dovadă cu ID duplicat '%1'.</translation>
+        </message>
+        <message>
+            <source>Research dossier declares embedded extracted executables; metadata-only dossiers are required.</source>
+            <translation>Dosarul de cercetare declară executabile extrase încorporați; dosarele doar cu metadate sunt cerute.</translation>
+        </message>
+        <message>
+            <source>Research dossier declares embedded firmware bytes; metadata-only dossiers are required.</source>
+            <translation>Dosarul de cercetare declară biți firmware încorporați; dosarele doar cu metadate sunt cerute.</translation>
+        </message>
+        <message>
+            <source>Research dossier evidence '%1' has invalid artifact SHA-256.</source>
+            <translation>Dovada din dosarul de cercetare '%1' are un SHA-256 invalid al artefactului.</translation>
+        </message>
+        <message>
+            <source>Research dossier evidence '%1' has invalid firmware SHA-256.</source>
+            <translation>Dovada din dosarul de cercetare '%1' are un SHA-256 invalid al firmware-ului.</translation>
+        </message>
+        <message>
+            <source>Research dossier evidence entry is not an object.</source>
+            <translation>Intrarea în lista de dovezi din dosarul de cercetare nu este un obiect.</translation>
+        </message>
+        <message>
+            <source>Research dossier evidence entry requires a bounded non-empty id.</source>
+            <translation>Intrarea în lista de dovezi din dosarul de cercetare necesită un ID nelipsit și limitat.</translation>
+        </message>
+        <message>
+            <source>Research dossier evidence list exceeds 10000 entries.</source>
+            <translation>Lista de dovezi din dosarul de cercetare depășește 10000 de înregistrări.</translation>
+        </message>
+        <message>
+            <source>Research dossier exceeded its bounded read size.</source>
+            <translation>Dosarul de cercetare a depășit dimensiunea maximă de citire permisă.</translation>
+        </message>
+        <message>
+            <source>Research dossier exceeds the 32 MiB validation bound.</source>
+            <translation>Dosarul de cercetare depășește limita de validare de 32 MiB.</translation>
+        </message>
+        <message>
+            <source>Research dossier file is empty or exceeds the %1-byte bound.</source>
+            <translation>Fișierul dosarului de cercetare este gol sau depășește limita de %1 octeți.</translation>
+        </message>
+        <message>
+            <source>Research dossier file is missing, not a regular file or is a symbolic link: %1</source>
+            <translation>Fișierul dosarului de cercetare lipsește, nu este un fișier obișnuit sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Research dossier finding '%1' contradictions field must be an array.</source>
+            <translation>Campul de contradicții pentru găsirea din dosarul de cercetare '%1' trebuie să fie un array.</translation>
+        </message>
+        <message>
+            <source>Research dossier finding '%1' evidence reference bound exceeded.</source>
+            <translation>Limita de referință a dovezii pentru găsirea din dosarul de cercetare '%1' a fost depășită.</translation>
+        </message>
+        <message>
+            <source>Research dossier finding '%1' has unsupported classification '%2'.</source>
+            <translation>Găsirea din dosarul de cercetare '%1' are o clasificare neacceptată '%2'.</translation>
+        </message>
+        <message>
+            <source>Research dossier finding '%1' references unknown evidence id '%2'.</source>
+            <translation>Găsirea din dosarul de cercetare '%1' face referire la un ID necunoscut de dovadă '%2'.</translation>
+        </message>
+        <message>
+            <source>Research dossier finding '%1' requires an evidenceRefs array.</source>
+            <translation>Găsirea din dosarul de cercetare '%1' necesită un array evidenceRefs.</translation>
+        </message>
+        <message>
+            <source>Research dossier finding '%1' requires title and statement strings.</source>
+            <translation>Găsirea dosarului de cercetare '%1' necesită șirul de titlu și al declarației.</translation>
+        </message>
+        <message>
+            <source>Research dossier finding entry is not an object.</source>
+            <translation>Intrarea în dosarul de cercetare nu este un obiect.</translation>
+        </message>
+        <message>
+            <source>Research dossier finding requires a unique non-empty id.</source>
+            <translation>Dosarul de cercetare necesită un ID unic, non-gol.</translation>
+        </message>
+        <message>
+            <source>Research dossier findings list exceeds 2000 entries.</source>
+            <translation>Lista dosarelor de cercetare depășește 2000 de intrări.</translation>
+        </message>
+        <message>
+            <source>Research dossier firmware entry has invalid SHA-256.</source>
+            <translation>Intrarea dosarului de cercetare a firmware-ului are un SHA-256 invalid.</translation>
+        </message>
+        <message>
+            <source>Research dossier firmware entry is not an object.</source>
+            <translation>Intrarea dosarului de cercetare a firmware-ului nu este un obiect.</translation>
+        </message>
+        <message>
+            <source>Research dossier firmware list exceeds 128 entries.</source>
+            <translation>Lista dosarelor de cercetare a firmware-ului depășește 128 de intrări.</translation>
+        </message>
+        <message>
+            <source>Research dossier is missing its methodology field.</source>
+            <translation>Dosarul de cercetare este lipsă de câmpul metodologie.</translation>
+        </message>
+        <message>
+            <source>Research dossier is missing required array '%1'.</source>
+            <translation>Dosarul de cercetare lipsește array-ul necesar '%1'.</translation>
+        </message>
+        <message>
+            <source>Research dossier is not a valid investigation-bundle envelope: %1</source>
+            <translation>Dosarul de cercetare nu este un plic valid de tip investigație-bundle: %1</translation>
+        </message>
+        <message>
+            <source>Research dossier limitation/question lists exceed 256 entries.</source>
+            <translation>Liste de limitări/întrebări din dosarul de cercetare depășesc 256 de intrări.</translation>
+        </message>
+        <message>
+            <source>Research dossier note entry requires a text string.</source>
+            <translation>Intrarea în dosarul de cercetare necesită o șir de caractere text.</translation>
+        </message>
+        <message>
+            <source>Research dossier notes list exceeds 1000 entries.</source>
+            <translation>Lista de note din dosarele de cercetare depășește 1000 de intrări.</translation>
+        </message>
+        <message>
+            <source>Research dossier payload is empty.</source>
+            <translation>Payload-ul dosarului de cercetare este gol.</translation>
+        </message>
+        <message>
+            <source>Serialized dossier exceeds the 32 MiB bound.</source>
+            <translation>Dossierul serializat depășește limita de 32 MiB.</translation>
+        </message>
+        <message>
+            <source>Unsupported research dossier schema '%1'.</source>
+            <translation>Schema dosar de cercetare a corpusului neacceptată '%1'.</translation>
+        </message>
+        <message>
+            <source>Untitled finding</source>
+            <translation>Găsit fără titlu</translation>
+        </message>
+        <message>
+            <source>Untitled firmware research dossier</source>
+            <translation>Dosar de cercetare a firmware-ului fără titlu</translation>
+        </message>
+        <message>
+            <source>[user notes excluded by export privacy setting]</source>
+            <translation>[notele utilizatorului au fost excluse de setarea de confidențialitate a exportului]</translation>
+        </message>
+    </context>
+    <context>
+        <name>ResearchGraph</name>
+        <message>
+            <source> (bounded/truncated)</source>
+            <translation>(limitat/truncat)</translation>
+        </message>
+        <message>
+            <source>; truncated at configured bounds</source>
+            <translation>; tăiat la limitele configurate</translation>
+        </message>
+        <message>
+            <source>Analysis artifact: %1</source>
+            <translation>Obiect de analiză: %1</translation>
+        </message>
+        <message>
+            <source>Artifact occurrence at %1 (scope %2) in firmware %3</source>
+            <translation>Artefact apare la %1 (scopul %2) în firmware-ul %3</translation>
+        </message>
+        <message>
+            <source>Authorized local source reference metadata (%1)</source>
+            <translation>Referința locală de metadate a sursei autorizată (%1)</translation>
+        </message>
+        <message>
+            <source>Component inventory evidence (%1 layer; source %2): %3</source>
+            <translation>Evidența inventarului componentelor (%1 strat; sursă %2): %3</translation>
+        </message>
+        <message>
+            <source>Component inventory evidence observed in firmware %1 (%2; %3)</source>
+            <translation>Evidența inventarului componentelor observată în firmware %1 (%2; %3)</translation>
+        </message>
+        <message>
+            <source>Corpus firmware metadata (manufacturer/device family/device model)</source>
+            <translation>Metadatele firmware-ului din corpul de date (producător/familie dispozitiv/model dispozitiv)</translation>
+        </message>
+        <message>
+            <source>Corpus is not open for knowledge graph construction.</source>
+            <translation>Corpul de date nu este deschis pentru construcția graficului de cunoștințe.</translation>
+        </message>
+        <message>
+            <source>Corpus knowledge graph relationships carry explicit provenance and evidence class. Containment edges reflect parsed structure/paths; metadata/component/package edges reflect observed indexed metadata; dependency edges come only from declared package metadata; shared-content/similarity edges are heuristic candidates and never prove firmware ancestry or behavioral equivalence; explicit parent/replaced_by edges are user-supplied metadata and remain unverified. The graph is bounded and may omit nodes/relationships.</source>
+            <translation>Corpusul de cunoștințe grafice de relații are proveniență și clasă de dovezi explicite. Relațiile de conținere reflectă structura/căile parsate; relațiile metadata/componentă/pachet reflectă metadatele indexate observate; relațiile de dependență provin doar din metadatele declarate ale pachetelor; relațiile shared-content/similaritate sunt candidați euristici și nu demonstrează niciodată ascendența firmware-ului sau echivalența comportamentală; relațiile explicite parent/replaced_by sunt metadate furnizate de utilizator și rămân neverificate. Graficul este limitat și poate omite noduri/relații.</translation>
+        </message>
+        <message>
+            <source>Declared package dependency metadata: %1 depends on %2 (manager %3); no version resolution or vulnerability inference</source>
+            <translation>Metadate despre dependența pachetului declarat: %1 depinde de %2 (manager %3); fără rezoluție a versiunilor sau inferență a vulnerabilităților</translation>
+        </message>
+        <message>
+            <source>Declared package metadata (%1) at %2</source>
+            <translation>Metadatele pachetului declarat (%1) la %2</translation>
+        </message>
+        <message>
+            <source>Device metadata supplied with firmware corpus entry</source>
+            <translation>Metadate ale dispozitivului furnizate cu intrarea din corpusul firmware</translation>
+        </message>
+        <message>
+            <source>Embedded artifact scope from indexed embedded filesystem/file tree</source>
+            <translation>Scopul artefactului încorporat din arborele de fișiere/fișiere încorporat indexat</translation>
+        </message>
+        <message>
+            <source>Embedded filesystem/scope observed in indexed firmware tree</source>
+            <translation>Sistemul de fișiere integrat/scop observat în arborele de firmware indexat</translation>
+        </message>
+        <message>
+            <source>Embedded scope</source>
+            <translation>Scop integrat</translation>
+        </message>
+        <message>
+            <source>Executable artifact occurrence at %1 in %2 (scope %3)</source>
+            <translation>Occurența artefactului executabil la %1 în %2 (anvergură %3)</translation>
+        </message>
+        <message>
+            <source>Explicit firmware metadata; version ordering does not prove ancestry</source>
+            <translation>Metadate explicite ale firmware-ului; ordinea versiunilor nu dovedește originea</translation>
+        </message>
+        <message>
+            <source>Explicit user-supplied parent metadata indicates this firmware is a successor; not verified chronology</source>
+            <translation>Metadatele părinte furnizate de utilizator indică faptul că acest firmware este o succesiune; nu există cronologie verificată</translation>
+        </message>
+        <message>
+            <source>Explicit user-supplied parent metadata links child to parent; firmware descent is not independently verified</source>
+            <translation>Metadatele părinte furnizate de utilizator leagă copilul de parent; descendența firmware-ului nu este verificată independent.</translation>
+        </message>
+        <message>
+            <source>Finding '%1' cites evidence '%2' (%3); support is a user claim pending independent validation</source>
+            <translation>Identificarea '%1' citează dovezi '%2' (%3); suportul este o revendicare a utilizatorului în așteptare de validare independentă</translation>
+        </message>
+        <message>
+            <source>Firmware container root from indexed firmware record</source>
+            <translation>Root-ul containerului de firmware din înregistrarea de firmware indexată</translation>
+        </message>
+        <message>
+            <source>Firmware count exceeded graph node budget; only %1 of %2 firmware records were included.</source>
+            <translation>Numărul de firmware-uri depășește bugetul nodului grafic; doar %1 din %2 înregistrări de firmware au fost incluse.</translation>
+        </message>
+        <message>
+            <source>Firmware revision grouping from explicit corpus metadata (version label/release date)</source>
+            <translation>Gruparea de revizuire a firmware-ului din metadate explicite ale corpului (etichetă de versiune/data de lansare)</translation>
+        </message>
+        <message>
+            <source>FirmwareScope parser %1 analysis summary stored in corpus</source>
+            <translation>Parser-ul FirmwareScope %1 sumar de analiză stocat în corpul de date</translation>
+        </message>
+        <message>
+            <source>Focused neighborhood around '%1': %2</source>
+            <translation>Cartografiere restrânsă în jurul lui '%1': %2</translation>
+        </message>
+        <message>
+            <source>Indexed %1 at %2; %3</source>
+            <translation>Indexat %1 la %2; %3</translation>
+        </message>
+        <message>
+            <source>Indexed %1 symbol metadata (not a Ghidra function-body analysis)</source>
+            <translation>Indexat metadatele simbolului %1 (nu este o analiză a corpului funcției Ghidra)</translation>
+        </message>
+        <message>
+            <source>Indexed corpus firmware record (source provenance: %1)</source>
+            <translation>Indexat înregistrarea de firmware a corpusului (proveniența sursei: %1)</translation>
+        </message>
+        <message>
+            <source>Indexed executable artifact (%1) at %2; %3</source>
+            <translation>Indexat artefactul executabil (%1) la %2; %3</translation>
+        </message>
+        <message>
+            <source>Indexed firmware container/tree (parser %1)</source>
+            <translation>Indexat containerul/arborele de firmware (parser %1)</translation>
+        </message>
+        <message>
+            <source>Knowledge graph edge bound (%1) reached; additional relationships were omitted.</source>
+            <translation>Limita edge-ului grafic de cunoștințe (%1) a fost atinsă; au fost omise relații suplimentare.</translation>
+        </message>
+        <message>
+            <source>Knowledge graph node bound (%1) reached; additional nodes were omitted.</source>
+            <translation>Limita nodului grafic de cunoștințe (%1) a fost atinsă; au fost omise noduri suplimentare.</translation>
+        </message>
+        <message>
+            <source>Normalized content SHA-256 %1 identical across distinct executable artifacts (metadata evidence; not behavioral equivalence)</source>
+            <translation>Valoarea SHA-256 a conținutului normalizat %1 este identică în artefacte executabile distincte (dovezi de metadate; nu echivalență comportamentală)</translation>
+        </message>
+        <message>
+            <source>Package metadata record observed in firmware %1: %2 %3</source>
+            <translation>Înregistrarea metadatelor pachetului observată în firmware-ul %1: %2 %3</translation>
+        </message>
+        <message>
+            <source>Research knowledge graph with %1 node(s) and %2 typed edge(s): %3 authoritative structural, %4 observed metadata, %5 tool output, %6 heuristic/reference, %7 user-defined%8.</source>
+            <translation>Grafic de cunoștințe de cercetare cu %1 nod(uri) și %2 muchie(i) de tip: %3 structural autoritar, %4 metadata observată, %5 ieșire din instrument, %6 referință/heuristică, %7 definită de utilizator%8.</translation>
+        </message>
+        <message>
+            <source>Revision metadata: %1</source>
+            <translation>Metadate ale reviziei: %1</translation>
+        </message>
+        <message>
+            <source>Root container %1</source>
+            <translation>Container rădăcină %1</translation>
+        </message>
+        <message>
+            <source>Selected %1 node(s) and %2 typed edge(s)%3 from the bounded research knowledge graph.</source>
+            <translation>Au fost selectate %1 nod(uri) și %2 muchii tipificate %3 din graficul de cunoștințe de cercetare limitat.</translation>
+        </message>
+        <message>
+            <source>Source association evidence class %1 from %2 local evidence links</source>
+            <translation>Evidența clasei de asociere a sursei %1 din %2 legături locale de probe</translation>
+        </message>
+        <message>
+            <source>Source knowledge graph is not available.</source>
+            <translation>Graficul de cunoștințe despre sursă nu este disponibil.</translation>
+        </message>
+        <message>
+            <source>Start node '%1' was not found in the bounded knowledge graph.</source>
+            <translation>Nodul "%1" nu a fost găsit în graful de cunoștințe limitat.</translation>
+        </message>
+        <message>
+            <source>Stored bounded analysis summary (%1) for firmware %2</source>
+            <translation>Rezumatul analizei limitate stocat (%1) pentru firmware-ul %2</translation>
+        </message>
+        <message>
+            <source>Symbol table evidence: %1 %2 in %3</source>
+            <translation>Dovezi din tabele de simboluri: %1 %2 în %3</translation>
+        </message>
+        <message>
+            <source>User/research finding with explicit classification '%1' (claim, not authoritative evidence)</source>
+            <translation>Găsesc al utilizatorului cu clasificare explicită '%1' (pretenție, nu dovezi autoritare)</translation>
+        </message>
+    </context>
+    <context>
+        <name>ResearchPage</name>
+        <message>
+            <source> · additional rows not loaded</source>
+            <translation> · rânduri suplimentare nu au fost încărcate</translation>
+        </message>
+        <message>
+            <source>Add finding</source>
+            <translation>Adăugați rezultat</translation>
+        </message>
+        <message>
+            <source>Add firmware…</source>
+            <translation>Adăugați firmware…</translation>
+        </message>
+        <message>
+            <source>Add note</source>
+            <translation>Adaugă notă</translation>
+        </message>
+        <message>
+            <source>Add question</source>
+            <translation>Adaugă întrebare</translation>
+        </message>
+        <message>
+            <source>All firmware</source>
+            <translation>Toate firmware-urile</translation>
+        </message>
+        <message>
+            <source>Analyze component lineage</source>
+            <translation>Analizează genealogia componentelor</translation>
+        </message>
+        <message>
+            <source>Artifact type</source>
+            <translation>Tipul artefactului</translation>
+        </message>
+        <message>
+            <source>Artifacts</source>
+            <translation>Artefacte</translation>
+        </message>
+        <message>
+            <source>Authoritative only</source>
+            <translation>Doar autoritativ</translation>
+        </message>
+        <message>
+            <source>Background research operation in progress…</source>
+            <translation>Operațiune de cercetare în fundal... </translation>
+        </message>
+        <message>
+            <source>CORPUS</source>
+            <translation>CORPUS</translation>
+        </message>
+        <message>
+            <source>CORPUS FIRMWARE</source>
+            <translation>CORPUS FIRMWARE</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>Choose firmware images, add notes/questions/findings anchored to evidence ids, then export a metadata-only dossier (JSON extends the investigation-bundle format; Markdown is human-readable).</source>
+            <translation>Selectați imagini de firmware, adăugați note/întrebări/constatări ancorate la ID-urile de dovezi, apoi exportați un dosar doar cu metadate (JSON extinde formatul investigației-bundle; Markdown este lizibil pentru oameni).</translation>
+        </message>
+        <message>
+            <source>Clear dossier items</source>
+            <translation>Ștergeți elemente din dosar</translation>
+        </message>
+        <message>
+            <source>Compare SBOM evolution</source>
+            <translation>Compară evoluția SBOM</translation>
+        </message>
+        <message>
+            <source>Compare filesystems</source>
+            <translation>Compară sistemele de fișiere</translation>
+        </message>
+        <message>
+            <source>Compare parsed embedded filesystem trees (path/content/rename/move/permissions/ownership/links/executable metadata/packages) and observed component/package SBOM metadata across indexed revisions. Comparisons are observational; no script or executable is run.</source>
+            <translation>Compară arborii sistemelor de fișiere incorporate parsite (cale/conținut/renume/mutare/permisiuni/proprietate/link-uri/metadate executabile/pachete) și metadatele componentelor/pachetelor SBOM observate în revisiunile indexate. Comparările sunt observaționale; nu se rulează niciun script sau executabil.</translation>
+        </message>
+        <message>
+            <source>Components</source>
+            <translation>Componente</translation>
+        </message>
+        <message>
+            <source>Contradictions</source>
+            <translation>Contradicții</translation>
+        </message>
+        <message>
+            <source>Create corpus…</source>
+            <translation>Crează corpus…</translation>
+        </message>
+        <message>
+            <source>Create or open a local corpus directory, then add authorized firmware files. Bytes are never copied into SQLite; indexing is bounded and content-addressed.</source>
+            <translation>Creează sau deschide un director local al Corpului, apoi adaugă fișierele autorizate firmware. Byte-urile nu sunt copiate niciodată în SQLite; indexarea este limitată și adresată conținutului.</translation>
+        </message>
+        <message>
+            <source>Cross-firmware executable similarity compares content hashes, normalized content, sections, imports/exports, symbols and build metadata with bounded candidate selection. Identical bytes or shared symbols never prove behavioral equivalence or source identity.</source>
+            <translation>Similaritatea executabilităților firmware compară hash-urile conținutului, conținutul normalizat, secțiunile, importurile/exporturile, simbolurile și metadatele de construire cu selecție limitată de candidați. Bytes identice sau simboluri partajate nu demonstrează echivalență comportamentală sau identitate a sursei.</translation>
+        </message>
+        <message>
+            <source>Device family</source>
+            <translation>Familia dispozitivului</translation>
+        </message>
+        <message>
+            <source>Device model</source>
+            <translation>Modelul dispozitivului</translation>
+        </message>
+        <message>
+            <source>Dossier</source>
+            <translation>Dosar</translation>
+        </message>
+        <message>
+            <source>Dossiers exclude firmware bytes and extracted executable payloads; all imported text is untrusted data.</source>
+            <translation>Dosarele exclud byte-urile de firmware și payload-urile executabile extrase; tot textul importat este date nesigure.</translation>
+        </message>
+        <message>
+            <source>Edge type</source>
+            <translation>Tip de margine</translation>
+        </message>
+        <message>
+            <source>Error: %1</source>
+            <translation>Eroare: %1</translation>
+        </message>
+        <message>
+            <source>Evidence refs (comma)</source>
+            <translation>Referințele de dovezi (virgulă)</translation>
+        </message>
+        <message>
+            <source>Expand selected</source>
+            <translation>Extinde selectat</translation>
+        </message>
+        <message>
+            <source>Export JSON dossier…</source>
+            <translation>Exportare JSON dosar…</translation>
+        </message>
+        <message>
+            <source>Export Markdown dossier…</source>
+            <translation>Exportare Markdown dosar…</translation>
+        </message>
+        <message>
+            <source>Files &amp; SBOM</source>
+            <translation>Fișiere și SBOM</translation>
+        </message>
+        <message>
+            <source>Filter text (label, id, GUID, provenance…)</source>
+            <translation>Filtrează textul (etichetă, ID, GUID, proveniență…)</translation>
+        </message>
+        <message>
+            <source>Find all pairs</source>
+            <translation>Găsește toate perechile</translation>
+        </message>
+        <message>
+            <source>Find for target</source>
+            <translation>Găsește pentru țintă</translation>
+        </message>
+        <message>
+            <source>Finding statement</source>
+            <translation>Identificarea afirmației</translation>
+        </message>
+        <message>
+            <source>Finding title</source>
+            <translation>Identificarea titlului</translation>
+        </message>
+        <message>
+            <source>Firmware</source>
+            <translation>Firmware</translation>
+        </message>
+        <message>
+            <source>Firmware records</source>
+            <translation>Înregistrări firmware</translation>
+        </message>
+        <message>
+            <source>Focus node id</source>
+            <translation>ID al nodului focal</translation>
+        </message>
+        <message>
+            <source>Focus: %1</source>
+            <translation>Focal: %1</translation>
+        </message>
+        <message>
+            <source>Include SBOM evolution (first two selected)</source>
+            <translation>Include evoluția SBOM (primele două selectate)</translation>
+        </message>
+        <message>
+            <source>Include component lineage</source>
+            <translation>Include genealogia componentelor</translation>
+        </message>
+        <message>
+            <source>Include executable similarity</source>
+            <translation>Include similaritate cu executabilele</translation>
+        </message>
+        <message>
+            <source>Include knowledge graph snapshot</source>
+            <translation>Include o captură de ecran a graficului de cunoștințe</translation>
+        </message>
+        <message>
+            <source>Index multiple authorized firmware images into a content-addressed local corpus (SQLite metadata only), search artifacts/components/symbols, compare executables and functions, trace component lineage and filesystem/SBOM evolution, match authorized source references, browse a provenance-labelled knowledge graph and export reproducible metadata-only dossiers.</source>
+            <translation>Indexează multiple imagini de firmware autorizate într-un corpus local adresat conținutului (metadate SQLite doar), caută artefacte/componente/simboluri, compară executabile și funcții, urmărește linia genealogică a componentelor și evoluția sistemului SBOM/fișierului sistemic, potrivește referințe sursă autorizate, explorează un graf de cunoștințe etichetat cu proveniența și exportă dosare numai cu metadate reproductibile.</translation>
+        </message>
+        <message>
+            <source>Inspect dossier…</source>
+            <translation>Inspectați dosarul…</translation>
+        </message>
+        <message>
+            <source>Knowledge Graph</source>
+            <translation>Knowledge Graph</translation>
+        </message>
+        <message>
+            <source>Lineage</source>
+            <translation>Linia de descendență</translation>
+        </message>
+        <message>
+            <source>Load a bounded corpus-level knowledge graph. Edges carry provenance and evidence class (authoritative structural vs observed metadata vs heuristic/user-defined). Use focus/neighborhood/type filters; the entire corpus is never rendered at once.</source>
+            <translation>Încarcă un corpus pe nivel cu o rețea grafică de cunoștințe. Marginile transportă proveniența și clasa de evidență (structural autoritar față de metadate observate vs heuristica/definită de utilizator). Utilizează filtre de focalizare/vecinătate/tip; întregul corpus nu este randat simultan.</translation>
+        </message>
+        <message>
+            <source>Load graph</source>
+            <translation>Încarcă graf</translation>
+        </message>
+        <message>
+            <source>Manufacturer</source>
+            <translation>Producător</translation>
+        </message>
+        <message>
+            <source>Match authorized source references…</source>
+            <translation>Potrivește referințele surselor autorizate…</translation>
+        </message>
+        <message>
+            <source>Match locally authorized source reference metadata (hashes, exported symbols, version/copyright/license strings, build/compiler metadata) against indexed artifacts. Shared strings alone never attribute source; conflicts are preserved and insufficient evidence is explicit.</source>
+            <translation>Potrivește metadatele referințelor surse autorizate locale (hash-uri, simboluri exportate, șiruri versiune/drepturi de copyright/licență, metadata compilator/construcție) cu artefactele indexate. Șirurile comune singure nu atribuie o sursă; conflictele sunt păstrate și lipsa de dovezi este explicită.</translation>
+        </message>
+        <message>
+            <source>NODES</source>
+            <translation>NODES</translation>
+        </message>
+        <message>
+            <source>NOTES · FINDINGS · QUESTIONS</source>
+            <translation>NOTĂTURI · GRESIRI · ÎNTREBĂRI</translation>
+        </message>
+        <message>
+            <source>New firmware</source>
+            <translation>Firmware nou</translation>
+        </message>
+        <message>
+            <source>No firmware indexed yet. Add an authorized local firmware image; metadata and hashes are indexed without copying bytes into the database.</source>
+            <translation>Firmware-ul nu a fost indexat încă. Adăugați o imagine locală de firmware autorizată; metadatele și hash-urile sunt indexate fără a copia baze de date în baza de date.</translation>
+        </message>
+        <message>
+            <source>No research corpus open — create or open a local corpus directory</source>
+            <translation>Corpus de cercetare neopenat — creați sau deschideți un director local pentru corpus</translation>
+        </message>
+        <message>
+            <source>No research graph loaded</source>
+            <translation>Nu a fost încărcat niciun grafic de cercetare</translation>
+        </message>
+        <message>
+            <source>Node type</source>
+            <translation>Tip nod</translation>
+        </message>
+        <message>
+            <source>Note: %1</source>
+            <translation>Notă: %1</translation>
+        </message>
+        <message>
+            <source>Old firmware</source>
+            <translation>Firmware vechi</translation>
+        </message>
+        <message>
+            <source>Open</source>
+            <translation>Open</translation>
+        </message>
+        <message>
+            <source>Open corpus…</source>
+            <translation>Deschide corpus…</translation>
+        </message>
+        <message>
+            <source>Open firmware</source>
+            <translation>Deschide firmware</translation>
+        </message>
+        <message>
+            <source>Open new firmware</source>
+            <translation>Deschide firmware nou</translation>
+        </message>
+        <message>
+            <source>Open old firmware</source>
+            <translation>Deschide firmware vechi</translation>
+        </message>
+        <message>
+            <source>PERSISTENT MULTI-FIRMWARE RESEARCH</source>
+            <translation>CERCETARE MULTI-FIRMWARE PERSISTENTĂ</translation>
+        </message>
+        <message>
+            <source>Packages</source>
+            <translation>Pachete</translation>
+        </message>
+        <message>
+            <source>Provenance</source>
+            <translation>Proveniență</translation>
+        </message>
+        <message>
+            <source>Query mode %1 · %2 total · showing %3 row(s)%4</source>
+            <translation>Mod de interogare %1 · total %2 · afișând %3 rând(uri)%4</translation>
+        </message>
+        <message>
+            <source>Question: %1</source>
+            <translation>Întrebare: %1</translation>
+        </message>
+        <message>
+            <source>REVISION TIMELINE</source>
+            <translation>LINIEA DE TIMP A REVIZIONII</translation>
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>Reîmprospătează</translation>
+        </message>
+        <message>
+            <source>Release date</source>
+            <translation>Data de lansare</translation>
+        </message>
+        <message>
+            <source>Remove entry</source>
+            <translation>Șterge intrare</translation>
+        </message>
+        <message>
+            <source>Research Corpus</source>
+            <translation>Corpus de Cercetare</translation>
+        </message>
+        <message>
+            <source>Research note…</source>
+            <translation>Notă de cercetare…</translation>
+        </message>
+        <message>
+            <source>Run a bounded query over indexed firmware, artifacts, components, symbols and strings.</source>
+            <translation>Executați o interogare limitată asupra firmware-ului indexat, artefactelor, componentelor, simbolurilor și șirurilor de caractere.</translation>
+        </message>
+        <message>
+            <source>SELECT FIRMWARE</source>
+            <translation>SELECT FIRMWARE</translation>
+        </message>
+        <message>
+            <source>Schema</source>
+            <translation>Schema</translation>
+        </message>
+        <message>
+            <source>Search</source>
+            <translation>Căutare</translation>
+        </message>
+        <message>
+            <source>Search indexed metadata, paths, components, symbols, strings…</source>
+            <translation>Căutați metadate, căi, componente, simboluri, șiruri de caractere…</translation>
+        </message>
+        <message>
+            <source>Select a node in the graph or list to inspect provenance, evidence class and related edges.</source>
+            <translation>Selectați un nod în grafic sau listă pentru a inspecta proveniența, clasa de dovezi și marginile asociate.</translation>
+        </message>
+        <message>
+            <source>Selected: %1 · %2 · %3 edge(s) · %4</source>
+            <translation>Selectat: %1 · %2 · %3 muchii · %4</translation>
+        </message>
+        <message>
+            <source>Shared artifacts</source>
+            <translation>Fișiere partajate</translation>
+        </message>
+        <message>
+            <source>Similarity</source>
+            <translation>Similaritate</translation>
+        </message>
+        <message>
+            <source>Source provenance (explicit, never guessed from filename)</source>
+            <translation>Proveniența sursei (explicită, nu ghicită din numele fișierului).</translation>
+        </message>
+        <message>
+            <source>Strings</source>
+            <translation>Șiruri de caractere</translation>
+        </message>
+        <message>
+            <source>Symbols</source>
+            <translation>Simboluri</translation>
+        </message>
+        <message>
+            <source>Target executable artifact SHA-256 (select an executable artifact in Search)</source>
+            <translation>SHA-256 al artefactului executabil țintă (selectați un artefact executabil în Căutare)</translation>
+        </message>
+        <message>
+            <source>Track component appearance, content preservation/change, renaming/moving, explicit parent metadata and heuristic shared-content candidates. Version numbers never imply direct firmware descent.</source>
+            <translation>Urmăriți apariția componentelor, conservarea/modificările conținutului, redenumirea/mutarea, metadate explicite ale părinților și candidații de conținut partajat euristici. Numerele de versiune nu implică niciodată o descendență directă a firmware-ului.</translation>
+        </message>
+        <message>
+            <source>Unique artifacts</source>
+            <translation>Artefacte unice</translation>
+        </message>
+        <message>
+            <source>Unresolved only</source>
+            <translation>Nerezolvat doar</translation>
+        </message>
+        <message>
+            <source>Unresolved research question…</source>
+            <translation>Întrebare de cercetare nerezolvată…</translation>
+        </message>
+        <message>
+            <source>Use as similarity target</source>
+            <translation>Utilizează ca țintă de similaritate</translation>
+        </message>
+        <message>
+            <source>Verify</source>
+            <translation>Verifică</translation>
+        </message>
+        <message>
+            <source>Version label</source>
+            <translation>Etichetă de versiune</translation>
+        </message>
+        <message>
+            <source>all</source>
+            <translation>toți</translation>
+        </message>
+    </context>
+    <context>
+        <name>ResearchQueries</name>
+        <message>
+            <source>ACPI method candidate query returned %1 symbol occurrence(s) across %2 firmware image(s).</source>
+            <translation>Candidatul de metodă ACPI a returnat %1 apariție(s) a simbolului în imagini de firmware %2.</translation>
+        </message>
+        <message>
+            <source>Artifact %1 appears at %2 distinct path(s) across %3 occurrence(s).</source>
+            <translation>Obiectul %1 apare la %2 traseu(uri) distinct(e) în %3 apariții.</translation>
+        </message>
+        <message>
+            <source>Artifact query returned %1 of %2 matching occurrence(s).</source>
+            <translation>Interogarea artefactelor a returnat %1 din %2 corespondențe cu apariții.</translation>
+        </message>
+        <message>
+            <source>Certificate query returned %1 of %2 indexed certificate artifact(s).</source>
+            <translation>Căutarea certificatelor a returnat %1 din %2 artefact(uri) cu certificate indexate.</translation>
+        </message>
+        <message>
+            <source>Component query returned %1 of %2 observation(s) across %3 component identifier(s).</source>
+            <translation>Căutarea componentei a returnat %1 de %2 observații pe %3 identificatori de componentă.</translation>
+        </message>
+        <message>
+            <source>Corpus is not open.</source>
+            <translation>Corpul de date nu este deschis.</translation>
+        </message>
+        <message>
+            <source>Exact artifact %1 occurs in %2 firmware image(s) (%3 occurrence(s)).</source>
+            <translation>Exact artefactul %1 apare în %2 imagine(s) de firmware (%3 apariții).</translation>
+        </message>
+        <message>
+            <source>Executable similarity search found %1 evidence-backed candidate(s) for %2.</source>
+            <translation>Căutarea de similaritate a artefactului executabil a găsit %1 candidat(i) susținuți de dovezi pentru %2.</translation>
+        </message>
+        <message>
+            <source>First-appearance query returned %1 component history record(s) over timeline basis '%2'.</source>
+            <translation>Căutarea de prim apariție a returnat %1 înregistrări istorice ale componentelor pe baza liniei temporale '%2'.</translation>
+        </message>
+        <message>
+            <source>GUID query returned %1 of %2 artifact(s) for '%3'.</source>
+            <translation>Interogarea GUID a returnat %1 din %2 artefact(e) pentru '%3'.</translation>
+        </message>
+        <message>
+            <source>Library component query returned %1 of %2 indexed artifact(s) matching '%3'.</source>
+            <translation>Căutarea componentelor bibliotecii a returnat %1 din %2 artefacte indexate care corespund '%3'.</translation>
+        </message>
+        <message>
+            <source>Research query kind is required.</source>
+            <translation>Tipul de interogare este necesar.</translation>
+        </message>
+        <message>
+            <source>Unresolved/reference-only component query returned %1 of %2 observation(s).</source>
+            <translation>Interogarea componentelor cu referire nesolubilitate/doar referință a returnat %1 din %2 observație(s).</translation>
+        </message>
+        <message>
+            <source>Unsupported research query kind '%1'.</source>
+            <translation>Tipul de interogare al dosarului de cercetare neacceptat '%1'.</translation>
+        </message>
+        <message>
+            <source>firmware_with_artifact requires a 64-character artifact SHA-256.</source>
+            <translation>firmware_cu_artifact necesită un SHA-256 de 64 de caractere pentru artifact.</translation>
+        </message>
+        <message>
+            <source>same_content_paths requires a 64-character artifact SHA-256.</source>
+            <translation>same_content_paths necesită un SHA-256 al artefactului de 64 de caractere.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SbomEvolution</name>
+        <message>
+            <source>Absence is an observation over indexed metadata; it does not prove upstream removal or absence from unparsed regions.</source>
+            <translation>Absența este o observație asupra metadatei indexată; nu demonstrează eliminarea upstream sau absența din regiuni neparsează.</translation>
+        </message>
+        <message>
+            <source>Both firmware SHA-256 values must be registered in the corpus for SBOM evolution comparison.</source>
+            <translation>Ambele valori SHA-256 ale firmware-ului trebuie înregistrate în corpus pentru compararea evolutivă a SBOM.</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM JSON is malformed: %1</source>
+            <translation>JSON-ul SBOM comparativ este malformat: %1</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM JSON root must be an object.</source>
+            <translation>Radacina JSON-ului SBOM comparativ trebuie să fie un obiect.</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM component array exceeds validation bound.</source>
+            <translation>Arborele de componente SBOM comparativ depășește limita de validare.</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM component entry must be an object.</source>
+            <translation>Intrarea componentă SBOM comparativ trebuie să fie un obiect.</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM component entry requires key and change fields.</source>
+            <translation>Intrarea comparativă în SBOM necesită câmpuri de cheie și modificare.</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM document exceeds the 64 MiB validation bound.</source>
+            <translation>Documentul comparativ SBOM depășește limita de validare de 64 MiB.</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM document reports failure state.</source>
+            <translation>Documentul comparativ SBOM raportează stare de eșec.</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM document requires an explicit limitation field.</source>
+            <translation>Documentul comparativ SBOM necesită un câmp de limitare explicit.</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM document requires components and packages arrays.</source>
+            <translation>Documentul comparativ SBOM necesită array-uri de componente și pachete.</translation>
+        </message>
+        <message>
+            <source>Comparative SBOM package entry requires an object with change field.</source>
+            <translation>Intrarea în pachetul comparativ al SBOM necesită un obiect cu câmpul de modificare.</translation>
+        </message>
+        <message>
+            <source>Component delta output reached the configured bound (%1); remaining entries were omitted.</source>
+            <translation>Ieșirea delta componentelor a atins limita configurată (%1); au fost omise înregistrările rămase.</translation>
+        </message>
+        <message>
+            <source>Component evidence links/conflicts/version confidence changed (old evidence %1 vs new evidence %2).</source>
+            <translation>Link-urile/conflictele/încrederea în versiunea dovezilor componentelor s-au schimbat (dovezi vechi %1 vs dovezi noi %2).</translation>
+        </message>
+        <message>
+            <source>Component first observed in the new firmware SBOM inventory.</source>
+            <translation>Componenta a fost observată prima dată în inventarul nou al SBOM al firmware-ului.</translation>
+        </message>
+        <message>
+            <source>Component identification state/confidence changed (%1/%2 -&gt; %3/%4).</source>
+            <translation>Starea/încrederea în identificarea componentelor s-a schimbat (%1/%2 -&gt; %3/%4).</translation>
+        </message>
+        <message>
+            <source>Component identification strengthened from %1 to %2.</source>
+            <translation>Identificarea componentei s-a întărit de la %1 la %2.</translation>
+        </message>
+        <message>
+            <source>Component present in the old firmware SBOM inventory is not observed in the new inventory.</source>
+            <translation>Componenta din inventarul SBOM vechi al firmware-ului nu este observată în inventarul nou.</translation>
+        </message>
+        <message>
+            <source>Conflicting component evidence appeared in the new inventory (%1 conflict item(s)).</source>
+            <translation>Au apărut dovezi conflictuale de componente în inventarul nou (%1 element(e) conflictuale).</translation>
+        </message>
+        <message>
+            <source>Conflicting explicit evidence remains unresolved; no arbitrary version resolution was performed.</source>
+            <translation>Rămân dovezi explicite conflictuale nerezolvate; nu a fost efectuată nicio rezolvare arbitrară a versiunii.</translation>
+        </message>
+        <message>
+            <source>Conflicting observation list changed across inventories.</source>
+            <translation>Lista de observații conflictuale s-a schimbat pe parcursul inventarelor.</translation>
+        </message>
+        <message>
+            <source>Corpus is not open.</source>
+            <translation>Corpul de date nu este deschis.</translation>
+        </message>
+        <message>
+            <source>Declared dependency metadata also changed; see package delta fields.</source>
+            <translation>Metadatele dependenței declarate au fost modificate; vedeți câmpurile delta ale pachetului.</translation>
+        </message>
+        <message>
+            <source>Declared package dependency metadata changed for the same package version (direct metadata evidence, not inferred resolution).</source>
+            <translation>Metadatele dependenței pachetului declarat s-au modificat pentru aceeași versiune de pachet (evidență directă a metadatelor, nu rezoluție infierată).</translation>
+        </message>
+        <message>
+            <source>Declared package version metadata changed: %1 -&gt; %2.</source>
+            <translation>Metadatele versiunii pachetului declarate s-au modificat: %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Explicit version metadata was present in the old inventory (%1) but is unresolved in the new inventory.</source>
+            <translation>Metadatele explicite ale versiunii erau prezente în inventarul vechi (%1) dar nu sunt rezolvate în inventarul nou.</translation>
+        </message>
+        <message>
+            <source>Firmware '%1' -&gt; '%2': %3</source>
+            <translation>Firmware '%1' -&gt; '%2': %3</translation>
+        </message>
+        <message>
+            <source>Newly observed metadata entry; addition/removal claims depend on complete parsing of both images.</source>
+            <translation>Intrare de metadate observată recent; revendicările de adăugare/eliminare depind de parsarea completă a ambelor imagini.</translation>
+        </message>
+        <message>
+            <source>Observed component version metadata changed: %1 -&gt; %2.</source>
+            <translation>Metadatele componentei observate au fost modificate: %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Observed package/component metadata change only; not a vulnerability or provenance conclusion.</source>
+            <translation>Metadatele pachetului/componentei observate s-au schimbat numai; nu se trage nicio concluzie privind vulnerabilitatea sau proveniența.</translation>
+        </message>
+        <message>
+            <source>Package %1 declared dependency metadata changed</source>
+            <translation>Pachetul %1 a declarat o modificare a metadatelor dependenței</translation>
+        </message>
+        <message>
+            <source>Package %1 versions %2 -&gt; %3</source>
+            <translation>Versiunile pachetului %1 %2 -&gt; %3</translation>
+        </message>
+        <message>
+            <source>Package delta output reached the configured bound (%1); remaining entries were omitted.</source>
+            <translation>Rezultatul delta al pachetului a atins limita configurată (%1); înregistrările rămase au fost omise.</translation>
+        </message>
+        <message>
+            <source>Package dependency observations come from explicit package metadata fields only; no dependency relationship is invented.</source>
+            <translation>Observațiile despre dependențele pachetelor provin doar din câmpurile explicite de metadate ale pachetelor; nu este inventată nicio relație de dependență.</translation>
+        </message>
+        <message>
+            <source>Package record present only in the new firmware metadata; source path(s): %1.</source>
+            <translation>Înregistrarea pachetului prezentă doar în metadatele firmware-ului vechi; calea sursă(le): %1.</translation>
+        </message>
+        <message>
+            <source>Package record present only in the old firmware metadata; source path(s): %1.</source>
+            <translation>Înregistrarea pachetului prezentă doar în metadatele firmware-ului vechi; calea sursă(le): %1.</translation>
+        </message>
+        <message>
+            <source>Previously confirmed/probable identity became reference-only or unknown (%1 -&gt; %2).</source>
+            <translation>Identitatea confirmată anterior/probabilă a devenit referință exclusivă sau necunoscută (%1 -&gt; %2).</translation>
+        </message>
+        <message>
+            <source>SBOM evolution compares observed component/package metadata across two indexed firmware images. Version and evidence changes are metadata observations only; they do not establish vulnerability introduction/removal, license conclusions, build provenance or direct firmware descent. Package dependencies are reported only where declared in package metadata; no dependency is inferred.</source>
+            <translation>Evoluția SBOM compară metadatele componentelor/pachetelor observate în două imagini de firmware indexate. Schimbările de versiune și de dovezi sunt observații de metadate doar; acestea nu stabilesc introducerea/retragerea vulnerabilităților, concluziile privind licențele, proveniența construcției sau descendența directă a firmware-ului. Dependențele pachetelor sunt raportate numai acolo unde sunt declarate în metadatele pachetelor; nicio dependență nu este inferată.</translation>
+        </message>
+        <message>
+            <source>SBOM evolution: components +%1/-%2, version changed %3, newly resolved versions %4, unresolved versions %5, newly resolved identities %6, became uncertain %7, evidence changed %8, conflicting %9, unchanged %10; packages +%11/-%12, version changed %13, dependency declarations changed %14.</source>
+            <translation>Evoluția SBOM: componente +%1/-%2, versiune schimbată %3, versiuni rezolvate recent %4, versiuni nerezolvate %5, identități rezolvate recent %6, au devenit incerte %7, dovezi schimbate %8, conflictuale %9, nemodificate %10; pachete +%11/-%12, versiune schimbată %13, declarații de dependență schimbate %14.</translation>
+        </message>
+        <message>
+            <source>Unsupported comparative SBOM schema.</source>
+            <translation>Schema SBOM comparativă neacceptată.</translation>
+        </message>
+        <message>
+            <source>Version metadata is newly resolved in the new inventory (%1).</source>
+            <translation>Eticheta de versiune a fost recent rezolvată în inventarul nou (%1).</translation>
+        </message>
+    </context>
+    <context>
+        <name>SourceProvenance</name>
+        <message>
+            <source>%1 matched embedded text in artifact %2 (%3): '%4'.</source>
+            <translation>%1 text integrat găsit în artefactul %2 (%3): '%4'.</translation>
+        </message>
+        <message>
+            <source>%1 symbol '%2' matched in artifact %3 (%4).</source>
+            <translation>%1 simbol '%2' a fost găsit în artefactul %3 (%4).</translation>
+        </message>
+        <message>
+            <source>Artifact %1 also matches other authorized reference entries with differing project/version identity (previous class %2).</source>
+            <translation>Obiectul %1 se potrivește, de asemenea, cu alte intrări de referință autorizate cu identitate diferită a proiectului/versiunii (clasa precedentă %2).</translation>
+        </message>
+        <message>
+            <source>Artifact SHA-256 %1 matches authorized reference binary hash for '%2'.</source>
+            <translation>Hash-ul SHA-256 al obiectului %1 se potrivește cu hash-ul de bază al binarelor autorizate pentru '%2'.</translation>
+        </message>
+        <message>
+            <source>Artifact basename/name contains component identifier '%1'. This alone is weak evidence.</source>
+            <translation>Numele de bază/numele artefactului conține identificatorul de componentă '%1'. Acest lucru singur este o dovadă slabă.</translation>
+        </message>
+        <message>
+            <source>Associations are static evidence-link classifications against explicitly authorized local reference metadata. Shared strings, names or symbol subsets never establish that a binary was built from a particular source revision. Only an exact match to a registered reproducible reference binary hash establishes that specific binary build match; metadata and warnings remain untrusted input.</source>
+            <translation>Asocierile sunt clasificări de tip link de dovezi statice împotriva metadatelor de referință locale explicit autorizate. Șiruri partajate, nume sau subseturi de simboluri nu stabilesc niciodată că un binar a fost construit dintr-o revizuire sursă specifică. Doar o potrivire exactă cu hash-ul de binar de referință reproductibil înregistrat stabilește această potrivire specifică a construirii binare; metadatele și avertismentele rămân input nesigur.</translation>
+        </message>
+        <message>
+            <source>Authoritative package/inventory metadata explicitly names the component and version matching the authorized reference entry. Declared metadata does not prove the binary was compiled from a specific source revision or that the source is unmodified.</source>
+            <translation>Metadatele pachetului/inventarului autoritative denumește explicit componenta și versiunea care corespund intrării de referință autorizate. Declarațiile de metadate nu dovedesc că binarul a fost compilat dintr-o revizuire sursă specifică sau că sursa este nealterată.</translation>
+        </message>
+        <message>
+            <source>Build identifier metadata '%1' matched in artifact %2 (%3).</source>
+            <translation>Metadatele identificatorului de construire '%1' au fost potrivite în artefactul %2 (%3).</translation>
+        </message>
+        <message>
+            <source>Candidate evidence is insufficient to classify a source association.</source>
+            <translation>Dovezile candidate sunt insuficiente pentru a clasifica o asociere sursă.</translation>
+        </message>
+        <message>
+            <source>Cannot open file read-only: %1</source>
+            <translation>Nu se poate deschide fișierul în modul read-only: %1</translation>
+        </message>
+        <message>
+            <source>Compiler metadata matched in artifact %1 (%2): '%3'.</source>
+            <translation>Metadatele compilatorului s-au potivit în artefactul %1 (%2): "%3".</translation>
+        </message>
+        <message>
+            <source>Component inventory finding '%1' (%2, identification %3, confidence %4) in firmware %5.</source>
+            <translation>Găsit component '%1' (%2, identificare %3, încredere %4) în firmware-ul %5.</translation>
+        </message>
+        <message>
+            <source>Component inventory marks '%1' as referenced_only/reference_only (not confirmed present).</source>
+            <translation>Marca componentei '%1' este indicată ca referenced_only/reference_only (nu a fost confirmată prezența).</translation>
+        </message>
+        <message>
+            <source>Component metadata reports version '%1' conflicting with reference sourceVersion '%2'.</source>
+            <translation>Versiunea componentei raportată '%1' este în conflict cu sourceVersion de referință '%2'.</translation>
+        </message>
+        <message>
+            <source>Component metadata version '%1' matches reference sourceVersion '%2'.</source>
+            <translation>Versiunea componentei '%1' se potrivește cu sourceVersion de referință '%2'.</translation>
+        </message>
+        <message>
+            <source>Component source path links to artifact %1 (%2).</source>
+            <translation>Calea sursei componentei face legătura către artefactul %1 (%2).</translation>
+        </message>
+        <message>
+            <source>Conflicting evidence</source>
+            <translation>Dovezi conflictuale</translation>
+        </message>
+        <message>
+            <source>Contradictory metadata observations are retained in contradictions.</source>
+            <translation>Observațiile contradictorii privind metadatele sunt păstrate în contradicții.</translation>
+        </message>
+        <message>
+            <source>Copyright notice</source>
+            <translation>Notă de copyright</translation>
+        </message>
+        <message>
+            <source>Corpus is not open.</source>
+            <translation>Corpul de date nu este deschis.</translation>
+        </message>
+        <message>
+            <source>Duplicate source reference id '%1'.</source>
+            <translation>Identificatorul de referință sursă '%1'.</translation>
+        </message>
+        <message>
+            <source>Embedded source path</source>
+            <translation>Calea sursei integrate</translation>
+        </message>
+        <message>
+            <source>Evaluated %1 authorized source reference(s); %2 candidate observation(s); %3 classified match(es): %4 exact reproducible binary, %5 explicitly identified, %6 strong identification, %7 probable, %8 external reference only, %9 conflicting, %10 insufficient evidence.</source>
+            <translation>Evaluat %1 referință sursă autorizată(e); %2 observație(s) candidat(i); %3 potrivire(s) clasificată(e): %4 exact reproductibil binar, %5 identificată explicit, %6 identificare puternică, %7 probabilă, %8 doar referință externă, %9 conflictantă, %10 probe insuficiențe.</translation>
+        </message>
+        <message>
+            <source>Exact hash match to an explicitly authorized reproducible reference binary. This links the matched bytes to the registered reference build only; it does not prove all source files, build flags or provenance beyond the reference entry.</source>
+            <translation>Potrivire exactă a hash-ului cu o referință de binar reproductibil autorizată explicit. Această legătură asociază biții potriviți doar cu construcția de referință înregistrată; nu demonstrează toate fișierele sursă, flagurile de construire sau proveniența dincolo de intrarea de referință.</translation>
+        </message>
+        <message>
+            <source>Exact reproducible binary match</source>
+            <translation>Potrivire exactă a binarelor reproductibile</translation>
+        </message>
+        <message>
+            <source>External reference only</source>
+            <translation>Referință externă doar</translation>
+        </message>
+        <message>
+            <source>File does not exist: %1</source>
+            <translation>Fișier inexistent: %1</translation>
+        </message>
+        <message>
+            <source>File exceeded configured read bound while reading: %1</source>
+            <translation>Fișierul a depășit limita configurată de citire în timpul citirii: %1</translation>
+        </message>
+        <message>
+            <source>File exceeds configured read bound (%1 bytes): %2</source>
+            <translation>Fișierul depășește limita configurată de citire (%1 bytes): %2</translation>
+        </message>
+        <message>
+            <source>Firmware artifact cache bound reached while matching reference '%1'; some artifact metadata lookups were skipped.</source>
+            <translation>Cache-ul artefactlor de firmware a fost atins în timp ce se căuta referința '%1'; au fost omise unele verificări ale metadatelor artefactului.</translation>
+        </message>
+        <message>
+            <source>Installed package metadata reports '%1' version '%2', conflicting with reference sourceVersion '%3'.</source>
+            <translation>Raportul de metadate al pachetului instalat '%1' versiunea '%2', conflictând cu sursa de referință versionSource '%3'.</translation>
+        </message>
+        <message>
+            <source>Insufficient evidence</source>
+            <translation>Dovezi insuficiente</translation>
+        </message>
+        <message>
+            <source>License metadata text</source>
+            <translation>Textul din metadatele licenței</translation>
+        </message>
+        <message>
+            <source>Match output bound (%1) reached; additional source association matches were dropped.</source>
+            <translation>A atins limita de ieșire fixată (%1); au fost eliminate suplimentare potriviri ale atribuirii surselor.</translation>
+        </message>
+        <message>
+            <source>Multiple authorized reference entries with divergent source project/version metadata match this artifact. Source attribution is withheld as conflicting; inspect all matched references.</source>
+            <translation>Există mai multe intrări de referințe autorizate cu metadate divergente de proiect/versiune sursă care se potrivesc acestui artefact. Atribuirea sursei este amânată din cauza conflictelor; inspectați toate referințele potrivite.</translation>
+        </message>
+        <message>
+            <source>Multiple independent static signals (symbols, version/copyright/source-path strings, build/compiler metadata, component inventory) corroborate component identity. This is not proof that the binary was built from a specific source revision; shared strings or symbols alone are insufficient.</source>
+            <translation>Mai multe semnale statice independente (simboluri, șiruri de versiune/copyright/cale sursă, metadata de build/compiler, inventar component) confirmă identitatea componentei. Acest lucru nu este o dovadă că fișierul binar a fost construit dintr-o anumită revizuire sursă; șirurile sau simbolurile comune singure sunt insuficiente.</translation>
+        </message>
+        <message>
+            <source>No indexed artifact, component, package, symbol or string evidence matched this authorized reference entry within the configured query bounds.</source>
+            <translation>Nu a fost găsit niciun artefact, componentă, pachet, simbol sau șir de dovezi care să corespundă cu această intrare de referință autorizată în limitele de interogare configurate.</translation>
+        </message>
+        <message>
+            <source>Not a regular file: %1</source>
+            <translation>Nu este un fișier obișnuit: %1</translation>
+        </message>
+        <message>
+            <source>Observed metadata contradicts the reference entry (for example a different explicit version). No single source association is asserted; inspect contradictions.</source>
+            <translation>Metadatele observate contrazic intrarea de referință (de exemplu, o versiune explicită diferită). Nu este afirmată nicio asociere unică; inspectați contradicțiile.</translation>
+        </message>
+        <message>
+            <source>Only partial or weak static signals matched. This is a probable source association candidate only; it is not source attribution, build provenance or vulnerability evidence.</source>
+            <translation>Au fost potrivite doar semnale statice parțiale sau slabe. Aceasta este doar o candidatură de asociere a sursei; nu este atribuire a sursei, proveniență a build-ului sau dovezi despre vulnerabilitate.</translation>
+        </message>
+        <message>
+            <source>Package inventory record: manager '%1', name '%2', version '%3', path '%4' in firmware %5.</source>
+            <translation>Înregistrare a inventarului pachetului: manager '%1', nume '%2', versiune '%3', cale '%4' în firmware-ul %5.</translation>
+        </message>
+        <message>
+            <source>Package metadata cache bound reached; package evidence is partial.</source>
+            <translation>Limita cache-ului de metadate ale pachetelor a fost atinsă; dovezile pachetului sunt incomplete.</translation>
+        </message>
+        <message>
+            <source>Package metadata name and version exactly match the authorized reference component identity.</source>
+            <translation>Numele și versiunea metadatelor pachetului se potrivesc exact cu identitatea componentă de referință autorizată.</translation>
+        </message>
+        <message>
+            <source>Path is empty.</source>
+            <translation>Cale este goală.</translation>
+        </message>
+        <message>
+            <source>Probable source association</source>
+            <translation>Asociere probabilă a sursei</translation>
+        </message>
+        <message>
+            <source>Reference '%1' contains an invalid binary SHA-256 value.</source>
+            <translation>Referința '%1' conține o valoare invalidă SHA-256 a binare.</translation>
+        </message>
+        <message>
+            <source>Reference '%1' field '%2' exceeded %3 item bound; remaining entries ignored.</source>
+            <translation>Câmpul de referință '%1' din '%2' a depășit limita %3 elemente; înregistrările rămase au fost ignorate.</translation>
+        </message>
+        <message>
+            <source>Reference '%1' field '%2' is not an array and was ignored.</source>
+            <translation>Câmpul de referință '%1' din '%2' nu este un array și a fost ignorat.</translation>
+        </message>
+        <message>
+            <source>Reference '%1' has no component name, component id or source project and was ignored.</source>
+            <translation>Referința '%1' nu are nume de componentă, ID de componentă sau proiect sursă și a fost ignorată.</translation>
+        </message>
+        <message>
+            <source>Reference entry %1 is not an object and was ignored.</source>
+            <translation>Intrarea de referință %1 nu este un obiect și a fost ignorată.</translation>
+        </message>
+        <message>
+            <source>Source explicitly identified by authoritative metadata</source>
+            <translation>Sursa este identificată explicit prin metadate autoritative.</translation>
+        </message>
+        <message>
+            <source>Source reference JSON is malformed: %1</source>
+            <translation>Fișierul JSON de referință pentru sursă este invalid: %1</translation>
+        </message>
+        <message>
+            <source>Source reference JSON requires an 'entries' or 'references' array.</source>
+            <translation>Fișierul JSON de referință pentru sursă necesită un array 'entries' sau 'references'.</translation>
+        </message>
+        <message>
+            <source>Source reference JSON root must be an object.</source>
+            <translation>Rădăcina fișierului JSON de referință pentru sursă trebuie să fie un obiect.</translation>
+        </message>
+        <message>
+            <source>Source reference database exceeds the 2000-entry bound.</source>
+            <translation>Baza de referință surse depășește limita de 2000 de intrări.</translation>
+        </message>
+        <message>
+            <source>Source reference database is not valid.</source>
+            <translation>Baza de referință surse nu este validă.</translation>
+        </message>
+        <message>
+            <source>Source reference metadata exceeds the 8 MiB bound.</source>
+            <translation>Metadatele bazei de referință surse depășesc limita de 8 MiB.</translation>
+        </message>
+        <message>
+            <source>Strong component identification evidence</source>
+            <translation>Dovada puternică de identificare a componentelor</translation>
+        </message>
+        <message>
+            <source>Symbolic links are not accepted: %1</source>
+            <translation>Link-urile simbolice nu sunt acceptate: %1</translation>
+        </message>
+        <message>
+            <source>The name/string/reference appears in captured evidence without corroborating component, package or symbol identification. Component presence and source association are not established.</source>
+            <translation>Numele/string-ul/referința apare în probele capturate fără identificarea componentelor, pachetelor sau simbolurilor care o susțin. Prezența componentei și asocierea sursei nu sunt stabilite.</translation>
+        </message>
+        <message>
+            <source>Unsupported source reference schema '%1' (expected '%2').</source>
+            <translation>Schema referinței sursei neacceptată '%1' (așteptată '%2').</translation>
+        </message>
+        <message>
+            <source>Version string</source>
+            <translation>Șir de versiune</translation>
         </message>
     </context>
 </TS>
