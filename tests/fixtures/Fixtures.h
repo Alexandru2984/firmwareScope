@@ -25,10 +25,10 @@ QByteArray knownNestedSections();
 QByteArray knownUefiCompressedStream();
 QByteArray knownTianoCompressedStream();
 QByteArray makeTianoGuidSection(const QByteArray &compressedStream, bool corruptCompressedData = false);
-QByteArray makeLzmaGuidSection(const QByteArray &nestedSections, bool corruptCompressedData = false);
+QByteArray makeLzmaGuidSection(const QByteArray &nestedSections, bool corruptCompressedData = false, int lzmaPreset = 6);
 QByteArray makeUnsupportedGuidSection(const QByteArray &payload, const char *guid = "11111111-2222-3333-4444-555555555555",
                                       quint16 attributes = 0x0001);
-QByteArray lzmaAloneCompress(const QByteArray &input);
+QByteArray lzmaAloneCompress(const QByteArray &input, int preset = 6);
 
 QByteArray makeAcpiTable(const char *signature, quint8 revision, const QByteArray &payload, bool validChecksum = true,
                          const QByteArray &oemId = QByteArray("FSTEST"), const QByteArray &oemTableId = QByteArray("FSTEST01"));

@@ -516,6 +516,8 @@ public:
     Q_INVOKABLE void runRawCompare();
     Q_INVOKABLE void runStructuralCompare();
     Q_INVOKABLE void exportStructuralComparison(const QString &format);
+    Q_INVOKABLE void navigateComparisonToTree(const QString &side);
+    Q_INVOKABLE void navigateComparisonToHex(const QString &side);
     Q_INVOKABLE void gotoNodeFromInspector();
 
     // Disassembly.

@@ -5,10 +5,14 @@
 #include "firmware/Depex.h"
 #include "firmware/FirmwareParser.h"
 #include "firmware/UefiDecompress.h"
+#include "reporting/Reporting.h"
 
 #include "Fixtures.h"
 
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 
 #include <algorithm>
@@ -802,4 +806,165 @@ TEST_CASE("structural firmware comparison classifies differences", "[comparison]
     REQUIRE(none.ok);
     REQUIRE_FALSE(none.warnings.isEmpty());
     REQUIRE(none.entries.empty());
+}
+
+TEST_CASE("semantic comparison distinguishes padding, compression, nested content and relocation metadata", "[comparison][semantic]")
+{
+    auto parseBytes = [](const QByteArray &bytes) {
+        return parseFirmware(std::make_shared<VectorByteSource>(bytes));
+    };
+    auto single = [](const QByteArray &file) {
+        return makeFirmwareVolume({file});
+    };
+
+    // Padding-only change inside a section-bearing file (one alignment gap byte changes; section bytes identical).
+    const char *padGuid = "C1000000-1111-2222-3333-444444444444";
+    QByteArray payloadA = makeSection(0x19, QByteArray("ABC")) + makeSection(0x19, QByteArray("DEF"));
+    REQUIRE(payloadA.size() == 16);
+    QByteArray payloadB = payloadA;
+    payloadB[7] = 0x5A; // padding byte after the first 7-byte section
+    auto padOld = parseBytes(single(makeFfsFile(padGuid, 0x07, 0x00, payloadA)));
+    auto padNew = parseBytes(single(makeFfsFile(padGuid, 0x07, 0x00, payloadB)));
+    const StructuralCompareResult padCmp = compareStructures(*padOld, *padNew);
+    REQUIRE(padCmp.ok);
+    bool foundPadding = false;
+    for (const auto &e : padCmp.entries) {
+        if (e.kind == StructuralChangeKind::ContentChanged && e.nodeTypeKey == "file") {
+            REQUIRE(e.category == "padding");
+            REQUIRE(e.paddingOnly);
+            REQUIRE_FALSE(e.oldStableKey.isEmpty());
+            REQUIRE_FALSE(e.newStableKey.isEmpty());
+            REQUIRE_THAT(e.details.toStdString(), ContainsSubstring("Padding-only"));
+            foundPadding = true;
+        }
+        REQUIRE(e.nodeTypeKey != "section"); // padding-only must not fabricate section changes
+    }
+    REQUIRE(foundPadding);
+
+    // Compression-only change: two valid LZMA streams with different presets decode to identical nested content.
+    const QByteArray nestedSame = knownNestedSections();
+    QByteArray lzmaOldSection = makeLzmaGuidSection(nestedSame, false, 0);
+    QByteArray lzmaNewSection = makeLzmaGuidSection(nestedSame, false, 6);
+    REQUIRE(lzmaOldSection != lzmaNewSection);
+    const char *lzmaGuid = "C2000000-1111-2222-3333-444444444444";
+    auto lzmaOld = parseBytes(single(makeFfsFile(lzmaGuid, 0x02, 0x00, lzmaOldSection)));
+    auto lzmaNew = parseBytes(single(makeFfsFile(lzmaGuid, 0x02, 0x00, lzmaNewSection)));
+    const StructuralCompareResult lzmaCmp = compareStructures(*lzmaOld, *lzmaNew);
+    REQUIRE(lzmaCmp.ok);
+    bool foundCompressionOnly = false;
+    bool foundUnexpectedNested = false;
+    for (const auto &e : lzmaCmp.entries) {
+        if (e.kind == StructuralChangeKind::ContentChanged && e.nodeTypeKey == "guid-defined-section") {
+            REQUIRE(e.category == "compression");
+            REQUIRE(e.compressionOnly);
+            REQUIRE(e.confidence == "confirmed");
+            REQUIRE_THAT(e.details.toStdString(), ContainsSubstring("decoded content is byte-identical"));
+            foundCompressionOnly = true;
+        }
+        if (e.depth > 1)
+            foundUnexpectedNested = true;
+    }
+    REQUIRE(foundCompressionOnly);
+    REQUIRE_FALSE(foundUnexpectedNested);
+
+    // Nested decoded content change: decoded stream differs and nested child section change is reported.
+    const QByteArray nestedChanged = makeUiSection("Semantic Module") + makeSection(0x19, QByteArray("CHANGED NESTED DATA"));
+    const QByteArray nestedBase = makeUiSection("Semantic Module") + makeSection(0x19, QByteArray("BASE NESTED DATA"));
+    QByteArray nestedOldSection = makeLzmaGuidSection(nestedBase, false, 1);
+    QByteArray nestedNewSection = makeLzmaGuidSection(nestedChanged, false, 1);
+    const char *nestedGuid = "C3000000-1111-2222-3333-444444444444";
+    auto nestedOld = parseBytes(single(makeFfsFile(nestedGuid, 0x02, 0x00, nestedOldSection)));
+    auto nestedNew = parseBytes(single(makeFfsFile(nestedGuid, 0x02, 0x00, nestedNewSection)));
+    const StructuralCompareResult nestedCmp = compareStructures(*nestedOld, *nestedNew);
+    REQUIRE(nestedCmp.ok);
+    bool foundNestedChild = false;
+    bool foundDecodedCompressionChange = false;
+    for (const auto &e : nestedCmp.entries) {
+        if (e.nodeTypeKey == "guid-defined-section" && e.kind == StructuralChangeKind::ContentChanged) {
+            REQUIRE_FALSE(e.compressionOnly);
+            REQUIRE_THAT(e.details.toStdString(), ContainsSubstring("Decoded content also differs"));
+            foundDecodedCompressionChange = true;
+        }
+        if (e.depth == 2 && e.kind == StructuralChangeKind::ContentChanged && e.nodeTypeKey == "section") {
+            foundNestedChild = true;
+            REQUIRE_FALSE(e.oldStableKey.isEmpty());
+            REQUIRE_FALSE(e.newStableKey.isEmpty());
+        }
+    }
+    REQUIRE(foundDecodedCompressionChange);
+    REQUIRE(foundNestedChild);
+
+    // Executable relocation metadata changed while bytes changed: classified honestly, never claimed relocation-only.
+    QByteArray peOldBytes = makePe64();
+    QByteArray peNewBytes = peOldBytes;
+    putU16(peNewBytes, 0x588, 0x3003); // change one base-relocation entry type
+    const char *peGuid = "C4000000-1111-2222-3333-444444444444";
+    auto peCmpOld = parseBytes(single(makeFfsFile(peGuid, 0x07, 0x00, makeSection(0x10, peOldBytes))));
+    auto peCmpNew = parseBytes(single(makeFfsFile(peGuid, 0x07, 0x00, makeSection(0x10, peNewBytes))));
+    const StructuralCompareResult peCmp = compareStructures(*peCmpOld, *peCmpNew);
+    REQUIRE(peCmp.ok);
+    bool foundRelocation = false;
+    for (const auto &e : peCmp.entries) {
+        if (e.nodeTypeKey == "section" && e.kind == StructuralChangeKind::ContentChanged && e.relocationMetadataChanged) {
+            REQUIRE(e.category == "relocation");
+            REQUIRE_THAT(e.details.toStdString(), ContainsSubstring("relocation-only equivalence is not claimed"));
+            foundRelocation = true;
+        }
+    }
+    REQUIRE(foundRelocation);
+
+    // Duplicate firmware-volume GUIDs pair exact content first, so reordering two volumes yields moves, not content churn.
+    const char *fvGuid = "8C8CE578-8A3D-4F1C-9935-896185C32DD3";
+    const QByteArray fvA = makeFirmwareVolume({makeFfsFile("D1000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("VOLUME A"))}, fvGuid);
+    const QByteArray fvB = makeFirmwareVolume({makeFfsFile("D2000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("VOLUME B"))}, fvGuid);
+    QByteArray dupOldRaw(0x100, '\0');
+    dupOldRaw.append(fvA);
+    dupOldRaw.append(fvB);
+    QByteArray dupNewRaw(0x200, '\0');
+    dupNewRaw.append(fvB);
+    dupNewRaw.append(fvA);
+    auto dupOld = parseBytes(dupOldRaw);
+    auto dupNew = parseBytes(dupNewRaw);
+    REQUIRE(dupOld->stats.firmwareVolumeCount == 2);
+    REQUIRE(dupNew->stats.firmwareVolumeCount == 2);
+    const StructuralCompareResult dupCmp = compareStructures(*dupOld, *dupNew);
+    REQUIRE(dupCmp.ok);
+    REQUIRE(dupCmp.moved >= 2);
+    REQUIRE(dupCmp.contentChanged == 0);
+    REQUIRE(dupCmp.added == 0);
+    REQUIRE(dupCmp.removed == 0);
+
+    // Comparison JSON/CSV/HTML exports are deterministic for identical inputs and carry evidence metadata.
+    QString exportErr;
+    const QByteArray json1 = renderComparisonExport(nestedCmp, ReportFormat::Json, "old.bin", "new.bin", "shaA", "shaB", &exportErr);
+    REQUIRE(exportErr.isEmpty());
+    const QByteArray json2 = renderComparisonExport(nestedCmp, ReportFormat::Json, "old.bin", "new.bin", "shaA", "shaB", &exportErr);
+    REQUIRE(json1 == json2);
+    REQUIRE_FALSE(json1.contains("generatedAt"));
+    const QJsonObject root = QJsonDocument::fromJson(json1).object();
+    REQUIRE(root.value(QStringLiteral("schema")).toString() == "firmwarescope.structural-comparison.v1");
+    REQUIRE(root.value(QStringLiteral("methodologyVersion")).toString() == "firmwarescope.comparison.methodology.v2");
+    const QJsonArray entries = root.value(QStringLiteral("entries")).toArray();
+    bool sawNestedEvidence = false;
+    for (const QJsonValue &v : entries) {
+        const QJsonObject o = v.toObject();
+        REQUIRE(o.contains(QStringLiteral("category")));
+        REQUIRE(o.contains(QStringLiteral("oldStableKey")));
+        REQUIRE(o.contains(QStringLiteral("newStableKey")));
+        REQUIRE(o.contains(QStringLiteral("compressionOnly")));
+        REQUIRE(o.contains(QStringLiteral("paddingOnly")));
+        if (o.value(QStringLiteral("depth")).toInt() == 2 && !o.value(QStringLiteral("newStableKey")).toString().isEmpty())
+            sawNestedEvidence = true;
+    }
+    REQUIRE(sawNestedEvidence);
+    const QByteArray html1 = renderComparisonExport(nestedCmp, ReportFormat::Html, "old.bin", "new.bin", "shaA", "shaB", &exportErr);
+    const QByteArray html2 = renderComparisonExport(nestedCmp, ReportFormat::Html, "old.bin", "new.bin", "shaA", "shaB", &exportErr);
+    REQUIRE(exportErr.isEmpty());
+    REQUIRE(html1 == html2);
+    REQUIRE(html1.contains("firmwarescope.comparison.methodology.v2"));
+    const QByteArray csv1 = renderComparisonExport(nestedCmp, ReportFormat::Csv, "old.bin", "new.bin", "shaA", "shaB", &exportErr);
+    const QByteArray csv2 = renderComparisonExport(nestedCmp, ReportFormat::Csv, "old.bin", "new.bin", "shaA", "shaB", &exportErr);
+    REQUIRE(exportErr.isEmpty());
+    REQUIRE(csv1 == csv2);
+    REQUIRE(csv1.contains("compressionOnly"));
 }

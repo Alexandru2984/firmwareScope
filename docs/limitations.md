@@ -16,7 +16,7 @@
 ## Comparison limitations
 
 - Raw comparison resynchronizes only within the configured lookahead (64 KiB default). Blocks with no in-lookahead match are reported as replaced blocks; segments beyond the display/storage cap are counted in totals but not listed.
-- Structural comparison covers UEFI volumes/files/direct sections of matched changed files; it does not recursively diff unsupported/compressed payloads as decoded structures, nor compare ACPI/executables unless those are inside the described sections. Duplicate GUID pairing is deterministic, and moved-file identity is labeled `probable`; changed GUID + changed content is removed+added.
+- Structural comparison covers parsed UEFI volumes, files, direct sections and recursively matched nested/decoded sections of matched files. Unsupported compressed payloads are compared as raw bytes, not decoded structures; ACPI/executables are only compared when inside the described executable sections. Duplicate GUIDs are paired deterministically and moved-file identity is labeled `probable`; changed GUID + changed content is removed+added. Padding-only, compression-only, nested-content, executable/relocation-metadata and metadata changes are classified with explicit flags; relocation-only equivalence is never claimed merely from changed bytes.
 - Ghidra function comparison is heuristic beyond symbol identity/normalized instruction sequences; similar pseudocode/instruction structure is not semantic equivalence.
 
 ## Ghidra

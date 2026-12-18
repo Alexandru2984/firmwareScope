@@ -85,6 +85,17 @@ Item {
                     TechButton { small: true; text: qsTr("Export HTML"); enabled: app.structCompareState === "done"; onClicked: app.exportStructuralComparison("html") }
                     TechButton { small: true; text: qsTr("Explain difference"); enabled: !!(app.rawSummary.equalBytes !== undefined || app.structSummary.comparable !== undefined); onClicked: app.askAssistant("comparison") }
                 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    visible: page.detail.mode === "structural" || page.detail.mode === "raw"
+                    Text { text: qsTr("EVIDENCE NAVIGATION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                    TechButton { small: true; text: qsTr("Reveal A in tree"); visible: page.detail.mode === "structural"; enabled: !!(page.detail.oldStableKey && page.detail.oldStableKey.length > 0); onClicked: app.navigateComparisonToTree("A") }
+                    TechButton { small: true; text: qsTr("Reveal B in tree"); visible: page.detail.mode === "structural"; enabled: !!(page.detail.newStableKey && page.detail.newStableKey.length > 0); onClicked: app.navigateComparisonToTree("B") }
+                    TechButton { small: true; text: qsTr("Hex A"); enabled: page.detail.mode === "raw" || !!(page.detail.oldStableKey && page.detail.oldStableKey.length > 0); onClicked: app.navigateComparisonToHex("A") }
+                    TechButton { small: true; text: qsTr("Hex B"); enabled: page.detail.mode === "raw" || !!(page.detail.newStableKey && page.detail.newStableKey.length > 0); onClicked: app.navigateComparisonToHex("B") }
+                    Text { Layout.fillWidth: true; text: page.detail.mode === "structural" ? qsTr("Category: %1 · depth %2").arg(page.detail.category || "content").arg(page.detail.depth || 0) : qsTr("Selected raw segment"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                }
             }
         }
 
@@ -352,7 +363,7 @@ Item {
                 Text {
                     visible: app.structCompareState !== "done"
                     Layout.fillWidth: true
-                    text: qsTr("Structural comparison pairs firmware volumes by file-system GUID and files by GUID/type with deterministic duplicate handling. Content-identical files moved between volumes are labelled probable, not certain. Unsupported compressed payloads are compared as raw bytes.")
+                    text: qsTr("Structural comparison pairs firmware volumes/files by GUID/type with deterministic duplicate handling, matches nested/decoded sections, and distinguishes padding-only, compression-only, relocation-metadata and content changes. Content-identical moves are labelled probable, not certain. Unsupported compressed payloads are compared as raw bytes.")
                     color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap
                 }
             }

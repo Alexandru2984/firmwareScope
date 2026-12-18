@@ -1410,7 +1410,11 @@ QByteArray renderReportCsv(const ReportInput &input, const ReportOptions &option
             const QString item = structuralChangeKey(e.kind) + QLatin1Char(':') + e.nodeTypeKey;
             add(QStringLiteral("structural-comparison"), item, QStringLiteral("name"), e.name);
             add(QStringLiteral("structural-comparison"), item, QStringLiteral("guid"), e.guid);
+            add(QStringLiteral("structural-comparison"), item, QStringLiteral("category"), e.category);
             add(QStringLiteral("structural-comparison"), item, QStringLiteral("details"), e.details);
+            add(QStringLiteral("structural-comparison"), item, QStringLiteral("compressionOnly"), e.compressionOnly ? QStringLiteral("true") : QStringLiteral("false"));
+            add(QStringLiteral("structural-comparison"), item, QStringLiteral("paddingOnly"), e.paddingOnly ? QStringLiteral("true") : QStringLiteral("false"));
+            add(QStringLiteral("structural-comparison"), item, QStringLiteral("relocationMetadataChanged"), e.relocationMetadataChanged ? QStringLiteral("true") : QStringLiteral("false"));
             add(QStringLiteral("structural-comparison"), item, QStringLiteral("oldOffset"), e.oldOffset == kInvalidOffset ? QString() : formatOffset(e.oldOffset));
             add(QStringLiteral("structural-comparison"), item, QStringLiteral("newOffset"), e.newOffset == kInvalidOffset ? QString() : formatOffset(e.newOffset));
             add(QStringLiteral("structural-comparison"), item, QStringLiteral("confidence"), e.confidence);
@@ -1426,7 +1430,7 @@ QJsonObject comparisonJson(const StructuralCompareResult &c, const QString &name
     root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.structural-comparison.v1"));
     root.insert(QStringLiteral("application"), QString::fromLatin1(kAppName));
     root.insert(QStringLiteral("applicationVersion"), QString::fromLatin1(kAppVersion));
-    root.insert(QStringLiteral("generatedAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs));
+    root.insert(QStringLiteral("methodologyVersion"), QStringLiteral("firmwarescope.comparison.methodology.v2"));
     QJsonObject a;
     a.insert(QStringLiteral("name"), nameA);
     a.insert(QStringLiteral("sha256"), shaA);
@@ -1456,11 +1460,14 @@ QJsonObject comparisonJson(const StructuralCompareResult &c, const QString &name
         QJsonObject o;
         o.insert(QStringLiteral("kind"), structuralChangeKey(e.kind));
         o.insert(QStringLiteral("kindLabel"), structuralChangeLabel(e.kind));
+        o.insert(QStringLiteral("category"), e.category);
         o.insert(QStringLiteral("nodeType"), e.nodeType);
         o.insert(QStringLiteral("nodeTypeKey"), e.nodeTypeKey);
         o.insert(QStringLiteral("name"), e.name);
         o.insert(QStringLiteral("guid"), e.guid);
         o.insert(QStringLiteral("key"), e.key);
+        o.insert(QStringLiteral("oldStableKey"), e.oldStableKey);
+        o.insert(QStringLiteral("newStableKey"), e.newStableKey);
         o.insert(QStringLiteral("details"), e.details);
         o.insert(QStringLiteral("oldOffset"), e.oldOffset == kInvalidOffset ? QString() : formatOffset(e.oldOffset));
         o.insert(QStringLiteral("newOffset"), e.newOffset == kInvalidOffset ? QString() : formatOffset(e.newOffset));
@@ -1468,6 +1475,10 @@ QJsonObject comparisonJson(const StructuralCompareResult &c, const QString &name
         o.insert(QStringLiteral("newSize"), double(e.newSize));
         o.insert(QStringLiteral("confidence"), e.confidence);
         o.insert(QStringLiteral("parserUncertainty"), e.parserUncertainty);
+        o.insert(QStringLiteral("compressionOnly"), e.compressionOnly);
+        o.insert(QStringLiteral("paddingOnly"), e.paddingOnly);
+        o.insert(QStringLiteral("relocationMetadataChanged"), e.relocationMetadataChanged);
+        o.insert(QStringLiteral("depth"), e.depth);
         o.insert(QStringLiteral("oldIntegrity"), e.oldIntegrity);
         o.insert(QStringLiteral("newIntegrity"), e.newIntegrity);
         o.insert(QStringLiteral("oldHash"), e.oldHash);
@@ -1486,16 +1497,22 @@ QJsonObject comparisonJson(const StructuralCompareResult &c, const QString &name
 QByteArray comparisonCsv(const StructuralCompareResult &c)
 {
     QList<QStringList> rows;
-    rows.push_back({QStringLiteral("change"), QStringLiteral("nodeType"), QStringLiteral("name"), QStringLiteral("guid"),
-                    QStringLiteral("details"), QStringLiteral("oldOffset"), QStringLiteral("newOffset"), QStringLiteral("oldSize"),
-                    QStringLiteral("newSize"), QStringLiteral("confidence"), QStringLiteral("oldIntegrity"), QStringLiteral("newIntegrity"),
-                    QStringLiteral("oldHash"), QStringLiteral("newHash")});
+    rows.push_back({QStringLiteral("change"), QStringLiteral("category"), QStringLiteral("nodeType"), QStringLiteral("name"),
+                    QStringLiteral("guid"), QStringLiteral("details"), QStringLiteral("oldOffset"), QStringLiteral("newOffset"),
+                    QStringLiteral("oldSize"), QStringLiteral("newSize"), QStringLiteral("confidence"),
+                    QStringLiteral("compressionOnly"), QStringLiteral("paddingOnly"), QStringLiteral("relocationMetadataChanged"),
+                    QStringLiteral("depth"), QStringLiteral("oldStableKey"), QStringLiteral("newStableKey"),
+                    QStringLiteral("oldIntegrity"), QStringLiteral("newIntegrity"), QStringLiteral("oldHash"), QStringLiteral("newHash")});
     for (const auto &e : c.entries) {
         rows.push_back({
-            structuralChangeKey(e.kind), e.nodeTypeKey, e.name, e.guid, e.details,
+            structuralChangeKey(e.kind), e.category, e.nodeTypeKey, e.name, e.guid, e.details,
             e.oldOffset == kInvalidOffset ? QString() : formatOffset(e.oldOffset),
             e.newOffset == kInvalidOffset ? QString() : formatOffset(e.newOffset),
             QString::number(e.oldSize), QString::number(e.newSize), e.confidence,
+            e.compressionOnly ? QStringLiteral("true") : QStringLiteral("false"),
+            e.paddingOnly ? QStringLiteral("true") : QStringLiteral("false"),
+            e.relocationMetadataChanged ? QStringLiteral("true") : QStringLiteral("false"),
+            QString::number(e.depth), e.oldStableKey, e.newStableKey,
             e.oldIntegrity, e.newIntegrity, e.oldHash, e.newHash,
         });
     }
@@ -1506,8 +1523,7 @@ QByteArray comparisonHtml(const StructuralCompareResult &c, const QString &nameA
                           const QString &shaB)
 {
     QString b;
-    b += QStringLiteral("<header><div class=\"eyebrow\">FirmwareScope &middot; Structural Comparison</div><h1>Firmware Comparison Report</h1><div class=\"meta\">")
-         + esc(QDateTime::currentDateTimeUtc().toString(Qt::ISODate)) + QStringLiteral("</div></header>");
+    b += QStringLiteral("<header><div class=\"eyebrow\">FirmwareScope &middot; Structural Comparison</div><h1>Firmware Comparison Report</h1><div class=\"meta\">Methodology firmwarescope.comparison.methodology.v2 &middot; deterministic output (no wall-clock timestamp)</div></header>");
     b += QStringLiteral("<h2>Inputs</h2>");
     b += kvHtml({
         {tr("Image A"), nameA + QStringLiteral(" | ") + shaA},
@@ -1530,7 +1546,11 @@ QByteArray comparisonHtml(const StructuralCompareResult &c, const QString &nameA
             QStringLiteral("<strong>") + esc(e.name) + QStringLiteral("</strong><br>") + esc(e.details),
             QStringLiteral("<span class=\"mono\">") + esc(e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset)) + QStringLiteral(" &rarr; ")
                 + esc(e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset)) + QStringLiteral("</span>"),
-            esc(e.confidence) + (e.parserUncertainty ? QStringLiteral("<br>") + esc(tr("parser uncertainty")) : QString()),
+            esc(e.category) + QStringLiteral(" &middot; ") + esc(e.confidence)
+                + (e.parserUncertainty ? QStringLiteral("<br>") + esc(tr("parser uncertainty")) : QString())
+                + (e.compressionOnly ? QStringLiteral("<br>") + esc(tr("compression-only")) : QString())
+                + (e.paddingOnly ? QStringLiteral("<br>") + esc(tr("padding-only")) : QString())
+                + (e.relocationMetadataChanged ? QStringLiteral("<br>") + esc(tr("relocation metadata changed")) : QString()),
         });
     }
     if (rows.isEmpty())

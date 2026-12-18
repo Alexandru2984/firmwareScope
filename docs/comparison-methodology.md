@@ -15,22 +15,30 @@ Memory is O(lookahead + segment cap), independent of file size. Cancellation is 
 
 ## Structural UEFI comparison
 
-Implementation: `compareStructures`. Covers parsed firmware volumes, their direct FFS files and direct sections of matched files. It does not claim to compare unparsed/unsupported payload internals.
+Implementation: `compareStructures`. Covers parsed firmware volumes, their direct FFS files, direct sections of matched files and recursively matched nested/decoded child sections. It does not claim to compare unparsed/unsupported payload internals.
 
 ### Pairing rules
 
-- **Firmware volumes**: paired by file-system GUID (deterministic order for duplicate GUIDs). FV attribute/content metadata differences and physical relocation are reported.
+- **Firmware volumes**: paired by file-system GUID; duplicate GUID instances first match exact content hashes, then remaining occurrences pair deterministically by order. FV metadata differences and physical relocation are reported.
 - **Files within paired FVs**: bucketed by `(GUID, FFS file type)`. Within a bucket, exact full-file SHA-256 matches are paired first, then remaining occurrences by order. This handles duplicate file GUIDs without assuming global uniqueness.
-- **Sections within a matched changed file**: bucketed by `(node type, section type, section GUID)`; exact payload SHA-256 matches first, then order. Section content, adds/removes and executable metadata changes (format/architecture/entry point/section/import/export counts using static inspection) are described.
+- **Sections within a matched changed file**: bucketed by `(node type, section type, section GUID)`; exact payload SHA-256 matches first, then order. Changed sections are refined recursively through decoded/nested children.
+- **Classification** (`category` and boolean flags on each entry):
+  - `padding`: parsed file header (excluding checksum bytes that legitimately change) and all direct section bytes are identical/at identical positions, while bytes in alignment gaps differ; `paddingOnly=true`. No section-level changes are fabricated.
+  - `compression`: compressed/GUID-defined section raw bytes differ but decoded bytes are byte-identical; `compressionOnly=true`, confidence `confirmed`; nested children are not reported as changed. When decoded content also differs, details include both decoded hashes and nested children are compared recursively.
+  - `relocation`: executable section payload bytes differ and inspected executable metadata (including relocation entry/block/type counts) changed. `relocationMetadataChanged=true`; details explicitly state that relocation-only equivalence is not claimed.
+  - `executable` / `content`: other executable metadata or payload changes; `layout`: file bytes differ with no section payload explanation.
+  - `added`/`removed`/`metadata`/`moved` correspond to their change kinds.
+- **Nested sections**: when a compressed section's decoded content differs (or an uncompressed container has children), child sections are paired by key/content hash and emitted with `depth+1`, details naming the containing section/file, and evidence keys.
 - **Adds/removes**: unmatched files in unmatched FVs are listed; FVs added/removed are listed with their files.
-- **Moves**: after per-FV pairing, leftover old/new files with byte-identical full-file SHA-256 are paired as `Moved`, confidence `probable`. The details explicitly state that identity/volume changed while content is identical. Only FV relocation is `confirmed` when metadata otherwise matches. A changed GUID changes the hashed file header, so a file with both a new GUID and new payload is reported as removed+added, not moved.
-- **Metadata**: attributes, header size, size, integrity state and parser warnings differing while content hash is equal yield `MetadataChanged`. Parser warnings typically arise only when bytes differ, so file metadata-only changes are rare; FV metadata changes are common.
+- **Moves**: after per-FV pairing, leftover old/new files with byte-identical full-file SHA-256 are paired as `Moved`, confidence `probable`. FV physical relocation with unchanged metadata is `confirmed`; moved files' identity is explicit. A changed GUID changes the hashed file header, so a file with both a new GUID and new payload is reported as removed+added, not moved.
+- **Metadata**: attributes, header size, size, integrity state and parser warnings differing while content hash is equal yield `MetadataChanged`. Parser warnings typically arise only when bytes differ, so metadata-only file changes are rare; FV metadata changes are common.
 - **Parser uncertainty**: if either side has `integrity=invalid` or `unsupported`, entry confidence is `uncertain`.
+- **Evidence links**: each entry carries `oldStableKey`/`newStableKey` matching `FirmwareTreeModel` path-derived keys, plus old/new physical offsets and sizes. The Compare workspace actions "Reveal A/B in tree" and "Hex A/B" navigate to the exact tree node (using its decoded or original source) or bounded UTF-8/original byte range in the active image.
 - **Bounds**: entries capped at 20,000 (`truncated=true`); summary counts include all entries before the cap. Files/FVs with executable sections >64 MiB are not executable-inspected.
 
 ### Output
 
-Each entry has kind (`added`, `removed`, `content-changed`, `metadata-changed`, `moved`), node type, name, GUID, details, old/new physical offsets and sizes, old/new hashes where applicable, confidence and parser uncertainty. Exports: JSON (`firmwarescope.structural-comparison.v1`), CSV (header + one row per entry, formula-protected) and self-contained HTML. Reports include A/B names and SHA-256 values, summary counts, warnings and limitations.
+Each entry has kind (`added`, `removed`, `content-changed`, `metadata-changed`, `moved`), category, node type, name, GUID, details, stable tree keys, old/new physical offsets/sizes, old/new hashes where applicable, confidence, parser uncertainty flags and `depth`. Exports: JSON (`firmwarescope.structural-comparison.v1`, methodology `firmwarescope.comparison.methodology.v2`), CSV (all fields, formula-protected) and self-contained HTML. Comparison exports are deterministic: identical inputs produce byte-identical JSON/CSV/HTML (no wall-clock timestamps). Reports include A/B names and SHA-256 values, summary counts, warnings and limitations.
 
 ## Ghidra function comparison
 

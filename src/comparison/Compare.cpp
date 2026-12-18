@@ -3,6 +3,7 @@
 #include "executables/Executable.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 
 #include <algorithm>
 #include <cstring>
@@ -499,17 +500,52 @@ bool integrityUncertain(const FirmwareNode *n)
     return n && (n->integrity == QStringLiteral("invalid") || n->integrity == QStringLiteral("unsupported"));
 }
 
+QString stableHash(const QString &input)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(input.toUtf8(), QCryptographicHash::Sha1).toHex().left(24));
+}
+
+// Mirrors FirmwareTreeModel's path-derived stable key so comparison entries can select the exact
+// tree node in either image without relying on ambiguous names/GUIDs.
+QString treeStableKey(const FirmwareNode *node)
+{
+    if (!node)
+        return {};
+    const QString parentKey = node->parent ? treeStableKey(node->parent) : QString();
+    const QString identity = QStringLiteral("%1|%2|%3|%4|%5|%6|%7")
+                                 .arg(parentKey, QString::fromLatin1(nodeTypeKey(node->type)),
+                                      node->guid ? QString::fromStdString(node->guid->toString()) : QString(),
+                                      QString::number(node->physicalOffset), QString::number(node->logicalOffset),
+                                      QString::number(node->sourceOffset), QString::number(node->size));
+    return stableHash(identity);
+}
+
+QString defaultCategory(StructuralChangeKind kind)
+{
+    switch (kind) {
+    case StructuralChangeKind::Added: return QStringLiteral("added");
+    case StructuralChangeKind::Removed: return QStringLiteral("removed");
+    case StructuralChangeKind::MetadataChanged: return QStringLiteral("metadata");
+    case StructuralChangeKind::Moved: return QStringLiteral("moved");
+    case StructuralChangeKind::ContentChanged: return QStringLiteral("content");
+    }
+    return QStringLiteral("content");
+}
+
 StructuralDiffEntry baseEntry(StructuralChangeKind kind, const FirmwareNode *node, const FirmwareNode *oldNode,
                               const FirmwareNode *newNode)
 {
     StructuralDiffEntry e;
     e.kind = kind;
+    e.category = defaultCategory(kind);
     const FirmwareNode *primary = node ? node : oldNode ? oldNode : newNode;
     e.nodeType = nodeTypeLabel(primary->type);
     e.nodeTypeKey = QString::fromLatin1(nodeTypeKey(primary->type));
     e.name = displayName(primary);
     if (primary->guid)
         e.guid = QString::fromStdString(primary->guid->toString());
+    e.oldStableKey = oldNode ? treeStableKey(oldNode) : QString();
+    e.newStableKey = newNode ? treeStableKey(newNode) : QString();
     e.oldIntegrity = oldNode ? oldNode->integrity : QString();
     e.newIntegrity = newNode ? newNode->integrity : QString();
     e.oldOffset = oldNode ? oldNode->physicalOffset : kInvalidOffset;
@@ -538,37 +574,127 @@ QString describeMetadataDifference(const FirmwareNode *oldNode, const FirmwareNo
     return parts.join(QStringLiteral("; "));
 }
 
-void describeExecutableChange(const FirmwareNode *oldSec, const FirmwareNode *newSec, const QString &oldHash,
-                              const QString &newHash, QString &details, QString &confidence)
+struct ExecutableDelta {
+    QStringList parts;
+    QStringList relocationParts;
+    bool metadataChanged() const { return !parts.isEmpty(); }
+    bool relocationChanged() const { return !relocationParts.isEmpty(); }
+    bool solelyRelocationMetadata() const { return relocationChanged() && parts.size() == relocationParts.size(); }
+};
+
+ExecutableDelta describeExecutableChange(const FirmwareNode *oldSec, const FirmwareNode *newSec)
 {
-    if (oldHash == newHash)
-        return;
+    ExecutableDelta delta;
     const auto oldPayload = oldSec->source->read(oldSec->payloadOffset(), oldSec->payloadSize());
     const auto newPayload = newSec->source->read(newSec->payloadOffset(), newSec->payloadSize());
     const ExecutableInfo oldExe = inspectExecutable(oldPayload);
     const ExecutableInfo newExe = inspectExecutable(newPayload);
     if (oldExe.valid && newExe.valid) {
-        QStringList parts;
         if (oldExe.arch != newExe.arch)
-            parts << tr("architecture %1 -> %2").arg(oldExe.arch, newExe.arch);
+            delta.parts << tr("architecture %1 -> %2").arg(oldExe.arch, newExe.arch);
         if (oldExe.entryPoint != newExe.entryPoint)
-            parts << tr("entry point 0x%1 -> 0x%2").arg(oldExe.entryPoint, 0, 16).arg(newExe.entryPoint, 0, 16);
+            delta.parts << tr("entry point 0x%1 -> 0x%2").arg(oldExe.entryPoint, 0, 16).arg(newExe.entryPoint, 0, 16);
         if (oldExe.sections.size() != newExe.sections.size())
-            parts << tr("section count %1 -> %2").arg(oldExe.sections.size()).arg(newExe.sections.size());
+            delta.parts << tr("section count %1 -> %2").arg(oldExe.sections.size()).arg(newExe.sections.size());
         if (oldExe.imports.size() != newExe.imports.size())
-            parts << tr("import count %1 -> %2").arg(oldExe.imports.size()).arg(newExe.imports.size());
+            delta.parts << tr("import count %1 -> %2").arg(oldExe.imports.size()).arg(newExe.imports.size());
         if (oldExe.exports.size() != newExe.exports.size())
-            parts << tr("export count %1 -> %2").arg(oldExe.exports.size()).arg(newExe.exports.size());
-        if (!parts.isEmpty()) {
-            details += tr(" Executable metadata changed: %1.").arg(parts.join(QStringLiteral(", ")));
-            confidence = QStringLiteral("confirmed");
-        } else {
-            details += tr(" Executable payload changed; format, architecture and entry point metadata are unchanged.");
+            delta.parts << tr("export count %1 -> %2").arg(oldExe.exports.size()).arg(newExe.exports.size());
+        if (oldExe.relocationCount != newExe.relocationCount || oldExe.relocationBlockCount != newExe.relocationBlockCount
+            || oldExe.relocationTypeCounts != newExe.relocationTypeCounts || oldExe.relocationTablePresent != newExe.relocationTablePresent) {
+            QString reloc = tr("relocation metadata %1 entries/%2 blocks -> %3 entries/%4 blocks")
+                                .arg(oldExe.relocationCount).arg(oldExe.relocationBlockCount)
+                                .arg(newExe.relocationCount).arg(newExe.relocationBlockCount);
+            delta.parts << reloc;
+            delta.relocationParts << reloc;
         }
     } else if (oldExe.valid != newExe.valid) {
-        details += tr(" Executable validity changed (old: %1, new: %2).")
-                       .arg(oldExe.valid ? tr("valid") : tr("not valid"), newExe.valid ? tr("valid") : tr("not valid"));
+        const QString msg = tr("executable validity changed (old: %1, new: %2)")
+                                .arg(oldExe.valid ? tr("valid") : tr("%1/%2").arg(oldExe.parseStatus, tr("not valid")),
+                                     newExe.valid ? tr("valid") : tr("%1/%2").arg(newExe.parseStatus, tr("not valid")));
+        delta.parts << msg;
     }
+    return delta;
+}
+
+QString decodedHashOf(const FirmwareNode *node, const CancellationToken &token)
+{
+    if (!node || !node->decodedSource)
+        return {};
+    return sha256Hex(*node->decodedSource, token);
+}
+
+bool isPaddingOnlyFileChange(const FirmwareNode *oldFile, const FirmwareNode *newFile, const CancellationToken &token)
+{
+    if (!oldFile || !newFile || !oldFile->source || !newFile->source)
+        return false;
+    if (oldFile->size != newFile->size || oldFile->headerSize != newFile->headerSize || oldFile->headerSize < 24)
+        return false;
+    if (!oldFile->source->inRange(oldFile->sourceOffset, oldFile->size)
+        || !newFile->source->inRange(newFile->sourceOffset, newFile->size))
+        return false;
+    const auto oldBytes = oldFile->source->read(oldFile->sourceOffset, oldFile->size);
+    const auto newBytes = newFile->source->read(newFile->sourceOffset, newFile->size);
+    if (oldBytes.size() != newBytes.size())
+        return false;
+    // Compare header except the two FFS checksum bytes (offset 16 header checksum, offset 17 data
+    // checksum) which legitimately change when padding bytes change; state/attributes/size remain.
+    for (uint64_t i = 0; i < oldFile->headerSize; ++i) {
+        if (i == 16 || i == 17)
+            continue;
+        if (oldBytes[static_cast<size_t>(i)] != newBytes[static_cast<size_t>(i)])
+            return false;
+    }
+    auto directSections = [](const FirmwareNode *file) {
+        std::vector<const FirmwareNode *> out;
+        for (const auto &c : file->children) {
+            if (c->type == NodeType::Section || c->type == NodeType::CompressedSection || c->type == NodeType::GuidDefinedSection)
+                out.push_back(c.get());
+        }
+        return out;
+    };
+    const auto oldSecs = directSections(oldFile);
+    const auto newSecs = directSections(newFile);
+    if (oldSecs.empty() || oldSecs.size() != newSecs.size())
+        return false;
+    std::vector<std::pair<uint64_t, uint64_t>> covered;
+    covered.emplace_back(0, oldFile->headerSize);
+    for (size_t i = 0; i < oldSecs.size(); ++i) {
+        token.throwIfCancelled();
+        const FirmwareNode *os = oldSecs[i];
+        const FirmwareNode *ns = newSecs[i];
+        if (os->type != ns->type || os->sectionType != ns->sectionType || os->headerSize != ns->headerSize || os->size != ns->size)
+            return false;
+        if (os->guid.has_value() != ns->guid.has_value()
+            || (os->guid && ns->guid && os->guid->toString() != ns->guid->toString()))
+            return false;
+        const uint64_t oldRel = os->sourceOffset >= oldFile->sourceOffset ? os->sourceOffset - oldFile->sourceOffset : kInvalidOffset;
+        const uint64_t newRel = ns->sourceOffset >= newFile->sourceOffset ? ns->sourceOffset - newFile->sourceOffset : kInvalidOffset;
+        uint64_t relEnd = 0;
+        if (oldRel == kInvalidOffset || oldRel != newRel || !checkedAdd(oldRel, os->size, relEnd) || relEnd > oldFile->size)
+            return false;
+        const uint64_t secRel = os->sourceOffset - oldFile->sourceOffset;
+        for (uint64_t j = 0; j < os->size; ++j) {
+            if (oldBytes[static_cast<size_t>(secRel + j)] != newBytes[static_cast<size_t>(secRel + j)])
+                return false;
+        }
+        covered.emplace_back(secRel, secRel + os->size);
+    }
+    auto inCovered = [&](uint64_t off) {
+        for (const auto &r : covered) {
+            if (off >= r.first && off < r.second)
+                return true;
+        }
+        return false;
+    };
+    bool gapChanged = false;
+    for (uint64_t i = 0; i < oldFile->size; ++i) {
+        if (inCovered(i))
+            continue;
+        if (oldBytes[static_cast<size_t>(i)] != newBytes[static_cast<size_t>(i)])
+            gapChanged = true;
+    }
+    return gapChanged;
 }
 
 } // namespace
@@ -594,8 +720,16 @@ StructuralCompareResult compareStructures(const FirmwareImage &oldImage, const F
     auto fvKey = [](const FirmwareNode *n) {
         return n->guid ? QString::fromStdString(n->guid->toString()) : QStringLiteral("<no-guid>");
     };
-    // Pair FVs by file-system GUID; for duplicate GUIDs pair by order (content is compared inside).
-    PairResult fvs = pairByKeyAndContent(oldFvs, newFvs, fvKey, std::vector<QString>(oldFvs.size()), std::vector<QString>(newFvs.size()));
+    // Pair FVs by file-system GUID; exact content hashes match duplicate-GUID instances first,
+    // then remaining occurrences pair deterministically by order (content is compared inside).
+    std::vector<QString> oldFvHashes, newFvHashes;
+    oldFvHashes.reserve(oldFvs.size());
+    newFvHashes.reserve(newFvs.size());
+    for (FirmwareNode *fv : oldFvs)
+        oldFvHashes.push_back(nodeHash(fv, token));
+    for (FirmwareNode *fv : newFvs)
+        newFvHashes.push_back(nodeHash(fv, token));
+    PairResult fvs = pairByKeyAndContent(oldFvs, newFvs, fvKey, oldFvHashes, newFvHashes);
 
     struct LeftFile {
         FirmwareNode *node;
@@ -703,7 +837,110 @@ StructuralCompareResult compareStructures(const FirmwareImage &oldImage, const F
                             .arg(oldHash.left(12), newHash.left(12));
             if (integrityUncertain(oldFile) || integrityUncertain(newFile))
                 e.confidence = QStringLiteral("uncertain");
-            // Section-level refinement for changed files.
+            if (isPaddingOnlyFileChange(oldFile, newFile, token)) {
+                e.category = QStringLiteral("padding");
+                e.paddingOnly = true;
+                e.details += tr(" Padding-only change: bytes differ only in alignment/padding gaps outside the validated file header and parsed section ranges; section bytes are identical.");
+                sink.add(std::move(e));
+                continue;
+            }
+            // Section-level refinement for changed files, including recursive nested/decoded sections.
+            std::function<QString(FirmwareNode *, FirmwareNode *, int, const QString &)> compareSectionRecursive;
+            compareSectionRecursive = [&](FirmwareNode *os, FirmwareNode *ns, int secDepth, const QString &containerDesc) -> QString {
+                token.throwIfCancelled();
+                const QString oh = nodePayloadHash(os, token);
+                const QString nh = nodePayloadHash(ns, token);
+                if (oh == nh)
+                    return {};
+                const bool oldCompressed = os->type == NodeType::CompressedSection || os->type == NodeType::GuidDefinedSection;
+                const bool newCompressed = ns->type == NodeType::CompressedSection || ns->type == NodeType::GuidDefinedSection;
+                StructuralDiffEntry se = baseEntry(StructuralChangeKind::ContentChanged, os, os, ns);
+                se.key = sectionKey(os);
+                se.oldHash = oh;
+                se.newHash = nh;
+                se.depth = secDepth;
+                se.details = tr("Inside %1: section '%2' payload changed (%3 -> %4 bytes).")
+                                 .arg(containerDesc, displayName(os)).arg(os->payloadSize()).arg(ns->payloadSize());
+                QString summary;
+                if (oldCompressed && newCompressed && os->decodedSource && ns->decodedSource) {
+                    const QString od = decodedHashOf(os, token);
+                    const QString nd = decodedHashOf(ns, token);
+                    if (!od.isEmpty() && od == nd) {
+                        se.category = QStringLiteral("compression");
+                        se.compressionOnly = true;
+                        se.details = tr("Inside %1: compressed section '%2' raw bytes differ, but decoded content is byte-identical (SHA-256 %3...). This is a compression/container change, not a decoded content change.")
+                                          .arg(containerDesc, displayName(os), od.left(12));
+                        if (integrityUncertain(os) || integrityUncertain(ns))
+                            se.confidence = QStringLiteral("uncertain");
+                        summary = tr("%1 (compression-only)").arg(displayName(os));
+                        sink.add(std::move(se));
+                        return summary;
+                    }
+                    se.category = QStringLiteral("compression");
+                    se.details += tr(" Decoded content also differs (decoded SHA-256 old %1..., new %2...).")
+                                      .arg(od.left(12), nd.left(12));
+                } else if (os->sectionType == 0x10 || os->sectionType == 0x12) {
+                    const ExecutableDelta delta = describeExecutableChange(os, ns);
+                    if (delta.metadataChanged()) {
+                        se.category = delta.relocationChanged() ? QStringLiteral("relocation")
+                                                                : (delta.solelyRelocationMetadata() ? QStringLiteral("relocation") : QStringLiteral("executable"));
+                        se.relocationMetadataChanged = delta.relocationChanged();
+                        se.details += tr(" Executable metadata changed: %1.").arg(delta.parts.join(QStringLiteral(", ")));
+                        if (delta.relocationChanged())
+                            se.details += tr(" Relocation metadata changed and raw bytes differ; relocation-only equivalence is not claimed.");
+                    } else {
+                        se.details += tr(" Executable payload changed; format, architecture, entry point and inspected metadata are unchanged.");
+                    }
+                }
+                if (integrityUncertain(os) || integrityUncertain(ns))
+                    se.confidence = QStringLiteral("uncertain");
+                summary = tr("%1 (%2)").arg(displayName(os), se.category);
+                sink.add(std::move(se));
+
+                // Recurse into nested section children (decoded children for compressed sections,
+                // direct children for containers such as uncompressed compression sections).
+                auto childSections = [](FirmwareNode *parent) {
+                    std::vector<FirmwareNode *> v;
+                    for (auto &c : parent->children) {
+                        if (c->type == NodeType::Section || c->type == NodeType::CompressedSection
+                            || c->type == NodeType::GuidDefinedSection)
+                            v.push_back(c.get());
+                    }
+                    return v;
+                };
+                const auto oc = childSections(os);
+                const auto nc = childSections(ns);
+                if (!oc.empty() || !nc.empty()) {
+                    std::vector<QString> och, nch;
+                    for (FirmwareNode *c : oc)
+                        och.push_back(nodePayloadHash(c, token));
+                    for (FirmwareNode *c : nc)
+                        nch.push_back(nodePayloadHash(c, token));
+                    PairResult children = pairByKeyAndContent(oc, nc, sectionKey, och, nch);
+                    const QString childContainer = tr("section '%1' in %2").arg(displayName(os), containerDesc);
+                    for (auto &[ocs, ncs] : children.pairs)
+                        compareSectionRecursive(ocs, ncs, secDepth + 1, childContainer);
+                    for (FirmwareNode *ocs : children.oldLeft) {
+                        StructuralDiffEntry ce = baseEntry(StructuralChangeKind::Removed, ocs, ocs, nullptr);
+                        ce.key = sectionKey(ocs);
+                        ce.depth = secDepth + 1;
+                        ce.details = tr("Inside %1: nested section '%2' was removed.").arg(childContainer, displayName(ocs));
+                        if (integrityUncertain(ocs))
+                            ce.confidence = QStringLiteral("uncertain");
+                        sink.add(std::move(ce));
+                    }
+                    for (FirmwareNode *ncs : children.newLeft) {
+                        StructuralDiffEntry ce = baseEntry(StructuralChangeKind::Added, ncs, nullptr, ncs);
+                        ce.key = sectionKey(ncs);
+                        ce.depth = secDepth + 1;
+                        ce.details = tr("Inside %1: nested section '%2' was added.").arg(childContainer, displayName(ncs));
+                        if (integrityUncertain(ncs))
+                            ce.confidence = QStringLiteral("uncertain");
+                        sink.add(std::move(ce));
+                    }
+                }
+                return summary;
+            };
             const std::vector<FirmwareNode *> oldSections = [&]() {
                 std::vector<FirmwareNode *> v;
                 for (auto &c : oldFile->children) {
@@ -728,28 +965,9 @@ StructuralCompareResult compareStructures(const FirmwareImage &oldImage, const F
             PairResult sections = pairByKeyAndContent(oldSections, newSections, sectionKey, oldSecHashes, newSecHashes);
             QStringList changedDetails;
             for (auto &[os, ns] : sections.pairs) {
-                const size_t oi = static_cast<size_t>(std::find(oldSections.begin(), oldSections.end(), os) - oldSections.begin());
-                const size_t ni = static_cast<size_t>(std::find(newSections.begin(), newSections.end(), ns) - newSections.begin());
-                const QString &oh = oldSecHashes[oi];
-                const QString &nh = newSecHashes[ni];
-                if (oh == nh)
-                    continue;
-                StructuralDiffEntry se = baseEntry(StructuralChangeKind::ContentChanged, os, os, ns);
-                se.key = sectionKey(os);
-                se.oldHash = oh;
-                se.newHash = nh;
-                se.depth = 1;
-                se.details = tr("Inside changed file %1: section '%2' payload changed (%3 -> %4 bytes).")
-                                 .arg(displayName(oldFile), displayName(os)).arg(os->payloadSize()).arg(ns->payloadSize());
-                if (os->sectionType == 0x10 || os->sectionType == 0x12) {
-                    describeExecutableChange(os, ns, oh, nh, se.details, se.confidence);
-                    changedDetails << tr("%1 (executable section)").arg(displayName(os));
-                } else {
-                    changedDetails << tr("%1 (%2 -> %3 bytes)").arg(displayName(os)).arg(os->payloadSize()).arg(ns->payloadSize());
-                }
-                if (integrityUncertain(os) || integrityUncertain(ns))
-                    se.confidence = QStringLiteral("uncertain");
-                sink.add(std::move(se));
+                const QString summary = compareSectionRecursive(os, ns, 1, tr("file %1").arg(displayName(oldFile)));
+                if (!summary.isEmpty())
+                    changedDetails << summary;
             }
             for (FirmwareNode *os : sections.oldLeft) {
                 StructuralDiffEntry se = baseEntry(StructuralChangeKind::Removed, os, os, nullptr);
@@ -771,10 +989,12 @@ StructuralCompareResult compareStructures(const FirmwareImage &oldImage, const F
                 sink.add(std::move(se));
                 changedDetails << tr("%1 added").arg(displayName(ns));
             }
-            if (!changedDetails.isEmpty())
+            if (!changedDetails.isEmpty()) {
                 e.details += tr(" Changed sections: %1.").arg(changedDetails.join(QStringLiteral(", ")));
-            else
+            } else {
+                e.category = QStringLiteral("layout");
                 e.details += tr(" No direct section payload difference explains the change (file header, padding or layout bytes differ).");
+            }
             sink.add(std::move(e));
         }
         for (FirmwareNode *f : files.oldLeft)

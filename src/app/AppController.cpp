@@ -324,9 +324,10 @@ const QStringList kRawDiffRoles = {
     QStringLiteral("lengthA"), QStringLiteral("lengthB"), QStringLiteral("summary"),
 };
 const QStringList kStructDiffRoles = {
-    QStringLiteral("index"), QStringLiteral("kind"), QStringLiteral("kindLabel"), QStringLiteral("nodeType"), QStringLiteral("name"),
-    QStringLiteral("guid"), QStringLiteral("details"), QStringLiteral("oldOffset"), QStringLiteral("newOffset"), QStringLiteral("oldSize"),
-    QStringLiteral("newSize"), QStringLiteral("confidence"),
+    QStringLiteral("index"), QStringLiteral("kind"), QStringLiteral("kindLabel"), QStringLiteral("category"),
+    QStringLiteral("nodeType"), QStringLiteral("name"), QStringLiteral("guid"), QStringLiteral("details"),
+    QStringLiteral("oldOffset"), QStringLiteral("newOffset"), QStringLiteral("oldSize"),
+    QStringLiteral("newSize"), QStringLiteral("confidence"), QStringLiteral("depth"),
 };
 const QStringList kDisasmRoles = {
     QStringLiteral("index"), QStringLiteral("address"), QStringLiteral("bytes"), QStringLiteral("mnemonic"), QStringLiteral("operands"),
@@ -1311,6 +1312,7 @@ void AppController::runStructuralCompare()
                      m.insert(QStringLiteral("index"), idx++);
                      m.insert(QStringLiteral("kind"), structuralChangeKey(e.kind));
                      m.insert(QStringLiteral("kindLabel"), structuralChangeLabel(e.kind));
+                     m.insert(QStringLiteral("category"), e.category);
                      m.insert(QStringLiteral("nodeType"), e.nodeType);
                      m.insert(QStringLiteral("name"), e.name);
                      m.insert(QStringLiteral("guid"), e.guid);
@@ -1320,6 +1322,7 @@ void AppController::runStructuralCompare()
                      m.insert(QStringLiteral("oldSize"), static_cast<double>(e.oldSize));
                      m.insert(QStringLiteral("newSize"), static_cast<double>(e.newSize));
                      m.insert(QStringLiteral("confidence"), e.confidence);
+                     m.insert(QStringLiteral("depth"), e.depth);
                      rows.append(m);
                  }
                  structDiffModel_->setRecords(rows);
@@ -1375,6 +1378,8 @@ void AppController::selectRawDiffRow(int row)
     d.insert(QStringLiteral("title"), label);
     d.insert(QStringLiteral("offsetA"), formatOffset(s.offsetA));
     d.insert(QStringLiteral("offsetB"), formatOffset(s.offsetB));
+    d.insert(QStringLiteral("offsetAValue"), static_cast<double>(s.offsetA));
+    d.insert(QStringLiteral("offsetBValue"), static_cast<double>(s.offsetB));
     d.insert(QStringLiteral("lengthA"), static_cast<double>(s.lengthA));
     d.insert(QStringLiteral("lengthB"), static_cast<double>(s.lengthB));
     d.insert(QStringLiteral("summary"), trApp("Segment %1: %2 - A[%3 +%4], B[%5 +%6]").arg(row + 1).arg(label, formatOffset(s.offsetA)).arg(s.lengthA).arg(formatOffset(s.offsetB)).arg(s.lengthB));
@@ -1398,10 +1403,17 @@ void AppController::selectStructDiffRow(int row)
     d.insert(QStringLiteral("mode"), QStringLiteral("structural"));
     d.insert(QStringLiteral("kind"), structuralChangeKey(e.kind));
     d.insert(QStringLiteral("kindLabel"), structuralChangeLabel(e.kind));
+    d.insert(QStringLiteral("category"), e.category);
     d.insert(QStringLiteral("title"), e.name.isEmpty() ? e.nodeType : e.name);
     d.insert(QStringLiteral("nodeType"), e.nodeType);
     d.insert(QStringLiteral("guid"), e.guid);
     d.insert(QStringLiteral("key"), e.key);
+    d.insert(QStringLiteral("oldStableKey"), e.oldStableKey);
+    d.insert(QStringLiteral("newStableKey"), e.newStableKey);
+    d.insert(QStringLiteral("depth"), e.depth);
+    d.insert(QStringLiteral("compressionOnly"), e.compressionOnly);
+    d.insert(QStringLiteral("paddingOnly"), e.paddingOnly);
+    d.insert(QStringLiteral("relocationMetadataChanged"), e.relocationMetadataChanged);
     d.insert(QStringLiteral("details"), e.details);
     d.insert(QStringLiteral("oldOffset"), e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset));
     d.insert(QStringLiteral("newOffset"), e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset));
@@ -1413,10 +1425,15 @@ void AppController::selectStructDiffRow(int row)
     d.insert(QStringLiteral("summary"), trApp("%1: %2 (%3)").arg(structuralChangeLabel(e.kind), e.name.isEmpty() ? e.nodeType : e.name, e.confidence));
     d.insert(QStringLiteral("fields"), fieldList({
         {trApp("Change"), structuralChangeLabel(e.kind)},
+        {trApp("Change category"), e.category},
         {trApp("Node type"), e.nodeType},
         {trApp("Name"), e.name},
         {trApp("GUID"), e.guid.isEmpty() ? trApp("Not applicable") : e.guid},
         {trApp("Identity key"), e.key},
+        {trApp("Depth"), QString::number(e.depth)},
+        {trApp("Compression-only"), e.compressionOnly ? trApp("yes (decoded content byte-identical)") : trApp("no")},
+        {trApp("Padding-only"), e.paddingOnly ? trApp("yes (parsed sections byte-identical)") : trApp("no")},
+        {trApp("Relocation metadata changed"), e.relocationMetadataChanged ? trApp("yes (relocation-only equivalence not claimed)") : trApp("no")},
         {trApp("Old physical offset"), e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset)},
         {trApp("New physical offset"), e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset)},
         {trApp("Old / new size"), QStringLiteral("%1 / %2 bytes").arg(e.oldSize).arg(e.newSize)},
@@ -1459,6 +1476,122 @@ void AppController::exportStructuralComparison(const QString &format)
         refreshProjectModels();
     }
     showMessage(QStringLiteral("info"), trApp("Exported structural comparison to %1").arg(path));
+}
+
+void AppController::navigateComparisonToTree(const QString &side)
+{
+    const bool sideB = side.compare(QStringLiteral("B"), Qt::CaseInsensitive) == 0;
+    if (compareDetail_.value(QStringLiteral("mode")).toString() != QStringLiteral("structural")) {
+        showMessage(QStringLiteral("info"), trApp("Select a structural difference row first to reveal its tree node."));
+        return;
+    }
+    const QString key = compareDetail_.value(sideB ? QStringLiteral("newStableKey") : QStringLiteral("oldStableKey")).toString();
+    if (key.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trApp("This difference has no tree node on image %1 (the node was added or removed).").arg(sideB ? QStringLiteral("B") : QStringLiteral("A")));
+        return;
+    }
+    const int docIndex = sideB ? compareBIndex_ : compareAIndex_;
+    ImageDocument *doc = documentAt(docIndex);
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("The comparison image is no longer open."));
+        return;
+    }
+    const int nodeId = doc->treeModel_->nodeIdForStableKey(key);
+    if (nodeId < 0) {
+        showMessage(QStringLiteral("warning"), trApp("The comparison evidence node is not present in image %1's current tree.").arg(sideB ? QStringLiteral("B") : QStringLiteral("A")));
+        return;
+    }
+    if (activeIndex_ != docIndex) {
+        if (aiBusy_) {
+            showMessage(QStringLiteral("warning"), trApp("Cancel or wait for the active local AI request before switching images."));
+            return;
+        }
+        activateDocument(docIndex, true);
+        doc = documentAt(docIndex);
+    }
+    doc->treeModel_->selectStableKey(key);
+    setCurrentPage(QStringLiteral("explorer"));
+    selectTreeNode(nodeId);
+    updateInspector();
+}
+
+void AppController::navigateComparisonToHex(const QString &side)
+{
+    const bool sideB = side.compare(QStringLiteral("B"), Qt::CaseInsensitive) == 0;
+    const bool structural = compareDetail_.value(QStringLiteral("mode")).toString() == QStringLiteral("structural");
+    if (!structural && compareDetail_.value(QStringLiteral("mode")).toString() != QStringLiteral("raw")) {
+        showMessage(QStringLiteral("info"), trApp("Select a comparison difference row first."));
+        return;
+    }
+    const int docIndex = sideB ? compareBIndex_ : compareAIndex_;
+    ImageDocument *doc = documentAt(docIndex);
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("The comparison image is no longer open."));
+        return;
+    }
+    if (activeIndex_ != docIndex) {
+        if (aiBusy_) {
+            showMessage(QStringLiteral("warning"), trApp("Cancel or wait for the active local AI request before switching images."));
+            return;
+        }
+        activateDocument(docIndex, true);
+        doc = documentAt(docIndex);
+    }
+    if (!doc)
+        return;
+
+    std::shared_ptr<const ByteSource> stream = doc->fileSource_;
+    QString provenance = trApp("Original image bytes (physical offsets)");
+    bool derived = false;
+    uint64_t offset = 0;
+    uint64_t length = 1;
+    if (structural) {
+        const QString key = compareDetail_.value(sideB ? QStringLiteral("newStableKey") : QStringLiteral("oldStableKey")).toString();
+        FirmwareNode *node = nullptr;
+        if (!key.isEmpty()) {
+            const int nodeId = doc->treeModel_->nodeIdForStableKey(key);
+            if (nodeId >= 0)
+                node = doc->treeModel_->node(nodeId);
+        }
+        if (node) {
+            if (node->derived && node->source) {
+                stream = node->source;
+                derived = true;
+                provenance = node->provenance;
+            }
+            offset = node->sourceOffset;
+            length = node->size;
+        } else {
+            const QString offText = compareDetail_.value(sideB ? QStringLiteral("newOffset") : QStringLiteral("oldOffset")).toString();
+            bool ok = false;
+            const qulonglong parsed = offText.startsWith(QStringLiteral("0x"), Qt::CaseInsensitive) ? offText.mid(2).toULongLong(&ok, 16) : 0;
+            offset = ok ? static_cast<uint64_t>(parsed) : 0;
+            const double sizeValue = compareDetail_.value(sideB ? QStringLiteral("newSize") : QStringLiteral("oldSize")).toDouble();
+            length = std::max<uint64_t>(1, static_cast<uint64_t>(std::max(0.0, sizeValue)));
+        }
+    } else {
+        offset = static_cast<uint64_t>(std::max(0.0, compareDetail_.value(sideB ? QStringLiteral("offsetBValue") : QStringLiteral("offsetAValue")).toDouble()));
+        length = static_cast<uint64_t>(std::max(0.0, compareDetail_.value(sideB ? QStringLiteral("lengthB") : QStringLiteral("lengthA")).toDouble()));
+        if (length == 0)
+            length = 1;
+    }
+    if (!stream || stream->size() == 0) {
+        showMessage(QStringLiteral("warning"), trApp("No byte stream is available for this comparison evidence."));
+        return;
+    }
+    const uint64_t total = stream->size();
+    const uint64_t start = std::min(offset, total - 1);
+    const uint64_t take = std::max<uint64_t>(1, std::min<uint64_t>(std::max<uint64_t>(1, length), total - start));
+    doc->setHexHighlight(start, take);
+    hexSelStart_ = start;
+    hexSelLength_ = take;
+    setHexSearchState({}, -1, QString());
+    doc->setHexSource(stream, provenance, derived, 0);
+    refreshHexInspection();
+    emit hexInspectionChanged();
+    setCurrentPage(QStringLiteral("hex"));
+    doc->requestHexJump(start, take);
+    updateInspector();
 }
 
 // ---------------------------------------------------------------------------
@@ -1957,7 +2090,18 @@ void AppController::updateInspector()
                 }
             }
             m.insert(QStringLiteral("fields"), fields);
-            m.insert(QStringLiteral("actions"), QVariantList{actionMap(QStringLiteral("ask"), trApp("Explain difference with Assistant"))});
+            QVariantList actions;
+            if (compareDetail_.value(QStringLiteral("mode")).toString() == QStringLiteral("raw")) {
+                actions.append(actionMap(QStringLiteral("compare_hex_A"), trApp("Show segment A in Hex"), true));
+                actions.append(actionMap(QStringLiteral("compare_hex_B"), trApp("Show segment B in Hex")));
+            } else {
+                actions.append(actionMap(QStringLiteral("compare_tree_A"), trApp("Reveal A in Firmware Explorer"), true));
+                actions.append(actionMap(QStringLiteral("compare_tree_B"), trApp("Reveal B in Firmware Explorer")));
+                actions.append(actionMap(QStringLiteral("compare_hex_A"), trApp("Show A bytes in Hex")));
+                actions.append(actionMap(QStringLiteral("compare_hex_B"), trApp("Show B bytes in Hex")));
+            }
+            actions.append(actionMap(QStringLiteral("ask"), trApp("Explain difference with Assistant")));
+            m.insert(QStringLiteral("actions"), actions);
         } else {
             m.insert(QStringLiteral("fields"), fieldList({{trApp("Raw comparison"), trApp("Select images A and B and run a raw comparison.")},
                                                          {trApp("Structural comparison"), trApp("Select images A and B and run a structural comparison.")},
@@ -2378,6 +2522,22 @@ void AppController::gotoNodeFromInspector()
 void AppController::inspectorAction(const QString &actionId)
 {
     ImageDocument *doc = activeDocument();
+    if (actionId == QStringLiteral("compare_tree_A")) {
+        navigateComparisonToTree(QStringLiteral("A"));
+        return;
+    }
+    if (actionId == QStringLiteral("compare_tree_B")) {
+        navigateComparisonToTree(QStringLiteral("B"));
+        return;
+    }
+    if (actionId == QStringLiteral("compare_hex_A")) {
+        navigateComparisonToHex(QStringLiteral("A"));
+        return;
+    }
+    if (actionId == QStringLiteral("compare_hex_B")) {
+        navigateComparisonToHex(QStringLiteral("B"));
+        return;
+    }
     if (actionId == QStringLiteral("ask")) {
         askAssistant(QStringLiteral("inspector"));
         return;

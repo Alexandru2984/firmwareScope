@@ -76,11 +76,14 @@ enum class StructuralChangeKind {
 
 struct StructuralDiffEntry {
     StructuralChangeKind kind = StructuralChangeKind::ContentChanged;
+    QString category = QStringLiteral("content"); // content | metadata | padding | compression | relocation | executable | moved | added | removed | layout
     QString nodeType; // localized
     QString nodeTypeKey;
     QString name;
     QString guid;
     QString key;
+    QString oldStableKey;
+    QString newStableKey;
     QString details;
     QString oldIntegrity;
     QString newIntegrity;
@@ -92,6 +95,9 @@ struct StructuralDiffEntry {
     uint64_t newSize = 0;
     QString confidence = QStringLiteral("confirmed"); // confirmed | probable | uncertain
     bool parserUncertainty = false;
+    bool compressionOnly = false;
+    bool paddingOnly = false;
+    bool relocationMetadataChanged = false;
     int depth = 0;
 };
 

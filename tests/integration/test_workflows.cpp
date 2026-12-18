@@ -315,7 +315,7 @@ TEST_CASE("complete offline analysis workflow on a synthetic firmware image", "[
         if (fmt == ReportFormat::Json)
             REQUIRE(bytes.contains("firmwarescope.structural-comparison.v1"));
         if (fmt == ReportFormat::Csv)
-            REQUIRE(bytes.startsWith("\"change\",\"nodeType\""));
+            REQUIRE(bytes.startsWith("\"change\",\"category\",\"nodeType\""));
     }
     REQUIRE(renderComparisonExport(structural, ReportFormat::Pdf, "v1", "v2", imageSha, imageSha).isEmpty());
 }

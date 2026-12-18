@@ -194,10 +194,10 @@ QByteArray makeFirmwareVolume(const QList<QByteArray> &files, const char *fsGuid
     return image;
 }
 
-QByteArray lzmaAloneCompress(const QByteArray &input)
+QByteArray lzmaAloneCompress(const QByteArray &input, int preset)
 {
     lzma_options_lzma options{};
-    if (lzma_lzma_preset(&options, 6))
+    if (lzma_lzma_preset(&options, static_cast<uint32_t>(preset)))
         return {};
     lzma_stream strm = LZMA_STREAM_INIT;
     if (lzma_alone_encoder(&strm, &options) != LZMA_OK)
@@ -285,9 +285,9 @@ QByteArray makeTianoGuidSection(const QByteArray &compressedStream, bool corrupt
     return makeSection(0x02, payload);
 }
 
-QByteArray makeLzmaGuidSection(const QByteArray &nestedSections, bool corruptCompressedData)
+QByteArray makeLzmaGuidSection(const QByteArray &nestedSections, bool corruptCompressedData, int lzmaPreset)
 {
-    QByteArray compressed = lzmaAloneCompress(nestedSections);
+    QByteArray compressed = lzmaAloneCompress(nestedSections, lzmaPreset);
     if (corruptCompressedData && !compressed.isEmpty()) {
         compressed[compressed.size() / 2] = static_cast<char>(compressed[compressed.size() / 2] ^ 0xFF);
         compressed[compressed.size() - 1] = static_cast<char>(compressed[compressed.size() - 1] ^ 0xFF);
