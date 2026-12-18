@@ -21,6 +21,10 @@ QByteArray makeFirmwareVolume(const QList<QByteArray> &files, const char *fsGuid
                               const char *extFvNameGuid = nullptr, int trailingFreeSpace = 0x100);
 QByteArray makeStandardCompressionSection(const QByteArray &compressedPayload, quint32 uncompressedLength);
 QByteArray makeUncompressedCompressionSection(const QByteArray &nestedSections);
+QByteArray knownNestedSections();
+QByteArray knownUefiCompressedStream();
+QByteArray knownTianoCompressedStream();
+QByteArray makeTianoGuidSection(const QByteArray &compressedStream, bool corruptCompressedData = false);
 QByteArray makeLzmaGuidSection(const QByteArray &nestedSections, bool corruptCompressedData = false);
 QByteArray makeUnsupportedGuidSection(const QByteArray &payload, const char *guid = "11111111-2222-3333-4444-555555555555",
                                       quint16 attributes = 0x0001);

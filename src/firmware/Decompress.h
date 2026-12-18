@@ -14,6 +14,7 @@ struct DecompressLimits {
     uint64_t maxOutput = 96ULL * 1024 * 1024;
     uint64_t maxRatio = 512; // maxOutput / input, plus a small constant allowance
     uint64_t memoryLimit = 128ULL * 1024 * 1024;
+    uint64_t maxTimeMs = 5000; // wall-clock bound per stream; 0 disables the time check
 };
 
 struct DecompressResult {

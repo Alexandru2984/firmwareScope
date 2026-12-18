@@ -314,7 +314,7 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
         root.insert(QStringLiteral("nodesTruncated"), image->stats.nodeCount > static_cast<uint64_t>(nodes.size()));
         root.insert(QStringLiteral("limitations"), stringArray({
             QCoreApplication::translate("Cli", "Read-only structural inspection; no code from the image is executed."),
-            QCoreApplication::translate("Cli", "UEFI standard/Tiano compression and unknown GUID-defined processing are not decoded in this build."),
+            QCoreApplication::translate("Cli", "UEFI standard and Tiano decompression are bounded and enabled; LZMA-F86, unsupported compression types and unknown GUID-defined processing are not decoded."),
         }));
         printOut(jsonText(root));
     } else {

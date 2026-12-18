@@ -4,6 +4,7 @@
 #include "comparison/Compare.h"
 #include "firmware/Depex.h"
 #include "firmware/FirmwareParser.h"
+#include "firmware/UefiDecompress.h"
 
 #include "Fixtures.h"
 
@@ -83,11 +84,13 @@ QByteArray buildSampleFirmwareVolume()
     const QByteArray lzmaSection = makeLzmaGuidSection(nested);
     const QByteArray file3 = makeFfsFile("2F2F2F2F-1111-2222-3333-444444444444", 0x02, 0x40, lzmaSection);
     const QByteArray file4 = makeFfsFile("3F3F3F3F-1111-2222-3333-444444444444", 0x02, 0x00,
-                                         makeStandardCompressionSection(QByteArray("not-really-compressed"), 128));
+                                         makeStandardCompressionSection(knownUefiCompressedStream(), 568));
     const QByteArray file5 = makeFfsFile("4F4F4F4F-1111-2222-3333-444444444444", 0x02, 0x00,
                                          makeUnsupportedGuidSection(QByteArray("VENDOR DATA")));
     const QByteArray file6 = makeFfsFile("5F5F5F5F-1111-2222-3333-444444444444", 0x01, 0x40, QByteArray("LARGE HEADER RAW PAYLOAD"), true);
-    return makeFirmwareVolume({file1, file2, file3, file4, file5, file6}, "8C8CE578-8A3D-4F1C-9935-896185C32DD3", true, 0x1000, nullptr, 0x200);
+    const QByteArray file7 = makeFfsFile("6F6F6F6F-1111-2222-3333-444444444444", 0x02, 0x00,
+                                         makeTianoGuidSection(knownTianoCompressedStream()));
+    return makeFirmwareVolume({file1, file2, file3, file4, file5, file6, file7}, "8C8CE578-8A3D-4F1C-9935-896185C32DD3", true, 0x1000, nullptr, 0x200);
 }
 
 } // namespace
@@ -102,14 +105,14 @@ TEST_CASE("firmware volume, FFS files, sections and nested decompression", "[fir
     REQUIRE(img->detection.kind == FormatKind::FirmwareVolume);
     REQUIRE(img->root != nullptr);
     REQUIRE(img->stats.firmwareVolumeCount == 1);
-    REQUIRE(img->stats.fileCount == 6);
+    REQUIRE(img->stats.fileCount == 7);
     REQUIRE(img->stats.nodeLimitReached == false);
     REQUIRE_FALSE(img->stats.nodeLimitReached);
-    REQUIRE(img->stats.sectionCount >= 8);
+    REQUIRE(img->stats.sectionCount >= 10);
     REQUIRE(img->stats.compressedSectionCount == 1);
-    REQUIRE(img->stats.decodedSectionCount == 1);
-    REQUIRE(img->stats.unsupportedSectionCount == 2);
-    REQUIRE(img->stats.decompressedBytes > 0);
+    REQUIRE(img->stats.decodedSectionCount == 3);
+    REQUIRE(img->stats.unsupportedSectionCount == 1);
+    REQUIRE(img->stats.decompressedBytes >= 2 * 568);
     REQUIRE(img->stats.freeSpaceBytes > 0);
 
     const FirmwareNode *fv = img->root->children.empty() ? nullptr : img->root->children.front().get();
@@ -167,11 +170,36 @@ TEST_CASE("firmware volume, FFS files, sections and nested decompression", "[fir
     REQUIRE(file4 != nullptr);
     const FirmwareNode *stdComp = findSection(file4, NodeType::CompressedSection, 0);
     REQUIRE(stdComp != nullptr);
-    REQUIRE_FALSE(stdComp->supported);
-    REQUIRE(stdComp->integrity == "unsupported");
-    REQUIRE(stdComp->children.empty());
-    REQUIRE_FALSE(stdComp->warnings.isEmpty());
-    REQUIRE_THAT(stdComp->warnings.first().toStdString(), ContainsSubstring("standard compression"));
+    REQUIRE(stdComp->supported);
+    REQUIRE(stdComp->decodedSource != nullptr);
+    REQUIRE(stdComp->decodedSize == 568);
+    REQUIRE(stdComp->children.size() == 2);
+    REQUIRE(stdComp->children[0]->sectionType == 0x15);
+    REQUIRE(stdComp->children[0]->name == "UEFI Standard Module");
+    REQUIRE(stdComp->children[1]->sectionType == 0x19);
+    for (const auto &child : stdComp->children) {
+        REQUIRE(child->derived);
+        REQUIRE(child->physicalOffset == stdComp->physicalOffset);
+        REQUIRE(child->provenance.contains("UEFI standard-decoded"));
+        REQUIRE(child->source == stdComp->decodedSource);
+    }
+
+    const FirmwareNode *file7 = findFile(*img, "6F6F6F6F-1111-2222-3333-444444444444");
+    REQUIRE(file7 != nullptr);
+    const FirmwareNode *tiano = findSection(file7, NodeType::GuidDefinedSection, 0);
+    REQUIRE(tiano != nullptr);
+    REQUIRE(tiano->supported);
+    REQUIRE(tiano->guid.has_value());
+    REQUIRE(tiano->guid->toString() == "A31280AD-481E-41B6-95E8-127F4C984779");
+    REQUIRE(tiano->decodedSource != nullptr);
+    REQUIRE(tiano->decodedSize == 568);
+    REQUIRE(tiano->children.size() == 2);
+    for (const auto &child : tiano->children) {
+        REQUIRE(child->derived);
+        REQUIRE(child->physicalOffset == tiano->physicalOffset);
+        REQUIRE(child->provenance.contains("Tiano-decoded"));
+        REQUIRE(child->source == tiano->decodedSource);
+    }
 
     const FirmwareNode *file5 = findFile(*img, "4F4F4F4F-1111-2222-3333-444444444444");
     REQUIRE(file5 != nullptr);
@@ -324,6 +352,102 @@ TEST_CASE("parser recursion, node and decompression budgets", "[firmware][limits
     REQUIRE_FALSE(corruptSec->supported);
     REQUIRE(corruptSec->children.empty());
     REQUIRE_FALSE(corruptSec->warnings.isEmpty());
+}
+
+TEST_CASE("UEFI standard and Tiano decompression known-answer and strict limits", "[firmware][decompress]")
+{
+    auto asBytes = [](const QByteArray &b) {
+        return Bytes(reinterpret_cast<const uint8_t *>(b.constData()), static_cast<size_t>(b.size()));
+    };
+    const QByteArray expectedBytes = knownNestedSections();
+    const auto expected = asBytes(expectedBytes);
+
+    for (const auto &[stream, version] : {std::pair{knownUefiCompressedStream(), UefiCompressionVersion::UefiStandard},
+                                          std::pair{knownTianoCompressedStream(), UefiCompressionVersion::Tiano}}) {
+        const UefiDecompressResult decoded = decompressUefi(asBytes(stream), version);
+        INFO(decoded.error.toStdString());
+        REQUIRE(decoded.ok);
+        REQUIRE_FALSE(decoded.limitExceeded);
+        REQUIRE_FALSE(decoded.invalidData);
+        REQUIRE_FALSE(decoded.trailingData);
+        REQUIRE(decoded.declaredCompressedSize == 120);
+        REQUIRE(decoded.declaredOutputSize == 568);
+        REQUIRE(decoded.data.size() == expected.size());
+        REQUIRE(std::memcmp(decoded.data.data(), expected.data(), expected.size()) == 0);
+
+        // Zero padding after the declared compressed payload is tolerated; non-zero trailing bytes are rejected.
+        QByteArray padded = stream;
+        padded.append(QByteArray(8, '\0'));
+        const UefiDecompressResult paddedResult = decompressUefi(asBytes(padded), version);
+        REQUIRE(paddedResult.ok);
+        REQUIRE(paddedResult.data.size() == expected.size());
+        QByteArray nonZeroTrailing = stream;
+        nonZeroTrailing.append('\x01');
+        const UefiDecompressResult trailingResult = decompressUefi(asBytes(nonZeroTrailing), version);
+        REQUIRE_FALSE(trailingResult.ok);
+        REQUIRE(trailingResult.trailingData);
+        REQUIRE(trailingResult.invalidData);
+
+        // Truncation, empty input and corrupted payloads fail safely.
+        REQUIRE_FALSE(decompressUefi(Bytes(), version).ok);
+        REQUIRE_FALSE(decompressUefi(asBytes(stream.left(7)), version).ok);
+        REQUIRE_FALSE(decompressUefi(asBytes(stream.left(100)), version).ok);
+        QByteArray corrupt = stream;
+        corrupt[32] = static_cast<char>(corrupt[32] ^ 0xFF);
+        const UefiDecompressResult corruptResult = decompressUefi(asBytes(corrupt), version);
+        REQUIRE_FALSE(corruptResult.ok);
+        REQUIRE(corruptResult.invalidData);
+        REQUIRE(corruptResult.data.empty());
+
+        // Input, output, ratio and cancellation limits are enforced before trusting the stream.
+        UefiDecompressLimits limits;
+        limits.maxInput = 64;
+        REQUIRE(decompressUefi(asBytes(stream), version, limits).limitExceeded);
+        limits = {};
+        limits.maxOutput = 100;
+        REQUIRE(decompressUefi(asBytes(stream), version, limits).limitExceeded);
+        limits = {};
+        limits.maxRatio = 1;
+        REQUIRE(decompressUefi(asBytes(stream), version, limits).limitExceeded);
+        CancellationToken cancelled;
+        cancelled.cancel();
+        REQUIRE_THROWS_AS(decompressUefi(asBytes(stream), version, {}, cancelled), Cancelled);
+    }
+
+    // Parser-level malformed and budget cases must keep raw bytes available but not claim decoded data.
+    QByteArray mismatchFv = makeFirmwareVolume({makeFfsFile("7A000000-1111-2222-3333-444444444444", 0x02, 0x00,
+                                                          makeStandardCompressionSection(knownUefiCompressedStream(), 999))});
+    auto mismatchImg = parseFirmware(std::make_shared<VectorByteSource>(mismatchFv));
+    const FirmwareNode *mismatchSec = findSection(findFile(*mismatchImg, "7A000000-1111-2222-3333-444444444444"), NodeType::CompressedSection, 0);
+    REQUIRE(mismatchSec != nullptr);
+    REQUIRE_FALSE(mismatchSec->supported);
+    REQUIRE(mismatchSec->children.empty());
+    REQUIRE(mismatchSec->decodedSource == nullptr);
+    bool mismatchWarned = false;
+    for (const QString &w : mismatchSec->warnings)
+        mismatchWarned = mismatchWarned || w.contains("does not match");
+    REQUIRE(mismatchWarned);
+
+    const QByteArray shortTianoFv = makeFirmwareVolume({makeFfsFile("7B000000-1111-2222-3333-444444444444", 0x02, 0x00,
+                                                                  makeTianoGuidSection(QByteArray("short")))});
+    auto shortTianoImg = parseFirmware(std::make_shared<VectorByteSource>(shortTianoFv));
+    const FirmwareNode *shortTiano = findSection(findFile(*shortTianoImg, "7B000000-1111-2222-3333-444444444444"), NodeType::GuidDefinedSection, 0);
+    REQUIRE(shortTiano != nullptr);
+    REQUIRE_FALSE(shortTiano->supported);
+    REQUIRE(shortTiano->children.empty());
+    REQUIRE(shortTiano->integrity == "invalid");
+    REQUIRE_FALSE(shortTiano->warnings.isEmpty());
+
+    ParseOptions limited;
+    limited.maxDecompressedPerStream = 100;
+    auto limitedImg = parseFirmware(std::make_shared<VectorByteSource>(
+        makeFirmwareVolume({makeFfsFile("7C000000-1111-2222-3333-444444444444", 0x02, 0x00,
+                                        makeStandardCompressionSection(knownUefiCompressedStream(), 568))})), limited);
+    const FirmwareNode *limitedSec = findSection(findFile(*limitedImg, "7C000000-1111-2222-3333-444444444444"), NodeType::CompressedSection, 0);
+    REQUIRE(limitedSec != nullptr);
+    REQUIRE_FALSE(limitedSec->supported);
+    REQUIRE(limitedSec->decodedSource == nullptr);
+    REQUIRE(limitedSec->children.empty());
 }
 
 TEST_CASE("empty, unknown and malformed inputs fail safely", "[firmware][malformed]")

@@ -72,6 +72,7 @@ struct ParseOptions {
     uint64_t maxDecompressedPerStream = 96ULL * 1024 * 1024;
     uint64_t maxTotalDecompressed = 384ULL * 1024 * 1024;
     uint64_t maxDecompressionRatio = 512;
+    uint64_t maxDecompressionTimeMs = 5000; // wall-clock bound per stream; 0 disables the time check
     uint64_t maxInputBytesPerVolume = 0; // 0 = no extra cap beyond source size
 };
 

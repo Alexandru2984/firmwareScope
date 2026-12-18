@@ -35,7 +35,7 @@ GuidDatabase::GuidDatabase()
         "GUID-defined section processing", "GUID associated with LZMA plus x86 branch-converter processing. FirmwareScope recognizes it but does not decode it in this build.",
         "EDK2 LzmaF86CustomDecompressLib public header");
     add("A31280AD-481E-41B6-95E8-127F4C984779", "Tiano custom decompression",
-        "GUID-defined section processing", "GUID associated with Tiano-compatible compression. FirmwareScope recognizes it but does not decode it in this build.",
+        "GUID-defined section processing", "GUID associated with Tiano-compatible compression. FirmwareScope decodes this format with a bounded audited EDK2-derived decoder.",
         "EDK2 TianoCustomDecompressLib public header");
     add("6DCBD5ED-E82D-4C44-BDA1-7194199AD92A", "FMP capsule",
         "Capsule", "Firmware Management Protocol capsule GUID used by UEFI capsule updates.",

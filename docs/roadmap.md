@@ -5,7 +5,7 @@ Completed foundation (Milestones A–G feasible scope): binary engine, UEFI pars
 ## Recommended next milestones
 
 1. **Real Ghidra validation**: run the packaged `FirmwareScopeExport.java` against an actual installed Ghidra release (e.g. 11.x) and Java 17/21; fix API/script issues found; add an opt-in integration test; verify GUI project launch and export truncation behaviors.
-2. **Decompression completeness**: implement UEFI standard compression (type 1) and Tiano-compatible decompression using audited compatible code/licensing, with known-answer fixtures, ratio/limit tests and fuzzing; verify LZMA-F86 BCJ handling against real fixtures.
+2. **Decompression completeness**: done for UEFI standard (type 1) and Tiano-compatible (version 2) sections using an audited EDK2-derived bounded adaptation, known-answer vectors, malformed/limit tests and fuzz-harness coverage; LZMA-F86 BCJ handling remains unverified against real fixtures.
 3. **Localization completion**: translate remaining Romanian messages (especially generated finding descriptions and secondary UI text), add localization regression checks, and consider pluralization/context review.
 4. **GUI interaction polish**: verify keyboard focus traversal, screen-reader accessibility metadata, high-DPI rendering, scroll-to-selected behavior in the tree, native dialogs on multiple desktop environments, and genuine screenshots.
 5. **Portability/packaging**: Windows/macOS byte source fallback and safe extraction backends; Linux desktop packaging/installer, icon, reproducible release builds; select a project license with user approval.

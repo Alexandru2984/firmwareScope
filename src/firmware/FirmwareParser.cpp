@@ -1,6 +1,7 @@
 #include "firmware/FirmwareParser.h"
 
 #include "firmware/Decompress.h"
+#include "firmware/UefiDecompress.h"
 
 #include <QCoreApplication>
 #include <QStringDecoder>
@@ -760,16 +761,48 @@ private:
         }
     }
 
+    void handleDecodedStream(FirmwareNode *section, std::vector<uint8_t> decodedData, const QString &algorithm, int depth)
+    {
+        image_->stats.decompressedBytes += decodedData.size();
+        ++image_->stats.decodedSectionCount;
+        section->detail += QStringLiteral("; decodedBytes=%1").arg(decodedData.size());
+        auto decodedSource = std::make_shared<VectorByteSource>(std::move(decodedData), (algorithm + QStringLiteral("-decoded section data")).toStdString());
+        section->decodedSource = decodedSource;
+        section->decodedSize = decodedSource->size();
+        if (decodedSource->size() == 0)
+            return;
+        StreamCtx derived;
+        derived.source = decodedSource;
+        derived.anchorPhysical = section->physicalOffset;
+        derived.derived = true;
+        derived.provenance = tr("%1-decoded stream from section at %2")
+                                 .arg(algorithm, formatOffset(section->physicalOffset));
+        parseSections(section, 0, decodedSource->size(), depth + 1, derived, false);
+    }
+
+    [[nodiscard]] uint64_t remainingDecompressedBudget() const
+    {
+        return options_.maxTotalDecompressed > image_->stats.decompressedBytes
+                   ? options_.maxTotalDecompressed - image_->stats.decompressedBytes
+                   : 0;
+    }
+
+    [[nodiscard]] UefiDecompressLimits uefiLimitsForStream() const
+    {
+        UefiDecompressLimits limits;
+        limits.maxInput = options_.maxDecompressedPerStream;
+        limits.maxOutput = std::min(options_.maxDecompressedPerStream, remainingDecompressedBudget());
+        limits.maxRatio = options_.maxDecompressionRatio;
+        limits.maxTimeMs = options_.maxDecompressionTimeMs;
+        return limits;
+    }
+
     void handleSection(FirmwareNode *section, uint8_t sectionType, uint64_t absOff, uint64_t sectionSize,
                        uint64_t headerSize, int depth, const StreamCtx &ctx, bool directFileSections,
                        FirmwareNode *fileOwner)
     {
         const uint64_t payloadOff = absOff + headerSize;
         const uint64_t payloadLen = sectionSize - headerSize;
-
-        auto decodedProvenance = [&](const QString &algorithm) {
-            return tr("%1-decoded stream from section at %2").arg(algorithm, formatOffset(section->physicalOffset));
-        };
 
         if (sectionType == kSectionUserInterface) {
             if (payloadLen > 0) {
@@ -835,10 +868,37 @@ private:
                 // No decoding occurred: nested offsets remain physical offsets in the same source.
                 parseSections(section, dataOff, dataLen, depth + 1, ctx, false);
             } else if (compressionType == 1) {
-                section->supported = false;
-                section->integrity = QStringLiteral("unsupported");
-                warn(section, tr("UEFI standard compression (type 1) is recognized but not decoded by this build. Raw compressed bytes remain available."));
-                ++image_->stats.unsupportedSectionCount;
+                const uint64_t remainingBudget = remainingDecompressedBudget();
+                UefiDecompressLimits limits = uefiLimitsForStream();
+                limits.maxOutput = std::min(options_.maxDecompressedPerStream, remainingBudget);
+                UefiDecompressResult decoded;
+                try {
+                    decoded = decompressUefi(ctx.source->read(dataOff, dataLen), UefiCompressionVersion::UefiStandard, limits, token_);
+                } catch (const Cancelled &) {
+                    throw;
+                } catch (const std::exception &e) {
+                    decoded.ok = false;
+                    decoded.error = QString::fromUtf8(e.what());
+                }
+                if (!decoded.ok) {
+                    section->supported = false;
+                    section->integrity = QStringLiteral("invalid");
+                    section->detail += QStringLiteral("; algorithm=uefi-standard; decode=failed");
+                    warn(section, tr("UEFI standard decompression failed: %1").arg(decoded.error));
+                    ++image_->stats.unsupportedSectionCount;
+                    return;
+                }
+                if (decoded.declaredOutputSize != uncompressedLen) {
+                    section->supported = false;
+                    section->integrity = QStringLiteral("invalid");
+                    section->detail += QStringLiteral("; algorithm=uefi-standard; decode=failed");
+                    warn(section, tr("UEFI standard compressed-stream header output size (%1) does not match the section's declared uncompressed length (%2).")
+                                      .arg(decoded.declaredOutputSize).arg(uncompressedLen));
+                    ++image_->stats.unsupportedSectionCount;
+                    return;
+                }
+                section->detail += QStringLiteral("; algorithm=uefi-standard");
+                handleDecodedStream(section, std::move(decoded.data), tr("UEFI standard"), depth);
             } else {
                 section->supported = false;
                 section->integrity = QStringLiteral("unsupported");
@@ -881,13 +941,11 @@ private:
             if (definitionGuid == lzmaGuid()) {
                 section->name = tr("LZMA GUID-defined section");
                 section->detail += QStringLiteral("; algorithm=lzma");
-                const uint64_t remainingBudget = options_.maxTotalDecompressed > image_->stats.decompressedBytes
-                                                     ? options_.maxTotalDecompressed - image_->stats.decompressedBytes
-                                                     : 0;
                 DecompressLimits limits;
                 limits.maxInput = options_.maxDecompressedPerStream;
-                limits.maxOutput = std::min(options_.maxDecompressedPerStream, remainingBudget);
+                limits.maxOutput = std::min(options_.maxDecompressedPerStream, remainingDecompressedBudget());
                 limits.maxRatio = options_.maxDecompressionRatio;
+                limits.maxTimeMs = options_.maxDecompressionTimeMs;
                 DecompressResult decoded;
                 try {
                     decoded = decompressLzma(ctx.source->read(dataAbs, dataLen), limits, token_);
@@ -905,26 +963,29 @@ private:
                     ++image_->stats.unsupportedSectionCount;
                     return;
                 }
-                image_->stats.decompressedBytes += decoded.data.size();
-                ++image_->stats.decodedSectionCount;
-                auto decodedSource = std::make_shared<VectorByteSource>(std::move(decoded.data), "LZMA-decoded section data");
-                section->decodedSource = decodedSource;
-                section->decodedSize = decodedSource->size();
-                section->detail += QStringLiteral("; decodedBytes=%1").arg(decodedSource->size());
-                StreamCtx derived;
-                derived.source = decodedSource;
-                derived.anchorPhysical = section->physicalOffset;
-                derived.derived = true;
-                derived.provenance = decodedProvenance(QStringLiteral("LZMA"));
-                if (decodedSource->size() > 0)
-                    parseSections(section, 0, decodedSource->size(), depth + 1, derived, false);
+                handleDecodedStream(section, std::move(decoded.data), QStringLiteral("LZMA"), depth);
             } else if (definitionGuid == tianoGuid()) {
-                section->supported = false;
-                section->integrity = QStringLiteral("unsupported");
-                section->name = tr("Tiano GUID-defined section (unsupported)");
-                section->detail += QStringLiteral("; algorithm=tiano-unsupported");
-                warn(section, tr("Tiano-compatible compression is recognized by its GUID but is not decoded by this build. Raw compressed bytes remain available."));
-                ++image_->stats.unsupportedSectionCount;
+                section->name = tr("Tiano GUID-defined section");
+                section->detail += QStringLiteral("; algorithm=tiano");
+                UefiDecompressLimits limits = uefiLimitsForStream();
+                UefiDecompressResult decoded;
+                try {
+                    decoded = decompressUefi(ctx.source->read(dataAbs, dataLen), UefiCompressionVersion::Tiano, limits, token_);
+                } catch (const Cancelled &) {
+                    throw;
+                } catch (const std::exception &e) {
+                    decoded.ok = false;
+                    decoded.error = QString::fromUtf8(e.what());
+                }
+                if (!decoded.ok) {
+                    section->supported = false;
+                    section->integrity = QStringLiteral("invalid");
+                    section->detail += QStringLiteral("; decode=failed");
+                    warn(section, tr("Tiano decompression failed: %1").arg(decoded.error));
+                    ++image_->stats.unsupportedSectionCount;
+                    return;
+                }
+                handleDecodedStream(section, std::move(decoded.data), QStringLiteral("Tiano"), depth);
             } else {
                 section->supported = false;
                 section->integrity = QStringLiteral("unsupported");
@@ -1015,6 +1076,10 @@ private:
             const uint32_t off = loadU32(table.data() + 8 + i * 4, Endian::Little);
             if (off < tableBytes || off >= length) {
                 warn(capsule, tr("FMP capsule item %1 offset 0x%2 is outside the capsule payload.").arg(i).arg(off, 0, 16), true);
+                continue;
+            }
+            if (!offsets.empty() && off <= offsets.back()) {
+                warn(capsule, tr("FMP capsule item %1 offset 0x%2 is not strictly increasing and was skipped.").arg(i).arg(off, 0, 16), true);
                 continue;
             }
             offsets.push_back(off);

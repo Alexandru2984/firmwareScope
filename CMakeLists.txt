@@ -56,6 +56,7 @@ add_library(firmware_core STATIC
     src/core/Hash.cpp
     src/core/FormatDetection.cpp
     src/firmware/Decompress.cpp
+    src/firmware/UefiDecompress.cpp
     src/firmware/FirmwareParser.cpp
     src/firmware/Depex.cpp
     src/acpi/Acpi.cpp

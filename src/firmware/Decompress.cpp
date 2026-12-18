@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 
 #include <array>
+#include <chrono>
 #include <limits>
 #include <cstring>
 #include <lzma.h>
@@ -32,9 +33,22 @@ DecompressResult decompressLzma(Bytes input, const DecompressLimits &limits, con
     stream.next_in = input.data();
     stream.avail_in = input.size();
     std::array<uint8_t, 64 * 1024> out{};
+    const auto started = std::chrono::steady_clock::now();
     try {
         while (true) {
             token.throwIfCancelled();
+            if (limits.maxTimeMs > 0) {
+                const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now() - started);
+                if (static_cast<uint64_t>(elapsed.count()) > limits.maxTimeMs) {
+                    result.limitExceeded = true;
+                    result.error = QCoreApplication::translate("Decompress", "LZMA decompression exceeded the configured time limit (%1 ms).")
+                                        .arg(limits.maxTimeMs);
+                    lzma_end(&stream);
+                    result.data.clear();
+                    return result;
+                }
+            }
             stream.next_out = out.data();
             stream.avail_out = out.size();
             const lzma_ret ret = lzma_code(&stream, LZMA_FINISH);

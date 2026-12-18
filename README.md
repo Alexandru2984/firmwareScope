@@ -17,7 +17,7 @@ FirmwareScope is an original Linux desktop workstation for inspecting untrusted 
 | --- | --- | --- |
 | Binary input engine | Memory-mapped read-only files, bounded memory and slice sources, checked arithmetic, LE/BE readers, SHA-256/SHA-1/MD5, cancellation | SHA-1/MD5 are labelled legacy correlation only |
 | Format detection | Raw firmware with embedded FV, UEFI FV, FMP/generic capsules, PE32/PE32+, TE, ELF32/64, ACPI RSDP/table, LZMA candidate | Evidence-based; unknown bytes remain inspectable |
-| UEFI parser | FV header/block map/checksum/ext header, FFS files (standard + large header), file checksum/state, common/extended sections, nested sections, compression/GUID-defined sections, free space | Standard/Tiano/LZMA-F86 and unknown GUID processing are recognized as unsupported; LZMA GUID-defined sections decode with bounded liblzma |
+| UEFI parser | FV header/block map/checksum/ext header, FFS files (standard + large header), file checksum/state, common/extended sections, nested sections, compression/GUID-defined sections, free space | LZMA-F86 and unknown GUID processing are recognized as unsupported; LZMA GUID-defined, UEFI standard and Tiano compressed sections decode with bounded decoders (see third-party notices) |
 | Firmware Explorer | Lazy flat-visible virtualized tree, expand/collapse, bounded expand-all, search by GUID/type/name/offset/size, type/problem/bookmark filters, breadcrumb, inspector, bookmarks, project notes | Derived/decoded nodes are explicitly labelled |
 | Hex viewer | Native painted virtualized read-only view, configurable bytes/row and grouping, mouse/keyboard selection, structural highlights, wildcard/text/UTF-16 search, hit navigation, data inspector, copy actions | No in-place editing |
 | Comparison | Raw byte diff with bounded resynchronization; structural UEFI diff with duplicate-GUID pairing, moves, section-level refinement; JSON/CSV/HTML export | Resynchronization is bounded by lookahead; moves are labelled probable |
@@ -119,7 +119,7 @@ Full details: [docs/security-model.md](docs/security-model.md), [docs/limitation
 
 ## Known limitations
 
-- UEFI standard compression, Tiano-compatible compression, LZMA-F86 and unknown GUID-defined processing are recognized but not decoded.
+- LZMA-F86, unsupported compression types and unknown GUID-defined processing are recognized but not decoded. UEFI standard and Tiano decoding use a bounded adaptation of EDK2's BSD-2-Clause-Patent implementation (`third_party/edk2/`); LZMA GUID sections use liblzma.
 - ACPI AML is not decoded; RSDT/XSDT physical addresses are not dereferenced.
 - Signatures/trust chains are never verified; a certificate table is only reported as present.
 - Ghidra was not installed in the development environment; real Ghidra runs are unverified (mock lifecycle tests pass).

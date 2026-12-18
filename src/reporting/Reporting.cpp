@@ -490,7 +490,7 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
     const char *limitations[] = {
         "FirmwareScope is a read-only offline analysis tool. It never flashes, patches or executes firmware.",
         "Signature and certificate verification is not performed. Presence of a certificate table does not establish authenticity.",
-        "UEFI standard compression, Tiano-compatible compression, LZMA-F86 and unknown GUID-defined processing are recognized as unsupported and are not decoded in this version.",
+        "UEFI standard and Tiano decompression are bounded and enabled; LZMA-F86, unsupported compression types and unknown GUID-defined processing are not decoded in this version.",
         "ACPI AML payloads are not decoded or executed. Physical table addresses such as RSDT/XSDT entries are not dereferenced.",
         "High entropy is not proof of encryption; it can result from compression, media data or random bytes.",
         "Raw comparison resynchronizes within a bounded lookahead. Bytes outside that lookahead may be reported as replaced blocks.",

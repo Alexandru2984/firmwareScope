@@ -3,7 +3,7 @@
 ## Format and parser limitations
 
 - **UEFI standard compression (`CompressionType=1`) is not decoded.** Recognized sections are marked `unsupported`, with raw bytes accessible.
-- **Tiano-compatible compression and LZMA-F86** GUID-defined processing are recognized but not decoded. Unknown GUID processing is marked unsupported; no vendor algorithm is guessed.
+- **LZMA-F86** and unknown GUID-defined processing are recognized but not decoded; no vendor algorithm is guessed. UEFI standard compression (type 1) and Tiano-compatible GUID-defined compression (version 2) use a bounded audited EDK2-derived decoder with input/output/ratio/time limits and cancellation.
 - Section-bearing files: only known section-bearing FFS file types (0x02–0x0F) are parsed for sections; RAW (0x01), PAD (0xF0), vendor/unknown file types expose a raw payload (the UI/API do not claim sections inside them).
 - The parser is strict about volume/file/section boundaries and reports confirmed inconsistencies, but it is not a complete implementation of every vendor extension, alignment quirk or PI specification feature (e.g. block-map erase-polarity physical layout checks, FFS state-machine semantics beyond raw display, capsule vendor layouts, FMP dependency/version semantics).
 - Compressed section sizes/counts are clamped and flagged when truncated; once a corrupt section/file size cannot establish the next boundary, remaining siblings inside that parent are not guessed.

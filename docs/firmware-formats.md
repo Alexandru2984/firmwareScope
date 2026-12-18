@@ -18,8 +18,8 @@ FirmwareScope identifies formats from validated structure, not from a single mag
 
 - **LZMA GUID-defined sections** (`EE4E5898-3914-4259-9D6E-DC7BD79403CF`): decoded from `dataOffset` to section end through liblzma (`lzma_auto_decoder`) with input cap, output cap, global decompressed budget, maximum ratio, memory limit and cancellation checks. Non-zero trailing data is rejected. Decoded bytes form a new derived `VectorByteSource`; child sections are marked `derived=true` and keep their logical offsets in that stream.
 - **Uncompressed compression sections** (`CompressionType=0`): nested sections are parsed directly in the original stream (physical offsets preserved). Declared uncompressed length mismatch is flagged.
-- **UEFI standard compression (`CompressionType=1`)**: recognized, marked `unsupported`, raw bytes preserved. Not decoded.
-- **Tiano-compatible GUID-defined compression (`A31280AD-481E-41B6-95E8-127F4C984779`)**: recognized, marked `unsupported`. Not decoded.
+- **UEFI standard compression (`CompressionType=1`)**: decoded with the bounded audited EDK2-derived UEFI version-1 decoder; declared section length is checked against the compressed stream header and decoded nested sections use a derived stream.
+- **Tiano-compatible GUID-defined compression (`A31280AD-481E-41B6-95E8-127F4C984779`)**: decoded with the bounded audited EDK2-derived Tiano version-2 decoder; nested sections use a derived stream.
 - **LZMA-F86 GUID (`D42AE6BD-1352-4BFB-909A-CA72A6EAE889`)**: present in the GUID label database; not decoded in this build.
 - **Unknown compression/GUID processing**: marked `unsupported`; no fake decoding or structure guessing.
 

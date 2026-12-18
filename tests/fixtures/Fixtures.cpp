@@ -238,6 +238,53 @@ QByteArray makeUncompressedCompressionSection(const QByteArray &nestedSections)
     return makeSection(0x01, payload);
 }
 
+QByteArray knownNestedSections()
+{
+    const QByteArray pattern("FIRMWARE-SCOPE-UEFI-COMPRESSED-SECTION-TEST-PATTERN-0123456789ABCDEF\n");
+    QByteArray rawPayload;
+    while (rawPayload.size() < 512)
+        rawPayload.append(pattern);
+    rawPayload.truncate(512);
+    return makeUiSection(QStringLiteral("UEFI Standard Module")) + makeSection(0x19, rawPayload);
+}
+
+// Known-answer streams generated with EDK2 BaseTools EfiCompress/TianoCompress from
+// knownNestedSections() (568 bytes -> 128-byte compressed stream including 8-byte header).
+QByteArray knownUefiCompressedStream()
+{
+    return QByteArray::fromHex(
+        "780000003802000000745272b5b5fef08c263b0187a4fc172aab12b77a858175c5fff0c64161a282"
+        "2f1dabca27860c30080d5a06715d88220222c0a3d8e83c0eb53eaa6c121e6afe0ee3b7dea19720d1"
+        "08d25cdd428af9e0531308a3e72c28554dc8a5ed19de8c559307331a5e9a755baf66dddbf8717727"
+        "dc619bfc27e84000");
+}
+
+QByteArray knownTianoCompressedStream()
+{
+    return QByteArray::fromHex(
+        "780000003802000000745272b5b5fef08c263b0187a4fc172aab12b77a858175c5fff0c64161a282"
+        "2f1dabca27860a180406ad0338aec41101116051ec741e075a9f5536090f357f0771dbef50cb9068"
+        "84692e6ea1457cf029898451f396142aa6e452f68cef462ac983998d2f4d3aadd7b36eedfc38bb93"
+        "ee30cdfe13f42000");
+}
+
+QByteArray makeTianoGuidSection(const QByteArray &compressedStream, bool corruptCompressedData)
+{
+    QByteArray stream = compressedStream;
+    if (corruptCompressedData && !stream.isEmpty()) {
+        stream[stream.size() / 2] = static_cast<char>(stream[stream.size() / 2] ^ 0xFF);
+        stream[stream.size() - 1] = static_cast<char>(stream[stream.size() - 1] ^ 0xFF);
+    }
+    QByteArray payload;
+    payload.append(guidBytes("A31280AD-481E-41B6-95E8-127F4C984779"));
+    payload.append('\x18');
+    payload.append('\0');
+    payload.append('\x01');
+    payload.append('\0');
+    payload.append(stream);
+    return makeSection(0x02, payload);
+}
+
 QByteArray makeLzmaGuidSection(const QByteArray &nestedSections, bool corruptCompressedData)
 {
     QByteArray compressed = lzmaAloneCompress(nestedSections);

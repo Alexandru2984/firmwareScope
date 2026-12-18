@@ -6,6 +6,7 @@
 #include "executables/Executable.h"
 #include "firmware/Depex.h"
 #include "firmware/FirmwareParser.h"
+#include "firmware/UefiDecompress.h"
 #include "search/Search.h"
 
 #include <QCoreApplication>
@@ -72,6 +73,14 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
             // Dependency expression parsing over raw bytes is itself an attack surface.
             fs::parseDepex(fs::Bytes(data, std::min<size_t>(size, 4096)));
+            // Exercise both UEFI standard and Tiano compressed bitstream decoders with tight bounds.
+            fs::UefiDecompressLimits uefiLimits;
+            uefiLimits.maxInput = 64 * 1024;
+            uefiLimits.maxOutput = 256 * 1024;
+            uefiLimits.maxRatio = 64;
+            uefiLimits.maxTimeMs = 25;
+            (void)fs::decompressUefi(fs::Bytes(data, size), fs::UefiCompressionVersion::UefiStandard, uefiLimits, token);
+            (void)fs::decompressUefi(fs::Bytes(data, size), fs::UefiCompressionVersion::Tiano, uefiLimits, token);
             // Disassemble a bounded window for each major architecture supported by Capstone.
             fs::DisasmOptions d;
             d.length = std::min<size_t>(size, 256);
