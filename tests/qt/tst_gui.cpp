@@ -380,6 +380,17 @@ private slots:
         QCoreApplication::processEvents();
         checkQml("structural filter");
         app_->structDiffProxy()->setFilterKind(QString());
+        app_->setCurrentPage(QStringLiteral("assistant"));
+        checkQml("assistant page before summaries");
+        app_->askAssistant(QStringLiteral("modules"));
+        checkQml("assistant cross-module context");
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+        app_->askAssistant(QStringLiteral("revision"));
+        checkQml("assistant revision context");
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+        app_->setCurrentPage(QStringLiteral("compare"));
     }
 
     void projectBookmarksNotesAndPersistence()

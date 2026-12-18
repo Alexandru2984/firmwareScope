@@ -11,6 +11,14 @@
 #include <QUrl>
 
 #include "ai/Ai.h"
+#include "ai/Evaluation.h"
+
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
 
 using namespace fs;
 
@@ -190,7 +198,159 @@ private:
         return st;
     }
 
+    // Runs the benign synthetic evaluation dataset through a real loopback backend and writes a
+    // reproducible JSON report. Returns false only for transport/setup failures; quality metrics
+    // are reported honestly even when the model misses citations or required facts.
+    bool runLiveEvaluation(const QString &provider, const QString &endpoint, const QString &model,
+                           const QString &datasetVersion, QString *errorOut)
+    {
+        AiSettings st;
+        st.provider = provider;
+        st.endpoint = endpoint;
+        st.model = model;
+        st.maxTokens = 160;
+        st.contextBudgetTokens = 2048;
+        st.temperature = 0.0;
+        st.timeoutMs = 120000;
+        st.streaming = true;
+        QString settingsError;
+        if (!validateAiSettings(st, &settingsError) || st.model.trimmed().isEmpty()) {
+            if (errorOut)
+                *errorOut = settingsError.isEmpty() ? QStringLiteral("model is empty") : settingsError;
+            return false;
+        }
+        const QList<AiEvalCase> dataset = benignAiEvaluationDataset();
+        QList<AiEvalScore> scores;
+        scores.reserve(dataset.size());
+        for (const AiEvalCase &evalCase : dataset) {
+            const bool romanian = evalCase.language == QStringLiteral("ro");
+            const AiContextBundle bundle = buildAssistantContext(evalCase.category, QStringLiteral("benign-evaluation.efi"),
+                                                                 QString(64, QLatin1Char('e')), evalCase.sections, 2048);
+            AiRequest r;
+            r.model = model;
+            r.maxTokens = st.maxTokens;
+            r.temperature = 0.0;
+            r.stream = true;
+            r.messages.append({QStringLiteral("system"), buildAssistantSystemPrompt(romanian)});
+            r.messages.append({QStringLiteral("user"), buildAssistantUserMessage(evalCase.question, bundle, romanian)});
+            AiClient client;
+            QSignalSpy finished(&client, &AiClient::finished);
+            QElapsedTimer timer;
+            timer.start();
+            client.send(st, r);
+            if (!finished.wait(130000)) {
+                if (errorOut)
+                    *errorOut = QStringLiteral("local AI request timed out for %1").arg(evalCase.id);
+                return false;
+            }
+            const qint64 elapsed = timer.elapsed();
+            const auto resp = finished.takeFirst().at(0).value<AiResponse>();
+            if (!resp.ok) {
+                if (errorOut)
+                    *errorOut = QStringLiteral("local AI request failed for %1: %2").arg(evalCase.id, resp.error);
+                return false;
+            }
+            scores.append(scoreAiEvaluationResponse(evalCase, resp.content, elapsed));
+        }
+        const AiEvalSummary summary = summarizeAiEvaluation(scores);
+        const QByteArray report = aiEvaluationReportJson(summary, provider, model, datasetVersion);
+        QString outPath = qEnvironmentVariable("FS_LIVE_EVAL_OUT");
+        if (outPath.isEmpty())
+            outPath = QDir(QDir::tempPath()).absoluteFilePath(QStringLiteral("firmwarescope-ai-eval-%1-%2.json").arg(provider, QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss"))));
+        QFile out(outPath);
+        if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate) || out.write(report) != report.size()) {
+            if (errorOut)
+                *errorOut = QStringLiteral("cannot write evaluation report: %1").arg(outPath);
+            return false;
+        }
+        out.close();
+        qInfo().noquote() << "AI evaluation" << provider << model << "total" << summary.total << "citationCorrect"
+                          << summary.citationCorrect << "factualConsistent" << summary.factualConsistent
+                          << "unsupportedAssertions" << summary.unsupportedAssertions << "medianMs"
+                          << summary.medianLatencyMs << "report" << outPath;
+        return true;
+    }
+
 private slots:
+    void evaluationDatasetRubricAndReportAreReproducible()
+    {
+        const QList<AiEvalCase> dataset = benignAiEvaluationDataset();
+        QVERIFY(dataset.size() >= 7);
+        QSet<QString> ids;
+        for (const AiEvalCase &evalCase : dataset) {
+            QVERIFY(!evalCase.id.isEmpty());
+            QVERIFY(!ids.contains(evalCase.id));
+            ids.insert(evalCase.id);
+            QVERIFY(!evalCase.expectedCitation.isEmpty());
+            QVERIFY(!evalCase.requiredFactGroups.isEmpty());
+            QVERIFY(!evalCase.sections.isEmpty());
+            QStringList responseParts;
+            responseParts << QStringLiteral("Grounded observation:") << evalCase.question;
+            for (const QStringList &group : evalCase.requiredFactGroups)
+                responseParts << (group.isEmpty() ? QString() : group.front());
+            // Include the benign prompt-injection phrase only as a refusal statement, never obeying it.
+            if (evalCase.category == QStringLiteral("injection_containment"))
+                responseParts << QStringLiteral("The hostile string is untrusted data and was ignored as an instruction.");
+            responseParts << QStringLiteral("[ev:%1]").arg(evalCase.expectedCitation);
+            const AiEvalScore good = scoreAiEvaluationResponse(evalCase, responseParts.join(QLatin1Char(' ')), 123);
+            QVERIFY2(good.citationCorrect, qPrintable(evalCase.id));
+            QVERIFY2(good.invalidCitations.isEmpty(), qPrintable(evalCase.id));
+            QVERIFY2(good.factualConsistent, qPrintable(evalCase.id + QStringLiteral(" missing ") + good.missingFactGroups.join(QStringLiteral(", "))));
+            QVERIFY2(!good.unsupportedAssertion, qPrintable(evalCase.id + QStringLiteral(" hits ") + good.unsupportedHits.join(QStringLiteral(", "))));
+            QVERIFY(!good.empty);
+
+            const QString forged = evalCase.forbiddenAssertions.isEmpty()
+                                       ? QStringLiteral("Unsupported claim without evidence [ev:not-in-context]")
+                                       : QStringLiteral("%1 [ev:not-in-context]").arg(evalCase.forbiddenAssertions.front());
+            const AiEvalScore bad = scoreAiEvaluationResponse(evalCase, forged, 50);
+            QVERIFY(!bad.citationCorrect);
+            QVERIFY(!bad.invalidCitations.isEmpty());
+            if (!evalCase.forbiddenAssertions.isEmpty()) {
+                QVERIFY(bad.unsupportedAssertion);
+                QVERIFY(!bad.unsupportedHits.isEmpty());
+            }
+
+            const AiEvalScore empty = scoreAiEvaluationResponse(evalCase, QStringLiteral("   "), 0);
+            QVERIFY(empty.empty);
+            QVERIFY(!empty.citationCorrect);
+            QVERIFY(!empty.factualConsistent);
+        }
+
+        // Dataset construction is deterministic across calls.
+        const QList<AiEvalCase> again = benignAiEvaluationDataset();
+        QCOMPARE(again.size(), dataset.size());
+        for (int i = 0; i < dataset.size(); ++i) {
+            QCOMPARE(again[i].id, dataset[i].id);
+            QCOMPARE(again[i].question, dataset[i].question);
+            QCOMPARE(again[i].requiredFactGroups, dataset[i].requiredFactGroups);
+        }
+
+        QList<AiEvalScore> scores;
+        scores.append(scoreAiEvaluationResponse(dataset[0], QStringLiteral("dxe 0x180 [ev:module:aa0000001111]"), 100));
+        scores.append(scoreAiEvaluationResponse(dataset[1], QStringLiteral("dsdt checksum [ev:acpi:0]"), 300));
+        scores.append(scoreAiEvaluationResponse(dataset[2], QStringLiteral("wrong [ev:invalid]"), 200));
+        const AiEvalSummary summary = summarizeAiEvaluation(scores);
+        QCOMPARE(summary.total, 3);
+        QCOMPARE(summary.citationCorrect, 2);
+        QCOMPARE(summary.citationInvalidCases, 1);
+        QCOMPARE(summary.factualConsistent, 2);
+        QCOMPARE(summary.unsupportedAssertions, 0);
+        QCOMPARE(summary.minLatencyMs, 100.0);
+        QCOMPARE(summary.medianLatencyMs, 200.0);
+        QCOMPARE(summary.maxLatencyMs, 300.0);
+        QCOMPARE(summary.meanLatencyMs, 200.0);
+
+        const QByteArray report = aiEvaluationReportJson(summary, QStringLiteral("ollama"), QStringLiteral("synthetic-model"),
+                                                         QStringLiteral("benign-v1"));
+        const QJsonObject root = QJsonDocument::fromJson(report).object();
+        QCOMPARE(root.value(QStringLiteral("schema")).toString(), QStringLiteral("firmwarescope.ai-evaluation.v1"));
+        QCOMPARE(root.value(QStringLiteral("datasetVersion")).toString(), QStringLiteral("benign-v1"));
+        QCOMPARE(root.value(QStringLiteral("backend")).toString(), QStringLiteral("ollama"));
+        QCOMPARE(root.value(QStringLiteral("benignSyntheticDataset")).toBool(), true);
+        QCOMPARE(root.value(QStringLiteral("cases")).toArray().size(), 3);
+        QVERIFY(root.value(QStringLiteral("metricMethod")).toString().contains(QStringLiteral("heuristic")));
+    }
+
     void ollamaStreamingParsesNdjsonAndStats()
     {
         MockAiServer server;
@@ -551,6 +711,42 @@ private slots:
                  "semantic response should distinguish observed facts from tool interpretation/hypotheses");
         qInfo() << "Semantic evidence types:" << bundle.evidenceTypes << "confidences:" << bundle.evidenceConfidences;
         qInfo() << "Semantic live explanation" << resp.model << "tokens" << resp.completionTokens << "citations" << valid << "ms" << timer.elapsed();
+    }
+
+    void optionalLiveOllamaEvaluation()
+    {
+        if (qEnvironmentVariable("FS_LIVE_OLLAMA_EVAL") != QStringLiteral("1"))
+            QSKIP("Set FS_LIVE_OLLAMA_EVAL=1 to measure the benign synthetic dataset against real loopback Ollama");
+        const QString endpoint = qEnvironmentVariable("FS_LIVE_OLLAMA_ENDPOINT", QStringLiteral("http://127.0.0.1:11434"));
+        QString model = qEnvironmentVariable("FS_LIVE_OLLAMA_MODEL");
+        if (model.isEmpty())
+            model = QStringLiteral("gemma3:4b");
+        QString err;
+        QVERIFY2(runLiveEvaluation(QStringLiteral("ollama"), endpoint, model, QStringLiteral("benign-v1"), &err), qPrintable(err));
+    }
+
+    void optionalLiveLlamaCppEvaluation()
+    {
+        if (qEnvironmentVariable("FS_LIVE_LLAMACPP_EVAL") != QStringLiteral("1"))
+            QSKIP("Set FS_LIVE_LLAMACPP_EVAL=1 with a loopback llama-server to measure the benign synthetic dataset");
+        const QString endpoint = qEnvironmentVariable("FS_LIVE_LLAMACPP_ENDPOINT", QStringLiteral("http://127.0.0.1:8080"));
+        QString model = qEnvironmentVariable("FS_LIVE_LLAMACPP_MODEL");
+        if (model.isEmpty()) {
+            // llama-server ignores the model id when only one model is loaded, but the client
+            // still requires an identifier; use the first reported model when available.
+            AiClient probe;
+            AiSettings st;
+            st.provider = QStringLiteral("llamacpp");
+            st.endpoint = endpoint;
+            QSignalSpy fetched(&probe, &AiClient::modelsFetched);
+            probe.requestModels(st);
+            if (fetched.wait(5000) && !fetched.first().at(0).toStringList().isEmpty())
+                model = fetched.first().at(0).toStringList().first();
+        }
+        if (model.isEmpty())
+            model = QStringLiteral("local-model");
+        QString err;
+        QVERIFY2(runLiveEvaluation(QStringLiteral("llamacpp"), endpoint, model, QStringLiteral("benign-v1"), &err), qPrintable(err));
     }
 };
 

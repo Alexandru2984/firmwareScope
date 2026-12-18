@@ -90,6 +90,7 @@ add_library(firmware_core STATIC
     src/projects/ProjectStore.cpp
     src/reporting/Reporting.cpp
     src/ai/Ai.cpp
+    src/ai/Evaluation.cpp
     src/ai/Retrieval.cpp
     src/ghidra/Ghidra.cpp
 )

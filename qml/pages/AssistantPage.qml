@@ -19,6 +19,8 @@ Item {
         { scope: "disassembly", label: qsTr("Disassembly range") },
         { scope: "ghidra", label: qsTr("Ghidra function") },
         { scope: "module", label: qsTr("Selected module") },
+        { scope: "modules", label: qsTr("Cross-module summary") },
+        { scope: "revision", label: qsTr("Revision comparison summary") },
         { scope: "graph", label: qsTr("Dependency node") },
         { scope: "string", label: qsTr("Selected string") }
     ]

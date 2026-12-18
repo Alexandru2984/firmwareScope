@@ -4410,6 +4410,165 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                      info.value(QStringLiteral("logicalOffset")).toString(), QString::number(static_cast<qulonglong>(info.value(QStringLiteral("size")).toDouble()))));
         if (!sections.isEmpty() && info.value(QStringLiteral("integrity")).toString() != QStringLiteral("valid"))
             sections.last().confidence = QStringLiteral("probable");
+    } else if (scope == QStringLiteral("modules")) {
+        scopeTitle = trApp("Cross-module firmware summary");
+        QStringList summaryLines;
+        const QVariantMap s = doc->summary_;
+        summaryLines << trApp("Image: %1; SHA-256: %2; format: %3").arg(doc->name_, doc->sha256_, doc->detectionDescription())
+                     << trApp("Firmware volumes: %1; FFS files: %2; sections: %3; decoded sections: %4; validated executables: %5; ACPI tables: %6; findings: %7")
+                            .arg(static_cast<qint64>(s.value(QStringLiteral("firmwareVolumeCount")).toDouble()))
+                            .arg(static_cast<qint64>(s.value(QStringLiteral("fileCount")).toDouble()))
+                            .arg(static_cast<qint64>(s.value(QStringLiteral("sectionCount")).toDouble()))
+                            .arg(static_cast<qint64>(s.value(QStringLiteral("decodedSectionCount")).toDouble()))
+                            .arg(static_cast<int>(doc->execRecords_.size()))
+                            .arg(static_cast<int>(doc->acpi_.tables.size()))
+                            .arg(static_cast<int>(doc->findings_.size()));
+        QList<QVariantMap> moduleRows;
+        QHash<QString, int> guidCounts;
+        QHash<QString, int> roleCounts;
+        if (doc->image_ && doc->image_->root) {
+            std::vector<std::pair<const FirmwareNode *, QString>> stack;
+            stack.push_back({doc->image_->root.get(), QString()});
+            const QString rootKey = firmwareNodeStableKey(doc->image_->root.get(), QString());
+            stack.back().second = rootKey;
+            int visited = 0;
+            while (!stack.empty() && visited < 4000) {
+                const auto entry = stack.back();
+                stack.pop_back();
+                const FirmwareNode *node = entry.first;
+                if (!node)
+                    continue;
+                ++visited;
+                const QString parentKey = entry.second;
+                const QString nodeKey = firmwareNodeStableKey(node, parentKey);
+                if (node->type == NodeType::File) {
+                    const QString guid = node->guid ? QString::fromStdString(node->guid->toString()) : QString();
+                    if (!guid.isEmpty())
+                        ++guidCounts[guid.toUpper()];
+                    const QString role = node->moduleRole.isEmpty() ? QStringLiteral("unclassified") : node->moduleRole;
+                    ++roleCounts[role];
+                    bool hasExecutable = false;
+                    bool hasCompressed = false;
+                    int sectionCount = 0;
+                    for (const auto &child : node->children) {
+                        if (child->type == NodeType::Section)
+                            ++sectionCount;
+                        if (child->type == NodeType::Section ||
+                            child->type == NodeType::CompressedSection || child->type == NodeType::GuidDefinedSection) {
+                            if (child->sectionType == 0x10 || child->sectionType == 0x11)
+                                hasExecutable = true;
+                            if (child->type == NodeType::CompressedSection || child->type == NodeType::GuidDefinedSection || child->derived)
+                                hasCompressed = true;
+                        }
+                    }
+                    QVariantMap row;
+                    row.insert(QStringLiteral("key"), nodeKey);
+                    row.insert(QStringLiteral("name"), node->name.isEmpty() ? (node->guid ? guid : trApp("unnamed module")) : node->name);
+                    row.insert(QStringLiteral("guid"), guid);
+                    row.insert(QStringLiteral("role"), role);
+                    row.insert(QStringLiteral("type"), fileTypeLabel(static_cast<uint8_t>(node->fileType)));
+                    row.insert(QStringLiteral("physical"), formatOffset(node->physicalOffset));
+                    row.insert(QStringLiteral("logical"), formatOffset(node->logicalOffset));
+                    row.insert(QStringLiteral("size"), static_cast<qulonglong>(node->size));
+                    row.insert(QStringLiteral("integrity"), node->integrity);
+                    row.insert(QStringLiteral("sections"), sectionCount);
+                    row.insert(QStringLiteral("executable"), hasExecutable);
+                    row.insert(QStringLiteral("compressed"), hasCompressed);
+                    moduleRows.append(row);
+                }
+                const int childStart = static_cast<int>(stack.size());
+                for (const auto &child : node->children)
+                    stack.push_back({child.get(), nodeKey});
+                Q_UNUSED(childStart);
+            }
+        }
+        QStringList roleParts;
+        for (auto it = roleCounts.constBegin(); it != roleCounts.constEnd(); ++it)
+            roleParts << QStringLiteral("%1=%2").arg(it.key()).arg(it.value());
+        roleParts.sort();
+        int duplicateGuids = 0;
+        for (auto it = guidCounts.constBegin(); it != guidCounts.constEnd(); ++it) {
+            if (it.value() > 1)
+                ++duplicateGuids;
+        }
+        summaryLines << trApp("Module roles observed: %1").arg(roleParts.isEmpty() ? trApp("none") : roleParts.join(QStringLiteral(", ")))
+                     << trApp("Modules listed in this context: %1 of %2 file(s); duplicate GUID groups: %3")
+                            .arg(std::min<int>(48, moduleRows.size()))
+                            .arg(moduleRows.size())
+                            .arg(duplicateGuids)
+                     << trApp("Cross-module relation note: file ordering and containment are structural parser facts only; no execution order, dependency satisfaction or vulnerability claim is implied.");
+        add(QStringLiteral("modules:summary"), trApp("Cross-module firmware summary"), summaryLines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("imageSha256=%1;files=%2;listed=%3").arg(doc->sha256_).arg(moduleRows.size()).arg(std::min<int>(48, moduleRows.size())));
+        for (int i = 0; i < std::min<int>(48, moduleRows.size()); ++i) {
+            const QVariantMap &r = moduleRows[i];
+            QStringList lines;
+            lines << trApp("Module: %1; GUID: %2; FFS type: %3; role: %4").arg(r.value(QStringLiteral("name")).toString(), r.value(QStringLiteral("guid")).toString(), r.value(QStringLiteral("type")).toString(), r.value(QStringLiteral("role")).toString())
+                  << trApp("Physical offset: %1; logical offset: %2; size: %3 bytes; integrity: %4")
+                         .arg(r.value(QStringLiteral("physical")).toString(), r.value(QStringLiteral("logical")).toString())
+                         .arg(r.value(QStringLiteral("size")).toULongLong())
+                         .arg(r.value(QStringLiteral("integrity")).toString())
+                  << trApp("Sections: %1; executable section present: %2; decoded/compressed layer present: %3")
+                         .arg(r.value(QStringLiteral("sections")).toInt())
+                         .arg(r.value(QStringLiteral("executable")).toBool() ? trApp("yes") : trApp("no"))
+                         .arg(r.value(QStringLiteral("compressed")).toBool() ? trApp("yes") : trApp("no"));
+            add(QStringLiteral("module:%1").arg(r.value(QStringLiteral("key")).toString()), trApp("Module: %1").arg(r.value(QStringLiteral("name")).toString()),
+                lines.join(QLatin1Char('\n')), 20 + i,
+                QStringLiteral("nodeStableKey=%1;physicalOffset=%2;size=%3").arg(r.value(QStringLiteral("key")).toString(), r.value(QStringLiteral("physical")).toString(), QString::number(r.value(QStringLiteral("size")).toULongLong())));
+        }
+        if (moduleRows.isEmpty()) {
+            add(QStringLiteral("modules:none"), trApp("Cross-module firmware summary"),
+                trApp("No FFS module files were parsed from this image. This is a parser-scope observation, not a conclusion about image safety."), 15);
+        }
+    } else if (scope == QStringLiteral("revision")) {
+        if (!structReady_) {
+            error = trApp("Run a structural comparison between two firmware images first.");
+            return sections;
+        }
+        scopeTitle = trApp("Firmware revision comparison summary");
+        QStringList lines;
+        lines << trApp("Revision comparison: %1 (SHA-256 %2) vs %3 (SHA-256 %4)").arg(structNameA_, structShaA_, structNameB_, structShaB_)
+              << trApp("Added: %1; removed: %2; content changed: %3; metadata changed: %4; moved/relocated: %5; unchanged: %6")
+                     .arg(structResult_.added)
+                     .arg(structResult_.removed)
+                     .arg(structResult_.contentChanged)
+                     .arg(structResult_.metadataChanged)
+                     .arg(structResult_.moved)
+                     .arg(structResult_.unchangedCount);
+        if (revisionResult_.ok && !revisionResult_.evidenceSummary.isEmpty())
+            lines << trApp("Detailed revision evidence summary: %1").arg(revisionResult_.evidenceSummary);
+        if (revisionResult_.ok) {
+            lines << trApp("Executable changes: %1; relocation changes: %2; padding-only changes: %3; compression-only changes: %4")
+                         .arg(revisionResult_.executableChanges)
+                         .arg(revisionResult_.relocationChanges)
+                         .arg(revisionResult_.paddingOnlyChanges)
+                         .arg(revisionResult_.compressionOnlyChanges);
+            if (revisionResult_.functionsCompared)
+                lines << trApp("Function comparison: entries %1; symbol identity matches %2; normalized matches %3; structural approx %4; ambiguous %5; only old %6; only new %7")
+                             .arg(static_cast<int>(revisionResult_.functions.entries.size()))
+                             .arg(revisionResult_.functions.symbolMatches)
+                             .arg(revisionResult_.functions.normalizedMatches)
+                             .arg(revisionResult_.functions.structuralMatches)
+                             .arg(revisionResult_.functions.ambiguousMatches)
+                             .arg(revisionResult_.functions.onlyOld)
+                             .arg(revisionResult_.functions.onlyNew);
+        }
+        int shown = 0;
+        for (const StructuralDiffEntry &e : structResult_.entries) {
+            if (shown >= 40) {
+                lines << trApp("... further structural changes omitted from this context (bounded)");
+                break;
+            }
+            ++shown;
+            lines << trApp("%1 | %2 | %3 | GUID %4 | A offset %5 | B offset %6 | confidence %7 | %8")
+                         .arg(structuralChangeLabel(e.kind), e.nodeType, e.name, e.guid,
+                              e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset),
+                              e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset), e.confidence, e.details);
+        }
+        if (structResult_.entries.empty())
+            lines << trApp("No structural difference entries were reported for the selected images; this does not prove behavioral equivalence.");
+        lines << trApp("Interpretation rule: structural comparison reports parser-observed changes; relocated content matching is probabilistic where marked and cannot establish runtime behavior.");
+        add(QStringLiteral("revision:summary"), trApp("Firmware revision summary"), lines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("shaA=%1;shaB=%2;entries=%3;shown=%4").arg(structShaA_, structShaB_).arg(structResult_.entries.size()).arg(shown));
     } else if (scope == QStringLiteral("node")) {
         const int nodeId = doc->treeModel_->currentNodeId();
         FirmwareNode *node = doc->treeModel_->node(nodeId);
