@@ -75,7 +75,7 @@ jobs:
           $BIN entropy README.md --window-size 512 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.entropy.v1' and d['summary']['windowCount']>0"
           $BIN strings README.md --max-results 10 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.strings.v1'"
           $BIN validate README.md --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.validate.v1'"
-          $BIN doctor --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.doctor.v1' and d['ok'] is True and d['projectSchemaVersion']==3"
+          $BIN doctor --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.doctor.v1' and d['ok'] is True and d['projectSchemaVersion']==4"
           $BIN compare README.md AGENTS.md --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.compare.v1'"
           $BIN report README.md --format html --output /tmp/ci-report.html
           $BIN report README.md --format pdf --output /tmp/ci-report.pdf
