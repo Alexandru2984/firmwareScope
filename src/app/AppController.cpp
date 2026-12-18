@@ -400,7 +400,7 @@ QVariantMap makeReportResult(const std::shared_ptr<const ByteSource> &source, co
     QVariantMap out;
     ParseOptions po;
     auto image = parseFirmware(source, po);
-    AcpiScanResult acpi = scanAcpi(*source);
+    AcpiScanResult acpi = scanAcpiInFirmware(*image);
     std::vector<ExecutableInfo> exes;
     std::vector<ExecutableRecord> recs = collectExecutableRecords(*image, {});
     for (const ExecutableRecord &r : recs)
@@ -1224,7 +1224,7 @@ void AppController::startLoadJob(const QString &path)
                      report(16 + static_cast<int>(28.0 * (total ? static_cast<double>(done) / static_cast<double>(total) : 1.0)), trApp("Parsing firmware structures..."));
                  });
                  report(46, trApp("Scanning ACPI tables..."));
-                 result->acpi = scanAcpi(*source, token, [&](uint64_t done, uint64_t total) {
+                 result->acpi = scanAcpiInFirmware(*result->image, token, [&](uint64_t done, uint64_t total) {
                      report(46 + static_cast<int>(24.0 * (total ? static_cast<double>(done) / static_cast<double>(total) : 1.0)), trApp("Scanning ACPI tables..."));
                  });
                  report(70, trApp("Scanning platform structure metadata..."));
@@ -3554,12 +3554,13 @@ void AppController::refreshBaseline()
     auto acpi = std::make_shared<AcpiScanResult>();
     auto records = std::make_shared<std::vector<ExecutableRecord>>();
     startJob(trApp("Refresh baseline review"), tag, [acpi, records, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
-                 report(10, trApp("Scanning ACPI tables..."));
-                 *acpi = scanAcpi(*source, token, [&](uint64_t done, uint64_t total) {
-                     report(10 + static_cast<int>(45.0 * (total ? static_cast<double>(done) / static_cast<double>(total) : 1.0)), trApp("Scanning ACPI tables..."));
-                 });
-                 report(60, trApp("Discovering executables..."));
+                 report(10, trApp("Parsing firmware structures..."));
                  auto image = parseFirmware(source, ParseOptions{}, token);
+                 report(35, trApp("Scanning ACPI tables..."));
+                 *acpi = scanAcpiInFirmware(*image, token, [&](uint64_t done, uint64_t total) {
+                     report(35 + static_cast<int>(45.0 * (total ? static_cast<double>(done) / static_cast<double>(total) : 1.0)), trApp("Scanning ACPI tables..."));
+                 });
+                 report(80, trApp("Discovering executables..."));
                  *records = collectExecutableRecords(*image, token); }, [this, ptr, acpi, records]() {
                  if (!ptr || ptr->closed) return;
                  ptr->applyAcpiResult(*acpi);

@@ -171,6 +171,11 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
             QJsonObject o;
             o.insert(QStringLiteral("signature"), t.signature);
             o.insert(QStringLiteral("offset"), hexStr(t.offset));
+            o.insert(QStringLiteral("physicalOffset"), hexStr(t.physicalOffset));
+            o.insert(QStringLiteral("logicalOffset"), hexStr(t.logicalOffset));
+            o.insert(QStringLiteral("derived"), t.derived);
+            o.insert(QStringLiteral("sourceKind"), t.sourceKind);
+            o.insert(QStringLiteral("provenance"), t.provenance);
             o.insert(QStringLiteral("declaredLength"), double(t.declaredLength));
             o.insert(QStringLiteral("revision"), int(t.revision));
             o.insert(QStringLiteral("checksumValid"), t.checksumValid);
@@ -178,6 +183,10 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
             o.insert(QStringLiteral("summary"), t.summary);
             o.insert(QStringLiteral("oemId"), t.oemId);
             o.insert(QStringLiteral("oemTableId"), t.oemTableId);
+            if (!t.amlCandidates.isEmpty())
+                o.insert(QStringLiteral("amlCandidates"), QJsonArray::fromStringList(t.amlCandidates));
+            if (t.amlTruncated)
+                o.insert(QStringLiteral("amlTruncated"), true);
             QJsonArray fields;
             for (const AcpiField &f : t.fields) {
                 QJsonObject fo;
@@ -1356,6 +1365,10 @@ QByteArray renderReportCsv(const ReportInput &input, const ReportOptions &option
         for (const auto &t : input.acpi->tables) {
             const QString item = QStringLiteral("%1-%2").arg(t.signature).arg(++i);
             add(QStringLiteral("acpi"), item, QStringLiteral("offset"), formatOffset(t.offset));
+            add(QStringLiteral("acpi"), item, QStringLiteral("physicalOffset"), formatOffset(t.physicalOffset));
+            add(QStringLiteral("acpi"), item, QStringLiteral("logicalOffset"), formatOffset(t.logicalOffset));
+            add(QStringLiteral("acpi"), item, QStringLiteral("sourceKind"), t.sourceKind);
+            add(QStringLiteral("acpi"), item, QStringLiteral("provenance"), t.provenance);
             add(QStringLiteral("acpi"), item, QStringLiteral("length"), QString::number(t.declaredLength));
             add(QStringLiteral("acpi"), item, QStringLiteral("checksumValid"), t.checksumValid ? QStringLiteral("true") : QStringLiteral("false"));
             add(QStringLiteral("acpi"), item, QStringLiteral("summary"), t.summary);

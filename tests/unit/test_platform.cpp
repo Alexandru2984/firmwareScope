@@ -61,6 +61,24 @@ QByteArray makeIntelMicrocode(int totalSize)
     return u;
 }
 
+quint32 fletcher32(const QByteArray &data)
+{
+    quint32 sum1 = 0xFFFFu;
+    quint32 sum2 = 0xFFFFu;
+    qsizetype i = 0;
+    while (i + 1 < data.size()) {
+        const quint32 word = quint32(quint8(data[i])) | (quint32(quint8(data[i + 1])) << 8);
+        i += 2;
+        sum1 = (sum1 + word) % 65535u;
+        sum2 = (sum2 + sum1) % 65535u;
+    }
+    if (i < data.size()) {
+        sum1 = (sum1 + quint8(data[i])) % 65535u;
+        sum2 = (sum2 + sum1) % 65535u;
+    }
+    return ((sum2 << 16) | sum1) & 0xFFFFFFFFu;
+}
+
 QByteArray makeAmdPspDirectory(bool validChecksum, bool badHeaderBounds = false)
 {
     const quint32 entries = 2;
@@ -69,22 +87,21 @@ QByteArray makeAmdPspDirectory(bool validChecksum, bool badHeaderBounds = false)
     putLe32(table, 0, 0x50535024u); // "$PSP"
     putLe32(table, 4, 0);
     putLe32(table, 8, entries);
-    putLe32(table, 12, badHeaderBounds ? 0x1FFFFFFFu : headerSize);
-    // Entry 0: type 1, subtype 0, size 0x40, offset 0x80 (inside a larger image).
-    putLe32(table, 16, 1);
-    putLe32(table, 20, 0);
-    putLe32(table, 24, 0x40);
-    putLe32(table, 28, 0x80);
-    // Entry 1: type 0x48, subtype 0, size 0x20, offset 0xA0.
-    putLe32(table, 32, 0x48);
-    putLe32(table, 36, 0);
-    putLe32(table, 40, 0x20);
-    putLe32(table, 44, 0xA0);
+    // Additional-info v1 with DirHeaderSize=15 poisons the header size; otherwise version 0.
+    putLe32(table, 12, badHeaderBounds ? 0x80F00000u : 0x00000000u);
+    // Entry 0 (16 bytes): type=1, subProgram=0, flags=0, size=0x40, address raw=0x80.
+    table[16] = 1;
+    putU16(table, 18, 0);
+    putLe32(table, 20, 0x40);
+    putU32(table, 24, 0x80);
+    // Entry 1: type=0x48, flags with writable bit, size=0x20, address raw=0xA0.
+    table[32] = 0x48;
+    putU16(table, 34, 0x0004);
+    putLe32(table, 36, 0x20);
+    putU32(table, 40, 0xA0);
     if (validChecksum) {
-        quint32 sum = 0;
-        for (int i = 0; i + 4 <= table.size(); i += 4)
-            sum += le32(table, i);
-        putLe32(table, 4, static_cast<quint32>(0u - sum));
+        const QByteArray covered = table.mid(8);
+        putLe32(table, 4, fletcher32(covered));
     }
     return table;
 }
@@ -228,11 +245,27 @@ TEST_CASE("AMD PSP directory signature handling stays explicit and bounded", "[s
     REQUIRE(d->confidence == QStringLiteral("probable"));
     REQUIRE(d->evidence.contains(QStringLiteral("raw")));
     bool hasEntryField = false;
+    bool hasFletcher = false;
     for (const auto &f : d->fields) {
         if (f.name.startsWith(QStringLiteral("Entry ")))
             hasEntryField = true;
+        if (f.name == QStringLiteral("Table checksum") && f.value.contains(QStringLiteral("Fletcher32 passed")))
+            hasFletcher = true;
     }
     REQUIRE(hasEntryField);
+    REQUIRE(hasFletcher);
+
+    // Directory with a valid bounds layout but wrong Fletcher32 checksum stays visible as raw
+    // observations with an explicit warning.
+    QByteArray badChecksum = image;
+    badChecksum.replace(0x40, table.size(), makeAmdPspDirectory(false));
+    auto checksumSource = std::make_shared<VectorByteSource>(badChecksum);
+    const StructureScanResult checksumResult = scanFirmwareStructures(*checksumSource);
+    const FirmwareStructure *checksumDir = findStructure(checksumResult, QStringLiteral("amd-psp-directory"));
+    REQUIRE(checksumDir != nullptr);
+    REQUIRE(checksumDir->supported);
+    REQUIRE(checksumDir->confidence == QStringLiteral("probable"));
+    REQUIRE(checksumDir->warnings.join(QStringLiteral(" | ")).contains(QStringLiteral("Fletcher32")));
 
     QByteArray badHeader = image;
     badHeader.replace(0x40, table.size(), makeAmdPspDirectory(true, true));

@@ -550,7 +550,7 @@ FullAnalysis runFullAnalysis(const QString &path, OptionReader &r, const std::sh
     a.image = parseOrThrow(source, ParseOptions{}, err);
     if (!a.image)
         return a;
-    a.acpi = scanAcpi(*source, gCliToken);
+    a.acpi = scanAcpiInFirmware(*a.image, gCliToken);
     a.executables = discoverFirmwareExecutables(*a.image, gCliToken);
     a.includeAcpi = true;
     a.includeExecutables = true;
@@ -614,9 +614,15 @@ int cmdValidate(OptionReader r, const QString &path)
             QJsonObject o;
             o.insert(QStringLiteral("signature"), t.signature);
             o.insert(QStringLiteral("offset"), QStringLiteral("0x%1").arg(t.offset, 0, 16));
+            o.insert(QStringLiteral("physicalOffset"), QStringLiteral("0x%1").arg(t.physicalOffset, 0, 16));
+            o.insert(QStringLiteral("logicalOffset"), QStringLiteral("0x%1").arg(t.logicalOffset, 0, 16));
+            o.insert(QStringLiteral("derived"), t.derived);
+            o.insert(QStringLiteral("sourceKind"), t.sourceKind);
+            o.insert(QStringLiteral("provenance"), t.provenance);
             o.insert(QStringLiteral("length"), double(t.declaredLength));
             o.insert(QStringLiteral("checksumValid"), t.checksumValid);
             o.insert(QStringLiteral("summary"), t.summary);
+            o.insert(QStringLiteral("amlCandidateCount"), int(t.amlCandidates.size()));
             tables.append(o);
         }
         acpi.insert(QStringLiteral("tables"), tables);

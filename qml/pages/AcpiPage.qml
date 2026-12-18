@@ -88,7 +88,7 @@ Item {
                                         Text { text: model.signature; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold }
                                         Text { text: model.summary; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
                                     }
-                                    Text { Layout.fillWidth: true; text: qsTr("%1 · revision %2 · OEM %3 / %4%5").arg(model.offset).arg(model.revision).arg(model.oemId).arg("").arg(model.warnings.length > 0 ? qsTr(" · warning") : ""); color: model.warnings.length > 0 ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    Text { Layout.fillWidth: true; text: (model.derived ? qsTr("%1 · logical %2 from physical anchor %3 · %4").arg(model.signature).arg(model.logicalOffset).arg(model.physicalOffset).arg(model.provenance) : qsTr("%1 · revision %2 · OEM %3%4").arg(model.offset).arg(model.revision).arg(model.oemId).arg(model.warnings.length > 0 ? qsTr(" · warning") : "")); color: model.warnings.length > 0 ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                                 }
                                 ColumnLayout {
                                     spacing: 1
@@ -132,7 +132,7 @@ Item {
                         ColumnLayout {
                             anchors.centerIn: parent; width: parent.width - 70; spacing: 9; visible: page.acpiSel === null
                             Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Select a table to inspect its decoded fields"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 17; font.weight: Font.DemiBold }
-                            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: qsTr("DSDT/SSDT AML payloads remain opaque raw bytes in this version. FADT, MADT, MCFG, SRAT, SLIT and HPET expose documented header/entry summaries. Every field is attached to its source table offset in the Inspector."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap }
+                            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: qsTr("ACPI table discovery scans the original image and decoded/derived streams, preserving logical offsets, physical anchors and provenance. Embedded tables require recognized signatures, in-bounds lengths, plausible revision/OEM fields and valid checksums. DSDT/SSDT AML is never executed; static namespace candidates are heuristic byte-scan metadata, not a complete decompilation. RSDT/XSDT physical addresses are not dereferenced."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap }
                         }
                         ScrollView {
                             anchors.fill: parent

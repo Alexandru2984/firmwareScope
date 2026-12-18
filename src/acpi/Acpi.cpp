@@ -1,6 +1,9 @@
 #include "acpi/Acpi.h"
 
+#include "firmware/FirmwareParser.h"
+
 #include <QCoreApplication>
+#include <QSet>
 
 #include <algorithm>
 #include <array>
@@ -10,7 +13,10 @@ namespace fs {
 namespace {
 
 constexpr int kMaxTables = 4096;
+constexpr int kMaxFirmwareTables = 2048;
 constexpr uint32_t kMaxTableLength = 64u * 1024u * 1024u;
+constexpr uint64_t kMaxAmlScanBytes = 4ULL * 1024 * 1024;
+constexpr int kMaxAmlCandidates = 64;
 
 QString tr(const char *text)
 {
@@ -82,6 +88,193 @@ void addWarning(AcpiTable &t, const QString &text)
         t.warnings.append(text);
 }
 
+bool isAmlLeadChar(uint8_t c)
+{
+    return c == '_' || (c >= 'A' && c <= 'Z');
+}
+
+bool isAmlNameChar(uint8_t c)
+{
+    return isAmlLeadChar(c) || (c >= '0' && c <= '9');
+}
+
+bool parseAmlNameSeg(Bytes data, size_t &pos, QString &out)
+{
+    if (pos + 4 > data.size())
+        return false;
+    if (!isAmlLeadChar(data[pos]))
+        return false;
+    for (size_t i = 1; i < 4; ++i) {
+        if (!isAmlNameChar(data[pos + i]))
+            return false;
+    }
+    for (size_t i = 0; i < 4; ++i)
+        out.append(QChar(data[pos + i]));
+    pos += 4;
+    return true;
+}
+
+bool parseAmlNameString(Bytes data, size_t &pos, QString &out)
+{
+    out.clear();
+    if (pos >= data.size())
+        return false;
+    while (pos < data.size() && (data[pos] == 0x5C || data[pos] == 0x5E)) {
+        out.append(data[pos] == 0x5C ? QLatin1Char('\\') : QLatin1Char('^'));
+        ++pos;
+    }
+    if (pos >= data.size())
+        return false;
+    const uint8_t lead = data[pos];
+    if (lead == 0x00) {
+        ++pos;
+        return !out.isEmpty();
+    }
+    if (lead == 0x2E) {
+        ++pos;
+        QString a, b;
+        if (!parseAmlNameSeg(data, pos, a) || !parseAmlNameSeg(data, pos, b))
+            return false;
+        if (!out.isEmpty() && out != QStringLiteral("\\"))
+            out.append(QLatin1Char('.'));
+        out += a + QLatin1Char('.') + b;
+        return true;
+    }
+    if (lead == 0x2F) {
+        ++pos;
+        if (pos >= data.size())
+            return false;
+        const uint8_t count = data[pos++];
+        if (count == 0 || count > 32)
+            return false;
+        for (uint8_t i = 0; i < count; ++i) {
+            QString seg;
+            if (!parseAmlNameSeg(data, pos, seg))
+                return false;
+            if (!out.isEmpty() && out != QStringLiteral("\\"))
+                out.append(QLatin1Char('.'));
+            out += seg;
+        }
+        return true;
+    }
+    QString seg;
+    if (!parseAmlNameSeg(data, pos, seg))
+        return false;
+    if (!out.isEmpty() && out != QStringLiteral("\\"))
+        out.append(QLatin1Char('.'));
+    out += seg;
+    return true;
+}
+
+/// Decode AML PkgLength at pos. Returns true and advances pos past the encoding; `length` is the
+/// declared package length including the PkgLength bytes themselves.
+bool decodeAmlPkgLength(Bytes data, size_t &pos, uint64_t &length)
+{
+    if (pos >= data.size())
+        return false;
+    const uint64_t start = pos;
+    const uint8_t lead = data[pos++];
+    const int extra = lead >> 6;
+    if (static_cast<size_t>(extra) > data.size() - pos)
+        return false;
+    uint64_t value = lead & 0x0Fu;
+    for (int i = 0; i < extra; ++i)
+        value |= uint64_t(data[pos++]) << (4 + 8 * i);
+    if (value < pos - start || value > data.size() - start)
+        return false;
+    length = value;
+    return true;
+}
+
+void inspectAmlMetadata(Bytes body, uint64_t availableLen, AcpiTable &t)
+{
+    if (availableLen <= 36)
+        return;
+    const uint64_t payloadBytes = availableLen - 36;
+    const uint64_t scanBytes = std::min<uint64_t>(payloadBytes, kMaxAmlScanBytes);
+    const Bytes aml = body.subspan(36, static_cast<size_t>(scanBytes));
+    QSet<QString> seen;
+    int nameCount = 0;
+    int methodCount = 0;
+    int deviceCount = 0;
+    int scopeCount = 0;
+    int regionCount = 0;
+
+    auto record = [&](const QString &kind, const QString &name, size_t offset) {
+        if (name.isEmpty() || t.amlCandidates.size() >= kMaxAmlCandidates)
+            return;
+        const QString key = kind + QLatin1Char('|') + name;
+        if (seen.contains(key))
+            return;
+        seen.insert(key);
+        t.amlCandidates.append(QStringLiteral("%1 %2 @0x%3").arg(kind, name).arg(offset, 0, 16));
+    };
+
+    for (size_t i = 0; i < aml.size() && t.amlCandidates.size() < kMaxAmlCandidates; ++i) {
+        const uint8_t op = aml[i];
+        if (op == 0x08) { // NameOp
+            size_t p = i + 1;
+            QString name;
+            if (parseAmlNameString(aml, p, name)) {
+                ++nameCount;
+                record(QStringLiteral("Name"), name, i);
+            }
+        } else if (op == 0x10 || op == 0x14) { // ScopeOp / MethodOp
+            size_t p = i + 1;
+            uint64_t len = 0;
+            if (!decodeAmlPkgLength(aml, p, len))
+                continue;
+            QString name;
+            if (!parseAmlNameString(aml, p, name))
+                continue;
+            if (op == 0x10) {
+                ++scopeCount;
+                record(QStringLiteral("Scope"), name, i);
+            } else {
+                ++methodCount;
+                record(QStringLiteral("Method"), name, i);
+            }
+        } else if (op == 0x5B && i + 2 < aml.size()) {
+            const uint8_t ext = aml[i + 1];
+            if (ext == 0x80) { // OperationRegionOp
+                size_t p = i + 2;
+                QString name;
+                if (parseAmlNameString(aml, p, name)) {
+                    ++regionCount;
+                    record(QStringLiteral("OperationRegion"), name, i);
+                }
+            } else if (ext == 0x82 || ext == 0x83 || ext == 0x84 || ext == 0x85) {
+                size_t p = i + 2;
+                uint64_t len = 0;
+                if (!decodeAmlPkgLength(aml, p, len))
+                    continue;
+                QString name;
+                if (!parseAmlNameString(aml, p, name))
+                    continue;
+                ++deviceCount;
+                static const char *labels[] = {"Device", "Processor", "PowerResource", "ThermalZone"};
+                record(QString::fromLatin1(labels[ext - 0x82]), name, i);
+            }
+        }
+    }
+    if (payloadBytes > scanBytes || t.amlCandidates.size() >= kMaxAmlCandidates)
+        t.amlTruncated = true;
+
+    addField(t, tr("AML payload bytes"), QString::number(payloadBytes));
+    addField(t, tr("AML structural scan"),
+             tr("Static byte scan only; AML is never executed or fully decompiled. Candidate counts: %1 name, %2 method, %3 device/processor/power/thermal, %4 scope, %5 operation region%6.")
+                 .arg(nameCount)
+                 .arg(methodCount)
+                 .arg(deviceCount)
+                 .arg(scopeCount)
+                 .arg(regionCount)
+                 .arg(t.amlTruncated ? tr("; scan/candidate cap reached (truncated)") : QString()));
+    if (!t.amlCandidates.isEmpty())
+        addField(t, tr("AML namespace/container candidates (heuristic)"), t.amlCandidates.join(QStringLiteral(", ")));
+    else
+        addField(t, tr("AML namespace/container candidates (heuristic)"), tr("none found by bounded static scan"));
+}
+
 std::optional<AcpiTable> parseTableAt(const ByteSource &src, uint64_t off, bool embedded)
 {
     if (!checkedRange(off, 36, src.size()))
@@ -118,6 +311,9 @@ std::optional<AcpiTable> parseTableAt(const ByteSource &src, uint64_t off, bool 
     AcpiTable t;
     t.signature = QString::fromLatin1(sig, 4);
     t.offset = off;
+    t.physicalOffset = off;
+    t.logicalOffset = off;
+    t.provenance = tr("Original image bytes");
     t.declaredLength = declaredLen;
     t.availableLength = availableLen;
     t.revision = revision;
@@ -306,8 +502,8 @@ std::optional<AcpiTable> parseTableAt(const ByteSource &src, uint64_t off, bool 
         }
     } else if (sigBytes == "DSDT" || sigBytes == "SSDT") {
         t.summary = sigBytes == "DSDT" ? tr("Differentiated System Description Table") : tr("Secondary System Description Table");
-        addField(t, tr("AML payload size"), tr("%1 bytes").arg(declaredLen > 36 ? declaredLen - 36 : 0));
-        addField(t, tr("AML decoding"), tr("Not decoded: static raw inspection only. AML is never executed."));
+        addField(t, tr("AML decoding"), tr("AML is never executed; bounded static structural metadata only (not a complete namespace or decompilation)."));
+        inspectAmlMetadata(body, availableLen, t);
     } else if (sigBytes == "RSDT" || sigBytes == "XSDT") {
         t.summary = sigBytes == "RSDT" ? tr("Root System Description Table") : tr("Extended System Description Table");
         const uint64_t entrySize = sigBytes == "XSDT" ? 8 : 4;
@@ -388,6 +584,9 @@ std::optional<AcpiTable> parseRsdpAt(const ByteSource &src, uint64_t off, bool e
     AcpiTable t;
     t.signature = QStringLiteral("RSDP");
     t.offset = off;
+    t.physicalOffset = off;
+    t.logicalOffset = off;
+    t.provenance = tr("Original image bytes");
     t.declaredLength = len;
     t.availableLength = len;
     t.revision = rev;
@@ -496,6 +695,84 @@ AcpiScanResult scanAcpi(const ByteSource &source, const CancellationToken &token
         result.warnings.append(tr("ACPI table scan stopped at the table limit (%1).").arg(kMaxTables));
     if (progress)
         progress(total, total);
+    return result;
+}
+
+AcpiScanResult scanAcpiInFirmware(const FirmwareImage &image, const CancellationToken &token, const ProgressFn &progress)
+{
+    AcpiScanResult result;
+    if (image.source) {
+        result = scanAcpi(*image.source, token, progress);
+    } else {
+        result.scannedBytes = 0;
+    }
+    if (!image.root)
+        return result;
+
+    constexpr int kMaxDecodedStreams = 512;
+    int decodedStreams = 0;
+    bool streamLimit = false;
+    bool tableLimit = false;
+    std::vector<const FirmwareNode *> stack;
+    stack.push_back(image.root.get());
+    while (!stack.empty()) {
+        token.throwIfCancelled();
+        const FirmwareNode *node = stack.back();
+        stack.pop_back();
+        for (auto it = node->children.rbegin(); it != node->children.rend(); ++it)
+            stack.push_back(it->get());
+        if (!node->decodedSource || node->decodedSource->size() == 0)
+            continue;
+        if (node->type != NodeType::CompressedSection && node->type != NodeType::GuidDefinedSection)
+            continue;
+        if (decodedStreams >= kMaxDecodedStreams) {
+            streamLimit = true;
+            break;
+        }
+        ++decodedStreams;
+        QString algorithm;
+        if (node->detail.contains(QStringLiteral("algorithm=lzma")))
+            algorithm = QStringLiteral("LZMA");
+        else if (node->detail.contains(QStringLiteral("algorithm=amd-zlib")))
+            algorithm = QStringLiteral("ZLIB");
+        else if (node->detail.contains(QStringLiteral("algorithm=tiano")))
+            algorithm = QStringLiteral("Tiano");
+        else if (node->detail.contains(QStringLiteral("algorithm=uefi-standard")))
+            algorithm = QStringLiteral("UEFI-standard");
+        else
+            algorithm = QStringLiteral("decoded");
+        const QString provenance =
+            tr("%1; %2-decoded stream from %3 at logical offset %4 (physical anchor %5)")
+                .arg(node->provenance.isEmpty() ? tr("Derived stream") : node->provenance, algorithm,
+                     node->name.isEmpty() ? tr("section") : node->name, hex(node->logicalOffset, 8), hex(node->physicalOffset, 8));
+        const AcpiScanResult sub = scanAcpi(*node->decodedSource, token);
+        result.scannedBytes += sub.scannedBytes;
+        if (sub.rsdpPresent) {
+            result.rsdpPresent = true;
+            result.rsdpChecksumValid = result.rsdpChecksumValid || sub.rsdpChecksumValid;
+        }
+        for (const AcpiTable &found : sub.tables) {
+            if (result.tables.size() >= static_cast<size_t>(kMaxFirmwareTables)) {
+                tableLimit = true;
+                break;
+            }
+            AcpiTable table = found;
+            table.derived = true;
+            table.sourceKind = QStringLiteral("derived");
+            table.logicalOffset = found.offset;
+            table.physicalOffset = node->physicalOffset;
+            table.provenance = provenance;
+            result.tables.push_back(std::move(table));
+        }
+        if (tableLimit)
+            break;
+    }
+    if (streamLimit && result.warnings.size() < 64)
+        result.warnings.append(tr("Derived ACPI scan stopped at the decoded-stream limit (%1).").arg(kMaxDecodedStreams));
+    if (tableLimit) {
+        result.truncatedScan = true;
+        result.warnings.append(tr("Derived ACPI scan stopped at the total table limit (%1).").arg(kMaxFirmwareTables));
+    }
     return result;
 }
 

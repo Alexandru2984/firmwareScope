@@ -44,6 +44,11 @@ const QStringList kAcpiRoles = {
     QStringLiteral("checksum"),
     QStringLiteral("oemId"),
     QStringLiteral("warnings"),
+    QStringLiteral("physicalOffset"),
+    QStringLiteral("logicalOffset"),
+    QStringLiteral("sourceKind"),
+    QStringLiteral("derived"),
+    QStringLiteral("provenance"),
 };
 const QStringList kExecutableRoles = {
     QStringLiteral("index"),
@@ -299,6 +304,11 @@ QVector<QVariantMap> acpiRecords(const AcpiScanResult &result)
         m.insert(QStringLiteral("signature"), t.signature);
         m.insert(QStringLiteral("summary"), t.summary);
         m.insert(QStringLiteral("offset"), formatOffset(t.offset));
+        m.insert(QStringLiteral("physicalOffset"), formatOffset(t.physicalOffset));
+        m.insert(QStringLiteral("logicalOffset"), formatOffset(t.logicalOffset));
+        m.insert(QStringLiteral("sourceKind"), t.sourceKind);
+        m.insert(QStringLiteral("derived"), t.derived);
+        m.insert(QStringLiteral("provenance"), t.provenance);
         m.insert(QStringLiteral("length"), static_cast<double>(t.declaredLength));
         m.insert(QStringLiteral("revision"), int(t.revision));
         m.insert(QStringLiteral("checksum"), t.checksumValid ? QStringLiteral("valid") : QStringLiteral("mismatch"));

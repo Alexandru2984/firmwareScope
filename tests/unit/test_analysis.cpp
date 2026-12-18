@@ -712,6 +712,67 @@ TEST_CASE("ACPI discovery validates checksums and parses documented tables", "[a
     REQUIRE_THROWS_AS(scanAcpi(*vs(blob), cancelled), Cancelled);
 }
 
+TEST_CASE("ACPI scanning reaches decoded streams and extracts bounded AML metadata", "[analysis][acpi][nested]")
+{
+    QByteArray payload(160, '\0');
+    qsizetype pos = 0;
+    auto put = [&](std::initializer_list<uint8_t> bytes) {
+        for (uint8_t b : bytes)
+            payload[pos++] = static_cast<char>(b);
+    };
+    put({0x08, '_', 'S', 'B', '_', 0x00}); // Name candidate
+    put({0x14, 0x09, 'M', 'T', 'H', 'D', 0x00}); // Method candidate
+    put({0x10, 0x09, 'S', 'C', 'P', 'E', 0x00}); // Scope candidate
+    put({0x5B, 0x82, 0x09, 'D', 'E', 'V', '0'}); // Device candidate
+    put({0x5B, 0x80, 'R', 'E', 'G', '0'}); // OperationRegion candidate
+    const QByteArray amlTable = makeAcpiTable("DSDT", 2, payload, true, "FSTEST", "AML00001");
+    // Include an RSDP and DSDT only inside an LZMA-decoded raw section: the raw image contains
+    // no plaintext ACPI table headers.
+    const QByteArray nested = makeSection(0x19, makeRsdp(2) + amlTable);
+    const QByteArray file = makeFfsFile("CC000000-1111-2222-3333-444444444444", 0x02, 0x00, makeLzmaGuidSection(nested));
+    const QByteArray fvBytes = makeFirmwareVolume({file});
+    auto source = vs(fvBytes);
+    const AcpiScanResult rawOnly = scanAcpi(*source);
+    REQUIRE(rawOnly.tables.empty());
+    auto image = parseFirmware(source);
+    REQUIRE(image != nullptr);
+    const AcpiScanResult nestedScan = scanAcpiInFirmware(*image);
+    REQUIRE(nestedScan.rsdpPresent);
+    REQUIRE(nestedScan.rsdpChecksumValid);
+    const AcpiTable *dsdt = nullptr;
+    for (const auto &t : nestedScan.tables) {
+        if (t.signature == QStringLiteral("DSDT"))
+            dsdt = &t;
+    }
+    REQUIRE(dsdt != nullptr);
+    REQUIRE(dsdt->derived);
+    REQUIRE(dsdt->sourceKind == QStringLiteral("derived"));
+    REQUIRE(dsdt->provenance.contains(QStringLiteral("LZMA")));
+    REQUIRE(dsdt->physicalOffset != 0);
+    REQUIRE(dsdt->offset == dsdt->logicalOffset);
+    REQUIRE(dsdt->physicalOffset != dsdt->logicalOffset);
+    QString candidateField;
+    QString scanField;
+    for (const auto &f : dsdt->fields) {
+        if (f.name.contains(QStringLiteral("AML namespace/container candidates")))
+            candidateField = f.value;
+        if (f.name == QStringLiteral("AML structural scan"))
+            scanField = f.value;
+    }
+    REQUIRE(scanField.contains(QStringLiteral("never executed")));
+    REQUIRE(candidateField.contains(QStringLiteral("Name")));
+    REQUIRE(candidateField.contains(QStringLiteral("Method MTHD")));
+    REQUIRE(candidateField.contains(QStringLiteral("Scope SCPE")));
+    REQUIRE(candidateField.contains(QStringLiteral("Device DEV0")));
+    REQUIRE(candidateField.contains(QStringLiteral("OperationRegion REG0")));
+    REQUIRE(dsdt->amlCandidates.size() >= 5);
+
+    // Cancellation is honored by nested scanning.
+    CancellationToken token;
+    token.cancel();
+    REQUIRE_THROWS_AS(scanAcpiInFirmware(*image, token), Cancelled);
+}
+
 TEST_CASE("integrity and security review is evidence based and honest", "[analysis][findings]")
 {
     REQUIRE(buildSecurityReview({}).size() == 1);

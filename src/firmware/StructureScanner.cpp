@@ -17,9 +17,31 @@ constexpr int kIntelRegionCount = 5;
 
 constexpr uint64_t kAmdPspMinSize = 0x10;
 constexpr uint32_t kAmdPspSignature = 0x50535024u; // bytes "$PSP"
-constexpr uint32_t kAmdComboSignature = 0x50535032u; // bytes "$PS2"
+constexpr uint32_t kAmdPspL2Signature = 0x324C5024u; // bytes "$PL2"
+constexpr uint32_t kAmdBiosSignature = 0x44484224u; // bytes "$BHD"
+constexpr uint32_t kAmdBiosL2Signature = 0x324C4224u; // bytes "$BL2"
+constexpr uint32_t kAmdComboSignature = 0x50535032u; // bytes "2PSP"
 constexpr uint64_t kAmdPspMaxHeader = 0x4000;
-constexpr uint32_t kAmdPspMaxEntries = 256;
+constexpr uint32_t kAmdPspMaxEntries = 4096;
+constexpr uint64_t kAmdPspMaxTableBytes = 64 * 1024;
+
+uint32_t fletcher32(Bytes data)
+{
+    uint32_t sum1 = 0xFFFFu;
+    uint32_t sum2 = 0xFFFFu;
+    size_t i = 0;
+    while (i + 1 < data.size()) {
+        const uint32_t word = uint32_t(data[i]) | (uint32_t(data[i + 1]) << 8);
+        i += 2;
+        sum1 = (sum1 + word) % 65535u;
+        sum2 = (sum2 + sum1) % 65535u;
+    }
+    if (i < data.size()) {
+        sum1 = (sum1 + data[i]) % 65535u;
+        sum2 = (sum2 + sum1) % 65535u;
+    }
+    return ((sum2 << 16) | sum1) & 0xFFFFFFFFu;
+}
 
 constexpr uint32_t kIntelMicrocodeHeaderSize = 48;
 constexpr uint32_t kIntelMicrocodeMaxSize = 4u * 1024u * 1024u;
@@ -275,6 +297,20 @@ void scanIntelMicrocode(const ByteSource &source, const StructureScanOptions &op
 void scanAmdPspDirectories(const ByteSource &source, const StructureScanOptions &options, StructureScanResult &result,
                            const CancellationToken &token)
 {
+    struct DirectoryKind {
+        uint32_t cookie;
+        const char *kind;
+        const char *name;
+        bool combo;
+        bool bios;
+    };
+    const std::array<DirectoryKind, 5> kinds = {{
+        {kAmdPspSignature, "amd-psp-directory", "AMD PSP firmware directory", false, false},
+        {kAmdPspL2Signature, "amd-psp-l2-directory", "AMD PSP L2 firmware directory", false, false},
+        {kAmdBiosSignature, "amd-bios-directory", "AMD BIOS directory", false, true},
+        {kAmdBiosL2Signature, "amd-bios-l2-directory", "AMD BIOS L2 directory", false, true},
+        {kAmdComboSignature, "amd-combo-directory", "AMD PSP/BIOS combo directory", true, false},
+    }};
     const uint64_t limit = std::min<uint64_t>(source.size(), options.maxMicrocodeScanBytes);
     uint32_t found = 0;
     constexpr uint64_t kScanChunk = 256 * 1024;
@@ -285,67 +321,126 @@ void scanAmdPspDirectories(const ByteSource &source, const StructureScanOptions 
         const Bytes data = source.read(chunkStart, chunkEnd - chunkStart);
         for (uint64_t i = 0; i + kAmdPspMinSize <= data.size() && found < options.maxAmdDirectories; i += 16) {
             const uint32_t sig = loadU32(data.data() + i, Endian::Little);
-            if (sig != kAmdPspSignature && sig != kAmdComboSignature)
+            const DirectoryKind *matched = nullptr;
+            for (const DirectoryKind &candidate : kinds) {
+                if (candidate.cookie == sig) {
+                    matched = &candidate;
+                    break;
+                }
+            }
+            if (!matched)
                 continue;
             const uint64_t offset = chunkStart + i;
             FirmwareStructure d;
-            d.kind = QStringLiteral("amd-psp-directory");
+            d.kind = QString::fromLatin1(matched->kind);
             d.key = keyPart(d.kind, offset);
             d.physicalOffset = offset;
-            d.name = sig == kAmdPspSignature ? tr("AMD PSP firmware directory") : tr("AMD PSP combo directory");
-            const uint32_t storedChecksum = loadU32(source.read(offset + 4, 4).data(), Endian::Little);
-            const uint32_t totalEntries = loadU32(source.read(offset + 8, 4).data(), Endian::Little);
-            const uint32_t headerSize = loadU32(source.read(offset + 12, 4).data(), Endian::Little);
-            d.headerSize = headerSize;
-            addField(d, tr("Signature"), sig == kAmdPspSignature ? QStringLiteral("$PSP") : QStringLiteral("$PS2"));
+            d.name = tr(matched->name);
+            if (!source.inRange(offset, 16)) {
+                d.supported = false;
+                d.confidence = QStringLiteral("unsupported");
+                d.size = kAmdPspMinSize;
+                d.evidence = tr("Recognized AMD directory cookie but the header is truncated.");
+                addWarning(d, tr("AMD directory candidate at %1 is truncated.").arg(hex(offset)));
+                result.structures.push_back(std::move(d));
+                ++found;
+                continue;
+            }
+            const Bytes head = source.read(offset, 16);
+            const uint32_t storedChecksum = loadU32(head.data() + 4, Endian::Little);
+            const uint32_t totalEntries = loadU32(head.data() + 8, Endian::Little);
+            const uint32_t additional = loadU32(head.data() + 12, Endian::Little);
+            uint64_t headerSize = matched->combo ? 32 : 16;
+            const uint32_t entrySize = matched->bios ? 24 : 16;
+
+            addField(d, tr("Signature"), QString::fromLatin1(reinterpret_cast<const char *>(&sig), 4) == QStringLiteral("$PSP") ? QStringLiteral("$PSP") : QStringLiteral("0x%1").arg(sig, 8, 16, QLatin1Char('0')));
             addField(d, tr("Stored checksum"), hex(storedChecksum, 8));
             addField(d, tr("Entry count"), QString::number(totalEntries));
-            addField(d, tr("Header size"), QString::number(headerSize));
-            const bool headerPlausible = headerSize >= kAmdPspMinSize && headerSize <= kAmdPspMaxHeader &&
-                                         (headerSize % 16) == 0 && totalEntries <= kAmdPspMaxEntries;
-            const uint64_t entryBytes = uint64_t(totalEntries) * 16;
-            const uint64_t tableSize = uint64_t(headerSize) + entryBytes;
+            bool headerPlausible = totalEntries <= kAmdPspMaxEntries;
+            if (!matched->combo) {
+                const bool version1 = (additional & 0x80000000u) != 0;
+                const uint32_t dirHeaderSize = (additional >> 20) & 0x0Fu;
+                if (version1) {
+                    if (dirHeaderSize > 5)
+                        headerPlausible = false;
+                    else
+                        headerSize = 16ULL << dirHeaderSize;
+                }
+                addField(d, tr("Additional info raw"), hex(additional, 8));
+                addField(d, tr("Directory header version"), QString::number(version1 ? 1 : 0));
+                if (version1) {
+                    addField(d, tr("Dir size raw"), QString::number(additional & 0xFFFFu));
+                    addField(d, tr("SPI block size raw"), QString::number((additional >> 16) & 0x0Fu));
+                    addField(d, tr("DirHeaderSize raw"), QString::number(dirHeaderSize));
+                    addField(d, tr("Address mode raw"), QString::number((additional >> 24) & 0x03u));
+                } else {
+                    addField(d, tr("Dir size raw"), QString::number(additional & 0x03FFu));
+                    addField(d, tr("SPI block size raw"), QString::number((additional >> 10) & 0x0Fu));
+                    addField(d, tr("Base address raw"), hex((additional >> 14) & 0x7FFFu));
+                    addField(d, tr("Address mode raw"), QString::number((additional >> 29) & 0x03u));
+                }
+            }
+            const uint64_t tableSize = totalEntries > kAmdPspMaxEntries
+                                           ? 0
+                                           : headerSize + uint64_t(totalEntries) * entrySize;
+            headerPlausible = headerPlausible && headerSize >= kAmdPspMinSize && headerSize <= kAmdPspMaxHeader &&
+                              (headerSize % 16) == 0 && tableSize >= headerSize && tableSize <= kAmdPspMaxTableBytes;
             if (!headerPlausible || !source.inRange(offset, tableSize)) {
                 d.supported = false;
                 d.confidence = QStringLiteral("unsupported");
                 d.size = kAmdPspMinSize;
-                d.evidence = tr("Signature matched but the header/entry table bounds are not plausible; fields were not interpreted as a directory.");
+                d.headerSize = headerSize;
+                d.evidence = tr("Signature matched a known AMD directory cookie but header-size/entry-count/table bounds are not plausible; fields were not interpreted as a directory.");
                 addWarning(d, tr("AMD directory candidate at %1 failed conservative header/table bounds validation.").arg(hex(offset)));
                 result.structures.push_back(std::move(d));
                 ++found;
                 continue;
             }
+            d.headerSize = headerSize;
             d.size = tableSize;
             d.supported = true;
             d.confidence = QStringLiteral("probable");
-            d.evidence = tr("AMD PSP directory signature plus conservative header-size, entry-count and table-bounds validation. Vendor entry semantics are not decoded; raw entries are bounded below.");
-            // Verify the documented 32-bit zero-sum checksum over the directory table. If it does
-            // not match, keep the candidate visible but do not treat its entries as validated.
-            uint32_t sum = 0;
+            d.evidence = tr("Recognized AMD directory cookie plus documented common-header, version-dependent header-size, entry-count, table-bounds and Fletcher32 checksum validation. Entry fields are reported as raw observations and are not followed or assigned vendor semantics.");
+            addField(d, tr("Header size"), QString::number(headerSize));
+            addField(d, tr("Entry size"), QString::number(entrySize));
             const Bytes table = source.read(offset, tableSize);
-            for (uint64_t i = 0; i + 4 <= table.size(); i += 4)
-                sum += loadU32(table.data() + i, Endian::Little);
-            if (sum != 0) {
-                d.confidence = QStringLiteral("probable");
-                addWarning(d, tr("AMD directory table 32-bit zero-sum check did not pass; entry fields are reported as raw observations only."));
+            const uint32_t calculatedChecksum = fletcher32(table.subspan(8));
+            addField(d, tr("Calculated Fletcher32 checksum"), hex(calculatedChecksum, 8));
+            if (calculatedChecksum == storedChecksum) {
+                addField(d, tr("Table checksum"), tr("Fletcher32 passed"));
             } else {
-                addField(d, tr("Table checksum"), tr("32-bit zero-sum check passed"));
+                addWarning(d, tr("AMD directory table Fletcher32 checksum mismatch (stored %1, calculated %2); entry fields are reported as raw observations only.").arg(hex(storedChecksum, 8), hex(calculatedChecksum, 8)));
             }
-            for (uint32_t i = 0; i < totalEntries && i < 64; ++i) {
-                const uint64_t entryOffset = uint64_t(headerSize) + uint64_t(i) * 16;
-                const Bytes e = source.read(offset + entryOffset, 16);
-                const uint32_t type = loadU32(e.data(), Endian::Little);
-                const uint32_t subType = loadU32(e.data() + 4, Endian::Little);
-                const uint32_t size = loadU32(e.data() + 8, Endian::Little);
-                const uint32_t dataOffset = loadU32(e.data() + 12, Endian::Little);
-                addField(d, tr("Entry %1").arg(i),
-                         tr("type=%1 subType=%2 size=%3 offset=%4 (raw fields; not interpreted)")
-                             .arg(hex(type, 8), hex(subType, 8))
-                             .arg(size)
-                             .arg(hex(dataOffset, 8)));
-                if (size > 0 && dataOffset < source.size() && !source.inRange(dataOffset, size))
-                    addWarning(d, tr("Entry %1 raw range lies outside the image and is not followed.").arg(i));
+            const uint32_t displayEntries = std::min<uint32_t>(totalEntries, 64);
+            for (uint32_t e = 0; e < displayEntries; ++e) {
+                const uint64_t entryRel = headerSize + uint64_t(e) * entrySize;
+                const Bytes entry = table.subspan(static_cast<size_t>(entryRel), entrySize);
+                if (matched->combo) {
+                    addField(d, tr("Entry %1").arg(e),
+                             tr("idSel=%1 id=%2 l2Address=%3 reserved=%4 (raw fields; not followed)")
+                                 .arg(hex(loadU32(entry.data(), Endian::Little), 8), hex(loadU32(entry.data() + 4, Endian::Little), 8),
+                                      hex(loadU32(entry.data() + 8, Endian::Little), 8), hex(loadU32(entry.data() + 12, Endian::Little), 8)));
+                } else if (matched->bios) {
+                    const uint16_t flags = loadU16(entry.data() + 2, Endian::Little);
+                    addField(d, tr("Entry %1").arg(e),
+                             tr("type=%1 regionType=%2 flags=%3 size=%4 address=%5 destination=%6 (raw fields; not followed)")
+                                 .arg(QString::number(entry[0]), QString::number(entry[1]), hex(flags, 4), hex(loadU32(entry.data() + 4, Endian::Little), 8),
+                                      hex(loadU64(entry.data() + 8, Endian::Little), 16), hex(loadU64(entry.data() + 16, Endian::Little), 16)));
+                } else {
+                    const uint16_t flags = loadU16(entry.data() + 2, Endian::Little);
+                    const uint64_t addressWord = loadU64(entry.data() + 8, Endian::Little);
+                    addField(d, tr("Entry %1").arg(e),
+                             tr("type=%1 subProgram=%2 flags=%3 romId=%4 writable=%5 instance=%6 size=%7 address raw=%8 addrMode=%9 (raw fields; not followed)")
+                                 .arg(hex(entry[0], 2), hex(entry[1], 2), hex(flags, 4))
+                                 .arg(flags & 0x03u)
+                                 .arg((flags >> 2) & 0x01u)
+                                 .arg((flags >> 3) & 0x0Fu)
+                                 .arg(hex(loadU32(entry.data() + 4, Endian::Little), 8), hex(addressWord, 16))
+                                 .arg((addressWord >> 62) & 0x03u));
+                }
             }
+            if (totalEntries > displayEntries)
+                addField(d, tr("Additional entries"), tr("%1 more entries not expanded").arg(totalEntries - displayEntries));
             result.structures.push_back(std::move(d));
             ++found;
         }
