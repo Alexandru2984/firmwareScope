@@ -1234,8 +1234,9 @@ std::vector<ExecutableInfo> discoverFirmwareExecutables(const FirmwareImage &ima
     }
     std::vector<const FirmwareNode *> nodes;
     collectExecutableNodes(image.root.get(), nodes);
+    constexpr size_t kMaxExecutableNodes = 1024;
     for (const FirmwareNode *node : nodes) {
-        if (out.size() >= 512)
+        if (out.size() >= kMaxExecutableNodes)
             break;
         token.throwIfCancelled();
         const uint64_t payloadSize = node->payloadSize();

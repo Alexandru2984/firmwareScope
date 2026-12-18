@@ -24,6 +24,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <fcntl.h>
+#include <unistd.h>
 #include <vector>
 
 using namespace fs;
@@ -69,6 +71,16 @@ quint64 statusKiB(const char *field)
         }
     }
     return 0;
+}
+
+bool dropFileCache(const QString &path)
+{
+    const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        return false;
+    const int rc = ::posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED);
+    ::close(fd);
+    return rc == 0;
 }
 
 quint64 peakRssKiB()
@@ -340,6 +352,10 @@ int main(int argc, char **argv)
     }
 
     QString error;
+    const bool dropCache = qEnvironmentVariableIsSet("FS_WORKLOAD_DROP_CACHE");
+    root.insert(QStringLiteral("cacheDropRequested"), dropCache);
+    if (dropCache)
+        root.insert(QStringLiteral("cacheDropped"), dropFileCache(basePath) && dropFileCache(changedPath));
     root.insert(QStringLiteral("beforeParsePeakRssKiB"), static_cast<double>(peakRssKiB()));
     {
         auto sourceA = FileByteSource::open(basePath);

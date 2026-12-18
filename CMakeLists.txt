@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 0.2.0 LANGUAGES CXX)
+project(FirmwareScope VERSION 0.3.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)

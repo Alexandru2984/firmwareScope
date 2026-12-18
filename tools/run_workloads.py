@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -15,6 +16,7 @@ def main() -> int:
     parser.add_argument("--sizes", default="32,64,128", help="comma-separated MiB sizes")
     parser.add_argument("--work-dir", default="/tmp/opencode/workloads", help="scratch directory")
     parser.add_argument("--output", help="write JSON results to this path")
+    parser.add_argument("--cold", action="store_true", help="drop generated files from page cache before measuring")
     args = parser.parse_args()
 
     binary = pathlib.Path(args.binary).expanduser().resolve()
@@ -30,6 +32,9 @@ def main() -> int:
     work.mkdir(parents=True, exist_ok=True)
 
     results = []
+    child_env = dict(os.environ)
+    if args.cold:
+        child_env["FS_WORKLOAD_DROP_CACHE"] = "1"
     for size in sizes:
         started = time.monotonic()
         proc = subprocess.run(
@@ -37,6 +42,7 @@ def main() -> int:
             capture_output=True,
             text=True,
             timeout=300,
+            env=child_env,
         )
         elapsed = time.monotonic() - started
         if proc.returncode != 0:
@@ -75,6 +81,7 @@ def main() -> int:
         "schema": "firmwarescope.workload-results.v1",
         "tool": "tools/run_workloads.py",
         "workloadSchema": "firmwarescope.workload.v1",
+        "cacheDropped": bool(args.cold),
         "sizesMiB": sizes,
         "results": results,
     }
