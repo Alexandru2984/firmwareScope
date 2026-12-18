@@ -684,6 +684,10 @@ private:
                 file->detail += QStringLiteral("; rawPayload=%1").arg(payloadSize);
             }
 
+            // This parser retains only metadata/offsets, never byte spans. Drop the processed
+            // file's mapped pages so large images do not stay fully resident during parsing.
+            ctx.source->releaseRange(fvAbs + rel, effectiveSize);
+
             if (truncated) {
                 stop = true;
             } else {

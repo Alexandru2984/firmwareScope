@@ -120,6 +120,38 @@ Bytes FileByteSource::read(uint64_t offset, uint64_t length) const
     return Bytes(data_ + offset, static_cast<size_t>(length));
 }
 
+void FileByteSource::releaseRange(uint64_t offset, uint64_t length) const noexcept
+{
+    if (!data_ || size_ == 0 || length == 0 || offset >= size_)
+        return;
+    const long pageSizeRaw = ::sysconf(_SC_PAGESIZE);
+    if (pageSizeRaw <= 1)
+        return;
+    const uint64_t page = static_cast<uint64_t>(pageSizeRaw);
+    const uint64_t rangeEnd = offset + std::min<uint64_t>(length, size_ - offset);
+    // Include a guard band for kernel filemap fault-around pages (and any pages a recent read
+    // pulled in around the requested range) so sequential loops cannot accumulate resident pages
+    // behind their cursor. Evicting a page that another caller still references is safe for this
+    // read-only source: the next access refaults the unchanged file data.
+    constexpr uint64_t kGuardBand = 64 * 1024;
+    const uint64_t guardedStart = offset > kGuardBand ? offset - kGuardBand : 0;
+    const uint64_t guardedEnd = rangeEnd > std::numeric_limits<uint64_t>::max() - kGuardBand
+                                    ? size_
+                                    : std::min<uint64_t>(size_, rangeEnd + kGuardBand);
+    const uint64_t startAligned = (guardedStart / page) * page;
+    uint64_t endAligned = 0;
+    if (guardedEnd > std::numeric_limits<uint64_t>::max() - (page - 1))
+        endAligned = std::numeric_limits<uint64_t>::max() & ~(page - 1);
+    else
+        endAligned = ((guardedEnd + page - 1) / page) * page;
+    const uint64_t mapEnd = (size_ / page) * page;
+    if (endAligned > mapEnd)
+        endAligned = mapEnd;
+    if (startAligned >= endAligned)
+        return;
+    ::madvise(const_cast<uint8_t *>(data_) + startAligned, static_cast<size_t>(endAligned - startAligned), MADV_DONTNEED);
+}
+
 VectorByteSource::VectorByteSource(std::vector<uint8_t> data, std::string name)
     : data_(std::move(data)), name_(std::move(name))
 {
@@ -155,6 +187,14 @@ Bytes SliceByteSource::read(uint64_t offset, uint64_t length) const
     if (!checkedAdd(offset, length, end) || end > length_)
         throw BinaryError("read outside slice bounds", offset);
     return parent_->read(base_ + offset, length);
+}
+
+void SliceByteSource::releaseRange(uint64_t offset, uint64_t length) const noexcept
+{
+    if (!parent_ || offset >= length_)
+        return;
+    const uint64_t safeLength = std::min<uint64_t>(length, length_ - offset);
+    parent_->releaseRange(base_ + offset, safeLength);
 }
 
 void ByteReader::require(uint64_t offset, uint64_t length) const

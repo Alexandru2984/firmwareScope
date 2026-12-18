@@ -136,11 +136,13 @@ SearchResult searchBytes(const ByteSource &source, const BytePattern &pattern, u
                     result.scannedBytes = pos + i - start;
                     if (progress)
                         progress(total - start, total - start);
+                    source.releaseRange(pos, take);
                     return result;
                 }
                 result.hits.push_back(pos + i);
             }
         }
+        source.releaseRange(pos, take);
         pos += take;
     }
     result.ok = true;

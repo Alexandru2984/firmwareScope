@@ -292,6 +292,7 @@ int main(int argc, char **argv)
     timer.start();
     const GeneratedInfo gen = generateWorkload(basePath, sizeMiB, fileCount);
     root.insert(QStringLiteral("generationMs"), static_cast<double>(timer.elapsed()));
+    root.insert(QStringLiteral("generationPeakRssKiB"), static_cast<double>(peakRssKiB()));
     root.insert(QStringLiteral("fileCount"), static_cast<int>(gen.fileCount));
     root.insert(QStringLiteral("strideBytes"), static_cast<int>(gen.stride));
     if (!gen.ok) {
@@ -339,6 +340,7 @@ int main(int argc, char **argv)
     }
 
     QString error;
+    root.insert(QStringLiteral("beforeParsePeakRssKiB"), static_cast<double>(peakRssKiB()));
     {
         auto sourceA = FileByteSource::open(basePath);
         if (!sourceA) {
@@ -351,6 +353,8 @@ int main(int argc, char **argv)
                 error = QStringLiteral("parse failed for workload A");
             } else {
                 root.insert(QStringLiteral("parseMs"), static_cast<double>(parseMs));
+                root.insert(QStringLiteral("parsePeakRssKiB"), static_cast<double>(peakRssKiB()));
+                root.insert(QStringLiteral("parseCurrentRssKiB"), static_cast<double>(currentRssKiB()));
                 root.insert(QStringLiteral("nodes"), static_cast<double>(imageA->stats.nodeCount));
                 root.insert(QStringLiteral("parsedFiles"), static_cast<double>(imageA->stats.fileCount));
                 root.insert(QStringLiteral("parserWarnings"), static_cast<int>(imageA->warnings.size()));
@@ -360,6 +364,7 @@ int main(int argc, char **argv)
                 const BytePattern pattern = parseBytePattern(QStringLiteral("46 53 43 4F 50 45 2D 53 45 41 52 43 48 2D 4D 41 52 4B"));
                 const SearchResult search = searchBytes(*sourceA, pattern, 0, 16);
                 root.insert(QStringLiteral("searchMs"), static_cast<double>(timer.elapsed()));
+                root.insert(QStringLiteral("searchPeakRssKiB"), static_cast<double>(peakRssKiB()));
                 root.insert(QStringLiteral("searchHits"), static_cast<int>(search.hits.size()));
                 root.insert(QStringLiteral("searchOk"), search.ok);
 
@@ -370,6 +375,7 @@ int main(int argc, char **argv)
                     timer.restart();
                     const RawCompareResult raw = compareRaw(*sourceA, *sourceB);
                     root.insert(QStringLiteral("rawCompareMs"), static_cast<double>(timer.elapsed()));
+                    root.insert(QStringLiteral("rawComparePeakRssKiB"), static_cast<double>(peakRssKiB()));
                     root.insert(QStringLiteral("rawOk"), raw.ok);
                     root.insert(QStringLiteral("rawEqualBytes"), static_cast<double>(raw.equalBytes));
                     root.insert(QStringLiteral("rawChangedBytesA"), static_cast<double>(raw.changedBytesA));
@@ -378,10 +384,12 @@ int main(int argc, char **argv)
                     timer.restart();
                     auto imageB = parseFirmware(sourceB);
                     root.insert(QStringLiteral("parseChangedMs"), static_cast<double>(timer.elapsed()));
+                    root.insert(QStringLiteral("parseChangedPeakRssKiB"), static_cast<double>(peakRssKiB()));
                     timer.restart();
                     if (imageB && imageB->root) {
                         const StructuralCompareResult structural = compareStructures(*imageA, *imageB);
                         root.insert(QStringLiteral("structuralCompareMs"), static_cast<double>(timer.elapsed()));
+                        root.insert(QStringLiteral("structuralComparePeakRssKiB"), static_cast<double>(peakRssKiB()));
                         root.insert(QStringLiteral("structuralOk"), structural.ok);
                         root.insert(QStringLiteral("structuralFilesCompared"), static_cast<double>(structural.filesCompared));
                         root.insert(QStringLiteral("structuralContentChanged"), static_cast<double>(structural.contentChanged));

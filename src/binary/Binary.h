@@ -49,6 +49,14 @@ public:
     [[nodiscard]] virtual std::string name() const = 0;
     /// Returns a view into storage for [offset, offset + length). Throws BinaryError.
     [[nodiscard]] virtual Bytes read(uint64_t offset, uint64_t length) const = 0;
+    /// Optional hint that mapped pages intersecting [offset, offset + length) are no longer
+    /// needed. Implementations must not alter bytes; subsequent reads refault the same data.
+    /// Default no-op.
+    virtual void releaseRange(uint64_t offset, uint64_t length) const noexcept
+    {
+        Q_UNUSED(offset);
+        Q_UNUSED(length);
+    }
     /// Convenience: checked single-byte read, or nullopt.
     [[nodiscard]] std::optional<uint8_t> byteAt(uint64_t offset) const noexcept;
     [[nodiscard]] bool inRange(uint64_t offset, uint64_t length) const noexcept;
@@ -66,6 +74,7 @@ public:
     [[nodiscard]] uint64_t size() const noexcept override { return size_; }
     [[nodiscard]] std::string name() const override { return path_.toStdString(); }
     [[nodiscard]] Bytes read(uint64_t offset, uint64_t length) const override;
+    void releaseRange(uint64_t offset, uint64_t length) const noexcept override;
     [[nodiscard]] const QString &path() const noexcept { return path_; }
 
 private:
@@ -97,6 +106,7 @@ public:
     [[nodiscard]] uint64_t size() const noexcept override { return length_; }
     [[nodiscard]] std::string name() const override { return name_; }
     [[nodiscard]] Bytes read(uint64_t offset, uint64_t length) const override;
+    void releaseRange(uint64_t offset, uint64_t length) const noexcept override;
 
 private:
     std::shared_ptr<const ByteSource> parent_;

@@ -166,7 +166,8 @@ Resync findResync(Bytes a, uint64_t i, Bytes b, uint64_t j, uint64_t lookahead, 
     return r;
 }
 
-uint64_t equalRun(Bytes a, uint64_t i, Bytes b, uint64_t j, const CancellationToken &token)
+uint64_t equalRun(const ByteSource &srcA, Bytes a, uint64_t i, const ByteSource &srcB, Bytes b, uint64_t j,
+                  const CancellationToken &token)
 {
     const uint64_t limit = std::min(a.size() - i, b.size() - j);
     uint64_t done = 0;
@@ -176,12 +177,16 @@ uint64_t equalRun(Bytes a, uint64_t i, Bytes b, uint64_t j, const CancellationTo
         const uint64_t take = std::min(chunk, limit - done);
         const int cmp = std::memcmp(a.data() + i + done, b.data() + j + done, static_cast<size_t>(take));
         if (cmp == 0) {
+            srcA.releaseRange(i + done, take);
+            srcB.releaseRange(j + done, take);
             done += take;
             continue;
         }
         uint64_t k = 0;
         while (k < take && a[static_cast<size_t>(i + done + k)] == b[static_cast<size_t>(j + done + k)])
             ++k;
+        srcA.releaseRange(i + done, take);
+        srcB.releaseRange(j + done, take);
         done += k;
         break;
     }
@@ -232,6 +237,7 @@ RawCompareResult compareRaw(const ByteSource &a, const ByteSource &b, const RawC
     const uint64_t lookahead = std::clamp<uint64_t>(options.lookahead, 256, 4ULL * 1024 * 1024);
     const uint32_t maxSegments = std::clamp<uint32_t>(options.maxSegments, 64, 2000000);
     uint64_t i = 0, j = 0;
+    uint64_t releasedA = 0, releasedB = 0;
     uint64_t nextProgress = 0;
     uint64_t totalProgressDenominator = std::max<uint64_t>(1, na + nb);
 
@@ -287,13 +293,30 @@ RawCompareResult compareRaw(const ByteSource &a, const ByteSource &b, const RawC
             break;
         }
         if (da[static_cast<size_t>(i)] == db[static_cast<size_t>(j)]) {
-            const uint64_t same = equalRun(da, i, db, j, token);
+            const uint64_t same = equalRun(a, da, i, b, db, j, token);
             if (same > 0) {
                 push(RawChangeKind::Equal, i, j, same, same);
                 i += same;
                 j += same;
+                if (i > releasedA + 1024 * 1024) {
+                    a.releaseRange(releasedA, i - releasedA);
+                    releasedA = i;
+                }
+                if (j > releasedB + 1024 * 1024) {
+                    b.releaseRange(releasedB, j - releasedB);
+                    releasedB = j;
+                }
                 continue;
             }
+        }
+        // Release consumed pages outside the bounded lookahead before resync scans.
+        if (i > releasedA + 1024 * 1024) {
+            a.releaseRange(releasedA, i - releasedA);
+            releasedA = i;
+        }
+        if (j > releasedB + 1024 * 1024) {
+            b.releaseRange(releasedB, j - releasedB);
+            releasedB = j;
         }
         const uint64_t remA = na - i;
         const uint64_t remB = nb - j;
@@ -358,7 +381,7 @@ QString nodeHash(FirmwareNode *node, const CancellationToken &token)
     token.throwIfCancelled();
     if (!node || !node->source || !node->source->inRange(node->sourceOffset, node->size))
         return {};
-    return sha256Hex(node->source->read(node->sourceOffset, node->size));
+    return sha256HexRange(*node->source, node->sourceOffset, node->size, token, {}, true);
 }
 
 QString nodePayloadHash(FirmwareNode *node, const CancellationToken &token)
@@ -370,7 +393,7 @@ QString nodePayloadHash(FirmwareNode *node, const CancellationToken &token)
     const uint64_t len = node->payloadSize();
     if (!node->source->inRange(off, len))
         return {};
-    return sha256Hex(node->source->read(off, len));
+    return sha256HexRange(*node->source, off, len, token, {}, true);
 }
 
 QString displayName(const FirmwareNode *node)
@@ -594,6 +617,12 @@ ExecutableDelta describeExecutableChange(const FirmwareNode *oldSec, const Firmw
     const auto newPayload = newSec->source->read(newSec->payloadOffset(), newSec->payloadSize());
     const ExecutableInfo oldExe = inspectExecutable(oldPayload);
     const ExecutableInfo newExe = inspectExecutable(newPayload);
+    if (oldSec->source == newSec->source && oldSec->payloadOffset() == newSec->payloadOffset() && oldSec->payloadSize() == newSec->payloadSize()) {
+        // Same underlying bytes; release once.
+    } else {
+        oldSec->source->releaseRange(oldSec->payloadOffset(), oldSec->payloadSize());
+        newSec->source->releaseRange(newSec->payloadOffset(), newSec->payloadSize());
+    }
     if (oldExe.valid && newExe.valid) {
         if (oldExe.arch != newExe.arch)
             delta.parts << tr("architecture %1 -> %2").arg(oldExe.arch, newExe.arch);
@@ -627,7 +656,7 @@ QString decodedHashOf(const FirmwareNode *node, const CancellationToken &token)
 {
     if (!node || !node->decodedSource)
         return {};
-    return sha256Hex(*node->decodedSource, token);
+    return sha256HexRange(*node->decodedSource, 0, node->decodedSource->size(), token, {}, true);
 }
 
 bool isPaddingOnlyFileChange(const FirmwareNode *oldFile, const FirmwareNode *newFile, const CancellationToken &token)

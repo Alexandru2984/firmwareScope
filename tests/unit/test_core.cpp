@@ -114,6 +114,22 @@ TEST_CASE("byte sources enforce bounds", "[core][binary]")
     REQUIRE(mapped->read(5, 2)[0] == uint8_t('5'));
     REQUIRE_THROWS_AS(mapped->read(10, 1), BinaryError);
 
+    // Releasing mapped pages is only a residency hint: subsequent reads and hashes stay intact.
+    const QByteArray largeData = QByteArray(64 * 1024, 'Q');
+    const QString largePath = temp.filePath(QStringLiteral("large-map.bin"));
+    REQUIRE(writeFile(largePath, largeData));
+    auto largeMap = FileByteSource::open(largePath);
+    const QString beforeReleaseHash = sha256Hex(*largeMap);
+    REQUIRE(beforeReleaseHash == sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(largeData.constData()), static_cast<size_t>(largeData.size()))));
+    largeMap->releaseRange(0, largeMap->size());
+    REQUIRE(toQByteArray(largeMap->read(12345, 32)) == largeData.mid(12345, 32));
+    REQUIRE(sha256Hex(*largeMap) == beforeReleaseHash);
+    SliceByteSource largeSlice(largeMap, 4096, 4096);
+    largeSlice.releaseRange(0, largeSlice.size());
+    REQUIRE(largeSlice.read(0, 4)[0] == uint8_t('Q'));
+    mapped->releaseRange(0, mapped->size());
+    REQUIRE(mapped->read(5, 2)[0] == uint8_t('5'));
+
     const QString empty = temp.filePath(QStringLiteral("empty.bin"));
     REQUIRE(writeFile(empty, QByteArray()));
     auto emptyMap = FileByteSource::open(empty);

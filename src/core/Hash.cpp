@@ -16,26 +16,35 @@ QString hexHash(const QCryptographicHash::Algorithm algorithm, const uint8_t *da
 
 } // namespace
 
-QString sha256Hex(const ByteSource &source, const CancellationToken &token, const ProgressFn &progress)
+QString sha256HexRange(const ByteSource &source, uint64_t offset, uint64_t length, const CancellationToken &token,
+                       const ProgressFn &progress, bool releaseConsumedPages)
 {
+    if (!source.inRange(offset, length))
+        throw BinaryError("hash range outside source bounds", offset);
     QCryptographicHash hash(QCryptographicHash::Sha256);
     constexpr uint64_t chunk = 1024 * 1024;
-    const uint64_t total = source.size();
-    uint64_t offset = 0;
-    while (offset < total) {
+    uint64_t done = 0;
+    while (done < length) {
         token.throwIfCancelled();
-        const uint64_t take = std::min(chunk, total - offset);
-        const Bytes bytes = source.read(offset, take);
+        const uint64_t take = std::min(chunk, length - done);
+        const Bytes bytes = source.read(offset + done, take);
         // Hash the mapped/backing span directly; never allocate a second full-image copy.
         if (!bytes.empty())
             hash.addData(reinterpret_cast<const char *>(bytes.data()), static_cast<qsizetype>(bytes.size()));
-        offset += take;
+        if (releaseConsumedPages)
+            source.releaseRange(offset + done, take);
+        done += take;
         if (progress)
-            progress(offset, total);
+            progress(done, length);
     }
     if (progress)
-        progress(total, total);
+        progress(length, length);
     return QString::fromLatin1(hash.result().toHex());
+}
+
+QString sha256Hex(const ByteSource &source, const CancellationToken &token, const ProgressFn &progress)
+{
+    return sha256HexRange(source, 0, source.size(), token, progress, true);
 }
 
 QString sha256Hex(Bytes bytes)
