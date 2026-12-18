@@ -51,6 +51,12 @@ const Guid &tianoGuid()
     return g;
 }
 
+const Guid &amdZlibGuid()
+{
+    static const Guid g = *Guid::parse("CE3233F5-2CD6-4D87-9152-4A238BB6D1C4");
+    return g;
+}
+
 bool isPrintableUcs2Char(uint16_t c)
 {
     if (c == 0x09 || c == 0x0A || c == 0x0D)
@@ -637,8 +643,9 @@ private:
             }
 
             const uint64_t payloadSize = effectiveSize > headerSize ? effectiveSize - headerSize : 0;
-            if (payloadSize > 0 && fileMayContainSections(fileType)) {
-                const uint64_t payloadAbs = fvAbs + rel + headerSize;
+            const uint64_t payloadAbs = fvAbs + rel + headerSize;
+            const bool rawSectionStream = fileType == kFileRaw && payloadSize > 0 && isExactSectionStream(*ctx.source, payloadAbs, payloadSize);
+            if (payloadSize > 0 && (fileMayContainSections(fileType) || rawSectionStream)) {
                 bool parseAsSections = true;
                 if (fileType == 0x02) {
                     // FREEFORM files may legally hold raw non-section payloads (for example
@@ -669,6 +676,8 @@ private:
                         file->attributesText += tr("; raw freeform payload (not a section stream)");
                     }
                 }
+                if (rawSectionStream)
+                    file->detail += QStringLiteral("; rawSectionStream=yes");
                 if (parseAsSections)
                     parseSections(file, payloadAbs, payloadSize, depth + 1, ctx, true, file);
             } else if (fileType == kFileRaw && payloadSize > 0 && file->warnings.isEmpty()) {
@@ -686,6 +695,44 @@ private:
                 rel = next;
             }
         }
+    }
+
+    // RAW FFS files normally hold opaque data, but vendors sometimes store a complete section
+    // stream there. Accept that interpretation only when headers walk exactly to the end of the
+    // file payload without truncation or implausible types.
+    bool isExactSectionStream(const ByteSource &source, uint64_t absOff, uint64_t length)
+    {
+        if (length < 4)
+            return false;
+        uint64_t rel = 0;
+        int sections = 0;
+        while (rel < length) {
+            token_.throwIfCancelled();
+            if (++sections > 65536 || length - rel < 4)
+                return false;
+            const Bytes head = source.read(absOff + rel, std::min<uint64_t>(length - rel, 8));
+            if (head.size() < 4)
+                return false;
+            uint64_t size = uint64_t(head[0]) | (uint64_t(head[1]) << 8) | (uint64_t(head[2]) << 16);
+            const uint8_t type = head[3];
+            uint64_t headerSize = 4;
+            if (size == 0xFFFFFFu) {
+                if (head.size() < 8)
+                    return false;
+                size = loadU32(head.data() + 4, Endian::Little);
+                headerSize = 8;
+            }
+            if (type == 0 || type > 0x1C || size < headerSize || size > length - rel)
+                return false;
+            uint64_t next = 0;
+            if (!checkedAdd(rel, size, next))
+                return false;
+            next = alignUp(next, 4);
+            if (next <= rel || next > length)
+                return false;
+            rel = next;
+        }
+        return rel == length;
     }
 
     // Parses a sequence of EFI sections. `fileOwner` is set when parsing a file's direct children.
@@ -999,6 +1046,59 @@ private:
                     return;
                 }
                 handleDecodedStream(section, std::move(decoded.data), QStringLiteral("LZMA"), depth);
+            } else if (definitionGuid == amdZlibGuid()) {
+                section->name = tr("AMD ZLIB GUID-defined section");
+                section->detail += QStringLiteral("; algorithm=amd-zlib");
+                // AMD vendor layout: 256-byte zero-padded header at DataOffset with CompressedSize
+                // at byte offset 20, then exactly CompressedSize bytes of a zlib stream.
+                constexpr uint64_t kAmdHeaderSize = 0x100;
+                if (dataLen < kAmdHeaderSize) {
+                    section->supported = false;
+                    section->integrity = QStringLiteral("invalid");
+                    section->detail += QStringLiteral("; decode=failed");
+                    warn(section, tr("AMD ZLIB GUID-defined section is too short for its %1-byte header.").arg(kAmdHeaderSize));
+                    ++image_->stats.unsupportedSectionCount;
+                    return;
+                }
+                const Bytes amdHeader = ctx.source->read(dataAbs, kAmdHeaderSize);
+                const uint64_t compressedSize = loadU32(amdHeader.data() + 20, Endian::Little);
+                const uint64_t compressedAbs = dataAbs + kAmdHeaderSize;
+                const uint64_t compressedLen = dataLen - kAmdHeaderSize;
+                if (compressedSize == 0 || compressedSize != compressedLen) {
+                    section->supported = false;
+                    section->integrity = QStringLiteral("invalid");
+                    section->detail += QStringLiteral("; decode=failed; amdCompressedSize=%1; amdCompressedBytes=%2")
+                                           .arg(compressedSize)
+                                           .arg(compressedLen);
+                    warn(section, tr("AMD ZLIB header compressed size (%1) does not match the %2 payload bytes available.")
+                                      .arg(compressedSize)
+                                      .arg(compressedLen));
+                    ++image_->stats.unsupportedSectionCount;
+                    return;
+                }
+                DecompressLimits limits;
+                limits.maxInput = options_.maxDecompressedPerStream;
+                limits.maxOutput = std::min(options_.maxDecompressedPerStream, remainingDecompressedBudget());
+                limits.maxRatio = options_.maxDecompressionRatio;
+                limits.maxTimeMs = options_.maxDecompressionTimeMs;
+                DecompressResult decoded;
+                try {
+                    decoded = decompressZlib(ctx.source->read(compressedAbs, compressedLen), limits, token_);
+                } catch (const Cancelled &) {
+                    throw;
+                } catch (const std::exception &e) {
+                    decoded.ok = false;
+                    decoded.error = QString::fromUtf8(e.what());
+                }
+                if (!decoded.ok) {
+                    section->supported = false;
+                    section->integrity = QStringLiteral("invalid");
+                    section->detail += QStringLiteral("; decode=failed");
+                    warn(section, tr("AMD ZLIB decompression failed: %1").arg(decoded.error));
+                    ++image_->stats.unsupportedSectionCount;
+                    return;
+                }
+                handleDecodedStream(section, std::move(decoded.data), QStringLiteral("ZLIB"), depth);
             } else if (definitionGuid == tianoGuid()) {
                 section->name = tr("Tiano GUID-defined section");
                 section->detail += QStringLiteral("; algorithm=tiano");

@@ -51,7 +51,7 @@ jobs:
             qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates \
             qml6-module-qtqml-workerscript qml6-module-qtquick-shapes \
             libqt6sql6-sqlite libqt6network6 \
-            libcapstone-dev liblzma-dev catch2
+            libcapstone-dev liblzma-dev zlib1g-dev catch2
       - name: Configure debug
         run: cmake -S . -B build/ci-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
       - name: Build debug
@@ -99,7 +99,7 @@ jobs:
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
             qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates \
             qml6-module-qtqml-workerscript qml6-module-qtquick-shapes \
-            libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev catch2
+            libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev zlib1g-dev catch2
       - name: Configure release
         run: cmake -S . -B build/ci-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
       - name: Build release
@@ -127,7 +127,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev catch2 libqt6sql6-sqlite
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev zlib1g-dev catch2 libqt6sql6-sqlite
       - name: Configure ASan/UBSan core build
         run: cmake -S . -B build/ci-san -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_ENABLE_SANITIZERS=ON
       - name: Build sanitizer build
@@ -146,7 +146,7 @@ jobs:
       - name: Install core dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev catch2 libqt6sql6-sqlite
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev zlib1g-dev catch2 libqt6sql6-sqlite
       - name: Configure ThreadSanitizer core build
         run: cmake -S . -B build/ci-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=ON -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer -g" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
       - name: Build ThreadSanitizer core build
@@ -164,7 +164,7 @@ jobs:
       - name: Install clang and core dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build clang pkg-config qt6-base-dev libcapstone-dev liblzma-dev libqt6sql6-sqlite
+          sudo apt-get install -y --no-install-recommends cmake ninja-build clang pkg-config qt6-base-dev libcapstone-dev liblzma-dev zlib1g-dev libqt6sql6-sqlite
       - name: Configure fuzzers
         run: cmake -S . -B build/ci-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=clang++ -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=OFF -DFIRMWARESCOPE_BUILD_FUZZERS=ON
       - name: Build fuzz_firmware

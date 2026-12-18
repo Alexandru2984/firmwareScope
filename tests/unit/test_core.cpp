@@ -313,6 +313,65 @@ TEST_CASE("LZMA decompression limits and failure modes", "[core][decompress]")
     REQUIRE(std::memcmp(structuredResult.data.data(), structured.constData(), static_cast<size_t>(structured.size())) == 0);
 }
 
+TEST_CASE("ZLIB decompression limits and failure modes", "[core][decompress]")
+{
+    const QByteArray plain = QByteArray("FirmwareScope zlib fixture ").repeated(128);
+    const QByteArray compressed = zlibCompress(plain, 9);
+    REQUIRE_FALSE(compressed.isEmpty());
+    const Bytes compBytes(reinterpret_cast<const uint8_t *>(compressed.constData()), static_cast<size_t>(compressed.size()));
+    DecompressLimits limits;
+    limits.maxOutput = 1024 * 1024;
+    const DecompressResult ok = decompressZlib(compBytes, limits);
+    INFO(ok.error.toStdString());
+    REQUIRE(ok.ok);
+    REQUIRE(QByteArray(reinterpret_cast<const char *>(ok.data.data()), static_cast<qsizetype>(ok.data.size())) == plain);
+    REQUIRE_FALSE(ok.trailingData);
+
+    auto small = limits;
+    small.maxOutput = 256;
+    const DecompressResult limited = decompressZlib(compBytes, small);
+    REQUIRE_FALSE(limited.ok);
+    REQUIRE(limited.limitExceeded);
+    REQUIRE(limited.data.empty());
+
+    auto tight = limits;
+    tight.maxRatio = 2;
+    tight.maxInput = compBytes.size();
+    const DecompressResult ratio = decompressZlib(compBytes, tight);
+    REQUIRE_FALSE(ratio.ok);
+    REQUIRE(ratio.limitExceeded);
+
+    QByteArray corrupt = compressed;
+    corrupt[corrupt.size() / 2] = static_cast<char>(corrupt[corrupt.size() / 2] ^ 0xFF);
+    const Bytes corruptBytes(reinterpret_cast<const uint8_t *>(corrupt.constData()), static_cast<size_t>(corrupt.size()));
+    const DecompressResult bad = decompressZlib(corruptBytes, limits);
+    REQUIRE_FALSE(bad.ok);
+    REQUIRE_FALSE(bad.error.isEmpty());
+
+    QByteArray trailing = compressed;
+    trailing.append("XYZ");
+    const Bytes trailingBytes(reinterpret_cast<const uint8_t *>(trailing.constData()), static_cast<size_t>(trailing.size()));
+    const DecompressResult tr = decompressZlib(trailingBytes, limits);
+    REQUIRE_FALSE(tr.ok);
+    REQUIRE(tr.trailingData);
+
+    // Erased-flash zero padding after the stream is tolerated like the LZMA decoder.
+    QByteArray zeroPadded = compressed;
+    zeroPadded.append(QByteArray(16, '\0'));
+    const DecompressResult padded = decompressZlib(
+        Bytes(reinterpret_cast<const uint8_t *>(zeroPadded.constData()), static_cast<size_t>(zeroPadded.size())), limits);
+    REQUIRE(padded.ok);
+    REQUIRE_FALSE(padded.trailingData);
+
+    REQUIRE_FALSE(decompressZlib(Bytes{}, limits).ok);
+    const DecompressResult trunc = decompressZlib(compBytes.first(compBytes.size() / 2), limits);
+    REQUIRE_FALSE(trunc.ok);
+
+    CancellationToken cancelled;
+    cancelled.cancel();
+    REQUIRE_THROWS_AS(decompressZlib(compBytes, limits, cancelled), Cancelled);
+}
+
 TEST_CASE("safe extraction filenames and publication", "[core][extraction]")
 {
     REQUIRE(sanitizeFileName("../../etc/passwd") == "passwd");

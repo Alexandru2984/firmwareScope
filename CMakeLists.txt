@@ -44,6 +44,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Qml Quick Concurrent)
 endif()
 find_package(LibLZMA REQUIRED)
+find_package(ZLIB REQUIRED)
 
 # Capstone: prefer an explicitly supplied project-local prefix, then the normal system search path.
 set(_fs_capstone_hints)
@@ -97,6 +98,7 @@ target_compile_options(firmware_core PRIVATE -Wall -Wextra -Wpedantic -Wconversi
 target_link_libraries(firmware_core PUBLIC
     Qt6::Core Qt6::Gui Qt6::Sql Qt6::Network
     LibLZMA::LibLZMA
+    ZLIB::ZLIB
     FirmwareScope::Capstone)
 
 qt_add_resources(firmware_core "firmwareScope_ghidra"

@@ -34,6 +34,9 @@ GuidDatabase::GuidDatabase()
     add("D42AE6BD-1352-4BFB-909A-CA72A6EAE889", "LZMA with x86 BCJ filter",
         "GUID-defined section processing", "GUID associated with LZMA plus x86 branch-converter processing. FirmwareScope recognizes it but does not decode it in this build.",
         "EDK2 LzmaF86CustomDecompressLib public header");
+    add("CE3233F5-2CD6-4D87-9152-4A238BB6D1C4", "AMD ZLIB custom decompression",
+        "GUID-defined section processing", "AMD vendor GUID for zlib-compressed GUID-defined sections with a 256-byte size header. FirmwareScope decodes it with zlib after validating the declared compressed size.",
+        "AMD platform firmware GUID; cross-referenced with UEFITool NE (BSD-2-Clause)");
     add("A31280AD-481E-41B6-95E8-127F4C984779", "Tiano custom decompression",
         "GUID-defined section processing", "GUID associated with Tiano-compatible compression. FirmwareScope decodes this format with a bounded audited EDK2-derived decoder.",
         "EDK2 TianoCustomDecompressLib public header");

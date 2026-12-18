@@ -4,6 +4,7 @@
 
 #include <QFile>
 #include <lzma.h>
+#include <zlib.h>
 
 #include <cstring>
 
@@ -298,6 +299,40 @@ QByteArray makeLzmaGuidSection(const QByteArray &nestedSections, bool corruptCom
     payload.append('\0');
     payload.append('\x01'); // processing required
     payload.append('\0');
+    payload.append(compressed);
+    return makeSection(0x02, payload);
+}
+
+QByteArray zlibCompress(const QByteArray &input, int level)
+{
+    uLongf bound = compressBound(static_cast<uLong>(input.size()));
+    QByteArray out(static_cast<qsizetype>(bound), '\0');
+    const int rc = compress2(reinterpret_cast<Bytef *>(out.data()), &bound,
+                             reinterpret_cast<const Bytef *>(input.constData()), static_cast<uLong>(input.size()), level);
+    if (rc != Z_OK)
+        return {};
+    out.resize(static_cast<qsizetype>(bound));
+    return out;
+}
+
+QByteArray makeAmdZlibGuidSection(const QByteArray &nestedSections, bool corruptCompressedData,
+                                  bool corruptDeclaredSize)
+{
+    QByteArray compressed = zlibCompress(nestedSections);
+    if (corruptCompressedData && !compressed.isEmpty()) {
+        compressed[compressed.size() / 2] = static_cast<char>(compressed[compressed.size() / 2] ^ 0xFF);
+        compressed[compressed.size() - 1] = static_cast<char>(compressed[compressed.size() - 1] ^ 0xFF);
+    }
+    QByteArray payload;
+    payload.append(guidBytes("CE3233F5-2CD6-4D87-9152-4A238BB6D1C4"));
+    payload.append('\x18'); // dataOffset low = 24
+    payload.append('\0');
+    payload.append('\x01'); // processing required
+    payload.append('\0');
+    QByteArray header(0x100, '\0');
+    const quint32 declared = static_cast<quint32>(compressed.size() + (corruptDeclaredSize ? 1 : 0));
+    putU32(header, 20, declared);
+    payload.append(header);
     payload.append(compressed);
     return makeSection(0x02, payload);
 }

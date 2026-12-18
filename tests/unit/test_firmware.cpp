@@ -615,6 +615,92 @@ TEST_CASE("FREEFORM files with raw non-section payloads remain valid", "[firmwar
     REQUIRE_FALSE(sections->detail.contains(QStringLiteral("rawFreeformPayload")));
 }
 
+TEST_CASE("RAW FFS files parse only exact section streams", "[firmware][raw-file]")
+{
+    const QByteArray sectionStream = makeSection(0x19, QByteArray("MZ-EMBEDDED-PAYLOAD")) + makeUiSection("Raw Section Stream");
+    const QByteArray sectionRawFile = makeFfsFile("88000000-1111-2222-3333-444444444444", 0x01, 0x00, sectionStream);
+    const QByteArray opaqueRawFile = makeFfsFile("89000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("OPAQUE RAW PAYLOAD"));
+    QByteArray shortStream = makeSection(0x19, QByteArray("ABCD"));
+    shortStream.chop(2);
+    const QByteArray truncatedRawFile = makeFfsFile("8A000000-1111-2222-3333-444444444444", 0x01, 0x00, shortStream);
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(makeFirmwareVolume({sectionRawFile, opaqueRawFile, truncatedRawFile})));
+    REQUIRE(img->stats.fileCount == 3);
+    REQUIRE(img->stats.sectionCount == 2);
+
+    const FirmwareNode *parsedSections = findFile(*img, "88000000-1111-2222-3333-444444444444");
+    REQUIRE(parsedSections != nullptr);
+    REQUIRE(parsedSections->children.size() == 2);
+    REQUIRE(parsedSections->detail.contains(QStringLiteral("rawSectionStream=yes")));
+    REQUIRE_FALSE(parsedSections->detail.contains(QStringLiteral("rawPayload")));
+    REQUIRE(parsedSections->children[0]->sectionType == 0x19);
+    REQUIRE(parsedSections->children[0]->payloadSize() == 19);
+    REQUIRE(parsedSections->children[1]->name == QStringLiteral("Raw Section Stream"));
+
+    const FirmwareNode *opaque = findFile(*img, "89000000-1111-2222-3333-444444444444");
+    REQUIRE(opaque != nullptr);
+    REQUIRE(opaque->children.empty());
+    REQUIRE(opaque->detail.contains(QStringLiteral("rawPayload=18")));
+    REQUIRE(opaque->warnings.isEmpty());
+
+    const FirmwareNode *truncated = findFile(*img, "8A000000-1111-2222-3333-444444444444");
+    REQUIRE(truncated != nullptr);
+    REQUIRE(truncated->children.empty());
+    REQUIRE(truncated->detail.contains(QStringLiteral("rawPayload")));
+    REQUIRE(truncated->warnings.isEmpty());
+}
+
+TEST_CASE("AMD ZLIB GUID-defined sections decode after header validation", "[firmware][amd-zlib]")
+{
+    const QByteArray nested = makeUiSection("AMD ZLIB Module") + makeSection(0x19, QByteArray("DECOMPRESSED AMD ZLIB BODY"));
+    const QByteArray file = makeFfsFile("85000000-1111-2222-3333-444444444444", 0x02, 0x00, makeAmdZlibGuidSection(nested));
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(makeFirmwareVolume({file})));
+    REQUIRE(img->stats.fileCount == 1);
+    REQUIRE(img->stats.decodedSectionCount == 1);
+    REQUIRE(img->stats.unsupportedSectionCount == 0);
+    REQUIRE(img->stats.decompressedBytes == static_cast<uint64_t>(nested.size()));
+    const FirmwareNode *parsedFile = findFile(*img, "85000000-1111-2222-3333-444444444444");
+    REQUIRE(parsedFile != nullptr);
+    const FirmwareNode *guidSection = findSection(parsedFile, NodeType::GuidDefinedSection, 0);
+    REQUIRE(guidSection != nullptr);
+    REQUIRE(guidSection->name == QStringLiteral("AMD ZLIB GUID-defined section"));
+    REQUIRE(guidSection->supported);
+    REQUIRE(guidSection->guid.has_value());
+    REQUIRE(guidSection->guid->toString() == "CE3233F5-2CD6-4D87-9152-4A238BB6D1C4");
+    REQUIRE(guidSection->integrity == QStringLiteral("valid"));
+    REQUIRE(guidSection->detail.contains(QStringLiteral("algorithm=amd-zlib")));
+    REQUIRE(guidSection->decodedSource != nullptr);
+    REQUIRE(guidSection->decodedSize == static_cast<uint64_t>(nested.size()));
+    REQUIRE(guidSection->children.size() >= 2);
+    REQUIRE(guidSection->children.front()->name == QStringLiteral("AMD ZLIB Module"));
+    REQUIRE(guidSection->children.front()->provenance.contains(QStringLiteral("ZLIB-decoded stream from section at")));
+
+    const QByteArray badSizeFile = makeFfsFile("86000000-1111-2222-3333-444444444444", 0x02, 0x00,
+                                               makeAmdZlibGuidSection(nested, false, true));
+    auto badSizeImg = parseFirmware(std::make_shared<VectorByteSource>(makeFirmwareVolume({badSizeFile})));
+    REQUIRE(badSizeImg->stats.unsupportedSectionCount == 1);
+    const FirmwareNode *badSizeFileNode = findFile(*badSizeImg, "86000000-1111-2222-3333-444444444444");
+    REQUIRE(badSizeFileNode != nullptr);
+    const FirmwareNode *badSize = findSection(badSizeFileNode, NodeType::GuidDefinedSection, 0);
+    REQUIRE(badSize != nullptr);
+    REQUIRE_FALSE(badSize->supported);
+    REQUIRE(badSize->integrity == QStringLiteral("invalid"));
+    REQUIRE(badSize->children.empty());
+    REQUIRE(badSize->warnings.join(QStringLiteral(" | ")).contains(QStringLiteral("compressed size")));
+
+    const QByteArray corruptFile = makeFfsFile("87000000-1111-2222-3333-444444444444", 0x02, 0x00,
+                                               makeAmdZlibGuidSection(nested, true, false));
+    auto corruptImg = parseFirmware(std::make_shared<VectorByteSource>(makeFirmwareVolume({corruptFile})));
+    REQUIRE(corruptImg->stats.unsupportedSectionCount == 1);
+    const FirmwareNode *corruptFileNode = findFile(*corruptImg, "87000000-1111-2222-3333-444444444444");
+    REQUIRE(corruptFileNode != nullptr);
+    const FirmwareNode *corruptSection = findSection(corruptFileNode, NodeType::GuidDefinedSection, 0);
+    REQUIRE(corruptSection != nullptr);
+    REQUIRE_FALSE(corruptSection->supported);
+    REQUIRE(corruptSection->integrity == QStringLiteral("invalid"));
+    REQUIRE(corruptSection->children.empty());
+    REQUIRE(corruptSection->warnings.join(QStringLiteral(" | ")).contains(QStringLiteral("AMD ZLIB decompression failed")));
+}
+
 TEST_CASE("dependency expression parser builds bounded static trees", "[firmware][depex]")
 {
     const QByteArray g1 = guidBytes("AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE");

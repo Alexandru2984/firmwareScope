@@ -30,4 +30,9 @@ struct DecompressResult {
 [[nodiscard]] DecompressResult decompressLzma(Bytes input, const DecompressLimits &limits,
                                               const CancellationToken &token = {});
 
+/// Decode a zlib-wrapped stream (RFC 1950) with strict input/output/ratio/time limits.
+/// Never throws for malformed streams; throws Cancelled only when cancellation is requested.
+[[nodiscard]] DecompressResult decompressZlib(Bytes input, const DecompressLimits &limits,
+                                              const CancellationToken &token = {});
+
 } // namespace fs
