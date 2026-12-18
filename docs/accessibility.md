@@ -1,0 +1,48 @@
+# Accessibility, High-DPI and Manual Desktop Checklist
+
+FirmwareScope uses native Qt Quick controls and a native painted graph/hex surface. Automated
+offscreen tests cover keyboard navigation, textual alternatives for painted views, plain-text
+rendering of untrusted firmware strings and layout behavior; physical desktop accessibility remains
+a manual review item and is not claimed as automated verification.
+
+## Implemented accessibility features
+
+- Native controls (`TechButton`, `TextField`, `ComboBox`, `CheckBox`, `Slider`, `ScrollBar`) with
+  explicit keyboard focus, Enter/Space activation and visible focus styling.
+- Keyboard shortcuts documented in Settings (also reachable with `F1`): open, close tab, switch
+  image tab, Explorer, Hex, Knowledge, Assistant, Relationships, refresh baseline, workspace page
+  cycling and tree navigation/expansion.
+- Relationship and dependency graphs have an accessible textual node list with provenance,
+  confidence, edges and double-click expansion; solid versus dashed edges and confirmed versus
+  inferred/tool interpretation labels are textual as well as visual.
+- Firmware-derived strings, labels, pseudocode and notes are rendered as plain text (not HTML),
+  with escaping in exported HTML/PDF contexts.
+- Explicit empty, running, failed, cancelled, unsupported and truncated states; progress is exposed
+  in the Jobs dock with filterable history.
+- Layout presets store bounded sidebar/inspector/dock dimensions locally; reset restores defaults.
+  The interface uses scalable Qt text/layout metrics and was tested offscreen at normal and 1.5×
+  scale factor in earlier milestones.
+- Colors also carry labels (status text, edge dash style, confidence terms), so color is not the
+  only signal for confirmed vs inferred evidence.
+
+## Manual desktop checklist (not yet performed in this environment)
+
+Run on a physical Linux desktop session with the packaged or user-space binary:
+
+1. Start with `QT_SCALE_FACTOR=1.0`, `1.5` and `2.0` on a HiDPI display; verify no clipped labels,
+   splitter handles remain usable and dialogs fit the screen.
+2. With Orca (or another screen reader), focus each page and verify control names/roles, jobs dock
+   progress/error announcements, dialogs, the relationship graph textual list and citation links.
+3. Keyboard-only traversal: Tab/Shift+Tab through sidebar, work area, inspector, dock and dialogs;
+   confirm visible focus, no traps, Escape closes dialogs and `F1` opens shortcut help.
+4. High-contrast / light and dark themes; verify focus rings, warning/error states and selected
+   graph nodes remain distinguishable without color alone.
+5. Native open/save dialogs, overwrite confirmation and cancellation paths on the target desktop
+   environment (GTK/KDE/X11/Wayland).
+6. Screen-magnifier and reduced-motion preferences; check wheel/drag graph panning and no
+   animation-dependent actions.
+7. Verify Java/Ghidra/llama-server optional workflows remain clearly labeled unavailable when not
+   installed; never imply a tool or AI result was verified when it was skipped.
+
+Record desktop/version, scale factor, assistive technology, exact steps and outcomes before making
+accessibility compatibility claims.

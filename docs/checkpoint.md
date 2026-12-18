@@ -1,4 +1,52 @@
-# FirmwareScope Milestone Checkpoint — 0.3.0
+# FirmwareScope Milestone Checkpoint — 0.4.0
+
+Baseline: verified 0.3.0 code commit `63fc857` / docs `58ab31a`; local environment 2026-12-18:
+GCC 15.2, Qt 6.10.2 (project-local prefix `/tmp/opencode/qt-dev`), CMake 4.2.3, real Ghidra 12.2 +
+Temurin JDK 25 under `/tmp/opencode` (outside repository), local loopback Ollama `gemma3:4b`,
+no `llama-server`, no system package changes/sudo. Vendor ASUS G614FM 303/317 images are local
+untracked inputs under `/tmp/opencode/vendor` and are never committed.
+
+## 0.4.0 gate status (local)
+
+| # | Milestone | Status | Evidence |
+|---|-----------|--------|----------|
+| 1 | Nested ACPI/AML and AMD directory evidence | done (honest boundaries) | `scanAcpiInFirmware` bounded over decoded/derived streams (512 streams/2,048 tables/64 MiB each) preserves provenance and log/physical offsets; heuristic static AML metadata only, never executed/decompiled. Real ASUS 303/317 discover **74 derived ACPI tables each** (72 SSDT + 2 DSDT) vs 0 raw physical tables; 599/602 validated executables unchanged. AMD parser updated to documented common/version-dependent header + Fletcher32 with raw observations only and synthetic tests. |
+| 2 | Relationship graph workspace | done | New `src/graph/RelationshipGraph` + native painted `RelationshipGraphView` + `RelationshipPage.qml` + controller navigation/expansion/search/filters; bounded caps 480 nodes/1,000 edges/48 children with truncation markers; confirmed structural vs inferred/tool edges; accessible text list; unit test `[graph][relationships]` passed (83 assertions). |
+| 3 | Ghidra batch/cache/invalidation and explicit real gating | done (fake batch + real 12.2 acceptance) | `runGhidraBatch` bounded concurrency 1–4, 512-item cap, profiles, per-item cached/done/failed/cancelled/unsupported, pause gate, cancellation; `invalidateGhidraCache`/`clearGhidraCache` validated root/key bounds. Fake-headless tests cover all states/pause/cancel. Child process runner replaced QProcess for java/headless paths with POSIX `posix_spawn` + process group kill to support concurrent workers and remove Qt forkfd TSan race (real Ghidra 12.2 acceptance rerun: **Passed** 15.84 s, 96 assertions). Default CTest real gate uses wrapper `SKIP_RETURN_CODE=77`: reported **Skipped**, never Passed, without env. Full multi-module GUI batch orchestration is not claimed. |
+| 4 | AI evaluation and summaries | done (llama-server unverified) | Deterministic 7-case synthetic dataset/rubric/report (`firmwarescope.ai-evaluation.v1`); module/cross-module/revision scopes; offline rubric test passed. Live Ollama `gemma3:4b` evaluation measured **5/7 citation-correct, 5/7 factual-consistent, 1 unsupported assertion, median 2.14 s** (report `/tmp/opencode/ai-eval-ollama-gemma3.json`, local only). llama.cpp client remains mock-verified; no llama-server installed/downloaded, no live claim. |
+| 5 | File-lifecycle integrity | done | `FileByteSource` now copies regular non-symlink file into unlinked private snapshot (0600), validates identity before/after copy, maps read-only; later source modify/truncate/rename/replace/delete cannot change bytes or SIGBUS; `originalIdentityUnchanged` reports drift; page-release strategies off/adaptive/aggressive and smaps RSS/residency measurement. Lifecycle test **59 assertions** covers faults/concurrency/special files/permissions/strategies. |
+| 6 | Reproducible performance campaign | done (Release final) | `WorkloadBenchmark`/`run_workloads.py` now repeated median/min/max/mean/p90/p95, warm/cold matrix, eviction matrix, CPU/fault/I/O/heap/RSS/residency/FD/DB metrics, cancellation and real-image mode. Final Release campaign: repeated warm/cold synthetic 32/64/128 MiB peak RSS ~**32.2–32.3 MiB**, cold storage read bytes 67.1/134.2/268.4 MB; eviction off peak RSS **156.8 MiB** at 64 MiB vs adaptive/aggressive ~32.3–32.4 MiB. Real ASUS 303 read-only Release benchmark: hash 107 ms, snapshot open 8 ms, parse 224 ms, ACPI 82 ms, executable 1 ms, total CPU 427 ms, peak RSS **97.0 MiB**, SHA-256 verified, 809 files/74 tables/599 executables. Earlier accidental Debug campaign numbers were discarded/regenerated; vendor tmpfs cold I/O limitation documented. |
+| 7 | Workspace, localization and accessibility docs | done (manual desktop unperformed) | Timeline, recent/saved knowledge searches, filterable bounded job history, report preview, named persisted layout presets, F1 shortcut list, managed tools panel; side-by-side comparisons retained. Romanian catalog **2,657/2,657 translated (0 unfinished)** with placeholder/newline checks and source-coverage regression gate; machine-assisted/drafted entries require native review. Manual desktop/screen-reader/HiDPI checklist added in `docs/accessibility.md`; physical verification not performed. |
+| 8 | Managed user-space tools & distribution | done (live CI pending) | `ToolManager` scans `<AppData>/tools`, validates manifest/recorded SHA-256/symlink safety, detects ok/missing/modified/incompatible/unmanaged, preserves missing entries; portable installer writes `.firmwarescope-tool.json` + atomic sibling registry preserving unrelated valid entries; offline tests pass (83 C++ registry assertions + Python installer self-test). `doctor --json` reports managed tools; Settings panel added. No sudo/system dirs/shell startup/network performed. CPack 0.4.0 archive verified locally (`FirmwareScope-0.4.0-Linux-x86_64.tar.gz` 3,118,591 bytes + SHA-256 check, extracted binary `FirmwareScope 0.4.0`, `doctor --json` ok/schema 4); reproducible Release hashes verified; remote CI pending. |
+
+## Local verification results (0.4.0 final source before push)
+
+- Debug CTest: **65/65 passed** (`build/work`, Qt offscreen); real Ghidra gate **Skipped** (0.02 s). Release CTest: **65/65 passed** (`build/release`); real gate Skipped without env. ASan/UBSan headless (`build/sanitizers`): **63/63 passed**, real gate Skipped.
+- Real Ghidra 12.2/JDK 25 gated acceptance on Release: **Passed (15.84 s, 96 assertions)** after posix_spawn change.
+- TSan headless (`build/tsan`, excluding only `integration:tst_ai` framework reports): **61 passed, 1 skipped** out of 62; Ghidra batch/concurrent test + lifecycle passed 10/10 repeated runs; Qt forkfd race fixed by POSIX spawn. CI TSan exclusion narrowed to `integration:tst_ai` only (must be confirmed by remote CI run).
+- Localization: `python3 tools/check_localization.py ...` → **2,657 messages complete, 0 unfinished, placeholders/newlines preserved**, source extraction covers QML and C++ calls (no untranslated source strings missing).
+- Formatting: clang-format 18 `--dry-run --Werror` clean on **87** C++/header files; `git diff --check` clean.
+- Fuzz smoke: Clang 21 + project-local compiler-rt `fuzz_firmware` with existing 11-seed corpus: **56,737 runs in 21 s**, no findings.
+- Performance artifacts local: `/tmp/opencode/workload-results-04-campaign.json`, `/tmp/opencode/workload-results-04-eviction.json`, `/tmp/opencode/workload-results-04-real-asus303.json`; Release workload SHA-256 `3b6df685...07d1`.
+- Real ASUS validation/report artifacts remain under `/tmp/opencode/asus-validation`; 0.4 changes retained exact UEFITool structural parity/599 executables earlier and 74 derived ACPI tables in CLI/UI validation.
+- **Verified locally after initial checkpoint draft**: CPack 0.4.0 TGZ + SHA-256 (`/tmp/opencode/pkg-artifacts-04`, 3,118,591 bytes; extracted binary prints `FirmwareScope 0.4.0`; `doctor --json` ok, schema 4, managedToolsRegistryOk true); reproducible Release build check (`firmwareScope 6110b1ab...bf3ee`, `firmware_workload a93fa5af...76e` identical A/B).
+- **Not yet verified at this checkpoint**: remote GitHub Actions CI for 0.4.0 (push/run pending), native-speaker Romanian review, physical desktop/screen-reader/HiDPI testing, real `llama-server` live path, full multi-module Ghidra batch GUI acceptance, Ghidra 10.4/11.x/GUI real execution, multiple simultaneous open projects, OpenAI/remote features (intentionally absent).
+
+## Honest blockers / limitations
+
+- No `llama-server` binary locally; portable llama-server download/model reuse not implemented; llama.cpp live evaluation skipped. Local Ollama evaluation is measured honestly (5/7 citation/factual) and not a quality guarantee.
+- Vendor images in `/tmp` tmpfs: real-image cold run cannot demonstrate storage cold I/O; synthetic cold runs use project-local ext4 with per-file fsync/fadvise only (no system cache clearing/swap/raw devices).
+- AML metadata remains heuristic candidate byte-scan metadata; AMD directory raw fields not semantically validated; relationship graph bounded with explicit truncation.
+- Ghidra batch is library/workflow-tested with fake headless fixtures; real Ghidra 12.2 acceptance tests single-analysis path; full GUI batch job integration and pre-12.2/GUI remain unverified.
+- Managed tool registry is application-owned scanning/verification, not a package manager; custom/system installs remain user-configured; installer network mode requires explicit approval and was self-tested offline only.
+- Physical desktop accessibility/HiDPI/screen-reader testing remains a manual checklist; no desktop automation performed.
+- Romanian catalog includes machine-drafted strings (local model assistance used for trApp/trDoc/trTool/trText drafts) with structural validation; native-speaker review pending.
+- No sudo, system package modification, shell startup edits, raw devices/SPI/`/dev/mem`, firmware flashing/execution, exploit generation, GPU wake or remote AI upload occurred.
+
+---
+
+# Historical 0.3.0 checkpoint (superseded locally by 0.4.0)
+
 
 Baseline: verified 0.2.0 commit `ea58496` on `main`. Local environment (2026-12-18): GCC 15.2,
 Clang 21, CMake 4.2.3, Ninja 1.13.2, Qt 6.10.2/Capstone project-local prefix `/tmp/opencode/qt-dev`,

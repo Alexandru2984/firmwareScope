@@ -34,7 +34,7 @@ JAVA_HOME=/tmp/opencode/jdk-25/jdk-25.0.5.1+2 PATH="$JAVA_HOME/bin:$PATH" \
 python3 tools/crosscheck_uefitool.py --inspect inspect.json --uefitool-report report.txt
 ```
 
-## Final local results (0.3.0)
+## Historical local results (0.3.0 — superseded by 0.4.0 section below)
 
 - **Catch2/CTest**: Debug and Release **61/61 CTest passed** (offscreen) with real Ghidra test cleanly skipped without env; separate real Ghidra 12.2 acceptance **96 assertions passed** on benign compiled ELF and MinGW PE fixtures. Unit/integration coverage includes capsule header-inclusive sizing + vendor capsule embedded FV scan, raw FREEFORM payload, exact RAW section streams, AMD ZLIB header/decode/corrupt cases, LZMA ratio budget, Zod schema v4 migrations from v1/v2/v3, artifact versions, analysis cache/stats/prune, profiles, comparison history, backup/restore/corrupt restore rollback, manifest v2 and v1 compatibility, typed AI evidence metadata/previews/module scope, real Ghidra Java 25 policy and acceptance test skipping, and `releaseRange` re-read/hash integrity.
 - **Qt Test GUI**: **11 passed** offscreen, including new assistant module/Ghidra context preparation, imported Ghidra function evidence navigation and project backup/prune UI action availability (no physical desktop verification).
@@ -89,3 +89,40 @@ Fixtures/tests cover empty/unknown files, bare magic rejection, truncated PE/ELF
 **0.3.0 CI**: run [50334024958](https://github.com/Alexandru2984/firmwareScope/actions/runs/50334024958) on code commit `63fc857` completed **success** on all six jobs: `hygiene` (~clang-format 18 clean, 79 files), `linux-debug` (build, CTest 61 + CLI smoke incl. doctor schema 4), `linux-release` (Release build, CTest, 32/64/128/256/512 MiB workloads, reproducible check), `sanitizers`, `tsan` (headless subset excluding documented `integration:tst_ai|optional Ghidra`), `fuzz-smoke` (20 s libFuzzer). Earlier runs on `838419e`/`ce3763f` exposed (1) Ubuntu Catch2 3.4/CMake CTest treating Catch2 `SKIP` as failure — fixed by warning+normal return for the opt-in real-Ghidra gate without env (still fails if `FS_REAL_GHIDRA_DIR` is set but unusable), and (2) CLI smoke still asserting schema version 3 — updated to 4. Real Ghidra 12.2 acceptance and real ASUS cross-checks remain local opt-in gates, not CI downloads; vendor images/tools stay outside the repository.
 
 **0.2.0 historical CI**: run [50316659841](https://github.com/Alexandru2984/firmwareScope/actions/runs/50316659841) on commit `8274ff6000cf1417c2076aa47dd77bf308945f58` completed **success** on all six jobs (Debug/Release CTest 55, workloads, sanitizers, TSan 51 excluding `integration:tst_ai|optional Ghidra`, fuzz). Earlier run [50315169474](https://github.com/Alexandru2984/firmwareScope/actions/runs/50315169474) exposed the CI GCC 13 libtsan `ForkAfter`/`SlotAttachAndLock` runtime CHECK in the Ghidra `QProcess` lifecycle test; investigated as unsupported toolchain fork/exec behavior, normal jobs pass it, local GCC 15 TSan passes it.
+
+## 0.4.0 test and verification additions
+
+Local commands (2026-12-18, GCC 15.2, Qt 6.10.2, project-local dependency prefix):
+
+```sh
+cmake -S . -B build/work
+cmake --build build/work -j 8
+QT_QPA_PLATFORM=offscreen ctest --test-dir build/work --output-on-failure
+# Real Ghidra opt-in gate (default CTest reports Skipped, not Passed):
+JAVA_HOME=/tmp/opencode/jdk-25/jdk-25.0.5.1+2 PATH="$JAVA_HOME/bin:$PATH" \
+FS_REAL_GHIDRA_DIR=/tmp/opencode/ghidra-12.2/ghidra_12.2_PUBLIC \
+ctest --test-dir build/work -R integration:real_ghidra_acceptance --output-on-failure
+# Live local AI evaluation (writes report outside repo):
+FS_LIVE_OLLAMA_EVAL=1 FS_LIVE_EVAL_OUT=/tmp/opencode/ai-eval-ollama-gemma3.json \
+  ./build/work/tests/tst_ai optionalLiveOllamaEvaluation
+```
+
+Added suites:
+- `[graph][relationships]` relationship graph (bounded truncation, provenance, compression edges, duplicate GUIDs, imports/exports, Ghidra function/calls, ACPI, revisions, annotations, confirmed vs tool interpretation, cancellation).
+- Ghidra batch/cache invalidation/pause/resume/cancel tests (fake headless installation) extending the optional Ghidra lifecycle test; real Ghidra acceptance gated via wrapper with skip return code 77.
+- AI evaluation dataset/rubric/report test; optional live Ollama and llama.cpp evaluation tests (llama.cpp skipped without server).
+- File lifecycle immutable snapshot test (50+ assertions: modification/truncation/rename/replacement/delete/concurrent readers/SIGBUS-free reads/symlinks/FIFO//dev/null/permissions/page-release strategies/resident bytes).
+- Managed tool registry C++ tests (ok or incompatible depending Java env, modified/missing/unmanaged/symlink registry refusal/unsafe manifest path/version mismatch) and portable installer self-test extension (manifest/registry checksums and unrelated registry preservation).
+- Workspace GUI tests: relationship page/search/filters/selection, module/revision assistant scopes, timeline, knowledge history + saved query apply/remove, report preview TXT/PDF, jobs filter, layout presets, managed tools panel.
+- Translation regression gate: `python3 tools/check_localization.py translations/firmwareScope_ro.ts translations/firmwareScope_ro.qm` checks all 2,657 catalog messages complete/unfinished/placeholders/newlines and scans `qml/`/`src/` for `qsTr`, `tr`, `trApp`, `trDoc`, `trText`, `trTool`, `QCoreApplication::translate` source strings missing from the catalog.
+
+Actual results verified locally at this checkpoint (final source after POSIX-spawn Ghidra runner and 0.4.0 translation additions):
+- Debug CTest: **65/65 passed** (`build/work` offscreen); Release CTest: **65/65 passed** (`build/release` offscreen). In both, `integration:real_ghidra_acceptance` reported **Skipped** (0.02 s). With real Ghidra 12.2/JDK 25 env the gated Release test **Passed** (15.84 s, 96 assertions).
+- `tst_gui` offscreen: **11 passed** (includes relationship graph, timeline, saved searches, report preview, job filters, layout presets, managed tools panel, module/revision assistant scopes).
+- `tst_ai` offline: evaluation dataset/rubric/report + mock provider tests passed; optional live Ollama/llama.cpp tests skipped without env. Live Ollama evaluation: 7 cases measured (5/7 citation-correct, 5/7 factual-consistent, 1 unsupported assertion, median 2.14 s), report at `/tmp/opencode/ai-eval-ollama-gemma3.json`.
+- ASan+UBSan headless (`build/sanitizers`): **63/63 passed** with real gate Skipped.
+- TSan headless (`build/tsan`, excluding only `integration:tst_ai`): **61 passed + 1 skipped** out of 62; optional Ghidra fake lifecycle/batch concurrency passed 10/10 repeated runs. The earlier Qt `forkfd` race under concurrent `QProcess` was eliminated by replacing QProcess with `posix_spawn` process-group runner for Java validation and headless Ghidra; CI TSan exclusion narrowed accordingly (remote 0.4 CI run pending).
+- Fuzz smoke (`build/fuzz-local/fuzz_firmware`, Clang 21, 11-seed corpus): **56,737 runs in 21 s**, no findings.
+- Formatting: clang-format 18 dry-run `--Werror` clean **87** C++/header files; `git diff --check` clean.
+- Performance: final Release repeated warm/cold campaign, eviction matrix and real ASUS 303 read-only benchmark completed as documented in `docs/performance.md`; earlier accidental Debug campaign numbers discarded/regenerated.
+- Reproducible Release A/B hashes verified: `firmwareScope 6110b1ab68450376fc2ea9d2d009e892f955c0a571558f1fce82ec7bbcfbf3ee`, `firmware_workload a93fa5af46d293de0486599f45eb192e19b1555bf4dd0e6087d45165956e176e` (identical A/B). CPack `FirmwareScope-0.4.0-Linux-x86_64.tar.gz` (3,118,591 bytes) + SHA-256 verified; extracted `/usr/bin/firmwareScope --version` = `FirmwareScope 0.4.0`, `doctor --json` ok/schema 4/managedToolsRegistryOk true. Remote CI for 0.4.0 remains pending until push; see `docs/checkpoint.md`.

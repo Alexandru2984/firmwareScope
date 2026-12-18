@@ -2,6 +2,27 @@
 
 All notable changes to FirmwareScope. Dates are UTC. Versions are pre-1.0 engineering milestones; no public release has been packaged yet.
 
+## [0.4.0] — 2026-12-18
+
+### Nested structure evidence and relationship graph
+- Added `scanAcpiInFirmware` bounded discovery over decoded/derived streams with provenance, logical/physical offsets and heuristic static AML metadata (never executed/decompiled); UI/CLI/reports/AI evidence updated. Real ASUS 303/317 now surface 74 derived ACPI tables each (matching UEFITool candidate counts) plus 599/602 validated executables and 74/74 table provenance.
+- Updated AMD directory parsing to documented common/version-dependent header layout and Fletcher32 checksum with raw observations only, explicit truncation/bounds warnings; synthetic regression fixture updated.
+- Added progressive bounded relationship graph (`firmwarescope.relationship-graph.v1`) with firmware/file/compression/GUID/import/export/Ghidra/ACPI/revision/annotation edges, confirmed vs inferred/tool confidence, truncation markers, native painted zoom/pan/selection view, search/filter, evidence navigation and accessible textual node list.
+
+### Ghidra workflows and managed tools
+- Added `runGhidraBatch` bounded concurrency 1–4, explicit 512-item cap, profiles, cache keys/invalidation (`invalidateGhidraCache`/`clearGhidraCache`), pause gate, cancellation and per-item cached/done/failed/cancelled/unsupported states with fake-headless tests.
+- Added managed user-space tool location/registry (`src/tools/ToolManager`), manifest/recorded SHA-256 verification, missing/modified/incompatible/unmanaged detection, Settings panel and `doctor --json` output. Portable Ghidra installer writes manifest/registry and preserves existing valid entries with updated offline self-test. Real-Ghidra acceptance is now an explicit CTest gate with `SKIP_RETURN_CODE=77` (Skipped, never Passed, without env).
+
+### AI quality, lifecycle integrity and performance
+- Added deterministic benign synthetic AI evaluation dataset/rubric/report (`firmwarescope.ai-evaluation.v1`), module/cross-module/revision summary scopes, multi-turn retention checks and optional live Ollama/llama.cpp evaluation gates. Live local Ollama `gemma3:4b` evaluation measured 5/7 citation-correct, 5/7 factual-consistent, 1 unsupported assertion, median 2.14 s (local report only).
+- Replaced direct input mapping with immutable unlinked snapshots, `O_NOFOLLOW`/regular-file validation, source identity-drift reporting, configurable eviction strategies (`off`/`adaptive`/`aggressive`) and `residentBytes`; added 59-assertion lifecycle fault-injection test (modify/truncate/rename/replace/delete/concurrent readers/special files/symlinks/permissions).
+- Extended workload harness/runner: repeated runs with median/min/max/mean/p90/p95, warmups, warm/cold matrix, CPU/fault/IO/heap/residency/FD/DB metrics, cancellation checks, eviction trade-off matrix and read-only real-image benchmark. Repeated warm/cold synthetic 32/64/128 MiB campaign and real ASUS 303 benchmark completed; cold tmpfs vendor limitation documented.
+
+### Workspace, localization, CI and docs
+- Added session timeline, recent knowledge searches + saved queries UI/apply/remove, filterable bounded job history, bounded report preview, named local layout presets, F1 shortcut reference and managed-tools panel; added `docs/accessibility.md` manual desktop checklist.
+- Completed Romanian catalog to **2,657/2,657 translated (0 unfinished)** covering QML and helper-context C++ strings with placeholder/newline validation; localization CTest now also fails on untranslated source strings absent from the catalog.
+- Version 0.4.0, CI workload validation updated to campaign schema, docs (README, architecture, formats, AI, Ghidra, performance, security, limitations, testing, roadmap, checkpoint, accessibility, packaging) updated honestly with verified/unverified items.
+
 ## [0.3.0] — 2026-12-18
 
 ### Real Ghidra 12.2 validation

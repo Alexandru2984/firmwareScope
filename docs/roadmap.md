@@ -36,3 +36,9 @@
 ## Non-goals
 
 No flashing, SPI/raw-device access, `/dev/mem`, NVRAM/boot modification, firmware execution, exploit generation, remote AI upload, privilege escalation or unattended system-package changes.
+
+## 0.4.0 delivered / follow-ups
+
+Delivered in 0.4.0: nested decoded ACPI discovery with provenance and heuristic AML metadata; documented AMD directory validation/raw fields; interactive bounded relationship graph with text alternative; Ghidra batch/pause/cancel/profile/cache invalidation library+workflow tests and explicit CTest skip gating for real acceptance; AI evaluation dataset/rubric/live Ollama report and module/revision/multi-turn summaries; immutable input snapshots and lifecycle fault-injection tests; repeated performance campaign with eviction trade-off and real ASUS benchmark; workspace timeline, search history/saved queries, filterable jobs, report preview, layout presets, shortcuts/accessibility checklist; managed user-space tool registry with checksum/compatibility/missing detection; complete 2,657-message Romanian catalog with untranslated-source gate; updated CI workload schema.
+
+Follow-ups not claimed: native-speaker translation review, physical desktop/screen-reader/HiDPI verification, real llama-server live validation and portable llama-server/model reuse, real Ghidra 10.4/11.x/GUI validation, full multi-project tabs (currently one project + multi-image tabs), physical cold I/O on vendor tmpfs, and 0.4.0 remote CI result until the push runs.

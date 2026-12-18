@@ -111,7 +111,17 @@ jobs:
       - name: Reproducible synthetic workloads (32/64/128/256/512 MiB)
         run: |
           python3 tools/run_workloads.py --binary build/ci-release/firmware_workload --sizes 32,64,128,256,512 --work-dir /tmp/ci-workloads --output /tmp/ci-workload-results.json
-          cat /tmp/ci-workload-results.json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.workload-results.v1' and len(d['results'])==5; assert all(r['fdBefore']==r['fdAfter'] and r['database']['growthBytes']>0 for r in d['results'])"
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/ci-workload-results.json'))
+          assert d['schema'] == 'firmwarescope.workload-campaign.v1' and len(d['results']) == 5
+          for r in d['results']:
+              assert r['mode'] == 'synthetic' and r['repeats'] == 1
+              run = r['runs'][0]
+              assert run['fdBefore'] == run['fdAfter']
+              assert run['database']['growthBytes'] > 0
+              assert r['stats']['parseMs']['median'] > 0
+          PY
       - name: Verify reproducible Release build
         env:
           FIRMWARESCOPE_REPRO_DIR: /tmp/ci-reproducible
@@ -151,10 +161,10 @@ jobs:
         run: cmake -S . -B build/ci-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=ON -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer -g" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
       - name: Build ThreadSanitizer core build
         run: cmake --build build/ci-tsan --parallel 4
-      - name: Run ThreadSanitizer tests (QtNetwork/GLib and QProcess fork/exec tests excluded)
+      - name: Run ThreadSanitizer tests (QtNetwork/GLib tst_ai excluded; Ghidra child processes use posix_spawn)
         env:
           TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
-        run: ctest --test-dir build/ci-tsan -E 'integration:tst_ai|optional Ghidra' --output-on-failure
+        run: ctest --test-dir build/ci-tsan -E 'integration:tst_ai' --output-on-failure
 
   fuzz-smoke:
     runs-on: ubuntu-24.04

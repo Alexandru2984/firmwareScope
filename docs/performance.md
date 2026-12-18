@@ -2,16 +2,81 @@
 
 ## Workload harness
 
-`tools/WorkloadBenchmark.cpp` builds as headless `firmware_workload`. It generates deterministic valid firmware volumes with 8,192 RAW FFS files in a caller-provided scratch directory, then measures parse, wildcard byte search, bounded raw comparison, structural comparison, SQLite growth, open descriptors and peak RSS (`VmHWM`). `tools/run_workloads.py` runs multiple sizes, validates the JSON schema/result invariants and writes `firmwarescope.workload-results.v1`:
+`tools/WorkloadBenchmark.cpp` builds as headless `firmware_workload`. In synthetic mode it generates deterministic valid firmware volumes with 8,192 RAW FFS files in a caller-provided scratch directory and measures parse, wildcard byte search, bounded raw compare, structural compare, SQLite growth, open descriptors, peak/current RSS, `getrusage` CPU/fault counters, `/proc/self/io` storage reads, heap counters and snapshot/source resident bytes. In opt-in `real <imagePath> <workDir>` mode it benchmarks a read-only real image (snapshot copy, hash, parse, ACPI discovery, executable inspection) without modifying or copying it into the repository.
+
+`tools/run_workloads.py` now supports repeated runs with median/min/max/mean/p90/p95 aggregation, discarded warmups, warm/cold passes (`--matrix`), eviction strategy matrices (`--eviction-list adaptive,off,aggressive`), optional baseline comparison (`--baseline`) and opt-in `--real-image`. It validates per-run invariants (including pre-cancelled analysis honored) and writes `firmwarescope.workload-campaign.v1`.
 
 ```sh
+# Repeated warm/cold adaptive campaign
+python3 tools/run_workloads.py --binary build/release/firmware_workload --sizes 32,64,128 \
+  --repeat 3 --warmup 1 --matrix --eviction adaptive --work-dir "$PWD/.cache/workloads-04-campaign" \
+  --output /tmp/opencode/workload-results-04-campaign.json
+# Eviction trade-off matrix (warm, 64 MiB, 3 repeats)
+python3 tools/run_workloads.py --binary build/release/firmware_workload --sizes 64 \
+  --repeat 3 --warmup 1 --eviction-list adaptive,off,aggressive \
+  --work-dir "$PWD/.cache/workloads-04-eviction" --output /tmp/opencode/workload-results-04-eviction.json
+# Real ASUS 303 read-only benchmark (local untracked vendor image, tmpfs)
 python3 tools/run_workloads.py --binary build/release/firmware_workload \
-  --sizes 32,64,128,256,512 --work-dir /tmp/opencode/workloads-03-final \
-  --output /tmp/opencode/workload-results-03-warm.json
-python3 tools/run_workloads.py --binary build/release/firmware_workload \
-  --sizes 32,128,512 --work-dir build/workload-cold --cold \
-  --output /tmp/opencode/workload-results-03-cold.json
+  --real-image /tmp/opencode/vendor/asus-g614fm/303/G614FMAS.303 --repeat 3 --warmup 1 --matrix \
+  --work-dir "$PWD/.cache/workloads-04-real" --output /tmp/opencode/workload-results-04-real-asus303.json
 ```
+
+Cold mode uses `fsync` only on generated synthetic fixtures, then per-file `posix_fadvise(POSIX_FADV_DONTNEED)` before opening the snapshot. It never clears system caches, changes swap, drops cgroup caches or touches raw devices. Measured storage read bytes confirm cold eviction worked on the project-local ext4 cache (2× file size read per run: 64 MiB at 32 MiB input, 256 MiB at 128 MiB input). Vendor images under `/tmp/opencode/vendor` reside on `/tmp` tmpfs, so real-image cold mode shows no block I/O; that limitation is reported rather than hidden.
+
+## 0.4.0 results: repeated campaign, immutable snapshots and eviction trade-offs
+
+Environment: local Linux, 32 logical CPUs, Python 3.14, **GCC 15.2 Release binaries** (`build/release/firmware_workload`, SHA-256 `3b6df685...07d1` for the campaign; Debug builds are used only for tests), project-local ext4 cache for synthetic fixtures. Each cell is the median over 3 measured repeats after 1 discarded warmup; `(min–max)` shows observed spread where useful. Full per-stage min/max/p90/p95/minflt/CPU/JSON metrics are in `/tmp/opencode/workload-results-04-campaign.json`, `/tmp/opencode/workload-results-04-eviction.json` and `/tmp/opencode/workload-results-04-real-asus303.json` (local artifacts outside the repository). An earlier draft measurement accidentally used the Debug workload binary; those slower numbers were discarded and all tables below were regenerated with the final Release binary.
+
+### Synthetic warm/cold adaptive strategy (immutable snapshot + 64 KiB eviction guard band)
+
+| Mode | Size | Snapshot open | Parse | Search | Raw compare | Structural compare | CPU total (median) | Peak RSS | Read bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| warm | 32 MiB | 9 ms | 29 ms | 17 ms | 6 ms | 539 ms (522–569) | 743 ms | **32.2 MiB** | 0 |
+| warm | 64 MiB | 16 ms | 31 ms | 34 ms | 14 ms | 976 ms (971–995) | 1,274 ms | **32.2 MiB** | 0 |
+| warm | 128 MiB | 34 ms | 27 ms | 60 ms | 28 ms | 1,897 ms (1,779–1,967) | 2,386 ms | **32.2 MiB** | 0 |
+| cold | 32 MiB | 19 ms | 27 ms | 17 ms | 6 ms | 512 ms (488–512) | 713 ms | **32.2 MiB** | 67.1 MB |
+| cold | 64 MiB | 38 ms | 25 ms | 28 ms | 12 ms | 975 ms (911–987) | 1,257 ms | **32.3 MiB** | 134.2 MB |
+| cold | 128 MiB | 77 ms | 28 ms | 60 ms | 26 ms | 1,911 ms (1,898–1,959) | 2,439 ms | **32.3 MiB** | 268.4 MB |
+
+Notes:
+- Peak RSS is ~32.2–32.3 MiB independent of image size, close to 0.3.0 (~31.5 MiB Release single runs); the small increase covers immutable snapshot copy/buffer and measurement baseline. Snapshot open includes copying the source into an unlinked private file and scales linearly with cold storage reads (9→34 ms warm, 19→77 ms cold for 32→128 MiB).
+- Cold storage cost appears mainly in snapshot open plus modest search/raw/structural re-reads; parse stays ~25–31 ms because only metadata/headers are touched. `read_bytes` confirms storage reads equal 2× input size in cold mode (base+changed files), while warm runs read 0 from storage.
+- Resident mapped bytes after parse are 64 KiB (eviction guard band), after raw/compare release is 0 at measurement points, while peak RSS tracks transient working pages. Minor faults: parse ~9,883–9,887; raw-compare ~1,538/3,074/6,146 at 32/64/128 MiB. No descriptor leaks (`5 → 5`) and SQLite growth stayed 225,280 B for 200 records of each type per run.
+- Pre-cancelled hashing is honored (`preCancelledHonored=true` on every run); timed cancellation after 1 ms completed/raised `Cancelled` in ~3 ms median (`cancelHashMs`), with no partial-result publication.
+
+### Mapped-page release trade-off (synthetic 64 MiB Release warm, 3 repeats)
+
+| Strategy | Parse | Search | Raw compare | Structural | Peak RSS | Raw-compare resident A | Minor faults (parse / raw) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `off` (release disabled) | 9 ms | 27 ms | 4 ms | 931 ms | **156.8 MiB** | 64 MiB | 2,714 / 1,024 |
+| `adaptive` (64 KiB guard band) | 28 ms | 34 ms | 12 ms | 977 ms | **32.3 MiB** | 0 | 9,886 / 3,074 |
+| `aggressive` (256 KiB guard band) | 25 ms | 29 ms | 12 ms | 943 ms | **32.4 MiB** | 0 | 9,886 / 3,074 |
+
+The measured trade-off is clear and honest: disabling release lowers parse/raw latency and fault counts but retains roughly 4.9× peak RSS on 64 MiB inputs (and scales linearly with image size). Adaptive and aggressive keep RSS flat with similar measured latency; aggressive showed no significant additional RSS benefit over adaptive on this workload, so the default stays `adaptive` to avoid unnecessary refaults. These are synthetic single-host measurements; kernel fault-around behavior varies.
+
+### Real ASUS G614FM 303 read-only benchmark (Release)
+
+Input: official ASUS image `/tmp/opencode/vendor/asus-g614fm/303/G614FMAS.303` (local/untracked, SHA-256 `996b03ab92696beaa684e0bee397b5a8685adfe87ea9250d215da59da6e865b5`). 3 repeats + warmup; input on `/tmp` tmpfs.
+
+| Mode | Hash | Snapshot open | Parse | ACPI scan | Executable inspection | Total CPU (median) | Peak RSS | Structures |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| warm | 107 ms | 8 ms | 224 ms (222–234) | 82 ms | 1 ms | 427 ms | **97.0 MiB** | 3,512 nodes, 809 files, 2,688 sections, 74 ACPI tables (74 derived), 599 validated executables |
+| cold | 114 ms | 8 ms | 233 ms (220–235) | 81 ms | 1 ms | 448 ms | **97.2 MiB** | same verified SHA-256 and counts |
+
+Real-image cold mode did not produce block reads because the vendor file is on tmpfs; no claim of real storage cold-I/O is made for it. Executable inspection in the workload enumerates validated executable payloads for timing and does not replace the full application validation report.
+
+### Comparison with earlier milestones
+
+- 0.2.0 synthetic 32/64/128 MiB peak RSS: 92.9/156.5/284.4 MiB; 0.3.0 introduced bounded page release and reported ~31.3/31.3/31.4 MiB (single Release runs).
+- 0.4.0 repeated median warm 32/64/128 MiB peak RSS is **32.2/32.2/32.2 MiB** (cold 32.2/32.3/32.3 MiB), still size-independent; immutable snapshots add linear open/copy time and ~0.7 MiB over the 0.3 baseline while isolating analysis from source modification/truncation/rename/delete.
+- Release structural compare time at 128 MiB is 1,897 ms warm median (0.3 single-run 1,704 ms; host/snapshot variance); raw byte compare is linear (6/14/28 ms). SQLite schema remains v4 with 225,280 B growth for 200 records/type. Debug numbers are not used in campaign comparison tables.
+
+### Not measured / limitations
+
+- Vendor images reside on tmpfs, so real cold block I/O is not measurable; synthetic ext4 cold runs measure storage reads but use one filesystem/kernel.
+- Physical desktop frame timing, screen readers, GPU/NVMe thermal variance and systems with less than 4 GiB RAM were not profiled. No system cache clearing, swap manipulation, sustained overload or raw device access was used.
+- Real `llama-server` performance was not measured (not installed); local Ollama evaluation latency is reported separately in `docs/ai-assistant.md`.
+- Campaign JSON includes observed min/max/p90/p95 and CPU/fault/IO/heap fields; wall-clock variance is expected and no single run is claimed as universal.
 
 ## 0.3.0 results: bounded mapped-page residency
 
