@@ -6,6 +6,7 @@
 #include "core/Cancellation.h"
 #include "executables/Executable.h"
 #include "firmware/FirmwareParser.h"
+#include "formats/EmbeddedFirmware.h"
 
 #include <QByteArray>
 #include <QJsonObject>
@@ -18,11 +19,16 @@
 namespace fs {
 
 struct ComponentEvidence {
-    QString kind; // string | executable_import | executable_export | module_name | acpi | aml | reference
+    QString kind; // string | executable_import | executable_export | module_name | acpi | aml | reference |
+        // embedded_package | embedded_elf_import | embedded_elf_export | embedded_elf_needed | embedded_file_path | embedded_config_text
     QString detail;
     uint64_t offset = 0; // string/image offset when known
     QString provenance;
     QString matchedPattern;
+    QString evidenceId; // stable evidence link id when available
+    int nodeIndex = -1; // parsed node/embedded node index for navigation when known
+    QString path; // filesystem or firmware path when available
+    QString confidence; // confirmed | probable | heuristic
 };
 
 struct AdvisoryMatch {
@@ -50,6 +56,11 @@ struct ComponentFinding {
     QString source; // builtin-reference | user-reference | heuristic-unmatched
     QVector<ComponentEvidence> evidenceDetails;
     QStringList advisoryIds;
+    QStringList evidenceIds;
+    QStringList sourcePaths;
+    QStringList conflicts;
+    QString provenanceSummary;
+    bool conflictDetected = false;
 };
 
 struct ComponentInventoryResult {
@@ -83,7 +94,7 @@ struct ComponentInventoryOptions {
 
 struct SbomOptions {
     QString timestamp; // empty = SOURCE_DATE_EPOCH or current UTC
-    QString toolVersion = QStringLiteral("0.5.0");
+    QString toolVersion = QStringLiteral("0.6.0");
     bool includeReferences = true;
     bool includeUnknown = true;
 };
@@ -96,6 +107,58 @@ struct SbomOptions {
                                                          const AmlAnalysisResult *aml = nullptr, const StringScanResult *strings = nullptr,
                                                          const ComponentInventoryOptions &options = {},
                                                          const CancellationToken &token = {}, const ProgressFn &progress = {});
+
+struct EmbeddedComponentOptions {
+    QString userReferenceDbPath;
+    int maxComponents = 256;
+    int maxEvidencePerComponent = 12;
+};
+
+/// Identify third-party component evidence from embedded Linux analysis results (package manifests,
+/// ELF imports/exports/needed libraries, file paths, configuration text). Evidence links preserve
+/// node references and paths; versions are only taken from explicit package/manifest records and
+/// conflicting explicit versions are reported rather than resolved. No vulnerability or license
+/// conclusion is drawn.
+[[nodiscard]] ComponentInventoryResult analyzeEmbeddedComponents(const EmbeddedAnalysisResult &analysis,
+                                                                 const EmbeddedComponentOptions &options = {},
+                                                                 const CancellationToken &token = {},
+                                                                 const ProgressFn &progress = {});
+
+struct ComponentVersionDelta {
+    QString componentId;
+    QString name;
+    QString change; // added | removed | version_changed | identification_changed | advisory_changed | conflict | unchanged
+    QString oldVersion;
+    QString newVersion;
+    QString oldIdentificationState;
+    QString newIdentificationState;
+    QString oldConfidence;
+    QString newConfidence;
+    QStringList details;
+};
+
+struct ComponentInventoryDiff {
+    bool ok = false;
+    QString error;
+    QString summary;
+    QString oldSummary;
+    QString newSummary;
+    int added = 0;
+    int removed = 0;
+    int versionChanged = 0;
+    int identificationChanged = 0;
+    int advisoryChanged = 0;
+    int conflictCount = 0;
+    int unchanged = 0;
+    QVector<ComponentVersionDelta> entries;
+};
+
+/// Compare two component inventories by stable component id. Version/state changes are reported as
+/// observed metadata changes only; they do not assert vulnerability introduction or removal.
+[[nodiscard]] ComponentInventoryDiff compareComponentInventories(const ComponentInventoryResult &oldInventory,
+                                                                 const ComponentInventoryResult &newInventory,
+                                                                 const CancellationToken &token = {});
+[[nodiscard]] QJsonObject componentInventoryDiffToJson(const ComponentInventoryDiff &diff);
 
 [[nodiscard]] QJsonObject componentInventoryToJson(const ComponentInventoryResult &result, const QString &imageName,
                                                    const QString &imageSha256);

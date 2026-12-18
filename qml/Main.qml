@@ -34,6 +34,7 @@ ApplicationWindow {
     property var navItems: [
         { id: "overview", label: qsTr("Overview"), code: "OV" },
         { id: "explorer", label: qsTr("Firmware Explorer"), code: "FW" },
+        { id: "embedded", label: qsTr("Embedded & Filesystems"), code: "EM" },
         { id: "hex", label: qsTr("Hex Viewer"), code: "HX" },
         { id: "compare", label: qsTr("Binary Compare"), code: "CM" },
         { id: "executables", label: qsTr("Executables"), code: "EX" },
@@ -88,6 +89,7 @@ ApplicationWindow {
         switch (id) {
         case "overview": return "pages/OverviewPage.qml"
         case "explorer": return "pages/ExplorerPage.qml"
+        case "embedded": return "pages/EmbeddedPage.qml"
         case "hex": return "pages/HexPage.qml"
         case "compare": return "pages/ComparePage.qml"
         case "executables": return "pages/ExecutablesPage.qml"

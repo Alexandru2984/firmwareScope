@@ -5,7 +5,10 @@
 #include "executables/Disassembler.h"
 #include "executables/Executable.h"
 #include "firmware/Depex.h"
+#include "firmware/DependencyAnalysis.h"
+#include "comparison/ExecutableCompare.h"
 #include "firmware/FirmwareParser.h"
+#include "formats/EmbeddedFirmware.h"
 #include "firmware/StructureScanner.h"
 #include "firmware/UefiDecompress.h"
 #include "search/Search.h"
@@ -79,6 +82,31 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
             // Dependency expression parsing over raw bytes is itself an attack surface.
             fs::parseDepex(fs::Bytes(data, std::min<size_t>(size, 4096)));
+            (void)fs::analyzeFirmwareDependencies(*image, token);
+            // Multi-format embedded probing/parsing with tight bounds; no extraction writes or execution.
+            fs::EmbeddedProbeOptions embeddedOptions;
+            embeddedOptions.limits.maxDepth = 6;
+            embeddedOptions.limits.maxNodes = 512;
+            embeddedOptions.limits.maxFiles = 256;
+            embeddedOptions.limits.maxFilesystemEntries = 256;
+            embeddedOptions.limits.maxNestedImages = 8;
+            embeddedOptions.limits.maxSingleDecompressedBytes = 128 * 1024;
+            embeddedOptions.limits.maxTotalDecompressedBytes = 256 * 1024;
+            embeddedOptions.limits.maxDecompressionRatio = 64;
+            embeddedOptions.limits.maxCpuTimeMs = 50;
+            embeddedOptions.limits.maxReadBytes = 256 * 1024;
+            embeddedOptions.limits.maxHashBytes = 128 * 1024;
+            const fs::EmbeddedImageResult embedded = fs::analyzeEmbeddedImage(source, embeddedOptions, token);
+            if (embedded.ok) {
+                (void)fs::analyzeEmbeddedLinux(embedded, embeddedOptions.limits, token);
+                for (const fs::EmbeddedNode &node : embedded.nodes) {
+                    if (node.content && node.content->size <= 256)
+                        (void)fs::readEmbeddedNodeAll(node, nullptr, token, 256);
+                }
+            }
+            // Normalized executable comparison of two bounded slices.
+            const fs::Bytes slice(data, std::min<size_t>(size, 2048));
+            (void)fs::compareExecutablePayloads(slice, slice, token);
             // Exercise both UEFI standard and Tiano compressed bitstream decoders with tight bounds.
             fs::UefiDecompressLimits uefiLimits;
             uefiLimits.maxInput = 64 * 1024;

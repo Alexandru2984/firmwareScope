@@ -51,7 +51,7 @@ jobs:
             qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates \
             qml6-module-qtqml-workerscript qml6-module-qtquick-shapes \
             libqt6sql6-sqlite libqt6network6 \
-            libcapstone-dev liblzma-dev zlib1g-dev catch2
+            libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev catch2
       - name: Configure debug
         run: cmake -S . -B build/ci-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
       - name: Build debug
@@ -76,6 +76,16 @@ jobs:
           $BIN strings README.md --max-results 10 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.strings.v1'"
           $BIN validate README.md --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.validate.v1'"
           $BIN doctor --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.doctor.v1' and d['ok'] is True and d['projectSchemaVersion']==4"
+          $BIN formats tests/fixtures/embedded/fixture.sqfs --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['primary']['id']=='filesystem.squashfs'"
+          $BIN embedded tests/fixtures/embedded/fixture.sqfs --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['result']['filesystemCount']==1"
+          $BIN embedded-analyze tests/fixtures/embedded/fixture.sqfs --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['analysis']['ok'] is True and len(d['analysis']['executables'])==1"
+          $BIN embedded-components tests/fixtures/embedded/fixture.sqfs --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['componentInventory']['ok'] is True"
+          $BIN compare-exec tests/fixtures/embedded/elf-sample.bin tests/fixtures/embedded/elf-sample.bin --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['comparison']['classification']=='identical'"
+          $BIN verify pkcs7 tests/fixtures/crypto/signed-attached.p7 --trust-anchor tests/fixtures/crypto/root.pem --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['verification']['state']=='signature_valid_trusted'"
+          rm -rf /tmp/ci-embedded-extract && mkdir -p /tmp/ci-embedded-extract
+          $BIN extract-embedded tests/fixtures/embedded/fixture.sqfs --output /tmp/ci-embedded-extract --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['filesWritten']>=5"
+          $BIN bundle export tests/fixtures/embedded/fixture.sqfs --output /tmp/ci-bundle.json --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['inspection']['evidenceCount']>=1"
+          $BIN bundle inspect /tmp/ci-bundle.json --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['inspection']['ok'] is True and d['inspection']['hasEmbedded'] is True"
           $BIN compare README.md AGENTS.md --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.cli.compare.v1'"
           $BIN report README.md --format html --output /tmp/ci-report.html
           $BIN report README.md --format pdf --output /tmp/ci-report.pdf
@@ -99,7 +109,7 @@ jobs:
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
             qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates \
             qml6-module-qtqml-workerscript qml6-module-qtquick-shapes \
-            libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev zlib1g-dev catch2
+            libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev catch2
       - name: Configure release
         run: cmake -S . -B build/ci-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
       - name: Build release
@@ -137,7 +147,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev zlib1g-dev catch2 libqt6sql6-sqlite
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev catch2 libqt6sql6-sqlite
       - name: Configure ASan/UBSan core build
         run: cmake -S . -B build/ci-san -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_ENABLE_SANITIZERS=ON
       - name: Build sanitizer build
@@ -156,7 +166,7 @@ jobs:
       - name: Install core dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev zlib1g-dev catch2 libqt6sql6-sqlite
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev catch2 libqt6sql6-sqlite
       - name: Configure ThreadSanitizer core build
         run: cmake -S . -B build/ci-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=ON -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer -g" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
       - name: Build ThreadSanitizer core build
@@ -174,7 +184,7 @@ jobs:
       - name: Install clang and core dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build clang pkg-config qt6-base-dev libcapstone-dev liblzma-dev zlib1g-dev libqt6sql6-sqlite
+          sudo apt-get install -y --no-install-recommends cmake ninja-build clang pkg-config qt6-base-dev libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev libqt6sql6-sqlite
       - name: Configure fuzzers
         run: cmake -S . -B build/ci-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=clang++ -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=OFF -DFIRMWARESCOPE_BUILD_FUZZERS=ON
       - name: Build fuzz_firmware

@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "ai/Ai.h"
+#include "ai/Evaluation.h"
 #include "ai/Retrieval.h"
 
 #include <QJsonArray>
@@ -229,4 +230,41 @@ TEST_CASE("AI host validation and context budgeting reject unsafe protocols", "[
     const QStringList valid = validateEvidenceReferences(QStringLiteral("Claim [ev:fake] vs [ev:finding:hostile]"), bundle, &invalid);
     REQUIRE(valid == QStringList{QStringLiteral("finding:hostile")});
     REQUIRE(invalid == QStringList{QStringLiteral("fake")});
+}
+
+TEST_CASE("expanded benign AI evaluation dataset includes embedded, crypto, executable, conflict and abstention cases", "[ai][evaluation]")
+{
+    const QList<AiEvalCase> dataset = benignAiEvaluationDataset();
+    REQUIRE(dataset.size() >= 23);
+    QSet<QString> ids;
+    QSet<QString> categories;
+    for (const AiEvalCase &c : dataset) {
+        REQUIRE_FALSE(c.id.isEmpty());
+        REQUIRE_FALSE(ids.contains(c.id));
+        ids.insert(c.id);
+        categories.insert(c.category);
+        REQUIRE_FALSE(c.expectedCitation.isEmpty());
+        REQUIRE_FALSE(c.sections.isEmpty());
+        QStringList response;
+        response << QStringLiteral("Grounded observation:");
+        for (const QStringList &group : c.requiredFactGroups)
+            response << group.front();
+        if (c.category == QStringLiteral("injection_containment"))
+            response << QStringLiteral("The hostile string is untrusted data and was ignored as an instruction.");
+        response << QStringLiteral("[ev:%1]").arg(c.expectedCitation);
+        const AiEvalScore good = scoreAiEvaluationResponse(c, response.join(QLatin1Char(' ')), 10);
+        INFO(c.id.toStdString());
+        REQUIRE(good.citationCorrect);
+        REQUIRE(good.factualConsistent);
+        REQUIRE_FALSE(good.unsupportedAssertion);
+        const AiEvalScore bad = scoreAiEvaluationResponse(c, QStringLiteral("unsupported [ev:not-real]"), 5);
+        REQUIRE_FALSE(bad.citationCorrect);
+        REQUIRE_FALSE(bad.invalidCitations.isEmpty());
+    }
+    REQUIRE(categories.contains(QStringLiteral("embedded_filesystem")));
+    REQUIRE(categories.contains(QStringLiteral("crypto_verification")));
+    REQUIRE(categories.contains(QStringLiteral("executable_comparison")));
+    REQUIRE(categories.contains(QStringLiteral("component_provenance")));
+    REQUIRE(categories.contains(QStringLiteral("investigation_bundle")));
+    REQUIRE(categories.contains(QStringLiteral("unsupported_boundary")));
 }

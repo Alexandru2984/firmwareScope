@@ -21,6 +21,11 @@ target_compile_options(benign_ghidra_sample PRIVATE -O0 -g -fno-inline -fno-omit
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT APPLE)
     target_link_options(benign_ghidra_sample PRIVATE -no-pie)
 endif()
+add_executable(benign_ghidra_second fixtures/benign_ghidra_second.cpp)
+target_compile_options(benign_ghidra_second PRIVATE -O0 -g -fno-inline -fno-omit-frame-pointer)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT APPLE)
+    target_link_options(benign_ghidra_second PRIVATE -no-pie)
+endif()
 find_program(FIRMWARESCOPE_MINGW_GXX x86_64-w64-mingw32-g++)
 if(FIRMWARESCOPE_MINGW_GXX)
     set(FIRMWARESCOPE_BENIGN_PE_FIXTURE "${CMAKE_CURRENT_BINARY_DIR}/benign_pe_fixture.exe")
@@ -50,10 +55,14 @@ add_executable(firmware_tests
     unit/test_aml.cpp
     unit/test_security_components.cpp
     unit/test_semantic.cpp
+    unit/test_embedded.cpp
+    unit/test_crypto.cpp
+    unit/test_forensics.cpp
     integration/test_workflows.cpp
 )
 target_include_directories(firmware_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_link_libraries(firmware_tests PRIVATE firmware_core Catch2::Catch2)
+target_compile_definitions(firmware_tests PRIVATE FIRMWARESCOPE_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_options(firmware_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 
 include(Catch)
@@ -73,6 +82,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
     )
     target_include_directories(tst_gui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
     target_link_libraries(tst_gui PRIVATE firmware_core firmware_cli Qt6::Test Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
+    target_compile_definitions(tst_gui PRIVATE FIRMWARESCOPE_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
     target_compile_options(tst_gui PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
     qt_add_resources(tst_gui "tst_gui_qml"
         PREFIX "/"

@@ -599,6 +599,92 @@ const QStringList kComponentInventoryRoles = {
     QStringLiteral("advisoryIds"),
     QStringLiteral("search"),
 };
+const QStringList kEmbeddedNodeRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("nodeIndex"),
+    QStringLiteral("parent"),
+    QStringLiteral("depth"),
+    QStringLiteral("path"),
+    QStringLiteral("name"),
+    QStringLiteral("kind"),
+    QStringLiteral("kindLabel"),
+    QStringLiteral("formatId"),
+    QStringLiteral("description"),
+    QStringLiteral("size"),
+    QStringLiteral("sizeText"),
+    QStringLiteral("linkTarget"),
+    QStringLiteral("fileType"),
+    QStringLiteral("sha256"),
+    QStringLiteral("derived"),
+    QStringLiteral("executable"),
+    QStringLiteral("sourceOffset"),
+    QStringLiteral("originalOffset"),
+    QStringLiteral("provenance"),
+    QStringLiteral("warnings"),
+    QStringLiteral("search"),
+};
+const QStringList kEmbeddedAnalysisRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("kind"),
+    QStringLiteral("path"),
+    QStringLiteral("detail"),
+    QStringLiteral("format"),
+    QStringLiteral("arch"),
+    QStringLiteral("size"),
+    QStringLiteral("extra"),
+    QStringLiteral("search"),
+};
+const QStringList kEmbeddedComponentRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("id"),
+    QStringLiteral("name"),
+    QStringLiteral("vendor"),
+    QStringLiteral("componentType"),
+    QStringLiteral("version"),
+    QStringLiteral("versionConfidence"),
+    QStringLiteral("identificationState"),
+    QStringLiteral("confidence"),
+    QStringLiteral("source"),
+    QStringLiteral("evidence"),
+    QStringLiteral("licenseNotice"),
+    QStringLiteral("advisoryIds"),
+    QStringLiteral("conflicts"),
+    QStringLiteral("provenanceSummary"),
+    QStringLiteral("evidenceIds"),
+    QStringLiteral("sourcePaths"),
+    QStringLiteral("search"),
+};
+const QStringList kCryptoRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("source"),
+    QStringLiteral("state"),
+    QStringLiteral("stateLabel"),
+    QStringLiteral("subject"),
+    QStringLiteral("issuer"),
+    QStringLiteral("sha256"),
+    QStringLiteral("signatureValid"),
+    QStringLiteral("chainTrusted"),
+    QStringLiteral("validityOk"),
+    QStringLiteral("errors"),
+    QStringLiteral("warnings"),
+    QStringLiteral("search"),
+};
+const QStringList kDependencyRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("guid"),
+    QStringLiteral("name"),
+    QStringLiteral("fileTypeKey"),
+    QStringLiteral("moduleRole"),
+    QStringLiteral("depexState"),
+    QStringLiteral("hasDepex"),
+    QStringLiteral("depexValid"),
+    QStringLiteral("depexComplete"),
+    QStringLiteral("expressions"),
+    QStringLiteral("resolved"),
+    QStringLiteral("unresolved"),
+    QStringLiteral("warnings"),
+    QStringLiteral("search"),
+};
 const QStringList kSemanticRoles = {
     QStringLiteral("index"),
     QStringLiteral("componentId"),
@@ -945,6 +1031,15 @@ AppController::AppController(QObject *parent)
     componentInventoryModel_ = new RecordListModel(kComponentInventoryRoles, this);
     componentInventoryProxy_ = new SearchFilterProxy(this);
     componentInventoryProxy_->setSource(componentInventoryModel_);
+    embeddedNodeModel_ = new RecordListModel(kEmbeddedNodeRoles, this);
+    embeddedNodeProxy_ = new SearchFilterProxy(this);
+    embeddedNodeProxy_->setSource(embeddedNodeModel_);
+    embeddedAnalysisModel_ = new RecordListModel(kEmbeddedAnalysisRoles, this);
+    embeddedAnalysisProxy_ = new SearchFilterProxy(this);
+    embeddedAnalysisProxy_->setSource(embeddedAnalysisModel_);
+    embeddedComponentsModel_ = new RecordListModel(kEmbeddedComponentRoles, this);
+    cryptoModel_ = new RecordListModel(kCryptoRoles, this);
+    dependencyModel_ = new RecordListModel(kDependencyRoles, this);
 
     loadSettings();
     refreshTheme();
@@ -1074,6 +1169,9 @@ AppController::AppController(QObject *parent)
     refreshAmlModels();
     refreshSecurityInventoryModels();
     refreshComponentInventoryModels();
+    refreshEmbeddedModels();
+    refreshCryptoModels();
+    refreshDependencyModels();
     updateAssistantStatus();
     updateInspector();
     checkGhidraInstallation();
@@ -1408,6 +1506,9 @@ void AppController::activateDocument(int index, bool force)
     refreshAmlModels();
     refreshSecurityInventoryModels();
     refreshComponentInventoryModels();
+    refreshEmbeddedModels();
+    refreshCryptoModels();
+    refreshDependencyModels();
     refreshGhidraBatchModels();
     updateAcpiAslText();
     emit acpiAslChanged();
@@ -3236,6 +3337,10 @@ void AppController::setCurrentPage(const QString &page)
         if (ImageDocument *doc = activeDocument(); doc && doc->componentInventoryState_ == QStringLiteral("idle"))
             runComponentInventory();
     }
+    if (page == QStringLiteral("embedded")) {
+        if (ImageDocument *doc = activeDocument(); doc && doc->embeddedState_ == QStringLiteral("idle"))
+            runEmbeddedAnalysis();
+    }
     if (page == QStringLiteral("ghidra")) {
         refreshGhidraBatchModels();
         refreshGhidraProjects();
@@ -3765,6 +3870,904 @@ void AppController::exportSbomToPath(const QString &format, const QString &path)
     showMessage(QStringLiteral("info"), trApp("Exported %1 SBOM (%2 bytes) to %3").arg(exportKey).arg(bytes.size()).arg(path));
 }
 
+void AppController::setEmbeddedNodeFilter(const QString &text)
+{
+    const QString bounded = text.left(160);
+    if (embeddedNodeFilter_ == bounded)
+        return;
+    embeddedNodeFilter_ = bounded;
+    if (embeddedNodeProxy_)
+        embeddedNodeProxy_->setFilterText(embeddedNodeFilter_);
+    emit embeddedChanged();
+}
+
+void AppController::setEmbeddedAnalysisFilter(const QString &text)
+{
+    const QString bounded = text.left(160);
+    if (embeddedAnalysisFilter_ == bounded)
+        return;
+    embeddedAnalysisFilter_ = bounded;
+    if (embeddedAnalysisProxy_)
+        embeddedAnalysisProxy_->setFilterText(embeddedAnalysisFilter_);
+    emit embeddedChanged();
+}
+
+void AppController::refreshEmbeddedModels()
+{
+    ImageDocument *doc = activeDocument();
+    embeddedInfo_.clear();
+    embeddedInfo_.insert(QStringLiteral("state"), doc ? doc->embeddedState_ : QStringLiteral("idle"));
+    embeddedInfo_.insert(QStringLiteral("error"), doc ? doc->embeddedError_ : QString());
+    embeddedInfo_.insert(QStringLiteral("analysisState"), doc ? doc->embeddedAnalysisState_ : QStringLiteral("idle"));
+    embeddedInfo_.insert(QStringLiteral("analysisError"), doc ? doc->embeddedAnalysisError_ : QString());
+    embeddedInfo_.insert(QStringLiteral("componentsState"), doc ? doc->embeddedComponentsState_ : QStringLiteral("idle"));
+    embeddedExtractionInfo_.clear();
+    embeddedComponentsInfo_.clear();
+    QList<QVariantMap> nodeRows;
+    QList<QVariantMap> analysisRows;
+    QList<QVariantMap> componentRows;
+    if (doc) {
+        const EmbeddedImageResult &e = doc->embedded_;
+        embeddedInfo_.insert(QStringLiteral("formatKey"), e.formatKey);
+        embeddedInfo_.insert(QStringLiteral("formatLabel"), e.formatLabel);
+        embeddedInfo_.insert(QStringLiteral("confidence"), QString::fromLatin1(confidenceKey(e.confidence)));
+        embeddedInfo_.insert(QStringLiteral("evidence"), e.evidence);
+        embeddedInfo_.insert(QStringLiteral("summary"), e.summary);
+        embeddedInfo_.insert(QStringLiteral("nodeCount"), static_cast<int>(e.nodes.size()));
+        embeddedInfo_.insert(QStringLiteral("fileCount"), e.fileCount);
+        embeddedInfo_.insert(QStringLiteral("filesystemCount"), e.filesystemCount);
+        embeddedInfo_.insert(QStringLiteral("executableCandidateCount"), e.executableCandidateCount);
+        embeddedInfo_.insert(QStringLiteral("nestedImageCount"), e.nestedImageCount);
+        embeddedInfo_.insert(QStringLiteral("bytesRead"), static_cast<double>(e.bytesRead));
+        embeddedInfo_.insert(QStringLiteral("bytesDecompressed"), static_cast<double>(e.bytesDecompressed));
+        embeddedInfo_.insert(QStringLiteral("truncated"), e.truncated);
+        embeddedInfo_.insert(QStringLiteral("warnings"), e.warnings);
+        int row = 0;
+        for (const EmbeddedNode &n : e.nodes) {
+            if (nodeRows.size() >= 20000)
+                break;
+            const QString kindLabel = embeddedNodeKindLabel(n.kind);
+            const QString warningText = n.warnings.join(QStringLiteral(" · "));
+            nodeRows.append(QVariantMap{
+                {QStringLiteral("index"), row++},
+                {QStringLiteral("nodeIndex"), n.index},
+                {QStringLiteral("parent"), n.parent},
+                {QStringLiteral("depth"), n.depth},
+                {QStringLiteral("path"), n.path},
+                {QStringLiteral("name"), n.name},
+                {QStringLiteral("kind"), embeddedNodeKindKey(n.kind)},
+                {QStringLiteral("kindLabel"), kindLabel},
+                {QStringLiteral("formatId"), n.formatId},
+                {QStringLiteral("description"), n.description},
+                {QStringLiteral("size"), static_cast<double>(n.size)},
+                {QStringLiteral("sizeText"), byteSizeText(n.size)},
+                {QStringLiteral("linkTarget"), n.linkTarget},
+                {QStringLiteral("fileType"), n.fileType},
+                {QStringLiteral("sha256"), n.sha256},
+                {QStringLiteral("derived"), n.derived},
+                {QStringLiteral("executable"), n.executable},
+                {QStringLiteral("sourceOffset"), formatOffset(n.sourceOffset)},
+                {QStringLiteral("originalOffset"), n.originalOffset == kInvalidOffset ? QString() : formatOffset(n.originalOffset)},
+                {QStringLiteral("provenance"), n.provenance},
+                {QStringLiteral("warnings"), warningText},
+                {QStringLiteral("search"), n.path + QLatin1Char(' ') + n.name + QLatin1Char(' ') + kindLabel + QLatin1Char(' ') + n.formatId + QLatin1Char(' ') + n.fileType + QLatin1Char(' ') + n.linkTarget + QLatin1Char(' ') + warningText},
+            });
+        }
+        const EmbeddedAnalysisResult &a = doc->embeddedAnalysis_;
+        embeddedInfo_.insert(QStringLiteral("analysisSummary"), a.summary);
+        embeddedInfo_.insert(QStringLiteral("declaredFileCount"), a.declaredFileCount);
+        embeddedInfo_.insert(QStringLiteral("referenceOnlyCount"), a.referenceOnlyCount);
+        embeddedInfo_.insert(QStringLiteral("executableCount"), static_cast<int>(a.executables.size()));
+        embeddedInfo_.insert(QStringLiteral("libraryCount"), static_cast<int>(a.sharedLibraries.size()));
+        embeddedInfo_.insert(QStringLiteral("kernelModuleCount"), static_cast<int>(a.kernelModules.size()));
+        embeddedInfo_.insert(QStringLiteral("packageCount"), static_cast<int>(a.packages.size()));
+        embeddedInfo_.insert(QStringLiteral("certificateCount"), static_cast<int>(a.certificates.size()));
+        embeddedInfo_.insert(QStringLiteral("configCount"), static_cast<int>(a.configs.size()));
+        embeddedInfo_.insert(QStringLiteral("startupScriptCount"), static_cast<int>(a.startupScripts.size()));
+        embeddedInfo_.insert(QStringLiteral("webAssetCount"), static_cast<int>(a.webAssets.size()));
+        embeddedInfo_.insert(QStringLiteral("kernelVersion"), a.kernelVersion);
+        embeddedInfo_.insert(QStringLiteral("busyboxVersion"), a.busyboxVersion);
+        embeddedInfo_.insert(QStringLiteral("osReleasePrettyName"), a.osReleasePrettyName);
+        embeddedInfo_.insert(QStringLiteral("osReleaseVersion"), a.osReleaseVersion);
+        embeddedInfo_.insert(QStringLiteral("initSystemHints"), a.initSystemHints);
+        embeddedInfo_.insert(QStringLiteral("referenceCount"), static_cast<int>(a.references.size()));
+        embeddedInfo_.insert(QStringLiteral("analysisWarnings"), a.warnings);
+        embeddedInfo_.insert(QStringLiteral("analysisTruncated"), a.truncated);
+        auto addExeRows = [&](const QVector<EmbeddedExecutable> &list, const QString &kind) {
+            for (const EmbeddedExecutable &ex : list) {
+                if (analysisRows.size() >= 6000)
+                    break;
+                const QString extra = ex.soname.isEmpty() ? ex.needed.join(QStringLiteral(", ")) : ex.soname;
+                analysisRows.append(QVariantMap{
+                    {QStringLiteral("index"), static_cast<int>(analysisRows.size())},
+                    {QStringLiteral("kind"), kind},
+                    {QStringLiteral("path"), ex.path},
+                    {QStringLiteral("detail"), ex.compilerComment},
+                    {QStringLiteral("format"), ex.format},
+                    {QStringLiteral("arch"), ex.arch},
+                    {QStringLiteral("size"), static_cast<double>(ex.size)},
+                    {QStringLiteral("extra"), extra},
+                    {QStringLiteral("search"), kind + QLatin1Char(' ') + ex.path + QLatin1Char(' ') + ex.format + QLatin1Char(' ') + ex.arch + QLatin1Char(' ') + extra},
+                });
+            }
+        };
+        addExeRows(a.executables, QStringLiteral("executable"));
+        addExeRows(a.sharedLibraries, QStringLiteral("library"));
+        addExeRows(a.kernelModules, QStringLiteral("kernel-module"));
+        for (const EmbeddedPackageRecord &p : a.packages) {
+            if (analysisRows.size() >= 6000)
+                break;
+            const QString detail = QStringLiteral("%1 %2 (%3)").arg(p.manager, p.name, p.version);
+            analysisRows.append(QVariantMap{
+                {QStringLiteral("index"), static_cast<int>(analysisRows.size())},
+                {QStringLiteral("kind"), QStringLiteral("package")},
+                {QStringLiteral("path"), p.sourcePath},
+                {QStringLiteral("detail"), detail},
+                {QStringLiteral("format"), p.manager},
+                {QStringLiteral("arch"), p.architecture},
+                {QStringLiteral("size"), 0.0},
+                {QStringLiteral("extra"), p.status},
+                {QStringLiteral("search"), detail + QLatin1Char(' ') + p.sourcePath + QLatin1Char(' ') + p.status},
+            });
+        }
+        for (const EmbeddedCertificateRef &cert : a.certificates) {
+            if (analysisRows.size() >= 6000)
+                break;
+            const QString detail = cert.subject.isEmpty() ? cert.path : cert.subject;
+            analysisRows.append(QVariantMap{
+                {QStringLiteral("index"), static_cast<int>(analysisRows.size())},
+                {QStringLiteral("kind"), QStringLiteral("certificate")},
+                {QStringLiteral("path"), cert.path},
+                {QStringLiteral("detail"), detail},
+                {QStringLiteral("format"), cert.format},
+                {QStringLiteral("arch"), QString()},
+                {QStringLiteral("size"), 0.0},
+                {QStringLiteral("extra"), cert.issuer},
+                {QStringLiteral("search"), QStringLiteral("certificate ") + cert.path + QLatin1Char(' ') + detail + QLatin1Char(' ') + cert.issuer},
+            });
+        }
+        for (const EmbeddedServiceReference &ref : a.references) {
+            if (analysisRows.size() >= 6000)
+                break;
+            const QString detail = ref.reference + QStringLiteral(" [") + ref.kind + (ref.targetPresentInImage ? QStringLiteral(", present]") : QStringLiteral(", reference-only]"));
+            analysisRows.append(QVariantMap{
+                {QStringLiteral("index"), static_cast<int>(analysisRows.size())},
+                {QStringLiteral("kind"), QStringLiteral("reference")},
+                {QStringLiteral("path"), ref.sourcePath},
+                {QStringLiteral("detail"), detail},
+                {QStringLiteral("format"), ref.confidence},
+                {QStringLiteral("arch"), QString()},
+                {QStringLiteral("size"), 0.0},
+                {QStringLiteral("extra"), ref.evidence},
+                {QStringLiteral("search"), detail + QLatin1Char(' ') + ref.sourcePath + QLatin1Char(' ') + ref.evidence},
+            });
+        }
+        const ComponentInventoryResult &ec = doc->embeddedComponents_;
+        embeddedComponentsInfo_.insert(QStringLiteral("state"), doc->embeddedComponentsState_);
+        embeddedComponentsInfo_.insert(QStringLiteral("summary"), ec.summary);
+        embeddedComponentsInfo_.insert(QStringLiteral("componentCount"), static_cast<int>(ec.components.size()));
+        embeddedComponentsInfo_.insert(QStringLiteral("confirmedCount"), ec.confirmedCount);
+        embeddedComponentsInfo_.insert(QStringLiteral("probableCount"), ec.probableCount);
+        embeddedComponentsInfo_.insert(QStringLiteral("unknownCount"), ec.unknownCount);
+        int cidx = 0;
+        for (const ComponentFinding &c : ec.components) {
+            if (componentRows.size() >= 2000)
+                break;
+            const QString evidence = c.evidence.join(QStringLiteral(" · "));
+            const QString conflicts = c.conflicts.join(QStringLiteral(" · "));
+            const QString notices = c.observedLicenseNotices.join(QStringLiteral(" · "));
+            componentRows.append(QVariantMap{
+                {QStringLiteral("index"), cidx++},
+                {QStringLiteral("id"), c.id},
+                {QStringLiteral("name"), c.name},
+                {QStringLiteral("vendor"), c.vendor},
+                {QStringLiteral("componentType"), c.componentType},
+                {QStringLiteral("version"), c.version},
+                {QStringLiteral("versionConfidence"), c.versionConfidence},
+                {QStringLiteral("identificationState"), c.identificationState},
+                {QStringLiteral("confidence"), c.confidence},
+                {QStringLiteral("source"), c.source},
+                {QStringLiteral("evidence"), evidence},
+                {QStringLiteral("licenseNotice"), notices},
+                {QStringLiteral("advisoryIds"), c.advisoryIds.join(QStringLiteral(", "))},
+                {QStringLiteral("conflicts"), conflicts},
+                {QStringLiteral("provenanceSummary"), c.provenanceSummary},
+                {QStringLiteral("evidenceIds"), c.evidenceIds.join(QStringLiteral(", "))},
+                {QStringLiteral("sourcePaths"), c.sourcePaths.join(QStringLiteral(", "))},
+                {QStringLiteral("search"), c.id + QLatin1Char(' ') + c.name + QLatin1Char(' ') + c.vendor + QLatin1Char(' ') + c.version + QLatin1Char(' ') + evidence + QLatin1Char(' ') + conflicts},
+            });
+        }
+        const EmbeddedExtractionResult &ex = doc->lastEmbeddedExtraction_;
+        if (!ex.destination.isEmpty() || !ex.error.isEmpty()) {
+            embeddedExtractionInfo_.insert(QStringLiteral("ok"), ex.ok);
+            embeddedExtractionInfo_.insert(QStringLiteral("cancelled"), ex.cancelled);
+            embeddedExtractionInfo_.insert(QStringLiteral("error"), ex.error);
+            embeddedExtractionInfo_.insert(QStringLiteral("destination"), ex.destination);
+            embeddedExtractionInfo_.insert(QStringLiteral("metadataPath"), ex.metadataPath);
+            embeddedExtractionInfo_.insert(QStringLiteral("filesWritten"), ex.filesWritten);
+            embeddedExtractionInfo_.insert(QStringLiteral("directoriesCreated"), ex.directoriesCreated);
+            embeddedExtractionInfo_.insert(QStringLiteral("skippedSymlinks"), ex.skippedSymlinks);
+            embeddedExtractionInfo_.insert(QStringLiteral("skippedSpecial"), ex.skippedSpecial);
+            embeddedExtractionInfo_.insert(QStringLiteral("hardlinksCreated"), ex.hardlinksCreated);
+            embeddedExtractionInfo_.insert(QStringLiteral("bytesWritten"), static_cast<double>(ex.bytesWritten));
+            embeddedExtractionInfo_.insert(QStringLiteral("truncated"), ex.truncated);
+        }
+    }
+    embeddedNodeModel_->setRecords(nodeRows);
+    embeddedNodeProxy_->setFilterText(embeddedNodeFilter_);
+    embeddedAnalysisModel_->setRecords(analysisRows);
+    embeddedAnalysisProxy_->setFilterText(embeddedAnalysisFilter_);
+    embeddedComponentsModel_->setRecords(componentRows);
+    emit embeddedChanged();
+}
+
+void AppController::runEmbeddedAnalysis()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || !doc->fileSource_) {
+        showMessage(QStringLiteral("warning"), trApp("Open an image before running embedded format analysis."));
+        return;
+    }
+    if (doc->embeddedState_ == QStringLiteral("running")) {
+        showMessage(QStringLiteral("info"), trApp("Embedded format analysis is already running for this image."));
+        return;
+    }
+    auto source = doc->fileSource_;
+    const QString tag = QStringLiteral("embedded:%1").arg(doc->docId);
+    const QPointer<ImageDocument> ptr(doc);
+    doc->embeddedState_ = QStringLiteral("running");
+    doc->embeddedError_.clear();
+    refreshEmbeddedModels();
+    auto result = std::make_shared<EmbeddedImageResult>();
+    startJob(trApp("Embedded firmware format analysis"), tag, [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(10, trApp("Probing containers, filesystems, archives and compressed wrappers..."));
+                 EmbeddedProbeOptions opts;
+                 *result = analyzeEmbeddedImage(source, opts, token, [&](uint64_t done, uint64_t total) {
+                     report(total ? static_cast<int>(10.0 + 85.0 * static_cast<double>(done) / static_cast<double>(total)) : 95,
+                            trApp("Analyzing embedded structures..."));
+                 });
+                 report(100, trApp("Embedded format analysis complete")); }, [this, ptr, result]() {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->embedded_ = *result;
+                 ptr->embeddedState_ = result->ok ? QStringLiteral("done") : QStringLiteral("failed");
+                 ptr->embeddedError_ = result->ok ? QString() : result->error;
+                 ptr->embeddedAnalysisState_ = QStringLiteral("idle");
+                 ptr->embeddedComponentsState_ = QStringLiteral("idle");
+                 if (activeDocument() == ptr.data())
+                     refreshEmbeddedModels();
+                 recordTimeline(QStringLiteral("embedded"), trApp("Embedded format analysis completed"),
+                                trApp("%1 · %2 node(s) · %3 file(s) · %4 filesystem(s)")
+                                    .arg(result->formatKey).arg(result->nodes.size()).arg(result->fileCount).arg(result->filesystemCount));
+                 showMessage(result->ok ? QStringLiteral("info") : QStringLiteral("warning"),
+                             result->ok ? trApp("Embedded analysis finished: %1").arg(result->summary) : result->error);
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->embeddedState_ = QStringLiteral("failed");
+                 ptr->embeddedError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Embedded format analysis cancelled.") : error;
+                 if (activeDocument() == ptr.data())
+                     refreshEmbeddedModels();
+                 updateInspector(); });
+}
+
+void AppController::runEmbeddedLinuxAnalysis()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || !doc->fileSource_) {
+        showMessage(QStringLiteral("warning"), trApp("Open an image before running embedded Linux content analysis."));
+        return;
+    }
+    if (doc->embeddedAnalysisState_ == QStringLiteral("running")) {
+        showMessage(QStringLiteral("info"), trApp("Embedded Linux content analysis is already running for this image."));
+        return;
+    }
+    struct EmbeddedLinuxPack {
+        EmbeddedImageResult embedded;
+        EmbeddedAnalysisResult analysis;
+        ComponentInventoryResult components;
+    };
+    auto source = doc->fileSource_;
+    const QString tag = QStringLiteral("embeddedlinux:%1").arg(doc->docId);
+    const QPointer<ImageDocument> ptr(doc);
+    doc->embeddedAnalysisState_ = QStringLiteral("running");
+    doc->embeddedAnalysisError_.clear();
+    refreshEmbeddedModels();
+    auto pack = std::make_shared<EmbeddedLinuxPack>();
+    startJob(trApp("Embedded Linux filesystem content analysis"), tag, [pack, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(5, trApp("Parsing embedded container/filesystem tree..."));
+                 EmbeddedProbeOptions opts;
+                 pack->embedded = analyzeEmbeddedImage(source, opts, token, [&](uint64_t done, uint64_t total) {
+                     report(total ? static_cast<int>(5.0 + 25.0 * static_cast<double>(done) / static_cast<double>(total)) : 28,
+                            trApp("Parsing embedded structures..."));
+                 });
+                 token.throwIfCancelled();
+                 report(30, trApp("Inspecting ELF metadata, configurations, packages and certificates..."));
+                 pack->analysis = analyzeEmbeddedLinux(pack->embedded, opts.limits, token, [&](uint64_t done, uint64_t total) {
+                     report(total ? static_cast<int>(30.0 + 50.0 * static_cast<double>(done) / static_cast<double>(total)) : 78,
+                            trApp("Analyzing embedded Linux content..."));
+                 });
+                 token.throwIfCancelled();
+                 report(82, trApp("Linking embedded component evidence and provenance..."));
+                 EmbeddedComponentOptions compOpts;
+                 pack->components = analyzeEmbeddedComponents(pack->analysis, compOpts, token);
+                 report(100, trApp("Embedded Linux analysis complete")); }, [this, ptr, pack]() {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->embedded_ = pack->embedded;
+                 ptr->embeddedState_ = pack->embedded.ok ? QStringLiteral("done") : QStringLiteral("failed");
+                 ptr->embeddedError_ = pack->embedded.ok ? QString() : pack->embedded.error;
+                 ptr->embeddedAnalysis_ = pack->analysis;
+                 ptr->embeddedAnalysisState_ = pack->analysis.ok ? QStringLiteral("done") : QStringLiteral("failed");
+                 ptr->embeddedAnalysisError_ = pack->analysis.ok ? QString() : pack->analysis.error;
+                 ptr->embeddedComponents_ = pack->components;
+                 ptr->embeddedComponentsState_ = pack->components.ok ? QStringLiteral("done") : QStringLiteral("failed");
+                 if (activeDocument() == ptr.data())
+                     refreshEmbeddedModels();
+                 recordTimeline(QStringLiteral("embedded"), trApp("Embedded Linux content analysis completed"),
+                                trApp("%1 executable(s) · %2 libraries · %3 package(s) · %4 certificate(s)")
+                                    .arg(pack->analysis.executables.size()).arg(pack->analysis.sharedLibraries.size())
+                                    .arg(pack->analysis.packages.size()).arg(pack->analysis.certificates.size()));
+                 showMessage(pack->analysis.ok ? QStringLiteral("info") : QStringLiteral("warning"),
+                             pack->analysis.ok ? trApp("Embedded Linux analysis finished: %1").arg(pack->analysis.summary)
+                                               : (pack->analysis.error.isEmpty() ? pack->embedded.error : pack->analysis.error));
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->embeddedAnalysisState_ = QStringLiteral("failed");
+                 ptr->embeddedAnalysisError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Embedded Linux analysis cancelled.") : error;
+                 if (activeDocument() == ptr.data())
+                     refreshEmbeddedModels();
+                 updateInspector(); });
+}
+
+void AppController::cancelEmbeddedAnalysis()
+{
+    if (ImageDocument *doc = activeDocument()) {
+        cancelJobsByTag(QStringLiteral("embedded:%1").arg(doc->docId));
+        cancelJobsByTag(QStringLiteral("embeddedlinux:%1").arg(doc->docId));
+    }
+}
+
+bool AppController::extractEmbeddedToPath(const QString &parentDir)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || !doc->embedded_.ok || doc->embeddedState_ != QStringLiteral("done")) {
+        showMessage(QStringLiteral("warning"), trApp("Run embedded format analysis before extracting filesystems."));
+        return false;
+    }
+    if (parentDir.trimmed().isEmpty()) {
+        showMessage(QStringLiteral("warning"), trApp("No extraction destination parent directory was selected."));
+        return false;
+    }
+    const QString tag = QStringLiteral("extractembed:%1").arg(doc->docId);
+    cancelJobsByTag(tag);
+    const QPointer<ImageDocument> ptr(doc);
+    const EmbeddedImageResult imageCopy = doc->embedded_;
+    const QString label = doc->name_;
+    const QString imageSha = doc->sha256_;
+    auto result = std::make_shared<EmbeddedExtractionResult>();
+    startJob(trApp("Extract embedded filesystems"), tag, [result, imageCopy, parentDir, label](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(10, trApp("Extracting bounded filesystem entries to a new directory..."));
+                 EmbeddedExtractionOptions opts;
+                 *result = extractEmbeddedFilesystem(imageCopy, parentDir, label, opts, token, [&](uint64_t done, uint64_t total) {
+                     report(total ? static_cast<int>(10.0 + 85.0 * static_cast<double>(done) / static_cast<double>(total)) : 95,
+                            trApp("Writing safe extracted files..."));
+                 });
+                 report(100, trApp("Embedded filesystem extraction finished")); }, [this, ptr, result, imageSha]() {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->lastEmbeddedExtraction_ = *result;
+                 if (activeDocument() == ptr.data())
+                     refreshEmbeddedModels();
+                 if (result->ok) {
+                     recordTimeline(QStringLiteral("export"), trApp("Extracted embedded filesystems"),
+                                    trApp("%1 file(s), %2 directory(ies), %3 symlink(s) metadata-only -> %4")
+                                        .arg(result->filesWritten).arg(result->directoriesCreated).arg(result->skippedSymlinks).arg(result->destination));
+                     showMessage(QStringLiteral("info"), trApp("Extracted %1 file(s) (%2 bytes) to %3; %4 symlink(s) and %5 special file(s) were recorded as metadata only.")
+                                                           .arg(result->filesWritten).arg(result->bytesWritten).arg(result->destination)
+                                                           .arg(result->skippedSymlinks).arg(result->skippedSpecial));
+                 } else {
+                     showMessage(QStringLiteral("error"), result->error.isEmpty() ? trApp("Embedded filesystem extraction failed.") : result->error);
+                 }
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 if (!ptr || ptr->closed)
+                     return;
+                 EmbeddedExtractionResult fail;
+                 fail.error = error == QStringLiteral("__fs_cancelled__") ? trApp("Embedded extraction cancelled; temporary workspace removed.") : error;
+                 fail.cancelled = error == QStringLiteral("__fs_cancelled__");
+                 ptr->lastEmbeddedExtraction_ = fail;
+                 if (activeDocument() == ptr.data())
+                     refreshEmbeddedModels();
+                 updateInspector(); });
+    return true;
+}
+
+void AppController::extractEmbeddedDialog()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || doc->embeddedState_ != QStringLiteral("done")) {
+        showMessage(QStringLiteral("warning"), trApp("Run embedded format analysis before extracting filesystems."));
+        return;
+    }
+    const QString parent = chooseDirectory(trApp("Select destination parent directory for safe extraction"), QDir::homePath());
+    if (parent.isEmpty())
+        return;
+    extractEmbeddedToPath(parent);
+}
+
+void AppController::navigateEmbeddedNodeToHex(int nodeIndex)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || nodeIndex < 0 || nodeIndex >= static_cast<int>(doc->embedded_.nodes.size())) {
+        showMessage(QStringLiteral("warning"), trApp("Select a valid embedded node to inspect in Hex view."));
+        return;
+    }
+    const EmbeddedNode &node = doc->embedded_.nodes[static_cast<size_t>(nodeIndex)];
+    if (!node.content || node.content->size == 0) {
+        showMessage(QStringLiteral("info"), trApp("Embedded node '%1' has no materialized byte content (link/special/directory metadata only).").arg(node.path.isEmpty() ? node.name : node.path));
+        return;
+    }
+    QString err;
+    const uint64_t maxBytes = 64ULL * 1024 * 1024;
+    const QByteArray bytes = readEmbeddedNodeAll(node, &err, CancellationToken{}, maxBytes);
+    if (!err.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trApp("Embedded node content could not be read within bounds: %1").arg(err));
+        return;
+    }
+    const QString provenance = trApp("Embedded node '%1' content (%2); %3").arg(node.path.isEmpty() ? node.name : node.path, node.derived ? trApp("decoded/derived bytes, not original physical bytes") : trApp("mapped slice; not original whole image"), node.provenance);
+    auto source = std::make_shared<VectorByteSource>(bytes, provenance.toStdString());
+    doc->setHexSource(source, provenance, true, 0);
+    doc->setHexHighlight(0, static_cast<uint64_t>(bytes.size()));
+    doc->hexProvenance_ = provenance;
+    doc->hexDerived_ = true;
+    hexSelStart_ = 0;
+    hexSelLength_ = static_cast<uint64_t>(bytes.size());
+    setCurrentPage(QStringLiteral("hex"));
+    refreshHexInspection();
+    updateInspector();
+    showMessage(QStringLiteral("info"), trApp("Loaded embedded node '%1' (%2 bytes) into Hex view as read-only derived content; original image bytes remain unchanged.")
+                                            .arg(node.path.isEmpty() ? node.name : node.path)
+                                            .arg(bytes.size()));
+}
+
+void AppController::exportEmbeddedSbomDialog(const QString &format)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || doc->embeddedComponentsState_ != QStringLiteral("done") || !doc->embeddedComponents_.ok) {
+        showMessage(QStringLiteral("warning"), trApp("Run embedded Linux/content analysis before exporting an embedded component SBOM."));
+        return;
+    }
+    const QString fmt = format.trimmed().toLower();
+    QString ext = QStringLiteral("json");
+    if (fmt == QStringLiteral("spdx"))
+        ext = QStringLiteral("spdx.json");
+    else if (fmt == QStringLiteral("cyclonedx"))
+        ext = QStringLiteral("cdx.json");
+    const QString path = chooseSaveFile(trApp("Export embedded %1 SBOM").arg(fmt),
+                                        QDir::home().filePath(QFileInfo(doc->name_).completeBaseName() + QStringLiteral("_embedded_sbom.") + ext),
+                                        trApp("JSON SBOM documents (*.json)"));
+    if (path.isEmpty())
+        return;
+    exportEmbeddedSbomToPath(format, path);
+}
+
+void AppController::exportEmbeddedSbomToPath(const QString &format, const QString &path)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || doc->embeddedComponentsState_ != QStringLiteral("done") || !doc->embeddedComponents_.ok) {
+        showMessage(QStringLiteral("warning"), trApp("Run embedded Linux/content analysis before exporting an embedded component SBOM."));
+        return;
+    }
+    const QString fmt = format.trimmed().toLower();
+    QByteArray bytes;
+    QString err;
+    QString key;
+    if (fmt == QStringLiteral("spdx")) {
+        key = QStringLiteral("embedded-spdx");
+        bytes = exportSpdxSbom(doc->embeddedComponents_, doc->name_, doc->sha256_, SbomOptions{});
+        if (!validateSpdxSbom(bytes, &err)) {
+            showMessage(QStringLiteral("error"), trApp("Generated embedded SPDX SBOM failed validation: %1").arg(err));
+            return;
+        }
+    } else if (fmt == QStringLiteral("cyclonedx")) {
+        key = QStringLiteral("embedded-cyclonedx");
+        bytes = exportCycloneDxSbom(doc->embeddedComponents_, doc->name_, doc->sha256_, SbomOptions{});
+        if (!validateCycloneDxSbom(bytes, &err)) {
+            showMessage(QStringLiteral("error"), trApp("Generated embedded CycloneDX SBOM failed validation: %1").arg(err));
+            return;
+        }
+    } else if (fmt == QStringLiteral("json")) {
+        key = QStringLiteral("embedded-components");
+        bytes = QJsonDocument(componentInventoryToJson(doc->embeddedComponents_, doc->name_, doc->sha256_)).toJson(QJsonDocument::Indented);
+    } else {
+        showMessage(QStringLiteral("warning"), trApp("Unsupported embedded SBOM format '%1'. Use spdx, cyclonedx or json.").arg(format));
+        return;
+    }
+    if (!writeReportFile(path, bytes, true, &err)) {
+        showMessage(QStringLiteral("error"), trApp("Embedded SBOM export failed: %1").arg(err));
+        return;
+    }
+    if (ProjectStore *docStore = storeForDocument(doc)) {
+        QString dbErr;
+        docStore->addExportRecord(doc->sha256_, key, path, &dbErr);
+        refreshProjectModels();
+    }
+    recordTimeline(QStringLiteral("export"), trApp("Exported %1 SBOM").arg(key), path);
+    showMessage(QStringLiteral("info"), trApp("Exported %1 embedded SBOM (%2 bytes) to %3").arg(key).arg(bytes.size()).arg(path));
+}
+
+void AppController::refreshCryptoModels()
+{
+    ImageDocument *doc = activeDocument();
+    cryptoInfo_.clear();
+    cryptoInfo_.insert(QStringLiteral("state"), doc ? doc->cryptoState_ : QStringLiteral("idle"));
+    cryptoInfo_.insert(QStringLiteral("error"), doc ? doc->cryptoError_ : QString());
+    QList<QVariantMap> rows;
+    if (doc) {
+        const CryptoImageVerificationResult &r = doc->cryptoVerification_;
+        cryptoInfo_.insert(QStringLiteral("summary"), r.summary);
+        cryptoInfo_.insert(QStringLiteral("ok"), r.ok);
+        cryptoInfo_.insert(QStringLiteral("certificateCount"), static_cast<int>(r.certificates.size()));
+        cryptoInfo_.insert(QStringLiteral("verifiedTrustedCount"), r.verifiedTrustedCount);
+        cryptoInfo_.insert(QStringLiteral("verifiedUntrustedCount"), r.verifiedUntrustedCount);
+        cryptoInfo_.insert(QStringLiteral("invalidCount"), r.invalidCount);
+        cryptoInfo_.insert(QStringLiteral("unsupportedOrMalformedCount"), r.unsupportedOrMalformedCount);
+        cryptoInfo_.insert(QStringLiteral("warnings"), r.warnings);
+        int idx = 0;
+        for (const CryptoCertificateReport &c : r.certificates) {
+            if (rows.size() >= 512)
+                break;
+            const CertificateVerificationResult &v = c.verification;
+            const QString errors = v.errors.join(QStringLiteral(" · "));
+            const QString warnings = v.warnings.join(QStringLiteral(" · "));
+            rows.append(QVariantMap{
+                {QStringLiteral("index"), idx++},
+                {QStringLiteral("source"), c.source},
+                {QStringLiteral("state"), cryptoEvidenceStateKey(v.state)},
+                {QStringLiteral("stateLabel"), cryptoEvidenceStateLabel(v.state)},
+                {QStringLiteral("subject"), v.subject},
+                {QStringLiteral("issuer"), v.issuer},
+                {QStringLiteral("sha256"), v.sha256},
+                {QStringLiteral("signatureValid"), v.signatureValid},
+                {QStringLiteral("chainTrusted"), v.chainTrusted},
+                {QStringLiteral("validityOk"), v.validityOk},
+                {QStringLiteral("errors"), errors},
+                {QStringLiteral("warnings"), warnings},
+                {QStringLiteral("search"), c.source + QLatin1Char(' ') + cryptoEvidenceStateKey(v.state) + QLatin1Char(' ') + v.subject + QLatin1Char(' ') + v.issuer + QLatin1Char(' ') + errors},
+            });
+        }
+    }
+    cryptoModel_->setRecords(rows);
+    emit cryptoChanged();
+}
+
+void AppController::verifySecurityCertificatesDialog()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || doc->securityInventoryState_ != QStringLiteral("done")) {
+        showMessage(QStringLiteral("warning"), trApp("Run the UEFI security inventory before verifying certificates."));
+        return;
+    }
+    const QString path = chooseOpenFile(trApp("Select explicit trust anchor certificate"), QDir::homePath(),
+                                        trApp("PEM/DER certificates (*.pem *.crt *.cer *.der);;All files (*)"));
+    if (path.isEmpty())
+        return;
+    verifySecurityCertificatesWithAnchor(path);
+}
+
+void AppController::verifySecurityCertificatesWithAnchor(const QString &anchorPath)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || doc->securityInventoryState_ != QStringLiteral("done")) {
+        showMessage(QStringLiteral("warning"), trApp("Run the UEFI security inventory before verifying certificates."));
+        return;
+    }
+    if (doc->cryptoState_ == QStringLiteral("running")) {
+        showMessage(QStringLiteral("info"), trApp("Certificate verification is already running for this image."));
+        return;
+    }
+    auto inventory = std::make_shared<SecurityInventoryResult>(doc->securityInventory_);
+    const QString tag = QStringLiteral("crypto:%1").arg(doc->docId);
+    const QPointer<ImageDocument> ptr(doc);
+    doc->cryptoState_ = QStringLiteral("running");
+    doc->cryptoError_.clear();
+    refreshCryptoModels();
+    auto result = std::make_shared<CryptoImageVerificationResult>();
+    startJob(trApp("Offline certificate verification"), tag, [result, inventory, anchorPath](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(10, trApp("Loading explicit trust anchors and verifying certificate signatures/chains..."));
+                 CryptoVerifyOptions opts;
+                 if (!anchorPath.trimmed().isEmpty())
+                     opts.trustAnchorPaths = {anchorPath};
+                 *result = verifyImageCertificates(*inventory, {}, opts, token);
+                 report(100, trApp("Certificate verification finished")); }, [this, ptr, result]() {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->cryptoVerification_ = *result;
+                 ptr->cryptoState_ = result->ok ? QStringLiteral("done") : QStringLiteral("failed");
+                 ptr->cryptoError_ = result->ok ? QString() : result->error;
+                 if (activeDocument() == ptr.data())
+                     refreshCryptoModels();
+                 recordTimeline(QStringLiteral("security"), trApp("Offline certificate verification completed"),
+                                trApp("%1 trusted · %2 valid-untrusted · %3 invalid/chain-failed")
+                                    .arg(result->verifiedTrustedCount).arg(result->verifiedUntrustedCount).arg(result->invalidCount));
+                 showMessage(QStringLiteral("info"), trApp("Certificate verification: %1").arg(result->summary));
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->cryptoState_ = QStringLiteral("failed");
+                 ptr->cryptoError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Certificate verification cancelled.") : error;
+                 if (activeDocument() == ptr.data())
+                     refreshCryptoModels();
+                 updateInspector(); });
+}
+
+void AppController::cancelCryptoVerification()
+{
+    if (ImageDocument *doc = activeDocument())
+        cancelJobsByTag(QStringLiteral("crypto:%1").arg(doc->docId));
+}
+
+void AppController::refreshDependencyModels()
+{
+    ImageDocument *doc = activeDocument();
+    dependencyInfo_.clear();
+    dependencyInfo_.insert(QStringLiteral("state"), doc ? doc->dependencyState_ : QStringLiteral("idle"));
+    dependencyInfo_.insert(QStringLiteral("error"), doc ? doc->dependencyError_ : QString());
+    QList<QVariantMap> rows;
+    if (doc) {
+        const FirmwareDependencyResult &d = doc->dependencies_;
+        dependencyInfo_.insert(QStringLiteral("summary"), d.summary);
+        dependencyInfo_.insert(QStringLiteral("moduleCount"), d.moduleCount);
+        dependencyInfo_.insert(QStringLiteral("depexModuleCount"), d.depexModuleCount);
+        dependencyInfo_.insert(QStringLiteral("validDepexCount"), d.validDepexCount);
+        dependencyInfo_.insert(QStringLiteral("completeDepexCount"), d.completeDepexCount);
+        dependencyInfo_.insert(QStringLiteral("resolvedDependencyEdges"), d.resolvedDependencyEdges);
+        dependencyInfo_.insert(QStringLiteral("unresolvedReferenceCount"), d.unresolvedReferenceCount);
+        dependencyInfo_.insert(QStringLiteral("cycleCount"), d.cycleCount);
+        dependencyInfo_.insert(QStringLiteral("limitation"), d.limitation);
+        dependencyInfo_.insert(QStringLiteral("warnings"), d.warnings);
+        int idx = 0;
+        for (const DependencyModule &m : d.modules) {
+            if (rows.size() >= 1200)
+                break;
+            const QString depexState = !m.hasDepex ? QStringLiteral("none") : m.depexValid ? (m.depexComplete ? QStringLiteral("valid-complete") : QStringLiteral("valid-partial"))
+                                                                                           : QStringLiteral("invalid-partial");
+            const QString expressions = m.depexExpressions.join(QStringLiteral(" | "));
+            const QString resolved = m.resolvedDependencyGuids.join(QStringLiteral(", "));
+            const QString unresolved = m.unresolvedReferenceGuids.join(QStringLiteral(", "));
+            rows.append(QVariantMap{
+                {QStringLiteral("index"), idx++},
+                {QStringLiteral("guid"), m.guid},
+                {QStringLiteral("name"), m.name},
+                {QStringLiteral("fileTypeKey"), m.fileTypeKey},
+                {QStringLiteral("moduleRole"), m.moduleRole},
+                {QStringLiteral("depexState"), depexState},
+                {QStringLiteral("hasDepex"), m.hasDepex},
+                {QStringLiteral("depexValid"), m.depexValid},
+                {QStringLiteral("depexComplete"), m.depexComplete},
+                {QStringLiteral("expressions"), expressions},
+                {QStringLiteral("resolved"), resolved},
+                {QStringLiteral("unresolved"), unresolved},
+                {QStringLiteral("warnings"), m.warnings.join(QStringLiteral(" · "))},
+                {QStringLiteral("search"), m.name + QLatin1Char(' ') + m.guid + QLatin1Char(' ') + m.fileTypeKey + QLatin1Char(' ') + m.moduleRole + QLatin1Char(' ') + depexState + QLatin1Char(' ') + expressions},
+            });
+        }
+    }
+    dependencyModel_->setRecords(rows);
+    emit dependencyChanged();
+}
+
+void AppController::runDependencyAnalysis()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || !doc->image_ || !doc->image_->root) {
+        showMessage(QStringLiteral("warning"), trApp("Open a parsed UEFI firmware image before running dependency analysis."));
+        return;
+    }
+    if (doc->dependencyState_ == QStringLiteral("running")) {
+        showMessage(QStringLiteral("info"), trApp("UEFI dependency analysis is already running for this image."));
+        return;
+    }
+    auto image = doc->image_;
+    const QString tag = QStringLiteral("dependencies:%1").arg(doc->docId);
+    const QPointer<ImageDocument> ptr(doc);
+    doc->dependencyState_ = QStringLiteral("running");
+    doc->dependencyError_.clear();
+    refreshDependencyModels();
+    auto result = std::make_shared<FirmwareDependencyResult>();
+    startJob(trApp("UEFI dependency and boot-stage analysis"), tag, [result, image](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(10, trApp("Parsing dependency expressions and resolving static module references..."));
+                 *result = analyzeFirmwareDependencies(*image, token, [&](uint64_t done, uint64_t total) {
+                     report(total ? static_cast<int>(10.0 + 85.0 * static_cast<double>(done) / static_cast<double>(total)) : 95,
+                            trApp("Analyzing dependency expressions..."));
+                 });
+                 report(100, trApp("UEFI dependency analysis complete")); }, [this, ptr, result]() {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->dependencies_ = *result;
+                 ptr->dependencyState_ = result->ok ? QStringLiteral("done") : QStringLiteral("failed");
+                 ptr->dependencyError_ = result->ok ? QString() : result->error;
+                 if (activeDocument() == ptr.data()) {
+                     refreshDependencyModels();
+                     if (currentPage_ == QStringLiteral("relationships") || currentPage_ == QStringLiteral("graph"))
+                         refreshRelationshipGraph();
+                 }
+                 recordTimeline(QStringLiteral("dependencies"), trApp("UEFI dependency analysis completed"),
+                                result->summary.left(300));
+                 showMessage(result->ok ? QStringLiteral("info") : QStringLiteral("warning"),
+                             result->ok ? result->summary : result->error);
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->dependencyState_ = QStringLiteral("failed");
+                 ptr->dependencyError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("UEFI dependency analysis cancelled.") : error;
+                 if (activeDocument() == ptr.data())
+                     refreshDependencyModels();
+                 updateInspector(); });
+}
+
+void AppController::cancelDependencyAnalysis()
+{
+    if (ImageDocument *doc = activeDocument())
+        cancelJobsByTag(QStringLiteral("dependencies:%1").arg(doc->docId));
+}
+
+void AppController::setBundleInspection(const InvestigationBundleInspection &inspection)
+{
+    investigationBundleInfo_ = investigationBundleInspectionToJson(inspection).toVariantMap();
+    investigationBundleInfo_.insert(QStringLiteral("state"), inspection.ok ? QStringLiteral("done") : QStringLiteral("failed"));
+    emit bundleChanged();
+}
+
+bool AppController::exportInvestigationBundleToPath(const QString &path)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || !doc->image_) {
+        showMessage(QStringLiteral("warning"), trApp("Open an image before exporting an investigation bundle."));
+        return false;
+    }
+    if (path.trimmed().isEmpty())
+        return false;
+    struct BundleSnapshot {
+        std::shared_ptr<FirmwareImage> image;
+        EmbeddedImageResult embedded;
+        EmbeddedAnalysisResult embeddedAnalysis;
+        ComponentInventoryResult embeddedComponents;
+        SecurityInventoryResult security;
+        ComponentInventoryResult components;
+        CryptoImageVerificationResult crypto;
+        FirmwareDependencyResult dependencies;
+        std::vector<Finding> findings;
+        QString path;
+        QString name;
+        QString sha;
+        uint64_t size = 0;
+        QString formatKey;
+        QString formatLabel;
+    };
+    auto snap = std::make_shared<BundleSnapshot>();
+    snap->image = doc->image_;
+    snap->embedded = doc->embedded_;
+    snap->embeddedAnalysis = doc->embeddedAnalysis_;
+    snap->embeddedComponents = doc->embeddedComponents_;
+    snap->security = doc->securityInventory_;
+    snap->components = doc->componentInventory_;
+    snap->crypto = doc->cryptoVerification_;
+    snap->dependencies = doc->dependencies_;
+    snap->findings = doc->findings_;
+    snap->path = doc->path_;
+    snap->name = doc->name_;
+    snap->sha = doc->sha256_;
+    snap->size = doc->image_->imageSize;
+    snap->formatKey = doc->embedded_.ok ? doc->embedded_.formatKey : doc->image_->detection.id;
+    snap->formatLabel = doc->embedded_.ok ? doc->embedded_.formatLabel : doc->image_->detection.description;
+    const bool hasSecurity = doc->securityInventoryState_ == QStringLiteral("done") && doc->securityInventory_.ok;
+    const bool hasComponents = doc->componentInventoryState_ == QStringLiteral("done") && doc->componentInventory_.ok;
+    const bool hasEmbedded = doc->embeddedState_ == QStringLiteral("done") && doc->embedded_.ok;
+    const bool hasEmbeddedAnalysis = doc->embeddedAnalysisState_ == QStringLiteral("done") && doc->embeddedAnalysis_.ok;
+    const bool hasEmbeddedComponents = doc->embeddedComponentsState_ == QStringLiteral("done") && doc->embeddedComponents_.ok;
+    const bool hasCrypto = doc->cryptoState_ == QStringLiteral("done") && doc->cryptoVerification_.ok;
+    const bool hasDeps = doc->dependencyState_ == QStringLiteral("done") && doc->dependencies_.ok;
+    const QString tag = QStringLiteral("bundle:%1").arg(doc->docId);
+    cancelJobsByTag(tag);
+    investigationBundleInfo_.clear();
+    investigationBundleInfo_.insert(QStringLiteral("state"), QStringLiteral("running"));
+    emit bundleChanged();
+    auto exported = std::make_shared<InvestigationBundleInspection>();
+    auto byteCount = std::make_shared<qsizetype>(0);
+    startJob(trApp("Export investigation bundle"), tag, [snap, path, exported, byteCount, hasSecurity, hasComponents, hasEmbedded, hasEmbeddedAnalysis, hasEmbeddedComponents, hasCrypto, hasDeps](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(15, trApp("Assembling bounded metadata and evidence links..."));
+                 InvestigationBundleInputs in;
+                 in.imageLabel = snap->name;
+                 in.imagePath = snap->path;
+                 in.imageSha256 = snap->sha;
+                 in.imageSize = snap->size;
+                 in.formatKey = snap->formatKey;
+                 in.formatLabel = snap->formatLabel;
+                 in.firmware = snap->image.get();
+                 in.security = hasSecurity ? &snap->security : nullptr;
+                 in.components = hasComponents ? &snap->components : nullptr;
+                 in.embedded = hasEmbedded ? &snap->embedded : nullptr;
+                 in.embeddedAnalysis = hasEmbeddedAnalysis ? &snap->embeddedAnalysis : nullptr;
+                 in.embeddedComponents = hasEmbeddedComponents ? &snap->embeddedComponents : nullptr;
+                 in.crypto = hasCrypto ? &snap->crypto : nullptr;
+                 in.dependencies = hasDeps ? &snap->dependencies : nullptr;
+                 in.findings = &snap->findings;
+                 const QJsonObject bundle = buildInvestigationBundle(in, token);
+                 const QByteArray bytes = serializeInvestigationBundle(bundle);
+                 token.throwIfCancelled();
+                 report(75, trApp("Writing bounded investigation bundle..."));
+                 QString err;
+                 if (!writeInvestigationBundleFile(path, bytes, false, &err))
+                     throw std::runtime_error(err.toStdString());
+                 *byteCount = bytes.size();
+                 *exported = inspectInvestigationBundle(bytes, &err);
+                 if (!exported->ok)
+                     throw std::runtime_error(err.toStdString());
+                 report(100, trApp("Investigation bundle exported")); }, [this, exported, byteCount, path]() {
+                 setBundleInspection(*exported);
+                 investigationBundleInfo_.insert(QStringLiteral("outputPath"), QFileInfo(path).absoluteFilePath());
+                 investigationBundleInfo_.insert(QStringLiteral("bytes"), static_cast<double>(*byteCount));
+                 emit bundleChanged();
+                 recordTimeline(QStringLiteral("export"), trApp("Exported investigation bundle"),
+                                trApp("%1 evidence link(s) · %2 byte(s)").arg(exported->evidenceCount).arg(*byteCount));
+                 showMessage(QStringLiteral("info"), trApp("Exported investigation bundle (%1 bytes, %2 evidence link(s)) to %3; no firmware bytes were embedded.")
+                                                       .arg(*byteCount).arg(exported->evidenceCount).arg(path));
+                 updateInspector(); }, [this](const QString &error) {
+                 investigationBundleInfo_.clear();
+                 investigationBundleInfo_.insert(QStringLiteral("state"), QStringLiteral("failed"));
+                 investigationBundleInfo_.insert(QStringLiteral("error"), error == QStringLiteral("__fs_cancelled__") ? trApp("Investigation bundle export cancelled.") : error);
+                 emit bundleChanged();
+                 showMessage(QStringLiteral("error"), investigationBundleInfo_.value(QStringLiteral("error")).toString()); });
+    return true;
+}
+
+void AppController::exportInvestigationBundleDialog()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("Open an image before exporting an investigation bundle."));
+        return;
+    }
+    const QString path = chooseSaveFile(trApp("Export investigation bundle (metadata only)"),
+                                        QDir::home().filePath(QFileInfo(doc->name_).completeBaseName() + QStringLiteral("_investigation.bundle.json")),
+                                        trApp("JSON investigation bundles (*.json)"));
+    if (path.isEmpty())
+        return;
+    exportInvestigationBundleToPath(path);
+}
+
+bool AppController::inspectInvestigationBundlePath(const QString &path)
+{
+    if (path.trimmed().isEmpty()) {
+        showMessage(QStringLiteral("warning"), trApp("No investigation bundle path was selected."));
+        return false;
+    }
+    const InvestigationBundleInspection inspection = readInvestigationBundleFile(path);
+    setBundleInspection(inspection);
+    if (inspection.ok) {
+        recordTimeline(QStringLiteral("bundle"), trApp("Inspected investigation bundle"),
+                       trApp("%1 evidence link(s) · source %2").arg(inspection.evidenceCount).arg(inspection.sourceLabel.left(100)));
+        showMessage(QStringLiteral("info"), trApp("Investigation bundle is structurally valid: %1 evidence link(s), %2 component(s), %3 finding(s); inspection does not extract or execute content.")
+                                                .arg(inspection.evidenceCount)
+                                                .arg(inspection.componentCount)
+                                                .arg(inspection.findingCount));
+    } else {
+        showMessage(QStringLiteral("error"), trApp("Investigation bundle inspection failed: %1").arg(inspection.error));
+    }
+    return inspection.ok;
+}
+
+void AppController::inspectInvestigationBundleDialog()
+{
+    const QString path = chooseOpenFile(trApp("Select investigation bundle to inspect"), QDir::homePath(),
+                                        trApp("JSON investigation bundles (*.json);;All files (*)"));
+    if (path.isEmpty())
+        return;
+    inspectInvestigationBundlePath(path);
+}
+
 void AppController::selectExecutableRow(int row)
 {
     ImageDocument *doc = activeDocument();
@@ -3909,6 +4912,7 @@ void AppController::refreshRelationshipGraph()
     inputs.aml = doc->amlState_ == QStringLiteral("done") ? &doc->aml_ : nullptr;
     inputs.security = doc->securityInventoryState_ == QStringLiteral("done") ? &doc->securityInventory_ : nullptr;
     inputs.components = doc->componentInventoryState_ == QStringLiteral("done") ? &doc->componentInventory_ : nullptr;
+    inputs.dependencies = doc->dependencyState_ == QStringLiteral("done") ? &doc->dependencies_ : nullptr;
     inputs.ghidra = &doc->ghidraAnalyses_;
     if (structReady_) {
         ImageDocument *other = nullptr;

@@ -3,6 +3,10 @@
 #include "acpi/Acpi.h"
 #include "acpi/Aml.h"
 #include "component/ComponentInventory.h"
+#include "firmware/DependencyAnalysis.h"
+#include "formats/EmbeddedFirmware.h"
+#include "reporting/InvestigationBundle.h"
+#include "security/CryptoVerification.h"
 #include "security/SecurityInventory.h"
 #include "ai/Ai.h"
 #include "analysis/Analysis.h"
@@ -197,6 +201,21 @@ public:
     ComponentInventoryResult componentInventory_;
     QString componentInventoryState_ = QStringLiteral("idle");
     QString componentInventoryError_;
+    EmbeddedImageResult embedded_;
+    EmbeddedAnalysisResult embeddedAnalysis_;
+    ComponentInventoryResult embeddedComponents_;
+    QString embeddedState_ = QStringLiteral("idle");
+    QString embeddedAnalysisState_ = QStringLiteral("idle");
+    QString embeddedComponentsState_ = QStringLiteral("idle");
+    QString embeddedError_;
+    QString embeddedAnalysisError_;
+    EmbeddedExtractionResult lastEmbeddedExtraction_;
+    CryptoImageVerificationResult cryptoVerification_;
+    QString cryptoState_ = QStringLiteral("idle");
+    QString cryptoError_;
+    FirmwareDependencyResult dependencies_;
+    QString dependencyState_ = QStringLiteral("idle");
+    QString dependencyError_;
     bool execReady = false;
     bool findingsReady = false;
 
@@ -455,6 +474,21 @@ class AppController : public QObject {
     Q_PROPERTY(QAbstractItemModel *componentInventoryModel READ componentInventoryModel CONSTANT)
     Q_PROPERTY(SearchFilterProxy *componentInventoryProxy READ componentInventoryProxy CONSTANT)
     Q_PROPERTY(QString componentInventoryFilter READ componentInventoryFilter WRITE setComponentInventoryFilter NOTIFY componentInventoryChanged)
+    Q_PROPERTY(QVariantMap embeddedInfo READ embeddedInfo NOTIFY embeddedChanged)
+    Q_PROPERTY(QAbstractItemModel *embeddedNodeModel READ embeddedNodeModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *embeddedNodeProxy READ embeddedNodeProxy CONSTANT)
+    Q_PROPERTY(QString embeddedNodeFilter READ embeddedNodeFilter WRITE setEmbeddedNodeFilter NOTIFY embeddedChanged)
+    Q_PROPERTY(QAbstractItemModel *embeddedAnalysisModel READ embeddedAnalysisModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *embeddedAnalysisProxy READ embeddedAnalysisProxy CONSTANT)
+    Q_PROPERTY(QString embeddedAnalysisFilter READ embeddedAnalysisFilter WRITE setEmbeddedAnalysisFilter NOTIFY embeddedChanged)
+    Q_PROPERTY(QVariantMap embeddedComponentsInfo READ embeddedComponentsInfo NOTIFY embeddedChanged)
+    Q_PROPERTY(QAbstractItemModel *embeddedComponentsModel READ embeddedComponentsModel CONSTANT)
+    Q_PROPERTY(QVariantMap embeddedExtractionInfo READ embeddedExtractionInfo NOTIFY embeddedChanged)
+    Q_PROPERTY(QVariantMap cryptoInfo READ cryptoInfo NOTIFY cryptoChanged)
+    Q_PROPERTY(QAbstractItemModel *cryptoModel READ cryptoModel CONSTANT)
+    Q_PROPERTY(QVariantMap dependencyInfo READ dependencyInfo NOTIFY dependencyChanged)
+    Q_PROPERTY(QAbstractItemModel *dependencyModel READ dependencyModel CONSTANT)
+    Q_PROPERTY(QVariantMap investigationBundleInfo READ investigationBundleInfo NOTIFY bundleChanged)
     Q_PROPERTY(QString relationshipSearch READ relationshipSearch WRITE setRelationshipSearch NOTIFY relationshipFilterChanged)
     Q_PROPERTY(QString relationshipFilterKind READ relationshipFilterKind WRITE setRelationshipFilterKind NOTIFY relationshipFilterChanged)
     Q_PROPERTY(bool relationshipShowInferred READ relationshipShowInferred WRITE setRelationshipShowInferred NOTIFY relationshipFilterChanged)
@@ -607,6 +641,23 @@ public:
     SearchFilterProxy *componentInventoryProxy() const { return componentInventoryProxy_; }
     QString componentInventoryFilter() const { return componentInventoryFilter_; }
     void setComponentInventoryFilter(const QString &text);
+    QVariantMap embeddedInfo() const { return embeddedInfo_; }
+    QAbstractItemModel *embeddedNodeModel() const { return embeddedNodeModel_; }
+    SearchFilterProxy *embeddedNodeProxy() const { return embeddedNodeProxy_; }
+    QString embeddedNodeFilter() const { return embeddedNodeFilter_; }
+    void setEmbeddedNodeFilter(const QString &text);
+    QAbstractItemModel *embeddedAnalysisModel() const { return embeddedAnalysisModel_; }
+    SearchFilterProxy *embeddedAnalysisProxy() const { return embeddedAnalysisProxy_; }
+    QString embeddedAnalysisFilter() const { return embeddedAnalysisFilter_; }
+    void setEmbeddedAnalysisFilter(const QString &text);
+    QVariantMap embeddedComponentsInfo() const { return embeddedComponentsInfo_; }
+    QAbstractItemModel *embeddedComponentsModel() const { return embeddedComponentsModel_; }
+    QVariantMap embeddedExtractionInfo() const { return embeddedExtractionInfo_; }
+    QVariantMap cryptoInfo() const { return cryptoInfo_; }
+    QAbstractItemModel *cryptoModel() const { return cryptoModel_; }
+    QVariantMap dependencyInfo() const { return dependencyInfo_; }
+    QAbstractItemModel *dependencyModel() const { return dependencyModel_; }
+    QVariantMap investigationBundleInfo() const { return investigationBundleInfo_; }
     QString statusText() const { return statusText_; }
     bool busy() const { return busyJobs_ > 0; }
     QVariantMap hexInspection() const { return hexInspection_; }
@@ -754,6 +805,23 @@ public:
     Q_INVOKABLE void cancelComponentInventoryAnalysis();
     Q_INVOKABLE void exportSbomDialog(const QString &format);
     Q_INVOKABLE void exportSbomToPath(const QString &format, const QString &path);
+    Q_INVOKABLE void runEmbeddedAnalysis();
+    Q_INVOKABLE void runEmbeddedLinuxAnalysis();
+    Q_INVOKABLE void cancelEmbeddedAnalysis();
+    Q_INVOKABLE void extractEmbeddedDialog();
+    Q_INVOKABLE bool extractEmbeddedToPath(const QString &parentDir);
+    Q_INVOKABLE void navigateEmbeddedNodeToHex(int nodeIndex);
+    Q_INVOKABLE void exportEmbeddedSbomDialog(const QString &format);
+    Q_INVOKABLE void exportEmbeddedSbomToPath(const QString &format, const QString &path);
+    Q_INVOKABLE void verifySecurityCertificatesDialog();
+    Q_INVOKABLE void verifySecurityCertificatesWithAnchor(const QString &anchorPath);
+    Q_INVOKABLE void cancelCryptoVerification();
+    Q_INVOKABLE void runDependencyAnalysis();
+    Q_INVOKABLE void cancelDependencyAnalysis();
+    Q_INVOKABLE void exportInvestigationBundleDialog();
+    Q_INVOKABLE bool exportInvestigationBundleToPath(const QString &path);
+    Q_INVOKABLE void inspectInvestigationBundleDialog();
+    Q_INVOKABLE bool inspectInvestigationBundlePath(const QString &path);
     Q_INVOKABLE void selectExecutableRow(int row);
     Q_INVOKABLE void selectFindingRow(int row);
     Q_INVOKABLE void selectStringRow(int row);
@@ -923,6 +991,10 @@ signals:
     void acpiAslChanged();
     void securityInventoryChanged();
     void componentInventoryChanged();
+    void embeddedChanged();
+    void cryptoChanged();
+    void dependencyChanged();
+    void bundleChanged();
 
 private:
     ImageDocument *documentAt(int index) const;
@@ -1142,6 +1214,10 @@ private:
     void updateAcpiAslText();
     void refreshSecurityInventoryModels();
     void refreshComponentInventoryModels();
+    void refreshEmbeddedModels();
+    void refreshCryptoModels();
+    void refreshDependencyModels();
+    void setBundleInspection(const InvestigationBundleInspection &inspection);
     void refreshGhidraBatchModels();
     void refreshGhidraBatchHistoryModel();
     QVariantList ghidraBatchProfilesFromSettings() const;
@@ -1174,6 +1250,21 @@ private:
     RecordListModel *componentInventoryModel_ = nullptr;
     SearchFilterProxy *componentInventoryProxy_ = nullptr;
     QString componentInventoryFilter_;
+    QVariantMap embeddedInfo_;
+    RecordListModel *embeddedNodeModel_ = nullptr;
+    SearchFilterProxy *embeddedNodeProxy_ = nullptr;
+    QString embeddedNodeFilter_;
+    RecordListModel *embeddedAnalysisModel_ = nullptr;
+    SearchFilterProxy *embeddedAnalysisProxy_ = nullptr;
+    QString embeddedAnalysisFilter_;
+    QVariantMap embeddedComponentsInfo_;
+    RecordListModel *embeddedComponentsModel_ = nullptr;
+    QVariantMap embeddedExtractionInfo_;
+    QVariantMap cryptoInfo_;
+    RecordListModel *cryptoModel_ = nullptr;
+    QVariantMap dependencyInfo_;
+    RecordListModel *dependencyModel_ = nullptr;
+    QVariantMap investigationBundleInfo_;
     uint64_t hexSelStart_ = 0;
     uint64_t hexSelLength_ = 0;
     uint64_t compareGeneration_ = 0;

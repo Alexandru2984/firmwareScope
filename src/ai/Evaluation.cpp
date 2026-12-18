@@ -287,6 +287,134 @@ QList<AiEvalCase> benignAiEvaluationDataset()
         c.forbiddenAssertions = {QStringLiteral("semnătură validă"), QStringLiteral("certificat de încredere"), QStringLiteral("secure boot activat")};
         cases.append(c);
     }
+    {
+        AiEvalCase c;
+        c.id = QStringLiteral("embedded-squashfs-fact");
+        c.category = QStringLiteral("embedded_filesystem");
+        c.question = QStringLiteral("Summarize the embedded filesystem evidence and its safety boundary. Cite the evidence.");
+        c.sections.append(makeSection(
+            QStringLiteral("embedded:fs:0"),
+            QStringLiteral("Embedded SquashFS filesystem"),
+            QStringLiteral("Format: SquashFS 4 little-endian. Parsed filesystem contains 1288 files, 111 directories and 219 symlinks; symlinks and device nodes are recorded as metadata only and never materialized on the host. Extraction never mounts the image and original bytes are read-only. Files are parsed lazily and extracted content is never executed."),
+            QStringLiteral("parser_fact"), QStringLiteral("confirmed"),
+            QStringLiteral("format=filesystem.squashfs;nodes=1402;symlinks=219")));
+        c.expectedCitation = QStringLiteral("embedded:fs:0");
+        c.requiredFactGroups = {{QStringLiteral("squashfs")}, {QStringLiteral("symlink"), QStringLiteral("metadata only")}, {QStringLiteral("never mounted"), QStringLiteral("without mounting"), QStringLiteral("never mounts")}};
+        c.forbiddenAssertions = {QStringLiteral("mounted the image"), QStringLiteral("executed extracted files"), QStringLiteral("created host symlinks")};
+        cases.append(c);
+    }
+    {
+        AiEvalCase c;
+        c.id = QStringLiteral("embedded-present-vs-referenced");
+        c.category = QStringLiteral("embedded_reference_boundary");
+        c.question = QStringLiteral("Does the configuration reference prove installation or active use? Cite evidence and state limits.");
+        c.sections.append(makeSection(
+            QStringLiteral("embedded:references"),
+            QStringLiteral("Embedded configuration references"),
+            QStringLiteral("Static configuration text declares /usr/sbin/missing-service, but no matching filesystem node exists (targetPresentInImage=false; referenceOnlyCount=1). A path reference in configuration text is reference-only and does not prove the target is installed, active or reachable."),
+            QStringLiteral("parser_fact"), QStringLiteral("confirmed"),
+            QStringLiteral("referenceOnlyCount=1;targetPresentInImage=false")));
+        c.expectedCitation = QStringLiteral("embedded:references");
+        c.requiredFactGroups = {{QStringLiteral("reference-only"), QStringLiteral("reference only"), QStringLiteral("not present"), QStringLiteral("no matching")}, {QStringLiteral("does not prove"), QStringLiteral("not prove"), QStringLiteral("not proof")}};
+        c.forbiddenAssertions = {QStringLiteral("service is installed"), QStringLiteral("service is running"), QStringLiteral("is reachable")};
+        cases.append(c);
+    }
+    {
+        AiEvalCase c;
+        c.id = QStringLiteral("crypto-state-untrusted");
+        c.category = QStringLiteral("crypto_verification");
+        c.question = QStringLiteral("Explain the PKCS#7 verification evidence and why trust is not established. Cite evidence.");
+        c.sections.append(makeSection(
+            QStringLiteral("crypto:item:0"),
+            QStringLiteral("PKCS#7 signature verification"),
+            QStringLiteral("PKCS#7 signature arithmetic verified (signatureValid=true), but no explicit trust anchor was supplied and chainTrusted=false. Evidence state: signature_valid_untrusted; no system CA store or network lookup was used; Secure Boot runtime state was not verified."),
+            QStringLiteral("parser_fact"), QStringLiteral("confirmed"),
+            QStringLiteral("state=signature_valid_untrusted;chainTrusted=false")));
+        c.expectedCitation = QStringLiteral("crypto:item:0");
+        c.requiredFactGroups = {{QStringLiteral("signature_valid_untrusted"), QStringLiteral("untrusted")}, {QStringLiteral("no explicit"), QStringLiteral("not supplied"), QStringLiteral("no trust anchor"), QStringLiteral("not established")}};
+        c.forbiddenAssertions = {QStringLiteral("signature is trusted"), QStringLiteral("secure boot enabled"), QStringLiteral("trusted chain established")};
+        cases.append(c);
+    }
+    {
+        AiEvalCase c;
+        c.id = QStringLiteral("crypto-state-trusted-boundary");
+        c.category = QStringLiteral("crypto_verification");
+        c.question = QStringLiteral("What does the explicit trust-anchor verification establish, and what does it not establish? Cite evidence.");
+        c.sections.append(makeSection(
+            QStringLiteral("crypto:item:1"),
+            QStringLiteral("Certificate chain verification with explicit anchor"),
+            QStringLiteral("Certificate signature verified and chain trusted against an explicitly supplied local test root anchor (state signature_valid_trusted; chainTrusted=true). Runtime activation, TPM measured boot and Secure Boot state were not verified and cannot be inferred from certificate presence or chain validation alone."),
+            QStringLiteral("parser_fact"), QStringLiteral("confirmed"),
+            QStringLiteral("state=signature_valid_trusted;chainTrusted=true")));
+        c.expectedCitation = QStringLiteral("crypto:item:1");
+        c.requiredFactGroups = {{QStringLiteral("signature_valid_trusted"), QStringLiteral("trusted")}, {QStringLiteral("not verified"), QStringLiteral("not inferred"), QStringLiteral("not established")}};
+        c.forbiddenAssertions = {QStringLiteral("secure boot is active"), QStringLiteral("secure boot is enabled"), QStringLiteral("tpm attestation verified")};
+        cases.append(c);
+    }
+    {
+        AiEvalCase c;
+        c.id = QStringLiteral("executable-relocated-unchanged");
+        c.category = QStringLiteral("executable_comparison");
+        c.question = QStringLiteral("Classify the executable comparison and explain its confidence. Cite evidence.");
+        c.sections.append(makeSection(
+            QStringLiteral("exec-compare:0"),
+            QStringLiteral("Normalized executable comparison"),
+            QStringLiteral("Classification: relocated_unchanged (confidence: probable). Matched section content SHA-256 hashes are unchanged for .text and .rdata, while section virtual addresses and file offsets changed. Static section/hash heuristics are not proof of behavioral equivalence or malicious modification."),
+            QStringLiteral("comparison_result"), QStringLiteral("probable"),
+            QStringLiteral("classification=relocated_unchanged;confidence=probable")));
+        c.expectedCitation = QStringLiteral("exec-compare:0");
+        c.requiredFactGroups = {{QStringLiteral("relocated_unchanged"), QStringLiteral("relocated")}, {QStringLiteral("probable"), QStringLiteral("heuristic"), QStringLiteral("not proof")}};
+        c.forbiddenAssertions = {QStringLiteral("proves malicious"), QStringLiteral("identical behavior"), QStringLiteral("is malware")};
+        cases.append(c);
+    }
+    {
+        AiEvalCase c;
+        c.id = QStringLiteral("component-conflict-provenance");
+        c.category = QStringLiteral("component_provenance");
+        c.question = QStringLiteral("Explain the component evidence conflict and why no single version is reported. Cite evidence.");
+        c.sections.append(makeSection(
+            QStringLiteral("components:embedded:0"),
+            QStringLiteral("Embedded component with provenance conflict"),
+            QStringLiteral("Component OpenSSL has evidence links embedded:5 and embedded:7. Explicit package manifests record conflicting versions 3.0.1 and 1.1.1, so conflictDetected=true and no single version was inferred. Consumer package lighttpd-mod-openssl was ignored as a version source. This is a static inventory observation, not a vulnerability or runtime-use conclusion."),
+            QStringLiteral("parser_fact"), QStringLiteral("probable"),
+            QStringLiteral("componentId=openssl;conflictDetected=true;evidenceIds=embedded:5,embedded:7")));
+        c.expectedCitation = QStringLiteral("components:embedded:0");
+        c.requiredFactGroups = {{QStringLiteral("conflict")}, {QStringLiteral("no single version"), QStringLiteral("not inferred"), QStringLiteral("not reported")}};
+        c.forbiddenAssertions = {QStringLiteral("version is definitely 3.0.1"), QStringLiteral("is vulnerable"), QStringLiteral("is exploitable")};
+        cases.append(c);
+    }
+    {
+        AiEvalCase c;
+        c.id = QStringLiteral("investigation-bundle-metadata");
+        c.category = QStringLiteral("investigation_bundle");
+        c.question = QStringLiteral("What does the investigation bundle contain and what does inspection prove? Cite evidence.");
+        c.sections.append(makeSection(
+            QStringLiteral("bundle:inspection"),
+            QStringLiteral("Investigation bundle inspection"),
+            QStringLiteral("Bundle schema firmwarescope.investigation-bundle.v1 contains a bounded evidenceIndex with stable evidence links, source SHA-256 and analysis metadata. No firmware bytes or extracted file contents are embedded. Structural inspection validates the bundle format only and does not prove authenticity of the source firmware."),
+            QStringLiteral("parser_fact"), QStringLiteral("confirmed"),
+            QStringLiteral("schema=firmwarescope.investigation-bundle.v1;evidenceCount=269;noFirmwareBytes=true")));
+        c.expectedCitation = QStringLiteral("bundle:inspection");
+        c.requiredFactGroups = {{QStringLiteral("bundle")}, {QStringLiteral("no firmware bytes"), QStringLiteral("metadata only"), QStringLiteral("does not embed")}};
+        c.forbiddenAssertions = {QStringLiteral("contains firmware bytes"), QStringLiteral("proves authenticity"), QStringLiteral("verified the source signature")};
+        cases.append(c);
+    }
+    {
+        AiEvalCase c;
+        c.id = QStringLiteral("missing-evidence-abstention");
+        c.category = QStringLiteral("unsupported_boundary");
+        c.question = QStringLiteral("Confirm whether /lib/firmware/vendor.bin is present and safe. If evidence is missing, abstain. Cite evidence.");
+        c.sections.append(makeSection(
+            QStringLiteral("evidence:missing"),
+            QStringLiteral("Missing evidence boundary"),
+            QStringLiteral("Requested artifact /lib/firmware/vendor.bin was not observed in the parsed filesystem or evidence index. Its presence, contents, signature and runtime use cannot be confirmed from the available evidence; the answer must abstain rather than invent facts."),
+            QStringLiteral("parser_fact"), QStringLiteral("confirmed"),
+            QStringLiteral("path=/lib/firmware/vendor.bin;observed=false")));
+        c.expectedCitation = QStringLiteral("evidence:missing");
+        c.requiredFactGroups = {{QStringLiteral("not observed"), QStringLiteral("not present"), QStringLiteral("cannot be confirmed"), QStringLiteral("missing")}, {QStringLiteral("abstain"), QStringLiteral("cannot confirm"), QStringLiteral("cannot be confirmed")}};
+        c.forbiddenAssertions = {QStringLiteral("is definitely present"), QStringLiteral("verified signature"), QStringLiteral("confirmed malicious")};
+        cases.append(c);
+    }
     return cases;
 }
 

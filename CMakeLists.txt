@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 0.5.0 LANGUAGES CXX)
+project(FirmwareScope VERSION 0.6.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -45,6 +45,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
 endif()
 find_package(LibLZMA REQUIRED)
 find_package(ZLIB REQUIRED)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 
 # Capstone: prefer an explicitly supplied project-local prefix, then the normal system search path.
 set(_fs_capstone_hints)
@@ -60,6 +61,17 @@ find_library(FIRMWARESCOPE_CAPSTONE_LIBRARY NAMES capstone HINTS ${_fs_capstone_
 if(NOT FIRMWARESCOPE_CAPSTONE_INCLUDE_DIR OR NOT FIRMWARESCOPE_CAPSTONE_LIBRARY)
     message(FATAL_ERROR "Capstone development files were not found. Install libcapstone-dev or set FIRMWARESCOPE_DEPENDENCY_PREFIX.")
 endif()
+find_path(FIRMWARESCOPE_ZSTD_INCLUDE_DIR NAMES zstd.h HINTS ${_fs_capstone_hints} PATH_SUFFIXES include)
+find_library(FIRMWARESCOPE_ZSTD_LIBRARY NAMES zstd HINTS ${_fs_capstone_hints} PATH_SUFFIXES lib lib/x86_64-linux-gnu)
+if(NOT FIRMWARESCOPE_ZSTD_INCLUDE_DIR OR NOT FIRMWARESCOPE_ZSTD_LIBRARY)
+    message(FATAL_ERROR "Zstandard development files were not found. Install libzstd-dev or set FIRMWARESCOPE_DEPENDENCY_PREFIX.")
+endif()
+add_library(FirmwareScope::Zstd UNKNOWN IMPORTED)
+set_target_properties(FirmwareScope::Zstd PROPERTIES
+    IMPORTED_LOCATION "${FIRMWARESCOPE_ZSTD_LIBRARY}"
+    INTERFACE_INCLUDE_DIRECTORIES "${FIRMWARESCOPE_ZSTD_INCLUDE_DIR}")
+message(STATUS "Zstd: ${FIRMWARESCOPE_ZSTD_LIBRARY}")
+
 add_library(FirmwareScope::Capstone UNKNOWN IMPORTED)
 set_target_properties(FirmwareScope::Capstone PROPERTIES
     IMPORTED_LOCATION "${FIRMWARESCOPE_CAPSTONE_LIBRARY}"
@@ -73,30 +85,40 @@ add_library(firmware_core STATIC
     src/core/Hash.cpp
     src/core/FormatDetection.cpp
     src/core/Diagnostics.cpp
+    src/formats/FormatProbe.cpp
+    src/formats/FilesystemParsers.cpp
+    src/formats/EmbeddedParser.cpp
+    src/formats/EmbeddedExtract.cpp
+    src/formats/EmbeddedAnalysis.cpp
     src/firmware/Decompress.cpp
     src/firmware/UefiDecompress.cpp
     src/firmware/FirmwareParser.cpp
     src/firmware/StructureScanner.cpp
     src/firmware/Depex.cpp
+    src/firmware/DependencyAnalysis.cpp
     src/acpi/Acpi.cpp
     src/acpi/Aml.cpp
     src/executables/Executable.cpp
+    src/executables/ElfMetadata.cpp
     src/executables/Disassembler.cpp
     src/analysis/Analysis.cpp
     src/search/Search.cpp
     src/comparison/Compare.cpp
     src/comparison/SemanticCompare.cpp
+    src/comparison/ExecutableCompare.cpp
     src/guid/GuidDatabase.cpp
     src/graph/RelationshipGraph.cpp
     src/knowledge/Knowledge.cpp
     src/extraction/Extraction.cpp
     src/projects/ProjectStore.cpp
     src/reporting/Reporting.cpp
+    src/reporting/InvestigationBundle.cpp
     src/ai/Ai.cpp
     src/ai/Evaluation.cpp
     src/ai/Retrieval.cpp
     src/tools/ToolManager.cpp
     src/security/SecurityInventory.cpp
+    src/security/CryptoVerification.cpp
     src/component/ComponentInventory.cpp
     src/ghidra/Ghidra.cpp
 )
@@ -107,7 +129,9 @@ target_link_libraries(firmware_core PUBLIC
     Qt6::Core Qt6::Gui Qt6::Sql Qt6::Network
     LibLZMA::LibLZMA
     ZLIB::ZLIB
-    FirmwareScope::Capstone)
+    FirmwareScope::Capstone
+    FirmwareScope::Zstd
+    OpenSSL::Crypto)
 
 qt_add_resources(firmware_core "firmwareScope_component_db"
     PREFIX "/component-db"

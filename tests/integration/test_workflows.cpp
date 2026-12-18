@@ -17,6 +17,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -1566,4 +1567,139 @@ TEST_CASE("AI context builder, prompt-injection containment and loopback validat
     REQUIRE(roUser.contains("Explică nodul"));
     const QString enUser = buildAssistantUserMessage(QStringLiteral("Explain the node"), bundle);
     REQUIRE(enUser.contains("not evidence"));
+}
+
+TEST_CASE("real multi-module Ghidra batch acceptance with distinct benign ELF fixtures", "[integration][ghidra][real]")
+{
+    const QString explicitDir = qEnvironmentVariable("FS_REAL_GHIDRA_DIR").trimmed();
+    const GhidraInstallationInfo install = discoverGhidra(explicitDir);
+    if (!install.valid) {
+        if (!explicitDir.isEmpty())
+            FAIL("FS_REAL_GHIDRA_DIR is set but unusable: " + install.error.toStdString());
+        WARN("Real Ghidra multi-module acceptance not available; set FS_REAL_GHIDRA_DIR and PATH/JAVA_HOME to a compatible release");
+        return;
+    }
+    struct Fixture {
+        QString fileName;
+        QByteArray bytes;
+        QString expectedFunction;
+        QString expectedHelper;
+        quint32 expectedMarker;
+    };
+    QVector<Fixture> fixtures;
+    const QString dir = QCoreApplication::applicationDirPath();
+    for (const auto &spec : {QPair<QString, QString>{QStringLiteral("benign_ghidra_multimodule_a.elf"), QStringLiteral("driver_init")},
+                             QPair<QString, QString>{QStringLiteral("benign_ghidra_multimodule_b.elf"), QStringLiteral("second_init")}}) {
+        const QString name = spec.first;
+        const bool second = name.endsWith(QStringLiteral("_b.elf"));
+        QFile f(dir + (second ? QStringLiteral("/benign_ghidra_second") : QStringLiteral("/benign_ghidra_sample")));
+        REQUIRE(f.open(QIODevice::ReadOnly));
+        Fixture fx;
+        fx.fileName = name;
+        fx.bytes = f.readAll();
+        f.close();
+        REQUIRE_FALSE(fx.bytes.isEmpty());
+        fx.expectedFunction = spec.second;
+        fx.expectedHelper = second ? QStringLiteral("second_helper") : QStringLiteral("helper_add");
+        fx.expectedMarker = second ? 0x53454332u : 0x46575343u;
+        fixtures.append(fx);
+    }
+    REQUIRE(fixtures.size() == 2);
+
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const QString appData = temp.filePath(QStringLiteral("appdata-real-multibatch"));
+    GhidraBatchRequest req;
+    req.installDir = install.installDir;
+    req.imageSha256 = QString(64, QLatin1Char('e'));
+    req.imageLabel = QStringLiteral("Benign compiled multi-module acceptance fixtures");
+    req.baseDataDir = appData;
+    req.profile.name = QStringLiteral("real-multimodule-v1");
+    req.profile.analysisParameters = QStringLiteral("real-multimodule-v1");
+    req.profile.maxConcurrency = 2;
+    req.profile.timeoutMs = 240000;
+    req.profile.analysisTimeoutSec = 120;
+    req.profile.useCache = true;
+    for (int i = 0; i < fixtures.size(); ++i) {
+        const Fixture &fx = fixtures[i];
+        const ExecutableInfo exe = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(fx.bytes.constData()), static_cast<size_t>(fx.bytes.size())));
+        REQUIRE(exe.valid);
+        REQUIRE(exe.formatKey.startsWith(QStringLiteral("elf")));
+        GhidraBatchItem item;
+        item.executableName = fx.fileName;
+        item.moduleGuid = QStringLiteral("AAAA000%1-1111-2222-3333-444444444444").arg(i);
+        item.payload = fx.bytes;
+        item.executable = exe;
+        item.provenance = QStringLiteral("Compiled benign local fixture; never executed by FirmwareScope");
+        item.nodeSize = static_cast<uint64_t>(fx.bytes.size());
+        req.items.append(item);
+    }
+
+    QElapsedTimer timer;
+    timer.start();
+    const GhidraBatchResult first = runGhidraBatch(req);
+    const qint64 firstDuration = timer.elapsed();
+    INFO(first.error.toStdString());
+    for (const auto &slot : first.items)
+        INFO((slot.executableName + QStringLiteral(": ") + slot.state + QStringLiteral(" ") + slot.stateDetail).toStdString());
+    REQUIRE(first.ok);
+    REQUIRE_FALSE(first.cancelled);
+    REQUIRE(first.succeeded == 2);
+    REQUIRE(first.cached == 0);
+    REQUIRE(first.failed == 0);
+    REQUIRE(first.unsupported == 0);
+    REQUIRE(first.items.size() == 2);
+    QStringList projectNames;
+    for (int i = 0; i < first.items.size(); ++i) {
+        const GhidraBatchItemResult &slot = first.items[i];
+        const Fixture &fx = fixtures[i];
+        REQUIRE(slot.state == QStringLiteral("done"));
+        REQUIRE(slot.result.ok);
+        REQUIRE(slot.result.sourceHashVerified);
+        REQUIRE(slot.result.programSha256 == sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(fx.bytes.constData()), static_cast<size_t>(fx.bytes.size()))));
+        REQUIRE(slot.result.ghidraVersion == install.ghidraVersion);
+        REQUIRE(QFileInfo::exists(slot.result.logPath));
+        REQUIRE_FALSE(slot.result.functions.empty());
+        projectNames << slot.result.projectName;
+        bool sawFunction = false;
+        bool sawHelper = false;
+        for (const GhidraFunction &fn : slot.result.functions) {
+            if (fn.name == fx.expectedFunction) {
+                sawFunction = true;
+                REQUIRE(fn.decompilationAvailable);
+                REQUIRE(fn.decompiled.contains(fx.expectedFunction));
+            }
+            if (fn.name == fx.expectedHelper)
+                sawHelper = true;
+        }
+        REQUIRE(sawFunction);
+        REQUIRE(sawHelper);
+        bool sawMarker = false;
+        for (const GhidraFunction &fn : slot.result.functions) {
+            if (fn.constants.contains(QStringLiteral("0x%1").arg(fx.expectedMarker, 0, 16)) ||
+                fn.constants.contains(QStringLiteral("0x%1").arg(fx.expectedMarker, 1, 16)))
+                sawMarker = true;
+        }
+        INFO((fx.fileName + QStringLiteral(" decompiled sample: ") + (slot.result.functions.empty() ? QString() : slot.result.functions.front().decompiled.left(600))).toStdString());
+    }
+    REQUIRE(projectNames.size() == 2);
+    REQUIRE(projectNames[0] != projectNames[1]);
+    qInfo().noquote() << "Real multi-module Ghidra batch" << first.succeeded << "modules completed in" << firstDuration << "ms";
+    REQUIRE(first.durationMs >= 0);
+
+    // Second run reuses both validated cache entries without launching new analyses.
+    const GhidraBatchResult cachedRun = runGhidraBatch(req);
+    INFO(cachedRun.error.toStdString());
+    REQUIRE(cachedRun.ok);
+    REQUIRE(cachedRun.cached == 2);
+    REQUIRE(cachedRun.succeeded == 0);
+    REQUIRE(cachedRun.failed == 0);
+    REQUIRE(cachedRun.items.size() == 2);
+    for (int i = 0; i < cachedRun.items.size(); ++i) {
+        REQUIRE(cachedRun.items[i].state == QStringLiteral("cached"));
+        REQUIRE(cachedRun.items[i].result.cacheHit);
+        REQUIRE(cachedRun.items[i].result.cacheKey == first.items[i].result.cacheKey);
+        REQUIRE(cachedRun.items[i].result.programSha256 == first.items[i].result.programSha256);
+        REQUIRE(cachedRun.items[i].result.functions.size() == first.items[i].result.functions.size());
+    }
 }

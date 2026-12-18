@@ -37,6 +37,7 @@ struct X509CertificateInfo {
     bool truncated = false;
     bool cryptographicallyVerified = false; // never set by offline structural inspection
     bool trustEstablished = false;
+    QByteArray der; // bounded DER bytes for optional separate cryptographic verification
 };
 
 struct EfiSignatureListInfo {

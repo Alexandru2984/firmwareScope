@@ -17,6 +17,8 @@
 
 namespace fs {
 
+struct FirmwareDependencyResult;
+
 struct RelationshipGraphInputs {
     const FirmwareImage *image = nullptr;
     const FirmwareImage *otherImage = nullptr;
@@ -26,6 +28,7 @@ struct RelationshipGraphInputs {
     const SecurityInventoryResult *security = nullptr;
     const ComponentInventoryResult *components = nullptr;
     const std::vector<GhidraAnalysisResult> *ghidra = nullptr;
+    const FirmwareDependencyResult *dependencies = nullptr;
     /// Keyed by relationship tree node id, stable key or id string -> annotation lines.
     QHash<QString, QStringList> annotations;
     QString imageLabel;

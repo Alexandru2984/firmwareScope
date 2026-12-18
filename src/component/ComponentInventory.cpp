@@ -664,6 +664,512 @@ QJsonObject componentInventorySummaryJson(const ComponentInventoryResult &result
     return o;
 }
 
+ComponentInventoryResult analyzeEmbeddedComponents(const EmbeddedAnalysisResult &analysis,
+                                                   const EmbeddedComponentOptions &options, const CancellationToken &token,
+                                                   const ProgressFn &progress)
+{
+    ComponentInventoryResult result;
+    QVector<RefEntry> entries;
+    QString readErr;
+    QByteArray builtin;
+    QFile builtinFile(QStringLiteral(":/component-db/reference-v1.json"));
+    if (!builtinFile.open(QIODevice::ReadOnly)) {
+        result.error = trComp("Bundled component reference database is unavailable.");
+        return result;
+    }
+    builtin = builtinFile.read(kMaxDbBytes + 1);
+    if (!parseReferenceDb(builtin, QStringLiteral("builtin-reference"), entries, result.warnings, &result.error))
+        return result;
+    result.referenceDbVersion = QStringLiteral("2026.12.18-v1");
+    if (!options.userReferenceDbPath.trimmed().isEmpty()) {
+        QByteArray userBytes;
+        QString err;
+        if (!readBoundedRegularJson(options.userReferenceDbPath, userBytes, &err)) {
+            result.error = err;
+            return result;
+        }
+        const int before = entries.size();
+        if (!parseReferenceDb(userBytes, QStringLiteral("user-reference"), entries, result.warnings, &err)) {
+            result.error = err;
+            return result;
+        }
+        result.userReferenceDbPath = options.userReferenceDbPath;
+        result.loadedUserEntries = entries.size() - before;
+    }
+    if (!analysis.ok) {
+        result.error = trComp("Embedded analysis result is not available for component identification.");
+        return result;
+    }
+    struct EmbeddedTextEvidence {
+        QString path;
+        QString text;
+        int nodeIndex = -1;
+        QString provenance;
+    };
+    QVector<EmbeddedTextEvidence> textEvidence;
+    auto addText = [&](const QString &path, const QString &text, int nodeIndex, const QString &prov) {
+        if (textEvidence.size() < 4000 && !text.trimmed().isEmpty())
+            textEvidence.append({path.left(1024), text.left(2048), nodeIndex, prov});
+    };
+    for (const EmbeddedPackageRecord &p : analysis.packages) {
+        if (p.manager.compare(QStringLiteral("os-release"), Qt::CaseInsensitive) == 0)
+            continue;
+        addText(p.sourcePath, QStringLiteral("Package: %1\nVersion: %2\nArchitecture: %3\nStatus: %4\nDepends: %5\nManager: %6").arg(p.name, p.version, p.architecture, p.status, p.depends, p.manager),
+                p.nodeIndex, trComp("Embedded package manifest (%1)").arg(p.manager));
+    }
+    for (const EmbeddedTextFinding &f : analysis.configs)
+        addText(f.path, f.evidenceLines.join(QLatin1Char('\n')), f.nodeIndex, trComp("Configuration/static text evidence"));
+    for (const EmbeddedTextFinding &f : analysis.startupScripts)
+        addText(f.path, f.evidenceLines.join(QLatin1Char('\n')), f.nodeIndex, trComp("Startup script static text evidence"));
+    for (const EmbeddedTextFinding &f : analysis.webAssets)
+        addText(f.path, f.evidenceLines.join(QLatin1Char('\n')), f.nodeIndex, trComp("Web asset static text evidence"));
+    struct ExecRef {
+        const EmbeddedExecutable *exe = nullptr;
+        QString kind;
+    };
+    QVector<ExecRef> exeRefs;
+    for (const auto &e : analysis.executables)
+        exeRefs.append({&e, QStringLiteral("executable")});
+    for (const auto &e : analysis.sharedLibraries)
+        exeRefs.append({&e, QStringLiteral("shared_library")});
+    for (const auto &e : analysis.kernelModules)
+        exeRefs.append({&e, QStringLiteral("kernel_module")});
+
+    result.summary = trComp("Embedded component inventory: %1 package record(s), %2 ELF executable/library/module record(s), %3 text evidence record(s); no vulnerability or license determination is made.")
+                         .arg(analysis.packages.size())
+                         .arg(exeRefs.size())
+                         .arg(textEvidence.size());
+    const int maxComp = std::clamp(options.maxComponents <= 0 ? 256 : options.maxComponents, 1, 256);
+    const int maxEv = std::clamp(options.maxEvidencePerComponent <= 0 ? 12 : options.maxEvidencePerComponent, 1, 48);
+    int processed = 0;
+    try {
+        for (const RefEntry &entry : entries) {
+            token.throwIfCancelled();
+            if (result.components.size() >= maxComp) {
+                result.warnings.append(trComp("Component inventory capped at %1 findings.").arg(maxComp));
+                break;
+            }
+            if (++processed > 512)
+                break;
+            ComponentFinding finding;
+            finding.id = entry.id;
+            finding.name = entry.name;
+            finding.vendor = entry.vendor;
+            finding.componentType = entry.componentType;
+            finding.source = entry.source;
+            bool symbolConfirmed = false;
+            bool packageConfirmed = false;
+            QStringList explicitVersions;
+            auto addEvidence = [&](const QString &kind, const QString &detail, const QString &provenance,
+                                   const QString &pattern, int nodeIndex, const QString &path, const QString &confidence,
+                                   const QString &idSuffix) {
+                if (finding.evidenceDetails.size() >= maxEv)
+                    return;
+                ComponentEvidence ev;
+                ev.kind = kind;
+                ev.detail = detail.left(600);
+                ev.offset = 0;
+                ev.provenance = provenance.left(400);
+                ev.matchedPattern = pattern;
+                ev.nodeIndex = nodeIndex;
+                ev.path = path.left(1024);
+                ev.confidence = confidence;
+                ev.evidenceId = QStringLiteral("embedded:%1:%2:%3").arg(nodeIndex >= 0 ? QString::number(nodeIndex) : QStringLiteral("n")).arg(kind).arg(idSuffix.left(80));
+                finding.evidenceDetails.append(ev);
+                finding.evidence.append(detail.left(400));
+                if (!finding.evidenceIds.contains(ev.evidenceId))
+                    finding.evidenceIds.append(ev.evidenceId);
+                if (!path.isEmpty() && !finding.sourcePaths.contains(path.left(1024)))
+                    finding.sourcePaths.append(path.left(1024));
+            };
+            // File/ELF evidence.
+            for (const ExecRef &er : exeRefs) {
+                const EmbeddedExecutable &e = *er.exe;
+                if (!e.path.isEmpty()) {
+                    for (const QString &pattern : entry.patterns) {
+                        if (e.path.contains(pattern, Qt::CaseInsensitive) || e.soname.contains(pattern, Qt::CaseInsensitive)) {
+                            addEvidence(QStringLiteral("embedded_file_path"),
+                                        trComp("Embedded %1 path '%2' (soname '%3') matches pattern '%4'")
+                                            .arg(er.kind, e.path.left(240), e.soname.left(120), pattern),
+                                        trComp("Embedded ELF metadata node %1").arg(e.nodeIndex), pattern, e.nodeIndex,
+                                        e.path, QStringLiteral("probable"), QStringLiteral("path"));
+                            break;
+                        }
+                    }
+                }
+                for (const QString &needed : e.needed) {
+                    for (const QString &pattern : entry.patterns) {
+                        if (needed.contains(pattern, Qt::CaseInsensitive)) {
+                            addEvidence(QStringLiteral("embedded_elf_needed"),
+                                        trComp("ELF '%1' DT_NEEDED library '%2' matches pattern '%3'")
+                                            .arg(e.path.left(200), needed.left(160), pattern),
+                                        trComp("Embedded ELF metadata node %1").arg(e.nodeIndex), pattern, e.nodeIndex,
+                                        e.path, QStringLiteral("probable"), QStringLiteral("needed"));
+                            break;
+                        }
+                    }
+                }
+                for (const QString &sym : e.importedSymbols) {
+                    for (const QString &marker : entry.symbolMarkers) {
+                        if (sym == marker || sym.startsWith(marker)) {
+                            symbolConfirmed = true;
+                            addEvidence(QStringLiteral("embedded_elf_import"),
+                                        trComp("ELF '%1' imports symbol '%2' matching marker '%3'")
+                                            .arg(e.path.left(200), sym.left(160), marker),
+                                        trComp("Embedded ELF metadata node %1").arg(e.nodeIndex), marker, e.nodeIndex,
+                                        e.path, QStringLiteral("confirmed"), QStringLiteral("import"));
+                            break;
+                        }
+                    }
+                    if (symbolConfirmed && finding.evidenceDetails.size() >= maxEv)
+                        break;
+                }
+                for (const QString &sym : e.exportedSymbols) {
+                    for (const QString &marker : entry.symbolMarkers) {
+                        if (sym == marker || sym.startsWith(marker)) {
+                            symbolConfirmed = true;
+                            addEvidence(QStringLiteral("embedded_elf_export"),
+                                        trComp("ELF '%1' exports symbol '%2' matching marker '%3'")
+                                            .arg(e.path.left(200), sym.left(160), marker),
+                                        trComp("Embedded ELF metadata node %1").arg(e.nodeIndex), marker, e.nodeIndex,
+                                        e.path, QStringLiteral("confirmed"), QStringLiteral("export"));
+                            break;
+                        }
+                    }
+                    if (symbolConfirmed && finding.evidenceDetails.size() >= maxEv)
+                        break;
+                }
+                if (!e.compilerComment.isEmpty()) {
+                    for (const QString &pattern : entry.patterns) {
+                        if (e.compilerComment.contains(pattern, Qt::CaseInsensitive)) {
+                            addEvidence(QStringLiteral("embedded_elf_metadata"),
+                                        trComp("ELF '%1' compiler metadata contains '%2' matching pattern '%3'")
+                                            .arg(e.path.left(200), e.compilerComment.left(160), pattern),
+                                        trComp("Embedded ELF metadata node %1").arg(e.nodeIndex), pattern, e.nodeIndex,
+                                        e.path, QStringLiteral("probable"), QStringLiteral("comment"));
+                            break;
+                        }
+                    }
+                }
+            }
+            // Explicit package manifests: strongest explicit version source, plus conflict detection.
+            // Only a package whose own name identifies this component is used as a version source;
+            // consumer packages such as "lighttpd-mod-openssl" or "openvpn-openssl" do not establish
+            // the OpenSSL component version and are ignored here.
+            const QString idLower = entry.id.toLower();
+            auto packageMatchesComponent = [&](const QString &packageName, QString &matchedPattern) -> bool {
+                const QString n = packageName.trimmed().toLower();
+                if (n.isEmpty())
+                    return false;
+                if (n == idLower || n.startsWith(idLower + QLatin1Char('-')) || n.startsWith(idLower + QLatin1Char('_')) ||
+                    n == QStringLiteral("lib%1").arg(idLower) || n.startsWith(QStringLiteral("lib%1-").arg(idLower))) {
+                    matchedPattern = entry.id;
+                    return true;
+                }
+                for (const QString &pattern : entry.patterns) {
+                    const QString p = pattern.trimmed().toLower();
+                    if (p.isEmpty() || p.contains(QLatin1Char('/')) || p.contains(QLatin1Char('.')) || p.contains(QLatin1Char(' ')))
+                        continue; // prose/file patterns are not package-name identifiers
+                    if (n == p || n.startsWith(p + QLatin1Char('-')) || n == QStringLiteral("lib%1").arg(p) ||
+                        n.startsWith(QStringLiteral("lib%1-").arg(p))) {
+                        matchedPattern = pattern;
+                        return true;
+                    }
+                }
+                return false;
+            };
+            for (const EmbeddedPackageRecord &p : analysis.packages) {
+                if (p.manager.compare(QStringLiteral("os-release"), Qt::CaseInsensitive) == 0 || p.name.isEmpty())
+                    continue;
+                QString matchedPattern;
+                if (!packageMatchesComponent(p.name, matchedPattern))
+                    continue;
+                packageConfirmed = true;
+                addEvidence(QStringLiteral("embedded_package"),
+                            trComp("Package manifest '%1' (%2) records package '%3' version '%4' architecture '%5' status '%6'")
+                                .arg(p.sourcePath.left(200), p.manager, p.name.left(160), p.version.left(80),
+                                     p.architecture.left(64), p.status.left(120)),
+                            trComp("Embedded package manifest node %1").arg(p.nodeIndex), matchedPattern, p.nodeIndex,
+                            p.sourcePath, QStringLiteral("confirmed"), QStringLiteral("package"));
+                const QString v = safeVersion(p.version);
+                if (!v.isEmpty() && !explicitVersions.contains(v))
+                    explicitVersions.append(v);
+            }
+            // Text/config evidence (reference-only unless corroborated).
+            for (const EmbeddedTextEvidence &te : textEvidence) {
+                for (const QString &pattern : entry.patterns) {
+                    const int pos = te.text.indexOf(pattern, 0, Qt::CaseInsensitive);
+                    if (pos < 0)
+                        continue;
+                    const QString line = te.text.mid(std::max<qsizetype>(0, te.text.lastIndexOf(QLatin1Char('\n'), pos) + 1),
+                                                     220)
+                                             .section(QLatin1Char('\n'), 0, 0)
+                                             .trimmed();
+                    addEvidence(QStringLiteral("embedded_config_text"),
+                                trComp("Static text in '%1' matches pattern '%2': %3").arg(te.path.left(200), pattern, line.left(220)),
+                                te.provenance, pattern, te.nodeIndex, te.path, QStringLiteral("probable"),
+                                QStringLiteral("text"));
+                    break;
+                }
+                if (finding.evidenceDetails.size() >= maxEv)
+                    break;
+            }
+            if (finding.evidenceDetails.isEmpty())
+                continue;
+            if (entry.referenceOnly) {
+                finding.identificationState = QStringLiteral("referenced_only");
+                finding.confidence = QStringLiteral("reference_only");
+                finding.componentType = QStringLiteral("reference");
+            } else if (symbolConfirmed || packageConfirmed) {
+                finding.identificationState = QStringLiteral("confirmed_present");
+                finding.confidence = QStringLiteral("confirmed");
+            } else {
+                finding.identificationState = QStringLiteral("probable_identification");
+                finding.confidence = QStringLiteral("probable");
+            }
+            // Version: explicit manifest versions only. Conflicting explicit versions are preserved as
+            // a conflict marker and no single version is fabricated.
+            explicitVersions.removeDuplicates();
+            if (explicitVersions.size() == 1) {
+                finding.version = explicitVersions.front();
+                finding.versionConfidence = packageConfirmed ? QStringLiteral("confirmed") : QStringLiteral("probable");
+            } else if (explicitVersions.size() > 1) {
+                finding.conflictDetected = true;
+                finding.versionConfidence = QStringLiteral("conflicting");
+                finding.conflicts.append(trComp("Conflicting explicit package versions observed for '%1': %2; no single version was inferred.")
+                                             .arg(finding.name.left(160), explicitVersions.join(QStringLiteral(", ")).left(240)));
+                ++result.unknownVersionCount;
+            } else {
+                finding.versionConfidence = QStringLiteral("unknown");
+                ++result.unknownVersionCount;
+            }
+            // Additional conflict: different executable formats/architectures asserting same component.
+            QStringList archs;
+            for (const ExecRef &er : exeRefs) {
+                for (const QString &pattern : entry.patterns) {
+                    if (er.exe->path.contains(pattern, Qt::CaseInsensitive) || er.exe->soname.contains(pattern, Qt::CaseInsensitive)) {
+                        const QString a = er.exe->format + QLatin1Char('/') + er.exe->arch;
+                        if (!a.isEmpty() && !archs.contains(a))
+                            archs.append(a);
+                        break;
+                    }
+                }
+            }
+            if (archs.size() > 1) {
+                finding.conflictDetected = true;
+                finding.conflicts.append(trComp("Component evidence appears across multiple executable formats/architectures: %1.").arg(archs.join(QStringLiteral(", ")).left(200)));
+            }
+            finding.provenanceSummary = trComp("%1 evidence item(s) from %2 source path(s); identificationState=%3; versionConfidence=%4")
+                                            .arg(finding.evidenceDetails.size())
+                                            .arg(finding.sourcePaths.size())
+                                            .arg(finding.identificationState, finding.versionConfidence);
+            if (finding.identificationState == QStringLiteral("confirmed_present"))
+                ++result.confirmedCount;
+            else if (finding.identificationState == QStringLiteral("probable_identification"))
+                ++result.probableCount;
+            else if (finding.identificationState == QStringLiteral("referenced_only"))
+                ++result.referencedCount;
+            result.components.push_back(std::move(finding));
+            if (progress)
+                progress(static_cast<uint64_t>(processed), static_cast<uint64_t>(std::max<int>(1, entries.size())));
+        }
+        // Re-run unknown notice collection with a proper local finding builder.
+        int unknownOrdinal = 0;
+        QSet<QString> seenUnknown2;
+        for (const EmbeddedTextEvidence &te : textEvidence) {
+            if (unknownOrdinal >= 16 || result.components.size() >= maxComp)
+                break;
+            for (const QString &raw : te.text.split(QLatin1Char('\n'))) {
+                const QString line = raw.trimmed();
+                if (unknownOrdinal >= 16 || result.components.size() >= maxComp)
+                    break;
+                if (line.size() < 8 || line.size() > 300)
+                    continue;
+                const bool notice = line.contains(QStringLiteral("Copyright"), Qt::CaseInsensitive) ||
+                                    line.contains(QStringLiteral("SPDX-License-Identifier")) ||
+                                    line.contains(QStringLiteral("Licensed under"), Qt::CaseInsensitive);
+                if (!notice || seenUnknown2.contains(line))
+                    continue;
+                seenUnknown2.insert(line);
+                ComponentFinding f;
+                f.id = QStringLiteral("embedded-unknown-notice-%1").arg(++unknownOrdinal);
+                f.name = trComp("Unidentified copyright/license notice (embedded text)");
+                f.componentType = QStringLiteral("unknown");
+                f.identificationState = QStringLiteral("unknown");
+                f.confidence = QStringLiteral("heuristic");
+                f.versionConfidence = QStringLiteral("unknown");
+                f.source = QStringLiteral("heuristic-unmatched");
+                ComponentEvidence ev;
+                ev.kind = QStringLiteral("embedded_config_text");
+                ev.detail = trComp("Static text notice in '%1': %2").arg(te.path.left(200), line.left(240));
+                ev.provenance = te.provenance;
+                ev.nodeIndex = te.nodeIndex;
+                ev.path = te.path;
+                ev.confidence = QStringLiteral("heuristic");
+                ev.evidenceId = QStringLiteral("embedded:%1:notice:%2").arg(te.nodeIndex).arg(unknownOrdinal);
+                f.evidenceDetails.append(ev);
+                f.evidence.append(ev.detail);
+                f.evidenceIds.append(ev.evidenceId);
+                f.sourcePaths.append(te.path);
+                f.observedLicenseNotices.append(line.left(300));
+                ++result.unknownCount;
+                ++result.unknownVersionCount;
+                result.components.push_back(std::move(f));
+            }
+        }
+        result.ok = true;
+        return result;
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        result.ok = false;
+        result.error = trComp("Embedded component analysis failed: %1").arg(QString::fromUtf8(e.what()));
+        return result;
+    }
+}
+
+ComponentInventoryDiff compareComponentInventories(const ComponentInventoryResult &oldInventory,
+                                                   const ComponentInventoryResult &newInventory,
+                                                   const CancellationToken &token)
+{
+    ComponentInventoryDiff diff;
+    if (!oldInventory.ok || !newInventory.ok) {
+        diff.error = trComp("Both component inventories must be available for comparison.");
+        return diff;
+    }
+    try {
+        QHash<QString, const ComponentFinding *> oldById, newById;
+        for (const auto &c : oldInventory.components)
+            oldById.insert(c.id, &c);
+        for (const auto &c : newInventory.components)
+            newById.insert(c.id, &c);
+        QSet<QString> ids;
+        for (auto it = oldById.cbegin(); it != oldById.cend(); ++it)
+            ids.insert(it.key());
+        for (auto it = newById.cbegin(); it != newById.cend(); ++it)
+            ids.insert(it.key());
+        QStringList sorted(ids.cbegin(), ids.cend());
+        sorted.sort();
+        for (const QString &id : sorted) {
+            token.throwIfCancelled();
+            const ComponentFinding *o = oldById.value(id, nullptr);
+            const ComponentFinding *n = newById.value(id, nullptr);
+            ComponentVersionDelta d;
+            d.componentId = id;
+            d.name = (n ? n->name : o->name).left(200);
+            if (!o) {
+                d.change = QStringLiteral("added");
+                d.newVersion = n->version;
+                d.newIdentificationState = n->identificationState;
+                d.newConfidence = n->confidence;
+                ++diff.added;
+            } else if (!n) {
+                d.change = QStringLiteral("removed");
+                d.oldVersion = o->version;
+                d.oldIdentificationState = o->identificationState;
+                d.oldConfidence = o->confidence;
+                ++diff.removed;
+            } else {
+                d.oldVersion = o->version;
+                d.newVersion = n->version;
+                d.oldIdentificationState = o->identificationState;
+                d.newIdentificationState = n->identificationState;
+                d.oldConfidence = o->confidence;
+                d.newConfidence = n->confidence;
+                const bool versionChanged = o->version != n->version;
+                const bool stateChanged = o->identificationState != n->identificationState || o->confidence != n->confidence;
+                const bool advisoryChanged = o->advisoryIds != n->advisoryIds;
+                const bool conflict = n->conflictDetected != o->conflictDetected || n->versionConfidence == QStringLiteral("conflicting");
+                if (conflict) {
+                    ++diff.conflictCount;
+                    d.details += n->conflicts;
+                }
+                if (versionChanged) {
+                    ++diff.versionChanged;
+                    d.details.append(trComp("Version changed from '%1' to '%2'.").arg(o->version, n->version));
+                }
+                if (stateChanged) {
+                    ++diff.identificationChanged;
+                    d.details.append(trComp("Identification state/confidence changed from %1/%2 to %3/%4.")
+                                         .arg(o->identificationState, o->confidence, n->identificationState, n->confidence));
+                }
+                if (advisoryChanged) {
+                    ++diff.advisoryChanged;
+                    d.details.append(trComp("Offline advisory indicator set changed."));
+                }
+                if (conflict) {
+                    d.change = QStringLiteral("conflict");
+                } else if (versionChanged) {
+                    d.change = QStringLiteral("version_changed");
+                } else if (advisoryChanged) {
+                    d.change = QStringLiteral("advisory_changed");
+                } else if (stateChanged) {
+                    d.change = QStringLiteral("identification_changed");
+                } else {
+                    d.change = QStringLiteral("unchanged");
+                    ++diff.unchanged;
+                }
+                if (d.change == QStringLiteral("unchanged") && o->evidenceDetails.size() != n->evidenceDetails.size())
+                    d.details.append(trComp("Evidence item count changed from %1 to %2.").arg(o->evidenceDetails.size()).arg(n->evidenceDetails.size()));
+            }
+            diff.entries.append(std::move(d));
+        }
+        diff.ok = true;
+        diff.oldSummary = oldInventory.summary;
+        diff.newSummary = newInventory.summary;
+        diff.summary = trComp("Component inventory comparison: %1 added, %2 removed, %3 version changed, %4 identification state changed, %5 advisory indicator changed, %6 conflict(s), %7 unchanged. Differences are observed metadata changes only and do not assert vulnerability introduction or removal.")
+                           .arg(diff.added)
+                           .arg(diff.removed)
+                           .arg(diff.versionChanged)
+                           .arg(diff.identificationChanged)
+                           .arg(diff.advisoryChanged)
+                           .arg(diff.conflictCount)
+                           .arg(diff.unchanged);
+        return diff;
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        diff.ok = false;
+        diff.error = trComp("Component inventory comparison failed: %1").arg(QString::fromUtf8(e.what()));
+        return diff;
+    }
+}
+
+QJsonObject componentInventoryDiffToJson(const ComponentInventoryDiff &diff)
+{
+    QJsonObject o;
+    o.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.component-inventory-diff.v1"));
+    o.insert(QStringLiteral("ok"), diff.ok);
+    o.insert(QStringLiteral("error"), diff.error);
+    o.insert(QStringLiteral("summary"), diff.summary);
+    o.insert(QStringLiteral("oldSummary"), diff.oldSummary);
+    o.insert(QStringLiteral("newSummary"), diff.newSummary);
+    o.insert(QStringLiteral("added"), diff.added);
+    o.insert(QStringLiteral("removed"), diff.removed);
+    o.insert(QStringLiteral("versionChanged"), diff.versionChanged);
+    o.insert(QStringLiteral("identificationChanged"), diff.identificationChanged);
+    o.insert(QStringLiteral("advisoryChanged"), diff.advisoryChanged);
+    o.insert(QStringLiteral("conflictCount"), diff.conflictCount);
+    o.insert(QStringLiteral("unchanged"), diff.unchanged);
+    QJsonArray entries;
+    for (const ComponentVersionDelta &d : diff.entries) {
+        QJsonObject eo;
+        eo.insert(QStringLiteral("componentId"), d.componentId);
+        eo.insert(QStringLiteral("name"), d.name);
+        eo.insert(QStringLiteral("change"), d.change);
+        eo.insert(QStringLiteral("oldVersion"), d.oldVersion);
+        eo.insert(QStringLiteral("newVersion"), d.newVersion);
+        eo.insert(QStringLiteral("oldIdentificationState"), d.oldIdentificationState);
+        eo.insert(QStringLiteral("newIdentificationState"), d.newIdentificationState);
+        eo.insert(QStringLiteral("oldConfidence"), d.oldConfidence);
+        eo.insert(QStringLiteral("newConfidence"), d.newConfidence);
+        eo.insert(QStringLiteral("details"), QJsonArray::fromStringList(d.details));
+        entries.append(eo);
+    }
+    o.insert(QStringLiteral("entries"), entries);
+    return o;
+}
+
 QJsonObject componentInventoryToJson(const ComponentInventoryResult &result, const QString &imageName, const QString &imageSha256)
 {
     QJsonObject root = componentInventorySummaryJson(result);
@@ -685,6 +1191,15 @@ QJsonObject componentInventoryToJson(const ComponentInventoryResult &result, con
         o.insert(QStringLiteral("evidence"), QJsonArray::fromStringList(c.evidence));
         o.insert(QStringLiteral("observedLicenseNotices"), QJsonArray::fromStringList(c.observedLicenseNotices));
         o.insert(QStringLiteral("advisoryIds"), QJsonArray::fromStringList(c.advisoryIds));
+        if (!c.evidenceIds.isEmpty())
+            o.insert(QStringLiteral("evidenceIds"), QJsonArray::fromStringList(c.evidenceIds));
+        if (!c.sourcePaths.isEmpty())
+            o.insert(QStringLiteral("sourcePaths"), QJsonArray::fromStringList(c.sourcePaths));
+        if (!c.conflicts.isEmpty())
+            o.insert(QStringLiteral("conflicts"), QJsonArray::fromStringList(c.conflicts));
+        if (!c.provenanceSummary.isEmpty())
+            o.insert(QStringLiteral("provenanceSummary"), c.provenanceSummary);
+        o.insert(QStringLiteral("conflictDetected"), c.conflictDetected);
         QJsonArray ev;
         for (const ComponentEvidence &e : c.evidenceDetails) {
             QJsonObject eo;
@@ -693,6 +1208,14 @@ QJsonObject componentInventoryToJson(const ComponentInventoryResult &result, con
             eo.insert(QStringLiteral("offset"), formatOffset(e.offset));
             eo.insert(QStringLiteral("provenance"), e.provenance);
             eo.insert(QStringLiteral("matchedPattern"), e.matchedPattern);
+            if (!e.evidenceId.isEmpty())
+                eo.insert(QStringLiteral("evidenceId"), e.evidenceId);
+            if (e.nodeIndex >= 0)
+                eo.insert(QStringLiteral("nodeIndex"), e.nodeIndex);
+            if (!e.path.isEmpty())
+                eo.insert(QStringLiteral("path"), e.path);
+            if (!e.confidence.isEmpty())
+                eo.insert(QStringLiteral("confidence"), e.confidence);
             ev.append(eo);
         }
         o.insert(QStringLiteral("evidenceDetails"), ev);
@@ -770,9 +1293,11 @@ QByteArray exportSpdxSbom(const ComponentInventoryResult &result, const QString 
         p.insert(QStringLiteral("licenseDeclared"), QStringLiteral("NOASSERTION"));
         p.insert(QStringLiteral("copyrightText"), QStringLiteral("NOASSERTION"));
         p.insert(QStringLiteral("comment"),
-                 trComp("identificationState=%1; confidence=%2; versionConfidence=%3; componentType=%4; source=%5; evidence=%6; observed license text (not a legal conclusion)=%7; advisories=%8")
+                 trComp("identificationState=%1; confidence=%2; versionConfidence=%3; componentType=%4; source=%5; evidence=%6; evidenceIds=%7; sourcePaths=%8; conflicts=%9; provenance=%10; observed license text (not a legal conclusion)=%11; advisories=%12")
                      .arg(c.identificationState, c.confidence, c.versionConfidence, c.componentType, c.source,
-                          c.evidence.value(0).left(400), c.observedLicenseNotices.join(QStringLiteral(", ")).left(240),
+                          c.evidence.value(0).left(300), c.evidenceIds.join(QStringLiteral(", ")).left(240),
+                          c.sourcePaths.join(QStringLiteral(", ")).left(240), c.conflicts.join(QStringLiteral(" | ")).left(240),
+                          c.provenanceSummary.left(240), c.observedLicenseNotices.join(QStringLiteral(", ")).left(240),
                           c.advisoryIds.join(QStringLiteral(", ")).left(240)));
         packages.append(p);
         const bool confirmed = c.identificationState == QStringLiteral("confirmed_present");
@@ -840,6 +1365,15 @@ QByteArray exportCycloneDxSbom(const ComponentInventoryResult &result, const QSt
         prop(QStringLiteral("componentType"), c.componentType);
         prop(QStringLiteral("source"), c.source);
         prop(QStringLiteral("evidence"), c.evidence.join(QStringLiteral(" | ")).left(1024));
+        if (!c.evidenceIds.isEmpty())
+            prop(QStringLiteral("evidenceIds"), c.evidenceIds.join(QStringLiteral(", ")).left(1024));
+        if (!c.sourcePaths.isEmpty())
+            prop(QStringLiteral("sourcePaths"), c.sourcePaths.join(QStringLiteral(", ")).left(1024));
+        if (!c.conflicts.isEmpty())
+            prop(QStringLiteral("conflicts"), c.conflicts.join(QStringLiteral(" | ")).left(1024));
+        if (!c.provenanceSummary.isEmpty())
+            prop(QStringLiteral("provenanceSummary"), c.provenanceSummary.left(1024));
+        prop(QStringLiteral("conflictDetected"), c.conflictDetected ? QStringLiteral("true") : QStringLiteral("false"));
         if (!c.observedLicenseNotices.isEmpty())
             prop(QStringLiteral("observedLicenseNotices"), c.observedLicenseNotices.join(QStringLiteral(" | ")).left(512));
         if (!c.advisoryIds.isEmpty())

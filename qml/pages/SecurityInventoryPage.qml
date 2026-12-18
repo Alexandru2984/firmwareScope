@@ -39,6 +39,8 @@ Item {
                     Layout.fillWidth: true; spacing: 8
                     TechButton { text: qsTr("Run security inventory"); primary: true; enabled: !!page.doc && page.info.state !== "running"; onClicked: app.runSecurityInventory() }
                     TechButton { text: qsTr("Cancel"); danger: true; visible: page.info.state === "running"; onClicked: app.cancelSecurityInventoryAnalysis() }
+                    TechButton { text: qsTr("Verify with trust anchor…"); enabled: !!page.doc && page.info.state === "done" && app.cryptoInfo.state !== "running"; onClicked: app.verifySecurityCertificatesDialog() }
+                    TechButton { text: qsTr("Cancel verification"); danger: true; visible: app.cryptoInfo.state === "running"; onClicked: app.cancelCryptoVerification() }
                     TechButton { text: qsTr("Explain with Assistant"); enabled: !!page.doc; onClicked: app.askAssistant("summary") }
                     Item { Layout.fillWidth: true }
                     Text { text: page.doc ? qsTr("State: %1").arg(page.info.state || "idle") : qsTr("No image open"); color: page.info.state === "failed" ? app.theme.danger : app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
@@ -47,6 +49,13 @@ Item {
                     Layout.fillWidth: true
                     text: (page.info.summary || "").length > 0 ? page.info.summary : (page.info.state === "running" ? qsTr("Scanning bounded firmware payloads in a background job…") : qsTr("Run the inventory to inspect EFI_SIGNATURE_LIST entries, X.509 certificate metadata, capsule/FMP structures and references. Payload scan limits are 4,096 payloads / 96 MiB; limits are reported explicitly."))
                     color: page.info.state === "failed" ? app.theme.danger : app.theme.muted
+                    font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
+                }
+                Text {
+                    visible: (app.cryptoInfo.summary || "").length > 0 || app.cryptoInfo.state === "running"
+                    Layout.fillWidth: true
+                    text: app.cryptoInfo.state === "running" ? qsTr("Verifying certificate signatures and chains against explicit trust anchors in a background worker…") : (app.cryptoInfo.summary || "")
+                    color: app.cryptoInfo.state === "failed" ? app.theme.danger : app.theme.secondary
                     font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
                 }
                 Flow {

@@ -29,8 +29,9 @@ Item {
 
         Panel {
             Layout.fillWidth: true
-            implicitHeight: 86
+            implicitHeight: graphTop.implicitHeight + 26
             ColumnLayout {
+                id: graphTop
                 anchors.fill: parent; spacing: 7
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
@@ -52,6 +53,8 @@ Item {
                     TechButton { text: qsTr("Export SVG…"); enabled: (page.graph.nodeCount || 0) > 0; onClicked: app.exportDependencyGraph("svg") }
                     TechButton { text: qsTr("Export JSON…"); enabled: (page.graph.nodeCount || 0) > 0; onClicked: app.exportDependencyGraph("json") }
                     Item { Layout.fillWidth: true }
+                    TechButton { text: qsTr("Analyze dependencies"); enabled: !!page.doc && app.dependencyInfo.state !== "running"; onClicked: app.runDependencyAnalysis() }
+                    TechButton { text: qsTr("Cancel dependencies"); danger: true; visible: app.dependencyInfo.state === "running"; onClicked: app.cancelDependencyAnalysis() }
                     TechButton { text: qsTr("Explain selected node"); enabled: app.inspector.kind === "graph"; onClicked: app.askAssistant("graph") }
                 }
                 RowLayout {
@@ -63,6 +66,13 @@ Item {
                     Text { visible: page.graph.truncated === true; text: qsTr("Graph limited to 500 nodes (truncated)"); color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 10 }
                     Item { Layout.fillWidth: true }
                     Text { text: qsTr("Wheel: zoom · Drag: pan · Click: select node (inspector)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                }
+                Text {
+                    visible: (app.dependencyInfo.summary || "").length > 0
+                    Layout.fillWidth: true
+                    text: app.dependencyInfo.summary || ""
+                    color: (app.dependencyInfo.cycleCount || 0) > 0 ? app.theme.warning : app.theme.muted
+                    font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
                 }
             }
         }

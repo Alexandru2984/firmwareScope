@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <TS version="2.1" language="ro_RO">
     <context>
         <name>AcpiPage</name>
@@ -2190,6 +2190,14 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Edges: explicit GUID references in static dependency expressions. A confirmed edge means a referenced GUID matches a parsed file GUID in this image; it is not a runtime dependency proof, and cycles are reported as structural observations only.</source>
             <translation>Margini: referințe explicite GUID în expresii de dependență statică. O margine confirmată înseamnă că GUID-ul referențiat corespunde cu GUID-ul fișierului analizat în această imagine; nu este o dovadă a dependenței la rulare și ciclurile sunt raportate doar ca observații structurale.</translation>
         </message>
+        <message>
+            <source>Analyze dependencies</source>
+            <translation>Analizează dependențele</translation>
+        </message>
+        <message>
+            <source>Cancel dependencies</source>
+            <translation>Anulează dependențele</translation>
+        </message>
     </context>
     <context>
         <name>GuidDatabase</name>
@@ -2724,6 +2732,10 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
         <message>
             <source>Open project</source>
             <translation>Deschide proiect</translation>
+        </message>
+        <message>
+            <source>Embedded &amp; Filesystems</source>
+            <translation>ÎNREGISTRATURI ȘI SISTEME DE FIȘIERE</translation>
         </message>
     </context>
     <context>
@@ -3411,6 +3423,34 @@ Confidence: %3 · %4</source>
         <message>
             <source>Export history records project reports, structural comparison exports, dependency graph exports and project manifests. CLI runs do not modify projects.</source>
             <translation>Istoricul exporturilor raportează proiecte, comparații structurale ale exporturilor, grafice de dependențe și manifesturi de proiect. Rulările CLI nu modifică proiectele.</translation>
+        </message>
+        <message>
+            <source>Bundle operation failed: %1</source>
+            <translation>Operația pachetului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Bundle source: %1 · evidence links: %2 · components: %3 · findings: %4 · %5</source>
+            <translation>Sursa pachetului: %1 · legături de dovezi: %2 · componente: %3 · constatări: %4 · %5</translation>
+        </message>
+        <message>
+            <source>Export a self-contained JSON bundle with source hash, analysis summaries, component/security/crypto/dependency/embedded evidence links and findings. No firmware bytes or extracted file contents are embedded. Inspection validates structure only, never executes or extracts bundle content.</source>
+            <translation>Exportă un pachet JSON autonom cu hash-ul sursei, rezumate de analiză, legături și rezultate pentru componente/securitate/criptare/dependențe/dovezi integrate. Nu sunt incluse datele firmware sau conținutul fișierelor extrase. Inspecția validează doar structura, nu execută sau extrage conținutul pachetului.</translation>
+        </message>
+        <message>
+            <source>Export investigation bundle…</source>
+            <translation>Exportați pachet de investigare…</translation>
+        </message>
+        <message>
+            <source>INVESTIGATION BUNDLE (METADATA ONLY)</source>
+            <translation>PACHETUL DE INVESTIGAȚIE (DOAR METADATE)</translation>
+        </message>
+        <message>
+            <source>Inspect bundle…</source>
+            <translation>Inspectează pachetul…</translation>
+        </message>
+        <message>
+            <source>Working…</source>
+            <translation>În lucru...</translation>
         </message>
     </context>
     <context>
@@ -11736,6 +11776,350 @@ Text (date neîncrezute din imagine): %4</translation>
             <source>The active image belongs to another project tab. Switch to that project tab or close its project to add the image here.</source>
             <translation>Imaginea activă aparține altei file de proiect. Comută la acea filă de proiect sau închide proiectul ei pentru a adăuga imaginea aici.</translation>
         </message>
+        <message>
+            <source>%1 evidence link(s) · %2 byte(s)</source>
+            <translation>%1 legături de probă · %2 octeți</translation>
+        </message>
+        <message>
+            <source>%1 evidence link(s) · source %2</source>
+            <translation>Legături de probă %1 · sursa %2</translation>
+        </message>
+        <message>
+            <source>%1 executable(s) · %2 libraries · %3 package(s) · %4 certificate(s)</source>
+            <translation>Executabile %1 · biblioteci %2 · pachete %3 · certificate-uri %4</translation>
+        </message>
+        <message>
+            <source>%1 file(s), %2 directory(ies), %3 symlink(s) metadata-only -&gt; %4</source>
+            <translation>Fișierele %1, directoarele %2, link-urile simbolice %3 - metadate doar -&gt; %4</translation>
+        </message>
+        <message>
+            <source>%1 trusted · %2 valid-untrusted · %3 invalid/chain-failed</source>
+            <translation>%1 încrezător · %2 valid-nerecunoscut · %3 invalid/lanț eșuat</translation>
+        </message>
+        <message>
+            <source>%1 · %2 node(s) · %3 file(s) · %4 filesystem(s)</source>
+            <translation>%1 · %2 noduri · %3 fișiere · %4 sisteme de fișiere</translation>
+        </message>
+        <message>
+            <source>Analyzing dependency expressions...</source>
+            <translation>Analizând expresii de dependență...</translation>
+        </message>
+        <message>
+            <source>Analyzing embedded Linux content...</source>
+            <translation>Analizând conținutul Linux integrat...</translation>
+        </message>
+        <message>
+            <source>Analyzing embedded structures...</source>
+            <translation>Analizând structuri integrate...</translation>
+        </message>
+        <message>
+            <source>Assembling bounded metadata and evidence links...</source>
+            <translation>Asamblarea metadatei limitate și a legăturilor de dovezi...</translation>
+        </message>
+        <message>
+            <source>Certificate verification cancelled.</source>
+            <translation>Verificarea certificatelor a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Certificate verification finished</source>
+            <translation>Verificarea certificatelor s-a terminat</translation>
+        </message>
+        <message>
+            <source>Certificate verification is already running for this image.</source>
+            <translation>Verificarea certificatelor rulează deja pentru această imagine.</translation>
+        </message>
+        <message>
+            <source>Certificate verification: %1</source>
+            <translation>Verificare certificat: %1</translation>
+        </message>
+        <message>
+            <source>Embedded Linux analysis cancelled.</source>
+            <translation>Analiza Linux încorporată a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Embedded Linux analysis complete</source>
+            <translation>Analiza Linux încorporată este finalizată</translation>
+        </message>
+        <message>
+            <source>Embedded Linux analysis finished: %1</source>
+            <translation>Analiza Linux încorporată s-a terminat: %1</translation>
+        </message>
+        <message>
+            <source>Embedded Linux content analysis completed</source>
+            <translation>Analiza conținutului Linux încorporat finalizată</translation>
+        </message>
+        <message>
+            <source>Embedded Linux content analysis is already running for this image.</source>
+            <translation>Analiza conținutului Embedded Linux rulează deja pentru această imagine.</translation>
+        </message>
+        <message>
+            <source>Embedded Linux filesystem content analysis</source>
+            <translation>Analiză a conținutului sistemului de fișiere Embedded Linux</translation>
+        </message>
+        <message>
+            <source>Embedded SBOM export failed: %1</source>
+            <translation>Exportul Embedded SBOM a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Embedded analysis finished: %1</source>
+            <translation>Analiza încorporată s-a terminat: %1</translation>
+        </message>
+        <message>
+            <source>Embedded extraction cancelled; temporary workspace removed.</source>
+            <translation>Extragerea încorporată a fost anulată; spațiul de lucru temporar a fost eliminat.</translation>
+        </message>
+        <message>
+            <source>Embedded filesystem extraction failed.</source>
+            <translation>Extracția sistemului de fișiere încorporat a eșuat.</translation>
+        </message>
+        <message>
+            <source>Embedded filesystem extraction finished</source>
+            <translation>Extracția sistemului de fișiere încorporat s-a terminat</translation>
+        </message>
+        <message>
+            <source>Embedded firmware format analysis</source>
+            <translation>Analiza formatului firmware-ului încorporat</translation>
+        </message>
+        <message>
+            <source>Embedded format analysis cancelled.</source>
+            <translation>Analiza formatului încorporat a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Embedded format analysis complete</source>
+            <translation>Analiza formatului încorporat finalizată</translation>
+        </message>
+        <message>
+            <source>Embedded format analysis completed</source>
+            <translation>Analiza formatului încorporat a fost finalizată</translation>
+        </message>
+        <message>
+            <source>Embedded format analysis is already running for this image.</source>
+            <translation>Analiza formatului încorporat rulează deja pentru această imagine.</translation>
+        </message>
+        <message>
+            <source>Embedded node '%1' content (%2); %3</source>
+            <translation>Conținutul nodului încorporat '%1' (%2); %3</translation>
+        </message>
+        <message>
+            <source>Embedded node '%1' has no materialized byte content (link/special/directory metadata only).</source>
+            <translation>Nodul încorporat '%1' nu are conținut de octeți materializate (doar metadate de link/special/director).</translation>
+        </message>
+        <message>
+            <source>Embedded node content could not be read within bounds: %1</source>
+            <translation>Conținutul nodului încorporat nu putea fi citit în limitele specificate: %1</translation>
+        </message>
+        <message>
+            <source>Export embedded %1 SBOM</source>
+            <translation>Exportați SBOM încorporat %1</translation>
+        </message>
+        <message>
+            <source>Export investigation bundle</source>
+            <translation>Exportați pachet de investigare</translation>
+        </message>
+        <message>
+            <source>Export investigation bundle (metadata only)</source>
+            <translation>Exportați pachet de investigare (doar metadate)</translation>
+        </message>
+        <message>
+            <source>Exported %1 embedded SBOM (%2 bytes) to %3</source>
+            <translation>SBOM încorporat %1 (%2 octeți) exportat către %3</translation>
+        </message>
+        <message>
+            <source>Exported investigation bundle</source>
+            <translation>Pachetul de investigare exportat</translation>
+        </message>
+        <message>
+            <source>Exported investigation bundle (%1 bytes, %2 evidence link(s)) to %3; no firmware bytes were embedded.</source>
+            <translation>Pachetul de investigare exportat (%1 octeți, %2 legături cu dovezi) către %3; nu au fost încorporați octeți de firmware.</translation>
+        </message>
+        <message>
+            <source>Extract embedded filesystems</source>
+            <translation>Extrageți sisteme de fișiere încorporate</translation>
+        </message>
+        <message>
+            <source>Extracted %1 file(s) (%2 bytes) to %3; %4 symlink(s) and %5 special file(s) were recorded as metadata only.</source>
+            <translation>Au fost extrase %1 fișier(e) (%2 octeți) către %3; %4 link-uri simbolice și %5 fișiere speciale au fost înregistrate ca metadate doar.</translation>
+        </message>
+        <message>
+            <source>Extracted embedded filesystems</source>
+            <translation>Extrageți sisteme de fișiere încorporate</translation>
+        </message>
+        <message>
+            <source>Extracting bounded filesystem entries to a new directory...</source>
+            <translation>Extragerea înregistrărilor sistemului de fișiere limitat într-un nou director...</translation>
+        </message>
+        <message>
+            <source>Generated embedded CycloneDX SBOM failed validation: %1</source>
+            <translation>SBOM embedded generat CycloneDX a eșuat validarea: %1</translation>
+        </message>
+        <message>
+            <source>Generated embedded SPDX SBOM failed validation: %1</source>
+            <translation>SBOM embedded generat SPDX a eșuat validarea: %1</translation>
+        </message>
+        <message>
+            <source>Inspected investigation bundle</source>
+            <translation>Pachetul de investigare inspectat</translation>
+        </message>
+        <message>
+            <source>Inspecting ELF metadata, configurations, packages and certificates...</source>
+            <translation>Inspectarea metadatelor ELF, configurațiilor, pachetelor și a certificatelor...</translation>
+        </message>
+        <message>
+            <source>Investigation bundle export cancelled.</source>
+            <translation>Exportul ansamblului de investigare a fost anulat.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle exported</source>
+            <translation>Ansamblul de investigare exportat</translation>
+        </message>
+        <message>
+            <source>Investigation bundle inspection failed: %1</source>
+            <translation>Inspecția ansamblului de investigare a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Investigation bundle is structurally valid: %1 evidence link(s), %2 component(s), %3 finding(s); inspection does not extract or execute content.</source>
+            <translation>Pachetul de investigare este structural valid: %1 legături cu dovezi, %2 componente, %3 descoperiri; inspectarea nu extrage sau execută conținut.</translation>
+        </message>
+        <message>
+            <source>JSON investigation bundles (*.json)</source>
+            <translation>Pachete de investigare JSON (*.json)</translation>
+        </message>
+        <message>
+            <source>JSON investigation bundles (*.json);;All files (*)</source>
+            <translation>Pachete de investigare JSON (*.json);; Toate fișierele (*)</translation>
+        </message>
+        <message>
+            <source>Linking embedded component evidence and provenance...</source>
+            <translation>Legarea dovezilor și a originii componentei integrate...</translation>
+        </message>
+        <message>
+            <source>Loaded embedded node '%1' (%2 bytes) into Hex view as read-only derived content; original image bytes remain unchanged.</source>
+            <translation>Node-ul integrat '%1' (%2 octeți) a fost încărcat în vizualizare Hex ca conținut derivat de numai citire; octeții originali ai imaginii au rămas neschimbați.</translation>
+        </message>
+        <message>
+            <source>Loading explicit trust anchors and verifying certificate signatures/chains...</source>
+            <translation>Încărcarea ancorilor de încredere explicite și verificarea semnăturilor/lanțurilor de certificate...</translation>
+        </message>
+        <message>
+            <source>No extraction destination parent directory was selected.</source>
+            <translation>Nu a fost selectat directorul părinte de destinație pentru extragere.</translation>
+        </message>
+        <message>
+            <source>No investigation bundle path was selected.</source>
+            <translation>Nu a fost selectat traseul pentru pachetul de investigare.</translation>
+        </message>
+        <message>
+            <source>Offline certificate verification</source>
+            <translation>Verificare certificat offline</translation>
+        </message>
+        <message>
+            <source>Offline certificate verification completed</source>
+            <translation>Verificarea certificatului offline s-a încheiat</translation>
+        </message>
+        <message>
+            <source>Open a parsed UEFI firmware image before running dependency analysis.</source>
+            <translation>Deschide o imagine UEFI de firmware parsată înainte de a rula analiza dependențelor.</translation>
+        </message>
+        <message>
+            <source>Open an image before exporting an investigation bundle.</source>
+            <translation>Deschide o imagine înainte de a exporta un pachet de investigare.</translation>
+        </message>
+        <message>
+            <source>Open an image before running embedded Linux content analysis.</source>
+            <translation>Deschide o imagine înainte de a rula analiza conținutului sistemului Linux integrat.</translation>
+        </message>
+        <message>
+            <source>Open an image before running embedded format analysis.</source>
+            <translation>Deschide o imagine înainte de a rula analiza formatului sistemului Linux integrat.</translation>
+        </message>
+        <message>
+            <source>PEM/DER certificates (*.pem *.crt *.cer *.der);;All files (*)</source>
+            <translation>Certificate-uri PEM/DER (*.pem *.crt *.cer *.der); Toți fișierele (*)</translation>
+        </message>
+        <message>
+            <source>Parsing dependency expressions and resolving static module references...</source>
+            <translation>Parsare expresii de dependență și rezolvare referințe statice de module...</translation>
+        </message>
+        <message>
+            <source>Parsing embedded container/filesystem tree...</source>
+            <translation>Parsare arbore de containere/sistem de fișiere încorporat...</translation>
+        </message>
+        <message>
+            <source>Parsing embedded structures...</source>
+            <translation>Analizăm structuri imbricate...</translation>
+        </message>
+        <message>
+            <source>Probing containers, filesystems, archives and compressed wrappers...</source>
+            <translation>Examinăm containere, sisteme de fișiere, arhive și wrapper-e comprimate...</translation>
+        </message>
+        <message>
+            <source>Run embedded Linux/content analysis before exporting an embedded component SBOM.</source>
+            <translation>Rulați analiza conținutului Linux încorporat înainte de a exporta un SBOM de componente încorporate.</translation>
+        </message>
+        <message>
+            <source>Run embedded format analysis before extracting filesystems.</source>
+            <translation>Rulează analiza formatului încorporat înainte de extragerea sistemelor de fișiere.</translation>
+        </message>
+        <message>
+            <source>Run the UEFI security inventory before verifying certificates.</source>
+            <translation>Rulați inventarul de securitate UEFI înainte de verificarea certificatelor.</translation>
+        </message>
+        <message>
+            <source>Select a valid embedded node to inspect in Hex view.</source>
+            <translation>Selectați un nod încorporat valid pentru a inspecta în modul Hex.</translation>
+        </message>
+        <message>
+            <source>Select destination parent directory for safe extraction</source>
+            <translation>Selectați directorul părinte de destinație pentru extragere sigură</translation>
+        </message>
+        <message>
+            <source>Select explicit trust anchor certificate</source>
+            <translation>Selectați certificat de ancorare de încredere explicit</translation>
+        </message>
+        <message>
+            <source>Select investigation bundle to inspect</source>
+            <translation>Selectați pachetul de investigație pentru a inspecta</translation>
+        </message>
+        <message>
+            <source>UEFI dependency analysis cancelled.</source>
+            <translation>Analiza dependențelor UEFI anulată.</translation>
+        </message>
+        <message>
+            <source>UEFI dependency analysis complete</source>
+            <translation>Analiza dependențelor UEFI completă</translation>
+        </message>
+        <message>
+            <source>UEFI dependency analysis completed</source>
+            <translation>Analiza dependențelor UEFI finalizată</translation>
+        </message>
+        <message>
+            <source>UEFI dependency analysis is already running for this image.</source>
+            <translation>Analiza dependențelor UEFI rulează deja pentru această imagine.</translation>
+        </message>
+        <message>
+            <source>UEFI dependency and boot-stage analysis</source>
+            <translation>Analiză de dependență și etape de pornire UEFI</translation>
+        </message>
+        <message>
+            <source>Unsupported embedded SBOM format '%1'. Use spdx, cyclonedx or json.</source>
+            <translation>Formatul SBOM integrat '%1' nu este suportat. Utilizați spdx, cyclonedx sau JSON.</translation>
+        </message>
+        <message>
+            <source>Writing bounded investigation bundle...</source>
+            <translation>Scrierea pachetului de investigare limitat...</translation>
+        </message>
+        <message>
+            <source>Writing safe extracted files...</source>
+            <translation>Scrierea fișierelor extrase în siguranță...</translation>
+        </message>
+        <message>
+            <source>decoded/derived bytes, not original physical bytes</source>
+            <translation>octeți decodificați/derivați, nu octeți fizici originali</translation>
+        </message>
+        <message>
+            <source>mapped slice; not original whole image</source>
+            <translation>fâșie mapată; nu imaginea completă originală</translation>
+        </message>
     </context>
     <context>
         <name>ImageDocument</name>
@@ -12331,6 +12715,18 @@ Fișier: %5 %6</translation>
             <source>Honest boundaries: parsed X.509 metadata does not establish trust or signature validity; certificate-table presence does not authenticate an executable; protocol/variable references and security-related names do not prove runtime configuration or enabled protections. Cryptographic verification is intentionally not claimed.</source>
             <translation>Limite oneste: metadatele X.509 parsate nu stabilesc încrederea sau validitatea semnăturii; prezența unui tabel de certificate nu autentifică un executabil; referințele de protocol/variabilă și numele legate de securitate nu dovedesc configurația de runtime sau protecțiile active. Verificarea criptografică nu este revendicată intenționat.</translation>
         </message>
+        <message>
+            <source>Cancel verification</source>
+            <translation>Anulează verificarea</translation>
+        </message>
+        <message>
+            <source>Verify with trust anchor…</source>
+            <translation>Verificați cu ancoră de încredere...</translation>
+        </message>
+        <message>
+            <source>Verifying certificate signatures and chains against explicit trust anchors in a background worker…</source>
+            <translation>Verificarea semnăturilor certificatelor și a lanțurilor împotriva ancorelor de încredere explicite într-un worker de fundal...</translation>
+        </message>
     </context>
     <context>
         <name>ComponentInventory</name>
@@ -12481,6 +12877,126 @@ Fișier: %5 %6</translation>
         <message>
             <source>identificationState=%1; confidence=%2; versionConfidence=%3; componentType=%4; source=%5; evidence=%6; observed license text (not a legal conclusion)=%7; advisories=%8</source>
             <translation>identificationState=%1; confidence=%2; versionConfidence=%3; componentType=%4; source=%5; evidence=%6; observed license text (not a legal conclusion)=%7; advisories=%8</translation>
+        </message>
+        <message>
+            <source>%1 evidence item(s) from %2 source path(s); identificationState=%3; versionConfidence=%4</source>
+            <translation>Elemente de probă %1 din traseul sursă %2; identificareStare=%3; încredereVersiune=%4</translation>
+        </message>
+        <message>
+            <source>Both component inventories must be available for comparison.</source>
+            <translation>Ambele inventare ale componentelor trebuie să fie disponibile pentru comparație.</translation>
+        </message>
+        <message>
+            <source>Bundled component reference database is unavailable.</source>
+            <translation>Baza de referință a componentelor ambalate nu este disponibilă.</translation>
+        </message>
+        <message>
+            <source>Component evidence appears across multiple executable formats/architectures: %1.</source>
+            <translation>Evidența componentelor apare în mai multe formate executabile/arhitecturi: %1.</translation>
+        </message>
+        <message>
+            <source>Component inventory comparison failed: %1</source>
+            <translation>Compararea inventarului componentelor a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Component inventory comparison: %1 added, %2 removed, %3 version changed, %4 identification state changed, %5 advisory indicator changed, %6 conflict(s), %7 unchanged. Differences are observed metadata changes only and do not assert vulnerability introduction or removal.</source>
+            <translation>Compararea inventarului componentelor: %1 adăugat, %2 eliminat, %3 versiunea modificată, %4 starea de identificare schimbată, %5 indicatorul de avertizare schimbat, %6 conflict(uri), %7 neschimbat. Diferențele sunt modificări observate doar ale metadatelor și nu implică introducerea sau eliminarea unei vulnerabilități.</translation>
+        </message>
+        <message>
+            <source>Configuration/static text evidence</source>
+            <translation>Evidențe de configurare/text static</translation>
+        </message>
+        <message>
+            <source>Conflicting explicit package versions observed for '%1': %2; no single version was inferred.</source>
+            <translation>Au fost observate versiuni explicite contradictorii ale pachetului pentru '%1': %2; nicio versiune unică nu a fost dedusă.</translation>
+        </message>
+        <message>
+            <source>ELF '%1' DT_NEEDED library '%2' matches pattern '%3'</source>
+            <translation>Bibliotecă ELF '%1' DT_NEEDED '%2' se potrivește cu modelul '%3'</translation>
+        </message>
+        <message>
+            <source>ELF '%1' compiler metadata contains '%2' matching pattern '%3'</source>
+            <translation>Metadatele compilatorului ELF '%1' conțin '%2' care se potrivesc cu modelul '%3'</translation>
+        </message>
+        <message>
+            <source>ELF '%1' exports symbol '%2' matching marker '%3'</source>
+            <translation>ELF '%1' exportă simbolul '%2' care corespunde marcatorului '%3'</translation>
+        </message>
+        <message>
+            <source>ELF '%1' imports symbol '%2' matching marker '%3'</source>
+            <translation>ELF '%1' importă simbolul '%2' care corespunde marcatorului '%3'</translation>
+        </message>
+        <message>
+            <source>Embedded %1 path '%2' (soname '%3') matches pattern '%4'</source>
+            <translation>Calea '%1' '%2' (soname '%3') se potrivește cu modelul '%4'</translation>
+        </message>
+        <message>
+            <source>Embedded ELF metadata node %1</source>
+            <translation>Nod de metadate ELF înregistrat %1</translation>
+        </message>
+        <message>
+            <source>Embedded analysis result is not available for component identification.</source>
+            <translation>Rezultatul analizei încorporate nu este disponibil pentru identificarea componentelor.</translation>
+        </message>
+        <message>
+            <source>Embedded component analysis failed: %1</source>
+            <translation>Analiza componentelor încorporate a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Embedded component inventory: %1 package record(s), %2 ELF executable/library/module record(s), %3 text evidence record(s); no vulnerability or license determination is made.</source>
+            <translation>Inventar de componente încorporate: %1 înregistrări de pachete, %2 înregistrări ELF executabil/bibliotecă/modul, %3 înregistrări de dovezi text; nu se face nicio determinare de vulnerabilitate sau licență.</translation>
+        </message>
+        <message>
+            <source>Embedded package manifest (%1)</source>
+            <translation>Manifestul pachetului (%1)</translation>
+        </message>
+        <message>
+            <source>Embedded package manifest node %1</source>
+            <translation>Nodul manifestului pachetului %1</translation>
+        </message>
+        <message>
+            <source>Evidence item count changed from %1 to %2.</source>
+            <translation>Numărul de elemente de probă a fost modificat din %1 la %2.</translation>
+        </message>
+        <message>
+            <source>Identification state/confidence changed from %1/%2 to %3/%4.</source>
+            <translation>Starea de identificare/încrederea s-a schimbat din %1/%2 la %3/%4.</translation>
+        </message>
+        <message>
+            <source>Offline advisory indicator set changed.</source>
+            <translation>Setul de indicatori offline a suferit o modificare.</translation>
+        </message>
+        <message>
+            <source>Package manifest '%1' (%2) records package '%3' version '%4' architecture '%5' status '%6'</source>
+            <translation>Fișier manifest de pachet '%1' (%2) înregistrează pachetul '%3' versiunea '%4' arhitectura '%5' starea '%6'.</translation>
+        </message>
+        <message>
+            <source>Startup script static text evidence</source>
+            <translation>Evidența text statică a scriptului de pornire</translation>
+        </message>
+        <message>
+            <source>Static text in '%1' matches pattern '%2': %3</source>
+            <translation>Textul static în '%1' corespunde modelului '%2': %3</translation>
+        </message>
+        <message>
+            <source>Static text notice in '%1': %2</source>
+            <translation>Notă de text static în '%1': %2</translation>
+        </message>
+        <message>
+            <source>Unidentified copyright/license notice (embedded text)</source>
+            <translation>Notă de drept de autor/licență necunoscută (text integrat)</translation>
+        </message>
+        <message>
+            <source>Version changed from '%1' to '%2'.</source>
+            <translation>Versiunea s-a schimbat de la '%1' la '%2'.</translation>
+        </message>
+        <message>
+            <source>Web asset static text evidence</source>
+            <translation>Dovezi de text static pentru activul web</translation>
+        </message>
+        <message>
+            <source>identificationState=%1; confidence=%2; versionConfidence=%3; componentType=%4; source=%5; evidence=%6; evidenceIds=%7; sourcePaths=%8; conflicts=%9; provenance=%10; observed license text (not a legal conclusion)=%11; advisories=%12</source>
+            <translation>stare de identificare=%1; încredere=%2; încredere versiune=%3; tip componentă=%4; sursă=%5; dovezi=%6; id-uri dovezi=%7; căi sursă=%8; conflicte=%9; proveniență=%10; text licență observat (nu este o concluzie legală)=%11; avertismente=%12</translation>
         </message>
     </context>
     <context>
@@ -13030,6 +13546,2521 @@ Fișier: %5 %6</translation>
         <message>
             <source>timestamp %1 -&gt; %2</source>
             <translation>timestamp %1 -&gt; %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>EmbeddedFilesystems</name>
+        <message>
+            <source> (CRC mismatch)</source>
+            <translation>Eroare CRC</translation>
+        </message>
+        <message>
+            <source>CPIO (CRC) archive</source>
+            <translation>Arhivă CPIO (CRC)</translation>
+        </message>
+        <message>
+            <source>CPIO (newc) archive</source>
+            <translation>Arhivă CPIO (newc)</translation>
+        </message>
+        <message>
+            <source>CPIO CRC-format data checksum does not match header value.</source>
+            <translation>Checksum-ul datelor în format CRC al arhivei CPIO nu corespunde valorii din antet.</translation>
+        </message>
+        <message>
+            <source>CPIO archive at %1 ended without a trailer; partial inventory was retained.</source>
+            <translation>Arhiva CPIO la %1 s-a terminat fără un trailer; inventarul parțial a fost păstrat.</translation>
+        </message>
+        <message>
+            <source>CPIO archive ended without a TRAILER!!! record; parse stopped at the first invalid/truncated entry.</source>
+            <translation>Arhiva CPIO s-a încheiat fără înregistrarea TRAILER!!!; parsarea s-a oprit la prima intrare invalidă/truncată.</translation>
+        </message>
+        <message>
+            <source>CPIO archive root</source>
+            <translation>Rădăcina arhivei CPIO</translation>
+        </message>
+        <message>
+            <source>CPIO entry at %1 exceeds configured limits; parsing stopped.</source>
+            <translation>Intrarea CPIO la %1 depășește limitele configurate; parsarea a fost oprită.</translation>
+        </message>
+        <message>
+            <source>CPIO entry at %1 has out-of-bounds name/file size; remaining archive was not parsed.</source>
+            <translation>Intrarea CPIO la %1 are o dimensiune a numelui/fișierului în afara limitei; arhiva rămasă nu a fost parsată.</translation>
+        </message>
+        <message>
+            <source>CPIO entry at %1 is truncated; remaining archive was not parsed.</source>
+            <translation>Intrarea CPIO la %1 este trunchiată; restul arhivei nu a fost analizat.</translation>
+        </message>
+        <message>
+            <source>CPIO entry at %1%2</source>
+            <translation>Intrare CPIO la %1%2</translation>
+        </message>
+        <message>
+            <source>CramFS block decompression failed: %1</source>
+            <translation>Decompresia blocului CramFS a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>CramFS block decompression produced an invalid size.</source>
+            <translation>Decompresia blocului CramFS a generat o dimensiune invalidă.</translation>
+        </message>
+        <message>
+            <source>CramFS block pointer %1 is out of bounds or inconsistent.</source>
+            <translation>Indicatorul blocului CramFS %1 este în afara limitei sau este inconsistent.</translation>
+        </message>
+        <message>
+            <source>CramFS directory depth bound reached.</source>
+            <translation>A fost atinsă limita de adâncime a directorului CramFS.</translation>
+        </message>
+        <message>
+            <source>CramFS directory entry at %1</source>
+            <translation>Intrare de director CramFS la %1</translation>
+        </message>
+        <message>
+            <source>CramFS directory entry has invalid name length; remaining entries were not parsed.</source>
+            <translation>Intrarea de director CramFS are o lungime invalidă a numelui; intrările rămase nu au fost parsează.</translation>
+        </message>
+        <message>
+            <source>CramFS directory entry name exceeds directory bounds; parsing stopped.</source>
+            <translation>Numele intrării de director CramFS depășește limitele directorului; parsarea s-a oprit.</translation>
+        </message>
+        <message>
+            <source>CramFS directory range is invalid or exceeds bounds.</source>
+            <translation>Intervalul de directoare CramFS este invalid sau depășește limitele.</translation>
+        </message>
+        <message>
+            <source>CramFS file block count exceeds the bounded parser limit.</source>
+            <translation>Numărul de blocuri din fișierul CramFS depășește limita parserului definită.</translation>
+        </message>
+        <message>
+            <source>CramFS file block pointer table lies outside the image.</source>
+            <translation>Tabelul de indicatoare pentru blocurile fișierului CramFS se află în afara imaginii.</translation>
+        </message>
+        <message>
+            <source>CramFS file read lies outside bounded node size.</source>
+            <translation>Citirea fișierului CramFS se află în afara dimensiunii nodului definită.</translation>
+        </message>
+        <message>
+            <source>CramFS filesystem</source>
+            <translation>Sistemul de fișiere CramFS</translation>
+        </message>
+        <message>
+            <source>CramFS read returned %1 of %2 requested bytes.</source>
+            <translation>Citirea CramFS a returnat %1 din %2 octeți solicitați.</translation>
+        </message>
+        <message>
+            <source>CramFS root directory</source>
+            <translation>Directorul rădăcină CramFS</translation>
+        </message>
+        <message>
+            <source>CramFS symlink target could not be decoded: %1</source>
+            <translation>Ținta symlink-ului CramFS nu poate fi decodificată: %1</translation>
+        </message>
+        <message>
+            <source>Duplicate SquashFS directory entry name '%1' skipped.</source>
+            <translation>Intrare duplicate în directorul SquashFS cu numele '%1' este omisă.</translation>
+        </message>
+        <message>
+            <source>Duplicate ext directory entry '%1' skipped.</source>
+            <translation>Intrare duplicate în directorul ext '%1' este omisă.</translation>
+        </message>
+        <message>
+            <source>Filesystem entry bound (%1) reached.</source>
+            <translation>Limita de intrare a sistemului de fișiere (%1) a fost atinsă.</translation>
+        </message>
+        <message>
+            <source>Filesystem file count bound (%1) reached.</source>
+            <translation>Numărul maxim de fișiere al sistemului de fișiere (%1) a fost atins.</translation>
+        </message>
+        <message>
+            <source>Implicit directory from CPIO path</source>
+            <translation>Director implicit din calea CPIO</translation>
+        </message>
+        <message>
+            <source>Parsed directly read-only; ext journal, checksums and encrypted/inline-data features are not replayed or cryptographically verified.</source>
+            <translation>Parsare directă doar citire; caracteristicile jurnalului ext, checksum-uri și date criptate/în linie nu sunt reprodus sau verificate criptografic.</translation>
+        </message>
+        <message>
+            <source>Skipped unsafe CPIO path component in '%1': %2</source>
+            <translation>Componentă CPIO nesigură omisă în '%1': %2</translation>
+        </message>
+        <message>
+            <source>Skipped unsafe SquashFS name '%1': %2</source>
+            <translation>Nume SquashFS nesigur omis în '%1': %2</translation>
+        </message>
+        <message>
+            <source>Skipped unsafe ext name: %1</source>
+            <translation>Nume ext nesigur omis: %1</translation>
+        </message>
+        <message>
+            <source>SquashFS at %1 uses unsupported compression %2; filesystem contents were not extracted.</source>
+            <translation>La %1 se folosește compresie nesupusă %2; conținutul sistemului de fișiere nu a fost extras.</translation>
+        </message>
+        <message>
+            <source>SquashFS block does not contain requested range.</source>
+            <translation>Blocul SquashFS nu conține intervalul solicitat.</translation>
+        </message>
+        <message>
+            <source>SquashFS compression %1 is not decoded by linked libraries; only the superblock is reported.</source>
+            <translation>Compresia SquashFS %1 nu este decodificată de bibliotecile înrudite; doar superblocul este raportat.</translation>
+        </message>
+        <message>
+            <source>SquashFS compression %1 is not linked/decoded by this build.</source>
+            <translation>Compresia SquashFS %1 nu este legată/decodificată de această compilare.</translation>
+        </message>
+        <message>
+            <source>SquashFS compression %1 is not linked/decoded.</source>
+            <translation>Compresia SquashFS %1 nu este legată/decodificată.</translation>
+        </message>
+        <message>
+            <source>SquashFS data block decompressed size is inconsistent with block size.</source>
+            <translation>Dimensiunea blocului de date SquashFS decriptat este inconsistentă cu dimensiunea blocului.</translation>
+        </message>
+        <message>
+            <source>SquashFS data block decompression failed: %1</source>
+            <translation>Eșecul decriptării blocului de date SquashFS: %1</translation>
+        </message>
+        <message>
+            <source>SquashFS data block extends beyond bytes_used/image bounds.</source>
+            <translation>Blocul de date SquashFS depășește limitele bytes_used/imagine.</translation>
+        </message>
+        <message>
+            <source>SquashFS data block size is invalid.</source>
+            <translation>Dimensiunea blocului de date SquashFS este invalidă.</translation>
+        </message>
+        <message>
+            <source>SquashFS directory cursor failed: %1</source>
+            <translation>Cursorul directorului SquashFS a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>SquashFS directory cycle detected; recursion stopped.</source>
+            <translation>Detectare ciclu în directorul SquashFS; recursia a fost oprită.</translation>
+        </message>
+        <message>
+            <source>SquashFS directory depth bound reached.</source>
+            <translation>Am atins limita de adâncime pentru directorul SquashFS.</translation>
+        </message>
+        <message>
+            <source>SquashFS directory ended before declared directory size (parsed %1 of %2 bytes).</source>
+            <translation>Directorul SquashFS s-a încheiat înainte de dimensiunea declarată a directorului (au fost analizați %1 din %2 octeți).</translation>
+        </message>
+        <message>
+            <source>SquashFS directory entry header is truncated.</source>
+            <translation>Antetul intrării din directorul SquashFS este tăiat.</translation>
+        </message>
+        <message>
+            <source>SquashFS directory entry name is truncated.</source>
+            <translation>Numele intrării din directorul SquashFS este tăiat.</translation>
+        </message>
+        <message>
+            <source>SquashFS directory entry name length is invalid.</source>
+            <translation>Lungimea numelui intrării din directorul SquashFS este invalidă.</translation>
+        </message>
+        <message>
+            <source>SquashFS directory header count is invalid; remaining entries skipped.</source>
+            <translation>Numărul de anteturi din directorul SquashFS este invalid; înregistrările rămase au fost omise.</translation>
+        </message>
+        <message>
+            <source>SquashFS directory header read failed: %1</source>
+            <translation>Citirea antetului directorului SquashFS a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>SquashFS directory inode error: %1</source>
+            <translation>Eroare inode în directorul SquashFS: %1</translation>
+        </message>
+        <message>
+            <source>SquashFS directory parsing stopped.</source>
+            <translation>Parsarea directorului SquashFS s-a oprit.</translation>
+        </message>
+        <message>
+            <source>SquashFS directory size is invalid or exceeds bounds.</source>
+            <translation>Dimensiunea directorului SquashFS este invalidă sau depășește limitele.</translation>
+        </message>
+        <message>
+            <source>SquashFS directory table offset is out of bounds.</source>
+            <translation>Offsetul tabelei de directoare din SquashFS este în afara limitelor.</translation>
+        </message>
+        <message>
+            <source>SquashFS entry at inode ref 0x%1</source>
+            <translation>Intrare în SquashFS la referința inode 0x%1</translation>
+        </message>
+        <message>
+            <source>SquashFS extended directory index count is invalid.</source>
+            <translation>Numărul de indexuri pentru directorul extins SquashFS este invalid.</translation>
+        </message>
+        <message>
+            <source>SquashFS file block count %1 exceeds the bounded parser limit.</source>
+            <translation>Numărul de blocuri de fișiere %1 depășește limita parserului.</translation>
+        </message>
+        <message>
+            <source>SquashFS file block table is truncated or exceeds bounds.</source>
+            <translation>Tabela de blocuri de fișiere SquashFS este tăiată sau depășește limitele.</translation>
+        </message>
+        <message>
+            <source>SquashFS file exceeds the file extraction bound.</source>
+            <translation>Fișierul SquashFS depășește limita de extragere a fișierului.</translation>
+        </message>
+        <message>
+            <source>SquashFS file read lies outside the bounded file size.</source>
+            <translation>Citirea fișierului SquashFS se află în afara dimensiunii maxime a fișierului permis.</translation>
+        </message>
+        <message>
+            <source>SquashFS filesystem</source>
+            <translation>Fișierul sistem de fișiere SquashFS</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment block is out of bounds or invalid.</source>
+            <translation>Blocul fragment SquashFS este dincolo de limite sau invalid.</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment block size is inconsistent.</source>
+            <translation>Dimensiunea blocului fragment SquashFS este inconsistentă.</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment compression %1 is not linked/decoded.</source>
+            <translation>Compresia fragmentului SquashFS %1 nu a fost legată/decodificată.</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment data block pointer is out of bounds.</source>
+            <translation>Punctorul blocului de date al fragmentului SquashFS este dincolo de limite.</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment decompression failed: %1</source>
+            <translation>Decriptarea fragmentului SquashFS a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment entry lies beyond its metadata block.</source>
+            <translation>Intrarea fragmentului SquashFS se află dincolo de blocul său de metadate.</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment index %1 is out of range.</source>
+            <translation>Indexul fragmentului SquashFS %1 este în afara intervalului permis.</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment metadata block pointer is out of bounds.</source>
+            <translation>Punctorul blocului de metadate al fragmentului SquashFS este dincolo de limite.</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment range exceeds decoded fragment block.</source>
+            <translation>Intervalul fragmentului SquashFS depășește blocul fragment decodat.</translation>
+        </message>
+        <message>
+            <source>SquashFS fragment table index lies outside bounds.</source>
+            <translation>Indexul tablei fragmentului SquashFS se află în afara limitelor.</translation>
+        </message>
+        <message>
+            <source>SquashFS hardlink to %1</source>
+            <translation>Hardlink către %1</translation>
+        </message>
+        <message>
+            <source>SquashFS inode at ref 0x%1 could not be parsed: %2</source>
+            <translation>Nu s-a putut parsa inode-ul SquashFS la ref 0x%1: %2</translation>
+        </message>
+        <message>
+            <source>SquashFS inode is not a directory.</source>
+            <translation>Inode-ul SquashFS nu este un director.</translation>
+        </message>
+        <message>
+            <source>SquashFS inode reference lies outside bounds.</source>
+            <translation>Referința inode SquashFS se află în afara limitei. </translation>
+        </message>
+        <message>
+            <source>SquashFS inode type %1 is not supported.</source>
+            <translation>Tipul inode SquashFS %1 nu este suportat.</translation>
+        </message>
+        <message>
+            <source>SquashFS inode type %1 is unsupported; entry '%2' skipped.</source>
+            <translation>Tipul inode SquashFS %1 este neacceptat; intrarea '%2' a fost omisă.</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata block decompressed beyond 8192 bytes.</source>
+            <translation>Blocul de metadate SquashFS a fost decriptat dincolo de 8192 octeți.</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata block extends outside bytes_used.</source>
+            <translation>Blocul de metadate SquashFS se extinde în afara limitei bytes_used.</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata block header lies outside bytes_used.</source>
+            <translation>Antetul blocului de metadate SquashFS se află în afara limitei bytes_used.</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata block is empty or malformed.</source>
+            <translation>Blocul de metadate SquashFS este gol sau malformat.</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata block size %1 is invalid.</source>
+            <translation>Dimensiunea blocului de metadate SquashFS %1 este invalidă.</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata budget exceeded.</source>
+            <translation>Bugetul de metadate SquashFS a fost depășit.</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata cursor is not loaded.</source>
+            <translation>Cursorul de metadate SquashFS nu este încărcat.</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata decompression failed (%1): %2</source>
+            <translation>Decriptarea blocurilor de metadate SquashFS a eșuat (%1): %2</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata offset %1 exceeds block size %2.</source>
+            <translation>Offsetul de metadate SquashFS %1 depășește dimensiunea blocului %2.</translation>
+        </message>
+        <message>
+            <source>SquashFS metadata read exceeds the parser bound.</source>
+            <translation>Citirea datelor de metadate SquashFS depășește limita parserului.</translation>
+        </message>
+        <message>
+            <source>SquashFS read returned %1 of %2 requested bytes.</source>
+            <translation>Citirea SquashFS a returnat %1 din %2 octeți solicitați.</translation>
+        </message>
+        <message>
+            <source>SquashFS root directory</source>
+            <translation>Directorul rădăcină SquashFS</translation>
+        </message>
+        <message>
+            <source>SquashFS symlink target size is invalid.</source>
+            <translation>Dimensiunea țintei symlink-ului SquashFS este invalidă.</translation>
+        </message>
+        <message>
+            <source>SquashFS uncompressed block exceeds expected block size.</source>
+            <translation>Bloc SquashFS necomprimat depășește dimensiunea blocului așteptată.</translation>
+        </message>
+        <message>
+            <source>adding filesystem entry</source>
+            <translation>Adăugare intrare sistem de fișiere</translation>
+        </message>
+        <message>
+            <source>ext bigalloc feature detected; cluster allocation is not interpreted by this parser.</source>
+            <translation>Detectată caracteristica bigalloc ext; alocarea de clustere nu este interpretată de acest parser.</translation>
+        </message>
+        <message>
+            <source>ext block %1 lies outside the filesystem block count.</source>
+            <translation>Blocul %1 se află în afara numărului de blocuri din sistemul de fișiere.</translation>
+        </message>
+        <message>
+            <source>ext block %1 lies outside the image bytes.</source>
+            <translation>Blocul %1 se află în afara octeților imaginii.</translation>
+        </message>
+        <message>
+            <source>ext block group index is out of bounds.</source>
+            <translation>Indexul grupului de blocuri este în afara limitei.</translation>
+        </message>
+        <message>
+            <source>ext directory block map failed: %1</source>
+            <translation>Eșec la crearea hărții blocurilor directoare: %1</translation>
+        </message>
+        <message>
+            <source>ext directory data exceeds read bound.</source>
+            <translation>Datele directoare depășesc limita de citire.</translation>
+        </message>
+        <message>
+            <source>ext directory data read failed: %1</source>
+            <translation>Citirea datelor directoare a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>ext directory depth bound reached.</source>
+            <translation>A fost atinsă limita adâncimii directoarelor.</translation>
+        </message>
+        <message>
+            <source>ext directory entry length is invalid at offset %1.</source>
+            <translation>Lungimea intrării din director este invalidă la offsetul %1.</translation>
+        </message>
+        <message>
+            <source>ext directory size exceeds parser bound.</source>
+            <translation>Dimensiunea directoarelor depășește limita parserului.</translation>
+        </message>
+        <message>
+            <source>ext encryption feature flag detected; encrypted file contents cannot be decoded and extraction is unsupported for encrypted files.</source>
+            <translation>Detectată caracteristica de criptare ext; conținutul fișierelor criptate nu poate fi decriptat și extragerea este neacceptată pentru fișierele criptate.</translation>
+        </message>
+        <message>
+            <source>ext entry inode %1</source>
+            <translation>Inode-ul intrării %1</translation>
+        </message>
+        <message>
+            <source>ext extent header is malformed.</source>
+            <translation>Antetul extensiunii este malformat.</translation>
+        </message>
+        <message>
+            <source>ext extent header is truncated.</source>
+            <translation>Antetul extensiei este tăiat.</translation>
+        </message>
+        <message>
+            <source>ext extent length is invalid.</source>
+            <translation>Lungimea extensiei este invalidă.</translation>
+        </message>
+        <message>
+            <source>ext extent map exceeds bounded entry count.</source>
+            <translation>Numărul de intrări din harta depășește limita stabilită.</translation>
+        </message>
+        <message>
+            <source>ext extent node block is truncated.</source>
+            <translation>Blocul nodului este tăiat.</translation>
+        </message>
+        <message>
+            <source>ext extent node depth exceeds bound.</source>
+            <translation>Adâncimea nodului depășește limita admisă.</translation>
+        </message>
+        <message>
+            <source>ext extent node header is malformed.</source>
+            <translation>Antetul nodului este formatat incorect.</translation>
+        </message>
+        <message>
+            <source>ext extent physical blocks exceed filesystem bounds.</source>
+            <translation>Numărul de blocuri fizice depășește limitele sistemului de fișiere.</translation>
+        </message>
+        <message>
+            <source>ext extent physical range exceeds filesystem bounds.</source>
+            <translation>Intervalul de blocuri fizice depășește limitele sistemului de fișiere.</translation>
+        </message>
+        <message>
+            <source>ext extent tree block index exceeds visited-block map bound.</source>
+            <translation>Indexul blocului din arbore depășește limita hărții cu blocuri vizitate.</translation>
+        </message>
+        <message>
+            <source>ext extent tree block index is out of bounds.</source>
+            <translation>Indexul blocului din arbore este în afara limitei admisibile.</translation>
+        </message>
+        <message>
+            <source>ext extent tree depth exceeds bound.</source>
+            <translation>Adâncimea arborelui depășește limita stabilită.</translation>
+        </message>
+        <message>
+            <source>ext fast symlink inode %1</source>
+            <translation>Inel nod simbolic rapid %1</translation>
+        </message>
+        <message>
+            <source>ext file '%1' block map failed: %2</source>
+            <translation>Harta blocurilor pentru fișierul '%1' a eșuat: %2</translation>
+        </message>
+        <message>
+            <source>ext file '%1' exceeds extraction bound (%2 bytes).</source>
+            <translation>Fișierul '%1' depășește limita de extragere (%2 octeți).</translation>
+        </message>
+        <message>
+            <source>ext file block count exceeds parser bound.</source>
+            <translation>Numărul de blocuri din fișier depășește limita parserului.</translation>
+        </message>
+        <message>
+            <source>ext file block lies outside image bounds.</source>
+            <translation>Blocul din fișier se află în afara limitelor imaginii.</translation>
+        </message>
+        <message>
+            <source>ext file read exceeds configured bound.</source>
+            <translation>Citirea fișierului extern depășește limita configurată.</translation>
+        </message>
+        <message>
+            <source>ext file read range is outside bounds.</source>
+            <translation>Intervalul de citire al fișierului extern este în afara limitelor.</translation>
+        </message>
+        <message>
+            <source>ext filesystem</source>
+            <translation>Sistem de fișiere extern</translation>
+        </message>
+        <message>
+            <source>ext filesystem at %1 uses bigalloc; extraction is not performed.</source>
+            <translation>Sistemul de fișiere extern la %1 folosește bigalloc; extragerea nu este efectuată.</translation>
+        </message>
+        <message>
+            <source>ext filesystem at %1 uses per-file encryption; contents are not decoded.</source>
+            <translation>Sistemul de fișiere extern la %1 folosește criptare pe fișier; conținutul nu este decriptat.</translation>
+        </message>
+        <message>
+            <source>ext group descriptor lies outside bounds.</source>
+            <translation>Descriitorul grupului se află în afara limitelor.</translation>
+        </message>
+        <message>
+            <source>ext hardlink to inode %1</source>
+            <translation>Hardlink către inode-ul %1</translation>
+        </message>
+        <message>
+            <source>ext indirect block is truncated.</source>
+            <translation>Blocul indirect este tăiat.</translation>
+        </message>
+        <message>
+            <source>ext inline_data feature detected; inline-data file contents are not decoded by this bounded parser.</source>
+            <translation>A fost detectată funcția inline_data; conținutul fișierului inline-data nu este decriptat de acest parser limitat.</translation>
+        </message>
+        <message>
+            <source>ext inode %1 could not be read: %2</source>
+            <translation>Inode-ul %1 nu putea fi citit: %2</translation>
+        </message>
+        <message>
+            <source>ext inode %1 is not a valid directory.</source>
+            <translation>Inode-ul %1 nu este un director valid.</translation>
+        </message>
+        <message>
+            <source>ext inode number %1 is out of range.</source>
+            <translation>Numărul inode-ului %1 este în afara intervalului.</translation>
+        </message>
+        <message>
+            <source>ext inode table entry lies outside bounds.</source>
+            <translation>Intrarea din tabelul inode se află în afara limitelor.</translation>
+        </message>
+        <message>
+            <source>ext internal extent array is truncated.</source>
+            <translation>Arborele de extincții interne este tăiat.</translation>
+        </message>
+        <message>
+            <source>ext leaf extent array is truncated.</source>
+            <translation>Arborele de extincții frunză este tacet.</translation>
+        </message>
+        <message>
+            <source>ext leaf extent length is invalid.</source>
+            <translation>Lungimea extincției frunze este invalidă.</translation>
+        </message>
+        <message>
+            <source>ext metadata budget exceeded.</source>
+            <translation>Bugetul de metadate extern depășit.</translation>
+        </message>
+        <message>
+            <source>ext root directory</source>
+            <translation>Directorul rădăcină extern</translation>
+        </message>
+        <message>
+            <source>name contains a path separator or NUL</source>
+            <translation>nume conține un separator de cale sau NUL</translation>
+        </message>
+        <message>
+            <source>name exceeds 255 bytes</source>
+            <translation>nume depășește 255 octeți</translation>
+        </message>
+        <message>
+            <source>parsing CPIO archive</source>
+            <translation>parcare arhivă CPIO</translation>
+        </message>
+        <message>
+            <source>parsing CramFS directory</source>
+            <translation>parcare directorar CramFS</translation>
+        </message>
+        <message>
+            <source>parsing SquashFS directory</source>
+            <translation>Analiză director SquashFS</translation>
+        </message>
+        <message>
+            <source>parsing SquashFS directory entries</source>
+            <translation>Analiză intrări director SquashFS</translation>
+        </message>
+        <message>
+            <source>parsing ext directory</source>
+            <translation>Analiză director EXT</translation>
+        </message>
+        <message>
+            <source>reading SquashFS file blocks</source>
+            <translation>Citire blocuri fișier SquashFS</translation>
+        </message>
+        <message>
+            <source>reading SquashFS fragment block</source>
+            <translation>Citire fragment bloc SquashFS</translation>
+        </message>
+        <message>
+            <source>reading SquashFS metadata</source>
+            <translation>Citire metadate SquashFS</translation>
+        </message>
+        <message>
+            <source>reading ext file</source>
+            <translation>Citire fișier EXT</translation>
+        </message>
+        <message>
+            <source>reading ext inode</source>
+            <translation>Citire inode EXT</translation>
+        </message>
+        <message>
+            <source>reading ext metadata/data block</source>
+            <translation>Citire metadate/bloc date EXT</translation>
+        </message>
+        <message>
+            <source>unsafe or dot directory name</source>
+            <translation>Nume de director nesigur sau cu puncte.</translation>
+        </message>
+    </context>
+    <context>
+        <name>InvestigationBundle</name>
+        <message>
+            <source> (source reference: %1)</source>
+            <translation>Referință sursă: %1</translation>
+        </message>
+        <message>
+            <source>Bundle contains metadata and evidence links only; no firmware bytes, extracted file contents, secrets or executable payloads are embedded. Importers must treat all fields as untrusted data.</source>
+            <translation>Pachetul conține doar metadate și legături de dovezi; nu sunt incluse datele firmware, conținutul fișierelor extrase, secrete sau încărcări executabile. Importatorii trebuie să trateze toate câmpurile ca pe date neîncrezătoare.</translation>
+        </message>
+        <message>
+            <source>Bundle payload is empty or exceeds the %1-byte bound.</source>
+            <translation>Încărcătura pachetului este goală sau depășește limita de %1 octeți.</translation>
+        </message>
+        <message>
+            <source>Cannot open investigation bundle '%1': %2</source>
+            <translation>Nu poate fi deschis pachetul de investigație '%1': %2</translation>
+        </message>
+        <message>
+            <source>Findings capped at 2000 entries in the bundle.</source>
+            <translation>Numărul de intrări din pachet a fost limitat la 2000.</translation>
+        </message>
+        <message>
+            <source>Full section exceeded the bundle per-section bound; bounded summary retained.</source>
+            <translation>Secțiunea completă a depășit limita de secțiuni a pachetului; s-a păstrat o sumară limitată.</translation>
+        </message>
+        <message>
+            <source>Inspection validates bundle structure only. No content is extracted or executed and no embedded metadata is trusted as instructions.</source>
+            <translation>Inspecția validează doar structura ansamblului. Nu se extrage sau execută conținut și nici metadatele încorporate nu sunt considerate instrucțiuni.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle already exists; refusing to overwrite: %1</source>
+            <translation>Ansamblul de investigare există deja; refuz să suprascriu: %1</translation>
+        </message>
+        <message>
+            <source>Investigation bundle destination is a symbolic link; refusing to write: %1</source>
+            <translation>Destinația ansamblului de investigare este un link simbolic; refuz să scriu: %1</translation>
+        </message>
+        <message>
+            <source>Investigation bundle destination is not a regular file: %1</source>
+            <translation>Destinația ansamblului de investigare nu este un fișier obișnuit: %1</translation>
+        </message>
+        <message>
+            <source>Investigation bundle evidence entry is missing an id.</source>
+            <translation>Intrarea de probă din ansamblul de investigare lipsește ID-ul.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle evidence index contains a non-object entry.</source>
+            <translation>Indexul de probă din ansamblul de investigare conține o intrare neobiect.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle evidence index exceeds 10000 entries.</source>
+            <translation>Indexul de probă din ansamblul de investigare depășește 10000 de intrări.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle exceeded its bounded read size.</source>
+            <translation>Ansamblul de investigare a depășit dimensiunea maximă de citire permisă.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle exceeds the %1-byte bound.</source>
+            <translation>Ansamblul de investigare depășește limita de %1 octeți.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle file is empty or exceeds the %1-byte bound.</source>
+            <translation>Fișierul ansamblului de investigare este gol sau depășește limita de %1 octeți.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle file is missing, not a regular file or is a symbolic link: %1</source>
+            <translation>Fișierul ansamblului de investigare lipsește, nu este un fișier obișnuit sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Investigation bundle is empty.</source>
+            <translation>Pachetul de investigare este gol.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle is missing its evidence index array.</source>
+            <translation>Pachetul de investigare nu conține matricea de indexuri a dovezilor.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle is missing its source descriptor.</source>
+            <translation>Pachetul de investigare nu conține descriitorul sursei.</translation>
+        </message>
+        <message>
+            <source>Investigation bundle is not a valid JSON object: %1</source>
+            <translation>Pachetul de investigare nu este un obiect JSON valid: %1</translation>
+        </message>
+        <message>
+            <source>Investigation bundle source SHA-256 is not a 64-character lowercase hex digest.</source>
+            <translation>SHA-256 sursă al pachetului de investigare nu este un șir hexadecimal cu 64 de caractere în majuscule și litere mici.</translation>
+        </message>
+        <message>
+            <source>No investigation bundle output path was provided.</source>
+            <translation>Nu a fost furnizat un traseu de ieșire pentru pachetul de investigare.</translation>
+        </message>
+        <message>
+            <source>Offline static evidence bundle only. No firmware bytes are included; hashes and metadata do not prove authenticity, runtime state, vulnerability or license obligations. Re-open original firmware separately for byte-level inspection.</source>
+            <translation>Doar pachetul de dovezi statice offline. Nu sunt incluse bytecode-uri de firmware; hash-urile și metadatele nu demonstrează autenticitatea, starea de execuție, vulnerabilitățile sau obligațiile de licență. Redeschide firmware-ul original separat pentru inspecția la nivel de octeți.</translation>
+        </message>
+        <message>
+            <source>Unsupported investigation bundle format version.</source>
+            <translation>Versiunea pachetului de investigație nu este suportată.</translation>
+        </message>
+        <message>
+            <source>Unsupported investigation bundle schema '%1'.</source>
+            <translation>Schema pachetului de investigație '%1' nu este suportată.</translation>
+        </message>
+    </context>
+    <context>
+        <name>DependencyAnalysis</name>
+        <message>
+            <source>%1 dependency cycle(s) found in reconstituted depex references; inspect expressions and do not infer runtime failure.</source>
+            <translation>A fost găsit un ciclu de dependențe pentru %1 în referințele depex reconstituite; inspectați expresiile și nu deduceți eșecul la rulare.</translation>
+        </message>
+        <message>
+            <source>DXE stage evidence</source>
+            <translation>Dovezire etapă DXE</translation>
+        </message>
+        <message>
+            <source>Dependency expression for module %1 was truncated by parser bounds.</source>
+            <translation>Expresia de dependență pentru modulul %1 a fost tăiată de limitele parserului.</translation>
+        </message>
+        <message>
+            <source>Dependency expression section is empty, out of bounds or exceeds the 1 MiB parse bound.</source>
+            <translation>Secțiunea expresiei de dependență este goală, depășită sau depășește limita de parsare de 1 MiB.</translation>
+        </message>
+        <message>
+            <source>Grouped from validated FFS file-type bytes; combined PEIM/DXE (0x08) or SMM/DXE (0x0C) modules are shown in one bucket with that caveat. This projection is not a runtime dispatch order.</source>
+            <translation>Fișierele de tip byte validate FFS au fost grupate; modulele PEIM/DXE (0x08) sau SMM/DXE (0x0C) combinate sunt afișate într-un singur recipient cu această mențiune. Această proiecție nu este o ordine de dispecționare runtime.</translation>
+        </message>
+        <message>
+            <source>MM stage evidence</source>
+            <translation>Dovezi etapă MM</translation>
+        </message>
+        <message>
+            <source>Other / unclassified module file types</source>
+            <translation>Alte tipuri de fișiere modul neclasificate</translation>
+        </message>
+        <message>
+            <source>PEI stage evidence</source>
+            <translation>Dovezi ale stadiului PEI</translation>
+        </message>
+        <message>
+            <source>SEC / security core stage evidence</source>
+            <translation>ETAPA DE PROBE SEC / Dovezi de etapă centrală de securitate</translation>
+        </message>
+        <message>
+            <source>SMM stage evidence</source>
+            <translation>ETAPA SMM - Dovezi de etapă</translation>
+        </message>
+        <message>
+            <source>Static cycle in reconstituted dependency expressions (bounded graph); cycle presence does not prove runtime deadlock or execution failure.</source>
+            <translation>Ciclul static în expresiile de dependență reconstituite (graf cu domeniu limitat); prezența unui ciclu nu demonstrează blocaj la rulare sau eșec de execuție.</translation>
+        </message>
+        <message>
+            <source>Static dependency expressions and stage buckets are reconstructed from parsed FFS headers/sections. Depex expressions are never evaluated; references may name protocols, PCDs or external modules and are not proof of missing modules, loading, dispatch order, execution or security.</source>
+            <translation>Expresiile de dependență și containerele de stadii sunt reconstituite din anteturile/secțiunile FFS analizate. Expresiile Depex nu sunt evaluate; referințele pot denumi protocoale, PCD-uri sau module externe și nu constituie dovadă a lipsei de module, încărcare, ordine de dispecționare, execuție sau securitate.</translation>
+        </message>
+        <message>
+            <source>UEFI dependency analysis failed: %1</source>
+            <translation>Analiza dependențelor UEFI eșuată: %1</translation>
+        </message>
+        <message>
+            <source>UEFI dependency analysis: %1 module(s), %2 with depex (%3 valid, %4 complete), %5 resolved dependency edge(s), %6 unresolved reference GUID(s), %7 cycle(s); module evidence is static and depex expressions were never evaluated.</source>
+            <translation>Analiza dependențelor UEFI: %1 modul(uri), %2 cu depex (%3 valid, %4 complet), %5 margini de dependență rezolvate, %6 referințe GUID nerezolvate, %7 cicluri; dovezile modulelor sunt statice și expresiile depex nu au fost niciodată evaluate.</translation>
+        </message>
+        <message>
+            <source>Unnamed FFS module</source>
+            <translation>Modul FFS neanunat</translation>
+        </message>
+    </context>
+    <context>
+        <name>EmbeddedAnalysis</name>
+        <message>
+            <source>%1 file present (%2 bytes); text scan deferred by bound or budget.</source>
+            <translation>Fișierul %1 prezent (%2 octeți); scanarea textului amânată de constrângere sau buget.</translation>
+        </message>
+        <message>
+            <source>%1 line(s) inspected; %2 reference(s); %3 finding evidence line(s) retained.</source>
+            <translation>%1 linii inspectate; %2 referințe; %3 păstrând linii de probă.</translation>
+        </message>
+        <message>
+            <source>(no explicit path/network tool reference extracted)</source>
+            <translation>(nu au fost extrase referințe explicite către căi/instrumente de rețea)</translation>
+        </message>
+        <message>
+            <source>; %1 warning(s)</source>
+            <translation>cu %1 avertizare(uri);</translation>
+        </message>
+        <message>
+            <source>Binary web asset (%1 bytes); not decoded as text.</source>
+            <translation>Activ web binar (%1 octeți); nu a fost decodificat ca text.</translation>
+        </message>
+        <message>
+            <source>Classified as %1 but content is binary; no text references were extracted.</source>
+            <translation>Clasificat ca %1, dar conținutul este binar; nu au fost extrase referințe în text.</translation>
+        </message>
+        <message>
+            <source>Could not inspect '%1': %2</source>
+            <translation>Nu s-a putut inspecta '%1': %2</translation>
+        </message>
+        <message>
+            <source>Could not read '%1' within bounds: %2</source>
+            <translation>Nu s-a putut citi '%1' în limitele specificate: %2</translation>
+        </message>
+        <message>
+            <source>Device tree blob/file present (%1 bytes); static binary properties are parsed when the blob is a container node.</source>
+            <translation>Blocul arbore de dispozitiv blob/fișier prezent (%1 octeți); proprietățile binare statice sunt parsează când blob-ul este un nod container.</translation>
+        </message>
+        <message>
+            <source>ELF '%1' could not be parsed: %2</source>
+            <translation>ELF '%1' nu putea fi parsat: %2</translation>
+        </message>
+        <message>
+            <source>ELF '%1' could not be read: %2</source>
+            <translation>ELF '%1' nu putea fi citit: %2</translation>
+        </message>
+        <message>
+            <source>ELF '%1' exceeds the bounded read size; only metadata classification was attempted.</source>
+            <translation>ELF '%1' depășește dimensiunea maximă de citire permisă; a fost încercată doar clasificarea metadatelor.</translation>
+        </message>
+        <message>
+            <source>Embedded Linux analysis failed: %1</source>
+            <translation>Analiza Linux încorporată eșuează: %1</translation>
+        </message>
+        <message>
+            <source>Embedded Linux analysis: %1 file(s) present in filesystem(s), %2 executable(s), %3 shared library(ies), %4 kernel module(s), %5 package record(s), %6 certificate(s), %7 configuration/text finding(s), %8 reference(s) of which %9 are reference-only (not proven present). Kernel version: %10; BusyBox: %11; OS: %12%13%14.</source>
+            <translation>Analiza Linux încorporată: prezente %1 fișiere în sistemele de fișiere, %2 executabile, %3 biblioteci partajate, %4 module kernel, %5 înregistrări de pachet, %6 certificate, %7 descoperiri de configurație/text, %8 referințe dintre care %9 sunt doar referențiale (nu au fost dovedite prezente). Versiunea kernel-ului: %10; BusyBox: %11; Sistem de operare: %12%13%14</translation>
+        </message>
+        <message>
+            <source>Embedded image analysis is not available.</source>
+            <translation>Analiza imaginii încorporate nu este disponibilă.</translation>
+        </message>
+        <message>
+            <source>Kernel artifact (%1 bytes); Linux version string: %2</source>
+            <translation>Artefactul nucleului (%1 octeți); șir de versiune Linux: %2</translation>
+        </message>
+        <message>
+            <source>Kernel artifact (%1 bytes); content scan deferred by bounded read budget.</source>
+            <translation>Artefactul nucleului (%1 octeți); scanarea conținutului amânată din cauza bugetului limitat de citire.</translation>
+        </message>
+        <message>
+            <source>Kernel artifact (%1 bytes); content scan not completed: %2</source>
+            <translation>Artefactul nucleului (%1 octeți); scanarea conținutului nu a fost finalizată: %2</translation>
+        </message>
+        <message>
+            <source>Linux version string not observed in scanned payload prefix.</source>
+            <translation>Șirul de versiune Linux nu a fost observat în prefixul de încărcare scanat.</translation>
+        </message>
+        <message>
+            <source>No content reader.</source>
+            <translation>Nici cititor de conținut.</translation>
+        </message>
+        <message>
+            <source>Observations are static structural/file metadata only. Actual filesystem presence is separated from text references. Linux binaries/scripts/init files are never executed, extracted filesystems are never mounted, and references do not prove an installed, active or reachable service.</source>
+            <translation>Observațiile sunt doar metadate structurale/de fișiere statice. Prezența sistemului de fișiere efectiv este separată de referințele textuale. Binarele Linux, scripturile și fișierele init nu sunt niciodată executate, sistemele de fișiere extrase nu sunt niciodată montate, iar referințele nu demonstrează un serviciu instalat, activ sau accesibil.</translation>
+        </message>
+        <message>
+            <source>PKCS#12 container '%1' is not parsed by the minimal certificate parser; metadata only.</source>
+            <translation>Containerul PKCS#12 '%1' nu este parsat de parserul minim de certificat; doar metadate.</translation>
+        </message>
+        <message>
+            <source>Static reference text only; presence, installation, activation, reachability and vulnerability of a service/component are not established.</source>
+            <translation>Text de referință static doar; prezența, instalarea, activarea, accesibilitatea și vulnerabilitatea unui serviciu/componentă nu sunt stabilite.</translation>
+        </message>
+        <message>
+            <source>Web asset (%1 bytes); text inspection skipped by bound.</source>
+            <translation>Activ web (%1 octeți); inspecția textului a fost omisă de către bound.</translation>
+        </message>
+        <message>
+            <source>not observed</source>
+            <translation>nu a fost observat</translation>
+        </message>
+        <message>
+            <source>startup configuration present: %1</source>
+            <translation>Configurația de pornire este prezentă: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelationshipGraph</name>
+        <message>
+            <source>%1 module(s); grouped from FFS file-type bytes</source>
+            <translation>Modulele %1; grupate din octeți de tip fișier FFS</translation>
+        </message>
+        <message>
+            <source>%1 · depex %2 (%3 section(s))</source>
+            <translation>Depășește limitele depex %1 %2 (%3 secțiuni)</translation>
+        </message>
+        <message>
+            <source>%1 · no dependency expression section</source>
+            <translation>%1 · nicio secțiune de expresie de dependență</translation>
+        </message>
+        <message>
+            <source>Bounded projection from parsed FFS files and dependency expressions, not runtime dispatch evidence</source>
+            <translation>Proiecție limitată provenind din fișierele FFS parsite și expresiile de dependență, nu dovezi de dispecrare la rulare</translation>
+        </message>
+        <message>
+            <source>Dependency cycle candidate (%1 module(s))</source>
+            <translation>Candidat la ciclu de dependență (%1 modul/module)</translation>
+        </message>
+        <message>
+            <source>Parsed FFS file %1 and depex section evidence (expressions never evaluated)</source>
+            <translation>Fișierul FFS parsat %1 și dovezi din secțiunea depex (expresiile nu au fost evaluate niciodată)</translation>
+        </message>
+        <message>
+            <source>Static depex references and file-type-derived stage buckets; never evaluated</source>
+            <translation>Referințe Depex statice și containere de stadii derivate din tipul fișierului; niciodată nu au fost evaluate</translation>
+        </message>
+        <message>
+            <source>UEFI dependency projection (%1 module(s))</source>
+            <translation>Proiecția dependențelor UEFI (%1 modul(uri))</translation>
+        </message>
+        <message>
+            <source>contains static dependency projection</source>
+            <translation>conține o proiecție a dependenței statice</translation>
+        </message>
+        <message>
+            <source>invalid/partial</source>
+            <translation>invalid/parțial</translation>
+        </message>
+        <message>
+            <source>module dependency projection</source>
+            <translation>proiecție dependență modul</translation>
+        </message>
+        <message>
+            <source>referenced in dependency expression (not evaluated)</source>
+            <translation>Referențiat în expresie de dependență (nu evaluat)</translation>
+        </message>
+        <message>
+            <source>stage bucket</source>
+            <translation>Coș de stadiu</translation>
+        </message>
+        <message>
+            <source>static cycle candidate</source>
+            <translation>Candidat pentru ciclu static:</translation>
+        </message>
+        <message>
+            <source>static dependency module</source>
+            <translation>Modul de dependență static:</translation>
+        </message>
+        <message>
+            <source>valid/complete</source>
+            <translation>Valid/Complet</translation>
+        </message>
+        <message>
+            <source>valid/partial</source>
+            <translation>Valid/Parțial</translation>
+        </message>
+    </context>
+    <context>
+        <name>EmbeddedFormats</name>
+        <message>
+            <source>%1 payload</source>
+            <translation>Payload %1</translation>
+        </message>
+        <message>
+            <source>%1 payload at %2</source>
+            <translation>Payload %1 la %2</translation>
+        </message>
+        <message>
+            <source>; payload CRC-32 matches</source>
+            <translation>payload CRC-32 se potrivește; </translation>
+        </message>
+        <message>
+            <source>; payload CRC-32 mismatches</source>
+            <translation>payload CRC-32 nu se potrivesc; </translation>
+        </message>
+        <message>
+            <source>ACPI RSDP</source>
+            <translation>ACPI RSDP</translation>
+        </message>
+        <message>
+            <source>ACPI table</source>
+            <translation>tabel ACPI</translation>
+        </message>
+        <message>
+            <source>Analysis time bound (%1 ms) reached%2.</source>
+            <translation>Timpul de analiză limitat (%1 ms) a fost atins%2.</translation>
+        </message>
+        <message>
+            <source>BZip2 stream</source>
+            <translation>Flux BZip2</translation>
+        </message>
+        <message>
+            <source>BZip2 stream magic; decompression unsupported unless a bounded decoder is available.</source>
+            <translation>Magia fluxului BZip2; decompresia nu este acceptată decât dacă este disponibil un decodor limitat.</translation>
+        </message>
+        <message>
+            <source>Block device</source>
+            <translation>Dispozitiv bloc</translation>
+        </message>
+        <message>
+            <source>Bounded decoded bytes from %1; content not further identified.</source>
+            <translation>Octeți decodificați limitați din %1; conținutul nu a fost identificat în continuare.</translation>
+        </message>
+        <message>
+            <source>Broadcom TRX container</source>
+            <translation>Containere Broadcom TRX</translation>
+        </message>
+        <message>
+            <source>Broadcom TRX header with plausible length and partition offsets, but CRC-32 does not match.</source>
+            <translation>Antet Broadcom TRX cu lungime și offset-uri ale partițiilor plauzibile, dar checksum-ul CRC-32 nu corespunde.</translation>
+        </message>
+        <message>
+            <source>Broadcom TRX header with valid length, monotonic partition offsets and matching CRC-32 over flag/offsets/data.</source>
+            <translation>Antet Broadcom TRX cu lungime validă, offset-uri ale partițiilor monotonice și checksum-ul CRC-32 care se potrivește pentru steaguri/offset-uri/date.</translation>
+        </message>
+        <message>
+            <source>CPIO CRC archive</source>
+            <translation>Arhivă CPIO CRC</translation>
+        </message>
+        <message>
+            <source>CPIO archive with valid ASCII header fields, NUL-terminated names, 4-byte alignment and TRAILER!!! marker.</source>
+            <translation>Arhiva CPIO cu câmpuri de antet ASCII valide, nume terminate cu NULL, aliniere de 4 octeți și marcatorul TRAILER!!!.</translation>
+        </message>
+        <message>
+            <source>CPIO header has valid magic, field bounds and name/alignment, but no trailer was found within the bounded probe.</source>
+            <translation>Antetul CPIO are magic, limite de câmpuri și aliniere a numelui valide, dar nu a fost găsit niciun trailer în sondarea limitată.</translation>
+        </message>
+        <message>
+            <source>CPIO newc archive</source>
+            <translation>Arhivă CPIO newc</translation>
+        </message>
+        <message>
+            <source>Certificate</source>
+            <translation>Certificat</translation>
+        </message>
+        <message>
+            <source>Character device</source>
+            <translation>Dispozitiv caracter</translation>
+        </message>
+        <message>
+            <source>Compressed input at %1 exceeds the bounded stream size.</source>
+            <translation>Inputul comprimat la %1 depășește dimensiunea maximă a fluxului.</translation>
+        </message>
+        <message>
+            <source>Compressed input exceeds the bounded stream read size and was not decoded.</source>
+            <translation>Inputul comprimat depășește dimensiunea maximă de citire a fluxului și nu a fost decodificat.</translation>
+        </message>
+        <message>
+            <source>Compressed stream %1 at %2 could not be decoded within bounds: %3</source>
+            <translation>Fluxul comprimat %1 la %2 nu putea fi decodificat în limitele stabilite: %3</translation>
+        </message>
+        <message>
+            <source>Compressed stream decoded to zero bytes.</source>
+            <translation>Fluxul comprimat a fost decodificat la zero octeți.</translation>
+        </message>
+        <message>
+            <source>Compressed uImage payload preserved read-only</source>
+            <translation>Payload-ul uImage comprimat a fost păstrat în format de citire doar.</translation>
+        </message>
+        <message>
+            <source>Compression algorithm is not supported by the linked decoders (bzip2/lz4).</source>
+            <translation>Algoritmul de compresie nu este suportat de decodoarele asociate (bzip2/lz4).</translation>
+        </message>
+        <message>
+            <source>Compression decoder is not linked; nested content was not decoded.</source>
+            <translation>Decodorul de compresie nu este legat; conținutul imbricat nu a fost decodificat.</translation>
+        </message>
+        <message>
+            <source>Container</source>
+            <translation>Containere</translation>
+        </message>
+        <message>
+            <source>Corrupt compressed stream.</source>
+            <translation>Flux comprimat corupt.</translation>
+        </message>
+        <message>
+            <source>Could not read compressed stream at %1 within bounds.</source>
+            <translation>Nu s-a putut citi fluxul comprimat la %1 în limitele specificate.</translation>
+        </message>
+        <message>
+            <source>CramFS filesystem</source>
+            <translation>Sistemul de fișiere CramFS</translation>
+        </message>
+        <message>
+            <source>CramFS superblock magic, "Compressed ROMFS" signature, bounded size and nonzero file count.</source>
+            <translation>Voi magic al superblockului CramFS, semnătura "Compressed ROMFS", dimensiune limitată și număr nenul de fișiere.</translation>
+        </message>
+        <message>
+            <source>Decoded %1</source>
+            <translation>%1 decodificat</translation>
+        </message>
+        <message>
+            <source>Decoded %1 stream from %2 (derived bytes; not original physical bytes)</source>
+            <translation>Fluxul decodat %1 din %2 (octeți derivați; nu octeții fizici originali)</translation>
+        </message>
+        <message>
+            <source>Decoded FIT %1 payload (derived)</source>
+            <translation>Payload FIT decodat (%1)</translation>
+        </message>
+        <message>
+            <source>Decoded FIT image payload</source>
+            <translation>Payload FIT imagine decodat</translation>
+        </message>
+        <message>
+            <source>Decoded uImage %1 payload from %2 (derived bytes; not original physical bytes)</source>
+            <translation>Payload uImage %1 decodat din %2 (bytes derivate; nu sunt bytes fizici originali)</translation>
+        </message>
+        <message>
+            <source>Decoded uImage payload (%1 bytes)</source>
+            <translation>Payload uImage %1 (bytes)</translation>
+        </message>
+        <message>
+            <source>Decompressed output bound exceeded%1.</source>
+            <translation>Depășită limita de dimensiune a ieșirii decompresate %1.</translation>
+        </message>
+        <message>
+            <source>Decompressed output exceeds configured size or ratio limit.</source>
+            <translation>Ieșirea decompresată depășește dimensiunea sau raportul configurat.</translation>
+        </message>
+        <message>
+            <source>Decompression ratio bound exceeded%1.</source>
+            <translation>Depășită limita de compresie %1.</translation>
+        </message>
+        <message>
+            <source>Device tree blob</source>
+            <translation>Bloc de arbore de dispozitive</translation>
+        </message>
+        <message>
+            <source>Device tree blob (FDT)</source>
+            <translation>Bloc de arbore de dispozitive (FDT)</translation>
+        </message>
+        <message>
+            <source>Device tree node %1</source>
+            <translation>Nod din arborele de dispozitive %1</translation>
+        </message>
+        <message>
+            <source>Device tree node bound reached.</source>
+            <translation>Nodeul arborelui Device Tree a fost atins.</translation>
+        </message>
+        <message>
+            <source>Directory</source>
+            <translation>Director</translation>
+        </message>
+        <message>
+            <source>ELF executable/library</source>
+            <translation>Executabil/bibliotecă ELF</translation>
+        </message>
+        <message>
+            <source>ELF image</source>
+            <translation>Imagine ELF</translation>
+        </message>
+        <message>
+            <source>Embedded analysis failed: %1</source>
+            <translation>Analiza încorporată a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Embedded analysis: %1 (%2); %3 node(s), %4 file(s), %5 filesystem(s), %6 decompressed bytes; %7 warning(s)%8.</source>
+            <translation>Analiză încorporată: %1 (%2); %3 nod(uri), %4 fișier(e), %5 sistem(e) de fișiere, %6 octeți decomprimați; %7 avertisment(e)%8.</translation>
+        </message>
+        <message>
+            <source>Embedded node index is out of range.</source>
+            <translation>Indexul nodului încorporat este dincolo de interval.</translation>
+        </message>
+        <message>
+            <source>Embedded node limit (%1) reached.</source>
+            <translation>Limita nodului încorporat (%1) a fost atinsă.</translation>
+        </message>
+        <message>
+            <source>Embedded node range lies outside its backing byte source.</source>
+            <translation>Intervalul nodului încorporat se află în afara sursei sale de octeți fundamentale.</translation>
+        </message>
+        <message>
+            <source>Embedded node size %1 exceeds the configured read bound %2.</source>
+            <translation>Dimensiunea nodului încorporat %1 depășește limita configurată de citire %2.</translation>
+        </message>
+        <message>
+            <source>Embedded signature scan reached its bounded 128 MiB range.</source>
+            <translation>Scanarea semnăturilor a atins intervalul său limitat de 128 MiB.</translation>
+        </message>
+        <message>
+            <source>Embedded signature scan reached its bounded range.</source>
+            <translation>Scanarea semnăturilor a atins intervalul său limitat.</translation>
+        </message>
+        <message>
+            <source>Embedded structure at %1</source>
+            <translation>Structura la %1</translation>
+        </message>
+        <message>
+            <source>Encrypted/opaque payload</source>
+            <translation>Payload criptat/opac</translation>
+        </message>
+        <message>
+            <source>FDT END_NODE underflow.</source>
+            <translation>Subflux FDT END_NODE.</translation>
+        </message>
+        <message>
+            <source>FDT blob with valid big-endian header, in-bounds structure/strings regions and BEGIN_ROOT/END tokens.</source>
+            <translation>Blob FDT cu antet big-endian valid, regiuni de structură/șiruri în limite și tokeni BEGIN_ROOT/END.</translation>
+        </message>
+        <message>
+            <source>FDT blob with valid header/offsets/bounds and /images image-type properties (FIT/Flattened Image Tree).</source>
+            <translation>Blob FDT cu antet/offset-uri/limite valide și proprietăți de tip imagine (/images) (FIT/Arbore Flatened de Imagini)</translation>
+        </message>
+        <message>
+            <source>FDT contains no root node.</source>
+            <translation>Blobul FDT nu conține niciun nod rădăcină.</translation>
+        </message>
+        <message>
+            <source>FDT header bounds are inconsistent.</source>
+            <translation>Limite antetului FDT sunt inconsistente.</translation>
+        </message>
+        <message>
+            <source>FDT magic mismatch.</source>
+            <translation>Mismatched magic FDT.</translation>
+        </message>
+        <message>
+            <source>FDT node name is not NUL-terminated within its bound.</source>
+            <translation>Numele nodului FDT nu este terminat cu NULL în limitele sale.</translation>
+        </message>
+        <message>
+            <source>FDT node name padding exceeds structure block.</source>
+            <translation>Umplutura numelui nodului FDT depășește blocul de structură.</translation>
+        </message>
+        <message>
+            <source>FDT node rendering capped at 512 child nodes.</source>
+            <translation>Redarea nodului FDT este limitată la 512 de copii ale nodurilor.</translation>
+        </message>
+        <message>
+            <source>FDT parsing failed at %1: %2</source>
+            <translation>Extragerea FDT a eșuat la %1: %2</translation>
+        </message>
+        <message>
+            <source>FDT property length exceeds structure block.</source>
+            <translation>Lungimea proprietății FDT depășește blocul de structură.</translation>
+        </message>
+        <message>
+            <source>FDT property name is invalid.</source>
+            <translation>Numele proprietății FDT este invalid.</translation>
+        </message>
+        <message>
+            <source>FDT property name offset exceeds strings block.</source>
+            <translation>Offsetul numelui proprietății FDT depășește blocul de șiruri de caractere.</translation>
+        </message>
+        <message>
+            <source>FDT property padding exceeds structure block.</source>
+            <translation>Umplutura proprietății FDT depășește blocul de structură.</translation>
+        </message>
+        <message>
+            <source>FDT structure ended without END token.</source>
+            <translation>Structura FDT s-a încheiat fără a avea un token END.</translation>
+        </message>
+        <message>
+            <source>FDT view is shorter than its header.</source>
+            <translation>Vizualizarea FDT este mai scurtă decât antetul său.</translation>
+        </message>
+        <message>
+            <source>FIFO</source>
+            <translation>FIFO</translation>
+        </message>
+        <message>
+            <source>FIT compression '%1' could not be decoded: %2</source>
+            <translation>Compresia FIT '%1' nu a putut fi decodificată: %2</translation>
+        </message>
+        <message>
+            <source>FIT image</source>
+            <translation>Imagine FIT</translation>
+        </message>
+        <message>
+            <source>FIT image %1 at %2</source>
+            <translation>Imagine FIT %1 la poziția %2</translation>
+        </message>
+        <message>
+            <source>FIT image count capped at 32.</source>
+            <translation>Numărul de imagini FIT este limitat la 32.</translation>
+        </message>
+        <message>
+            <source>FIT image data property/external data boundary was not resolved within the image.</source>
+            <translation>Marginea de date a proprietății imaginii FIT / date externe nu a fost rezolvată în interiorul imaginii.</translation>
+        </message>
+        <message>
+            <source>FIT image node %1</source>
+            <translation>Nodul imaginii FIT %1</translation>
+        </message>
+        <message>
+            <source>FIT image node without embedded/in-bounds data</source>
+            <translation>Nodul imaginii FIT fără date integrate/în limitele imaginii</translation>
+        </message>
+        <message>
+            <source>FIT image rendering capped at 32 images.</source>
+            <translation>Redarea imaginilor FIT este limitată la 32 de imagini.</translation>
+        </message>
+        <message>
+            <source>FIT image tree</source>
+            <translation>Arborele imaginii FIT</translation>
+        </message>
+        <message>
+            <source>FIT node has no /images child; image payloads were not resolved.</source>
+            <translation>Nodul FIT nu are un copil '/images'; încărcăturile de imagine nu au fost rezolvate.</translation>
+        </message>
+        <message>
+            <source>File</source>
+            <translation>Fișier</translation>
+        </message>
+        <message>
+            <source>Filesystem</source>
+            <translation>Sistem de fișiere</translation>
+        </message>
+        <message>
+            <source>Filesystem image</source>
+            <translation>Imaginea sistemului de fișiere</translation>
+        </message>
+        <message>
+            <source>Flattened Image Tree (FIT)</source>
+            <translation>Arborele de imagini aplatizat (FIT)</translation>
+        </message>
+        <message>
+            <source>GZIP magic/CM/FLG header fields; decompression bounds apply before nested parsing.</source>
+            <translation>Câmpuri de antet GZIP magic/CM/FLG; limitele de decompresie se aplică înainte de parsarea imbricată.</translation>
+        </message>
+        <message>
+            <source>GZIP stream</source>
+            <translation>Flux GZIP</translation>
+        </message>
+        <message>
+            <source>GZIP/ZLIB initialization failed.</source>
+            <translation>Eșec la inițializarea GZIP/ZLIB.</translation>
+        </message>
+        <message>
+            <source>Hardlink</source>
+            <translation>Legătură Hard</translation>
+        </message>
+        <message>
+            <source>Kernel</source>
+            <translation>Nucleu</translation>
+        </message>
+        <message>
+            <source>LZ4 legacy frame magic; decoder is not linked, so nested content is reported unsupported.</source>
+            <translation>Magia cadrului LZ4 moștenit; decodorul nu este legat, deci conținutul imbricat este raportat ca fiind neacceptat.</translation>
+        </message>
+        <message>
+            <source>LZ4 stream</source>
+            <translation>Flux LZ4</translation>
+        </message>
+        <message>
+            <source>LZMA-alone properties byte 0x5D, plausible dictionary size and bounded declared uncompressed size.</source>
+            <translation>Proprietăți LZMA-alone byte 0x5D: dimensiune dicționar plauzibilă și dimensiunea necomprimată declarată limitată.</translation>
+        </message>
+        <message>
+            <source>LZMA-alone stream</source>
+            <translation>Streăm LZMA-alone</translation>
+        </message>
+        <message>
+            <source>LZMA/XZ decoder initialization failed.</source>
+            <translation>Inițializarea decodorului LZMA/XZ a eșuat.</translation>
+        </message>
+        <message>
+            <source>LZMA/XZ decompression failed (code %1).</source>
+            <translation>Decompresia LZMA/XZ a eșuat (cod %1).</translation>
+        </message>
+        <message>
+            <source>Metadata budget exceeded%1.</source>
+            <translation>Bugetul de metadate depășit %1.</translation>
+        </message>
+        <message>
+            <source>Nested container depth bound (%1) reached.</source>
+            <translation>Adâncimea containerului imbricat ( %1) atinsă.</translation>
+        </message>
+        <message>
+            <source>Nested format signature scan reached its bounded 128 MiB range.</source>
+            <translation>Scanarea formatului nested a atins intervalul său limitat de 128 MiB.</translation>
+        </message>
+        <message>
+            <source>No byte source is available for embedded analysis.</source>
+            <translation>Nu este disponibilă nicio sursă de byte pentru analiza integrată.</translation>
+        </message>
+        <message>
+            <source>No structure validated at offset 0; bounded signature scan may find embedded formats.</source>
+            <translation>Structura nu a fost validată la offset-ul 0; scanarea limitată a semnăturilor ar putea găsi formate integrate.</translation>
+        </message>
+        <message>
+            <source>No supported container, filesystem, archive or executable was identified; bytes remain available in the Hex workspace.</source>
+            <translation>Niciun container, sistem de fișiere, arhivă sau executabil suportat nu a fost identificat; byte-urile rămân disponibile în spațiul de lucru Hex.</translation>
+        </message>
+        <message>
+            <source>No supported firmware, container, filesystem, compressed wrapper or executable structure was validated at offset 0 or in the bounded scan.</source>
+            <translation>Nu a fost validată nicio structură de firmware, container, sistem de fișiere, împachetare comprimată sau structură executabilă la offset-ul 0 sau în timpul scannării limitate.</translation>
+        </message>
+        <message>
+            <source>No supported structure at offset 0; %1 structurally validated embedded signature(s) found in the bounded scan.</source>
+            <translation>Nu a fost găsită nicio structură validată la offset-ul 0; %1 semnături integrate validate structural au fost găsite în timpul scannării limitate.</translation>
+        </message>
+        <message>
+            <source>No valid UBI layout volume records were found; volume names/table are unavailable.</source>
+            <translation>Nu au fost găsite înregistrări valide UBI de tip layout de volum; numele volumului/tabelul sunt indisponibile.</translation>
+        </message>
+        <message>
+            <source>Other node</source>
+            <translation>Alt nod</translation>
+        </message>
+        <message>
+            <source>PE image</source>
+            <translation>Imagine PE</translation>
+        </message>
+        <message>
+            <source>PE/COFF executable</source>
+            <translation>Executabil PE/COFF</translation>
+        </message>
+        <message>
+            <source>Partition</source>
+            <translation>Partiție</translation>
+        </message>
+        <message>
+            <source>Raw bytes</source>
+            <translation>Octeți brut</translation>
+        </message>
+        <message>
+            <source>Raw container with embedded structures</source>
+            <translation>Container brut cu structuri imbricate</translation>
+        </message>
+        <message>
+            <source>Raw/unrecognized payload</source>
+            <translation>Payload brut/neidentificat</translation>
+        </message>
+        <message>
+            <source>Read length exceeds the configured embedded read bound.</source>
+            <translation>Lungimea citirii depășește limita configurată de citire a structurilor imbricate.</translation>
+        </message>
+        <message>
+            <source>Read range lies outside the embedded node.</source>
+            <translation>Intervalul de citire se află în afara nodului structurii imbricate.</translation>
+        </message>
+        <message>
+            <source>Recognized %1 at %2, but no bounded decoder is available for this compression type.</source>
+            <translation>A fost recunoscut `%1` la offset-ul %2, dar nu este disponibil un decodor limitat pentru acest tip de compresie.</translation>
+        </message>
+        <message>
+            <source>Recognized signature at offset 0 was rejected by structural validation (malformed, truncated, unsupported or checksum-invalid); bytes are preserved read-only as raw content.</source>
+            <translation>Semnătura recunoscută la offset-ul 0 a fost respinsă de validarea structurii (format incorect, tăiat, neacceptat sau checksum invalid); octeții sunt păstrați doar pentru citire ca conținut brut.</translation>
+        </message>
+        <message>
+            <source>Requested embedded read range is out of bounds or exceeds the read limit.</source>
+            <translation>Intervalul de citire a structurilor imbricate solicitat este în afara limitei sau depășește limita de citire.</translation>
+        </message>
+        <message>
+            <source>Socket</source>
+            <translation>Socket</translation>
+        </message>
+        <message>
+            <source>SquashFS 4.0 %1-endian superblock with consistent block size/log, compression id, table bounds and %2 inode(s).</source>
+            <translation>Superbloc SquashFS 4.0 cu endianness %1 cu dimensiune bloc/log consistentă, ID compresie, limite tabel și %2 inode(uri).</translation>
+        </message>
+        <message>
+            <source>SquashFS filesystem</source>
+            <translation>Fișierul sistem de fișiere SquashFS</translation>
+        </message>
+        <message>
+            <source>Symlink</source>
+            <translation>Legătură symbolică</translation>
+        </message>
+        <message>
+            <source>TRX CRC-32 mismatch; structure is reported as probable/malformed.</source>
+            <translation>Inconcordanța CRC-32 TRX; structura este raportată ca probabilă/malformată.</translation>
+        </message>
+        <message>
+            <source>TRX container</source>
+            <translation>Containerele TRX</translation>
+        </message>
+        <message>
+            <source>TRX partition %1</source>
+            <translation>Partiția TRX %1</translation>
+        </message>
+        <message>
+            <source>TRX partition %1 at %2</source>
+            <translation>Partiție TRX %1 la %2</translation>
+        </message>
+        <message>
+            <source>TRX partition region</source>
+            <translation>Regiune partiție TRX</translation>
+        </message>
+        <message>
+            <source>This embedded node has no content reader.</source>
+            <translation>Acest nod încorporat nu are cititor de conținut.</translation>
+        </message>
+        <message>
+            <source>This embedded node has no lazy content reader.</source>
+            <translation>Acest nod încorporat nu are cititor de conținut la latență redusă.</translation>
+        </message>
+        <message>
+            <source>Trailing data after %1</source>
+            <translation>Date suplimentare după %1</translation>
+        </message>
+        <message>
+            <source>Trailing non-erased data after %1 at %2 (%3 bytes); scanning as bounded nested content.</source>
+            <translation>Date neșterse suplimentare după %1 la %2 (%3 octeți); scanare ca conținut încorporat cu limite.</translation>
+        </message>
+        <message>
+            <source>Trailing uImage payload</source>
+            <translation>Payload uImage</translation>
+        </message>
+        <message>
+            <source>Truncated FDT property header.</source>
+            <translation>Antet proprietate FDT tăiat.</translation>
+        </message>
+        <message>
+            <source>Truncated FDT token.</source>
+            <translation>Token FDT tăiat.</translation>
+        </message>
+        <message>
+            <source>Truncated LZMA/XZ stream.</source>
+            <translation>Flux LZMA/XZ tăiat.</translation>
+        </message>
+        <message>
+            <source>Truncated compressed stream.</source>
+            <translation>Flux comprimat tăiat.</translation>
+        </message>
+        <message>
+            <source>U-Boot uImage</source>
+            <translation>Imagine U-Boot uImage</translation>
+        </message>
+        <message>
+            <source>UBI VID headers</source>
+            <translation>Capsele UBI VID</translation>
+        </message>
+        <message>
+            <source>UBI container</source>
+            <translation>Container UBI</translation>
+        </message>
+        <message>
+            <source>UBI erase-counter header with version 1, valid header CRC-32 and plausible VID/data offsets; volume extraction is bounded.</source>
+            <translation>Antet UBI erase-counter cu versiunea 1, CRC-32 de antet valid și decalaje VID/date plauzibile; extracția volumelor este limitată.</translation>
+        </message>
+        <message>
+            <source>UBI eraseblock size could not be derived safely from bounded headers.</source>
+            <translation>Dimensiunea blocului UBI de șters nu poate fi derivată în siguranță din header-e limitate.</translation>
+        </message>
+        <message>
+            <source>UBI layout volume name is unavailable; extraction is not implemented.</source>
+            <translation>Numele volumului UBI de aranjare este indisponibil; extragerea nu este implementată.</translation>
+        </message>
+        <message>
+            <source>UBI volume %1</source>
+            <translation>Volumul UBI %1</translation>
+        </message>
+        <message>
+            <source>UBI volume %1 first LEB</source>
+            <translation>Primul LEB din volumul UBI %1</translation>
+        </message>
+        <message>
+            <source>UBI volume '%1' (id %2) detected; full volume/UBIFS file extraction is not implemented.</source>
+            <translation>%1 (ID %2) detectat; extracția completă a volumului/fișierului UBIFS nu este implementată.</translation>
+        </message>
+        <message>
+            <source>UBI volume content is not decoded; UBI/UBIFS reconstruction and file extraction are not implemented for this volume.</source>
+            <translation>Conținutul volumului UBI nu este decodat; reconstrucția UBI/UBIFS și extracția fișierelor nu sunt implementate pentru acest volum.</translation>
+        </message>
+        <message>
+            <source>UBI volume data without layout record</source>
+            <translation>Datele volumului UBI fără înregistrare de layout</translation>
+        </message>
+        <message>
+            <source>UBI volume record (id %1)</source>
+            <translation>Înregistrare volum UBI (ID %1)</translation>
+        </message>
+        <message>
+            <source>UBI volume table record at PEB %1</source>
+            <translation>Înregistrare tabel volum UBI la PEB %1</translation>
+        </message>
+        <message>
+            <source>UBIFS filesystem node</source>
+            <translation>Nod UBIFS de sistem de fișiere</translation>
+        </message>
+        <message>
+            <source>UBIFS node</source>
+            <translation>Nod UBIFS</translation>
+        </message>
+        <message>
+            <source>UBIFS node magic 0x06101831 with plausible node length/type; full UBIFS semantic extraction is not implemented.</source>
+            <translation>Vârful nodului UBIFS 0x06101831 cu lungime/tip plausibil; extracția semantică completă a sistemului de fișiere UBIFS nu este implementată.</translation>
+        </message>
+        <message>
+            <source>UBIFS semantic directory/file extraction is not implemented; header/node metadata is reported as bounded structural evidence.</source>
+            <translation>Extracția semantică a directoarelor/fișierelor UBIFS nu este implementată; metadatele anteturilor/nodurilor sunt raportate ca dovezi structurale limitate.</translation>
+        </message>
+        <message>
+            <source>UBIFS structure at %1 recognized, but full UBIFS extraction is not supported; no file contents are decoded.</source>
+            <translation>Structura UBIFS la %1 a fost recunoscută, dar extracția completă a sistemului de fișiere UBIFS nu este suportată; conținutul fișierelor nu este decriptat.</translation>
+        </message>
+        <message>
+            <source>UEFI TE executable</source>
+            <translation>Executabil UEFI TE</translation>
+        </message>
+        <message>
+            <source>UEFI raw firmware</source>
+            <translation>Firmware UEFI brut</translation>
+        </message>
+        <message>
+            <source>Unknown FDT structure token %1.</source>
+            <translation>Token necunoscut al structurii FDT %1.</translation>
+        </message>
+        <message>
+            <source>Unrecognized bytes preserved read-only as a bounded content slice.</source>
+            <translation>Octeți necunoscuți păstrate ca o porțiune de conținut limitată în citire doar.</translation>
+        </message>
+        <message>
+            <source>XZ stream</source>
+            <translation>Flux XZ</translation>
+        </message>
+        <message>
+            <source>XZ stream magic, valid stream flags/header CRC-32; nested content requires bounded liblzma decoding.</source>
+            <translation>Flux XZ magic, marcaje de flux valide/header CRC-32; conținutul imbricat necesită decodare limitată liblzma.</translation>
+        </message>
+        <message>
+            <source>Zstandard declared content size exceeds configured size or ratio limit.</source>
+            <translation>Dimensiunea declarată a conținutului Zstandard depășește limita configurată de dimensiune sau raport.</translation>
+        </message>
+        <message>
+            <source>Zstandard decoder allocation failed.</source>
+            <translation>Alocarea decodorului Zstandard a eșuat.</translation>
+        </message>
+        <message>
+            <source>Zstandard decompression failed: %1</source>
+            <translation>Decriptarea Zstandard a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Zstandard frame magic bytes; decompression bounds apply before nested parsing.</source>
+            <translation>Băieți magici de cadru Zstandard; limitele de decriptare se aplică înainte de parsarea imbricată.</translation>
+        </message>
+        <message>
+            <source>Zstandard stream</source>
+            <translation>Flux Zstandard</translation>
+        </message>
+        <message>
+            <source>big</source>
+            <translation>mare</translation>
+        </message>
+        <message>
+            <source>decoding FIT image</source>
+            <translation>Decodificare imagine FIT</translation>
+        </message>
+        <message>
+            <source>decoding compressed container</source>
+            <translation>Decodificare recipient comprimat</translation>
+        </message>
+        <message>
+            <source>decompressing uImage payload</source>
+            <translation>Decompresie payload uImage</translation>
+        </message>
+        <message>
+            <source>ext-family superblock at +1024 with 0xEF53 magic, consistent block/inode geometry and bounded size.</source>
+            <translation>Supraveghetorul familiei ext-family la +1024 cu magie 0xEF53, geometrie consistentă bloc/inode și dimensiune limitată.</translation>
+        </message>
+        <message>
+            <source>ext2/ext3/ext4 filesystem</source>
+            <translation>Sistem de fișiere ext2/ext3/ext4</translation>
+        </message>
+        <message>
+            <source>little</source>
+            <translation>mic</translation>
+        </message>
+        <message>
+            <source>parsing FIT image</source>
+            <translation>Analiză imagine FIT</translation>
+        </message>
+        <message>
+            <source>parsing embedded candidate</source>
+            <translation>Analiză candidat încorporat</translation>
+        </message>
+        <message>
+            <source>parsing embedded view</source>
+            <translation>Vizualizare încorporată</translation>
+        </message>
+        <message>
+            <source>scanning UBI PEB</source>
+            <translation>Scanare UBI PEB</translation>
+        </message>
+        <message>
+            <source>uImage at %1 has a payload CRC-32 mismatch; data is retained as probable/malformed evidence.</source>
+            <translation>Imaginea uImage la %1 prezintă o nepotrivire a CRC-32 pentru payload; datele sunt păstrate ca probabile/malformate.</translation>
+        </message>
+        <message>
+            <source>uImage component %1</source>
+            <translation>Componentă uImage %1</translation>
+        </message>
+        <message>
+            <source>uImage compressed payload</source>
+            <translation>Payload uImage comprimat:</translation>
+        </message>
+        <message>
+            <source>uImage compression id %1 (%2) is not supported by linked decoders; payload retained as raw evidence.</source>
+            <translation>ID-ul de compresie uImage %1 (%2) nu este suportat de decodoarele asociate; payload-ul este păstrat ca probă brută.</translation>
+        </message>
+        <message>
+            <source>uImage header CRC mismatch; rejected as malformed rather than trusted.</source>
+            <translation>Incongruență a CRC pentru antetul uImage; respins ca fiind malformat, mai degrabă decât încrezător.</translation>
+        </message>
+        <message>
+            <source>uImage header compression id %1 conflicts with payload format %2; nested payload was parsed structurally as uncompressed data.</source>
+            <translation>ID-ul de compresie uImage %1 intră în conflict cu formatul payload-ului %2; payload-ul imbricat a fost parsat structural ca date necomprimate.</translation>
+        </message>
+        <message>
+            <source>uImage header is valid but payload CRC-32 does not match; report as malformed payload.</source>
+            <translation>Antetul uImage este valid, dar CRC-32 pentru payload nu se potrivește; raportat ca fiind un payload malformat.</translation>
+        </message>
+        <message>
+            <source>uImage magic, valid header CRC and in-bounds declared payload size%1.</source>
+            <translation>Magie uImage, CRC valid pentru antet și dimensiunea declarată a payload-ului în limitele %1.</translation>
+        </message>
+        <message>
+            <source>uImage multi-file component %1</source>
+            <translation>Componentă uImage cu mai multe fișiere %1</translation>
+        </message>
+        <message>
+            <source>uImage multi-file component from table entry %1</source>
+            <translation>Componentă uImage cu mai multe fișiere din intrarea tabelului %1</translation>
+        </message>
+        <message>
+            <source>uImage multi-file size table entry %1 exceeds bounded payload; remaining images were not parsed.</source>
+            <translation>Intrarea în tabelul de dimensiuni pentru componenta uImage cu mai multe fișiere %1 depășește payload-ul limitat; imaginile rămase nu au fost parslate.</translation>
+        </message>
+        <message>
+            <source>uImage multi-file table is invalid or empty; scanning payload for nested structures instead.</source>
+            <translation>Tabelul de fișiere uImage cu mai multe fișiere este invalid sau gol; scanarea payload-ului pentru structuri imbricate în schimb.</translation>
+        </message>
+        <message>
+            <source>uImage payload</source>
+            <translation>Payload uImage</translation>
+        </message>
+        <message>
+            <source>uImage payload CRC-32 mismatch; data is retained as malformed/untrusted evidence.</source>
+            <translation>Incongruență CRC-32 a payload-ului uImage: datele sunt păstrate ca dovezi corupte/neîncrezătoare.</translation>
+        </message>
+        <message>
+            <source>uImage payload at %1 was not decoded: %2</source>
+            <translation>Payload-ul uImage la poziția %1 nu a fost decodificat: %2</translation>
+        </message>
+        <message>
+            <source>uImage payload could not be read within bounds.</source>
+            <translation>Payload-ul uImage nu putea fi citit în limitele stabilite.</translation>
+        </message>
+        <message>
+            <source>uImage payload decompression failed: %1</source>
+            <translation>Eșec de decompresie a payload-ului uImage: %1</translation>
+        </message>
+        <message>
+            <source>uImage uncompressed payload</source>
+            <translation>Payload-ul uImage necomprimat</translation>
+        </message>
+    </context>
+    <context>
+        <name>EmbeddedPage</name>
+        <message>
+            <source>%1 · %2 %3 · %4</source>
+            <translation> %1 · %2 %3 · %4</translation>
+        </message>
+        <message>
+            <source>%1 · %2 · %3 · %4</source>
+            <translation> %1 · %2 · %3 · %4</translation>
+        </message>
+        <message>
+            <source>(filesystem root)</source>
+            <translation>(root filesystem)</translation>
+        </message>
+        <message>
+            <source>; </source>
+            <translation>; </translation>
+        </message>
+        <message>
+            <source>Analyze Linux content</source>
+            <translation>Analizează conținutul Linux</translation>
+        </message>
+        <message>
+            <source>Analyze embedded tree</source>
+            <translation>Analizează arborele încorporat</translation>
+        </message>
+        <message>
+            <source>Analyzing embedded containers/filesystems in a bounded background job…</source>
+            <translation>Analizând containerele/sistemele de fișiere integrate într-o sarcină de fundal limitată...</translation>
+        </message>
+        <message>
+            <source>Analyzing embedded structures…</source>
+            <translation>Analizând structuri integrate...</translation>
+        </message>
+        <message>
+            <source>Bounded, read-only detection and analysis of embedded containers, archives and filesystems (SquashFS, CramFS, CPIO, ext-family, FIT/FDT, uImage, TRX, UBI and compressed wrappers). Files are parsed lazily; extracted content is never executed, mounted or materialized as symlinks or device nodes.</source>
+            <translation>Detectarea și analiza limitată, în numai citire, a containerelor, arhivelelor și sistemelor de fișiere integrate (SquashFS, CramFS, CPIO, ext-family, FIT/FDT, uImage, TRX, UBI și ambalaje comprimate). Fișierele sunt parsite leneș; conținutul extras nu este executat niciodată, montat sau materializat ca linkuri simbolice sau noduri de dispozitiv.</translation>
+        </message>
+        <message>
+            <source>Components</source>
+            <translation>Componente</translation>
+        </message>
+        <message>
+            <source>Decompressed bytes</source>
+            <translation>Bytes decompresați</translation>
+        </message>
+        <message>
+            <source>EMBEDDED COMPONENT EVIDENCE</source>
+            <translation>EVIDENȚĂ DE COMPONENTE ÎNREGISTRATE</translation>
+        </message>
+        <message>
+            <source>Embedded &amp; Filesystems</source>
+            <translation>ÎNREGISTRATURI ȘI SISTEME DE FIȘIERE</translation>
+        </message>
+        <message>
+            <source>Explain evidence</source>
+            <translation>Explică proba</translation>
+        </message>
+        <message>
+            <source>Export CycloneDX</source>
+            <translation>Exportare CycloneDX</translation>
+        </message>
+        <message>
+            <source>Export SPDX</source>
+            <translation>Exportare SPDX</translation>
+        </message>
+        <message>
+            <source>Export component JSON</source>
+            <translation>Exportare JSON componentă</translation>
+        </message>
+        <message>
+            <source>Extract filesystems…</source>
+            <translation>Extrageți sisteme de fișiere…</translation>
+        </message>
+        <message>
+            <source>Extracted %1 file(s), %2 directory(ies), %3 hardlink(s) to %4. Skipped %5 symlink(s) and %6 special file(s) as metadata only. Metadata sidecar: %7</source>
+            <translation>Au fost extrase %1 fișiere, %2 directoare, %3 link-uri dure către %4. Au fost omise %5 link-uri simbolice și %6 fișiere speciale ca metadate doar. Fișierul lateral de metadate: %7</translation>
+        </message>
+        <message>
+            <source>Extraction writes only to a newly created directory under a parent you choose. Existing destinations are refused; extracted files are non-executable regular files and hardlinks where representable.</source>
+            <translation>Extracția scrie doar într-un director nou creat sub un director părinte ales de tine. Destinațiile existente sunt refuzate; fișierele extrase sunt fișiere obișnuite neexecutabile și link-uri dure, acolo unde este reprezentabil.</translation>
+        </message>
+        <message>
+            <source>Files</source>
+            <translation>Fișiere</translation>
+        </message>
+        <message>
+            <source>Filesystems</source>
+            <translation>Sistemele de fișiere</translation>
+        </message>
+        <message>
+            <source>Filter Linux content (ELF, packages, certificates, references)…</source>
+            <translation>Filtrează conținutul Linux (ELF, pachete, certificate-uri, referințe)…</translation>
+        </message>
+        <message>
+            <source>Filter embedded nodes by path, kind, format, file type, hash…</source>
+            <translation>Filtrează nodurile încorporate după cale, tip, format, tip de fișier, hash…</translation>
+        </message>
+        <message>
+            <source>Inspecting ELF metadata, configurations, packages and certificates…</source>
+            <translation>Inspectarea metadatelor ELF, configurațiilor, pachetelor și a certificatelor...</translation>
+        </message>
+        <message>
+            <source>Kernel: %1 · BusyBox: %2 · OS: %3 %4 · init hints: %5</source>
+            <translation>Nucleu: %1 · BusyBox: %2 · Sistem de operare: %3 %4 · indicii inițializației: %5</translation>
+        </message>
+        <message>
+            <source>Libraries</source>
+            <translation>Biblioteci</translation>
+        </message>
+        <message>
+            <source>Link target: %1
+SHA-256: %2
+Provenance: %3
+Source: %4 · original: %5</source>
+            <translation>Țintă de legare: %1
+SHA-256: %2
+Origine: %3
+Sursă: %4 · original: %5</translation>
+        </message>
+        <message>
+            <source>MULTI-FORMAT EMBEDDED EVIDENCE</source>
+            <translation>DOVADA INTEGRATĂ MULTI-FORMAT</translation>
+        </message>
+        <message>
+            <source>No embedded tree loaded. Run embedded analysis to probe containers, filesystems, archives and compressed wrappers.</source>
+            <translation>Arborele integrat nu a fost încărcat. Rulați analiza integrată pentru a sonda containerele, sistemele de fișiere, arhivele și ambalajele comprimate.</translation>
+        </message>
+        <message>
+            <source>Open in Hex view</source>
+            <translation>Vizualizare în hexametru</translation>
+        </message>
+        <message>
+            <source>Packages</source>
+            <translation>Pachete</translation>
+        </message>
+        <message>
+            <source>Reference-only</source>
+            <translation>Doar referință</translation>
+        </message>
+        <message>
+            <source>Run Linux content analysis to classify files, extract ELF metadata and package manifests, and separate present paths from reference-only strings.</source>
+            <translation>Rulează analiza conținutului Linux pentru a clasifica fișierele, extrage metadate ELF și manifesturi de pachet și separați căile prezente de șirurile doar de referință.</translation>
+        </message>
+        <message>
+            <source>Run Linux content analysis to inventory embedded third-party component evidence and provenance conflicts.</source>
+            <translation>Rulează analiza conținutului Linux pentru a inventaria probele de componente terțe încorporate și conflictele de proveniență.</translation>
+        </message>
+        <message>
+            <source>Run embedded analysis to inventory containers, filesystems, files, links, ELF metadata and configuration evidence. No content is mounted or executed.</source>
+            <translation>Rulați analiza încorporată pentru a inventaria containere, sisteme de fișiere, fișiere, legături, metadate ELF și dovezi de configurare. Niciun conținut nu este montat sau executat.</translation>
+        </message>
+        <message>
+            <source>SAFE EXTRACTION</source>
+            <translation>EXTRACȚIE SIGURĂ</translation>
+        </message>
+        <message>
+            <source>Select an embedded node or Linux content row. Byte content is read lazily; symlinks and special files are metadata-only. Analysis never executes imported code or mounts untrusted filesystems.</source>
+            <translation>Selectați un nod încorporat sau o linie de conținut Linux. Conținutul binar este citit leneș; linkurile simbolice și fișierele speciale sunt doar metadate. Analiza nu execută cod importat sau sistemele de fișiere nesigure montate.</translation>
+        </message>
+        <message>
+            <source>Tree: %1 · Linux content: %2</source>
+            <translation>Arbore: %1 · Conținut Linux: %2</translation>
+        </message>
+        <message>
+            <source>file</source>
+            <translation>fișier</translation>
+        </message>
+        <message>
+            <source>not observed</source>
+            <translation>nu a fost observat</translation>
+        </message>
+    </context>
+    <context>
+        <name>ExecutableComparison</name>
+        <message>
+            <source>All matched executable section hashes differ, build metadata changed and no export names are shared; heuristic indication of a different implementation or full rebuild.</source>
+            <translation>Toate hash-urile secțiunilor executabile potrivite diferă, metadatele de construire au fost modificate și nu există nume de export partajate; indicație heuristica a unei implementări diferite sau reconstrucție completă.</translation>
+        </message>
+        <message>
+            <source>At least one payload could not be normalized; no semantic comparison was performed.</source>
+            <translation>Unul sau mai multe payload-uri nu au putut fi normalizate; nu s-a efectuat o comparație semantică.</translation>
+        </message>
+        <message>
+            <source>Build identifier, symbol table or compiler metadata changed.</source>
+            <translation>Identificatorul de build, tabelul de simboluri sau metadatele compilatorului au fost modificate.</translation>
+        </message>
+        <message>
+            <source>Byte-identical executable</source>
+            <translation>Încărcare executabilă identică la nivel de octeți</translation>
+        </message>
+        <message>
+            <source>Different executable format, architecture or bitness</source>
+            <translation>Format de executabil diferit, arhitectură sau bitness.</translation>
+        </message>
+        <message>
+            <source>ELF metadata parsing failed: %1</source>
+            <translation>Eșec la parsarea metadatelor ELF: %1</translation>
+        </message>
+        <message>
+            <source>Executable code sections appear unchanged but import/export or linkage metadata changed.</source>
+            <translation>Secțiunile de cod executabil par neschimbate, dar au avut loc modificări în metadatele de import/export sau legături.</translation>
+        </message>
+        <message>
+            <source>Executable comparison failed: %1</source>
+            <translation>Compararea codului executabil a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Executable comparison unavailable: %1 %2</source>
+            <translation>Compararea codului executabil nu este disponibilă: %1 %2</translation>
+        </message>
+        <message>
+            <source>Executable inspection did not recognize a valid PE/TE image (%1).</source>
+            <translation>Inspecția codului executabil nu a recunoscut o imagine PE/TE validă (%1).</translation>
+        </message>
+        <message>
+            <source>Executable normalization failed: %1</source>
+            <translation>Normalizarea codului executabil a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Executable payload is empty or exceeds the 128 MiB normalization bound.</source>
+            <translation>Payload-ul codului executabil este gol sau depășește limita de normalizare de 128 MiB.</translation>
+        </message>
+        <message>
+            <source>Executable payloads are byte-identical (SHA-256 %1).</source>
+            <translation>Payload-urile codurilor executabile sunt identice la nivel de octeți (SHA-256 %1).</translation>
+        </message>
+        <message>
+            <source>Executables differ in format/architecture (%1 vs %2); section-level equivalence is not meaningful.</source>
+            <translation>Codurile executabile diferă în format/arhitectură (%1 față de %2); echivalența la nivel de secțiuni nu este semnificativă.</translation>
+        </message>
+        <message>
+            <source>Executables use different formats or architectures.</source>
+            <translation>Codurile executabile utilizează formate sau arhitecturi diferite.</translation>
+        </message>
+        <message>
+            <source>Export sets differ (%1 removed, %2 added).</source>
+            <translation>Seturile de export diferă (%1 eliminat, %2 adăugat).</translation>
+        </message>
+        <message>
+            <source>Format/architecture/bitness/endianness differ.</source>
+            <translation>Formatul/arhitectura/bitness-ul/ordinea bytes diferă.</translation>
+        </message>
+        <message>
+            <source>Header address/entry metadata changed.</source>
+            <translation>Adresa header-ului/metadatele intrării au fost modificate.</translation>
+        </message>
+        <message>
+            <source>Import sets differ (%1 removed, %2 added).</source>
+            <translation>Seturile de importuri diferă (%1 eliminat, %2 adăugat).</translation>
+        </message>
+        <message>
+            <source>Imports/exports or linkage changed</source>
+            <translation>Importuri/exporturi sau legături modificate</translation>
+        </message>
+        <message>
+            <source>Metadata-only difference</source>
+            <translation>Diferență doar a metadatelor</translation>
+        </message>
+        <message>
+            <source>One or more executable/data sections modified</source>
+            <translation>Au fost modificate una sau mai multe secțiuni executabile/de date</translation>
+        </message>
+        <message>
+            <source>One or more non-metadata sections changed (%1 code section(s), %2 section(s) total). Potential functional change requires further investigation; this is not proof of malicious modification.</source>
+            <translation>Au fost modificate una sau mai multe secțiuni non-metadate (%1 secțiune de cod, %2 secțiuni în total). O posibilă modificare funcțională necesită o investigație suplimentară; aceasta nu este dovada unei modificări malițioase.</translation>
+        </message>
+        <message>
+            <source>Probable different implementation/rebuild (heuristic)</source>
+            <translation>Implementare diferită/Reconstrucție suspectată (heuristica)</translation>
+        </message>
+        <message>
+            <source>Relocated with unchanged section contents</source>
+            <translation>Mutat cu conținutul secțiunilor neschimbat</translation>
+        </message>
+        <message>
+            <source>Section '%1' raw data lies outside the supplied executable bytes.</source>
+            <translation>Datele brute din secțiunea '%1' se află în afara octeților executabili furnizați.</translation>
+        </message>
+        <message>
+            <source>Section added (%1 bytes).</source>
+            <translation>Secțiunea a fost adăugată (%1 octeți).</translation>
+        </message>
+        <message>
+            <source>Section content hash is unchanged but layout address/offset changed.</source>
+            <translation>Hash-ul conținutului secțiunii nu s-a schimbat, dar adresa/offset-ul layout-ului au fost modificate.</translation>
+        </message>
+        <message>
+            <source>Section content or flags differ (old %1 bytes, new %2 bytes; flags 0x%3 -&gt; 0x%4).</source>
+            <translation>Conținutul sau flagurile secțiunii diferă (vechi %1 octeți, noi %2 octeți; flaguri 0x%3 -&gt; 0x%4).</translation>
+        </message>
+        <message>
+            <source>Section contents are unchanged; only headers, build metadata or symbol metadata differ. This does not establish behavioral equivalence.</source>
+            <translation>Conținutul secțiunii nu a fost modificat; doar antetele, metadatele de construire sau metadatele simbolurilor diferă. Acest lucru nu stabilește echivalență comportamentală.</translation>
+        </message>
+        <message>
+            <source>Section contents match but layout addresses/offsets differ; probable relocation or relink with unchanged section bytes.</source>
+            <translation>Conținutul secțiunii se potrivește, dar diferă adresele/offset-urile de layout; relocare sau relink probabil cu datele bytes ale secțiunii neschimbate.</translation>
+        </message>
+        <message>
+            <source>Section contents match; only symbol/debug table presence changed (probable strip/unstrip).</source>
+            <translation>Conținutul secțiunii se potrivește; s-au schimbat doar prezența tabelelor de simboluri/debug (probabil stripping/unstripping).</translation>
+        </message>
+        <message>
+            <source>Section removed (%1 bytes).</source>
+            <translation>Secțiunea eliminată (%1 octeți).</translation>
+        </message>
+        <message>
+            <source>Static section hashes, imports/exports, symbols and build metadata are compared. Classification is evidence-based but heuristic; identical sections do not prove behavioral equivalence and different section hashes do not prove malicious change.</source>
+            <translation>Hash-urile secțiunilor statice, importurile/exporturile, simbolurile și metadatele de construire sunt comparate. Clasificarea este bazată pe dovezi, dar este heuristica; secțiuni identice nu demonstrează echivalență comportamentală și hash-uri de secțiuni diferite nu demonstrează o modificare malițioasă.</translation>
+        </message>
+        <message>
+            <source>Symbol/debug table difference only (stripped state changed)</source>
+            <translation>Diferența doar a tabelei simboluri/depanare (starea defilată s-a schimbat)</translation>
+        </message>
+        <message>
+            <source>Unrecognized executable magic; only ELF, PE/COFF and UEFI TE are supported.</source>
+            <translation>Magic necunoscut al executabilului; sunt suportate doar ELF, PE/COFF și UEFI TE.</translation>
+        </message>
+        <message>
+            <source>Unsupported or unparseable executable</source>
+            <translation>Executabil necunoscut sau imposibil de parsat.</translation>
+        </message>
+    </context>
+    <context>
+        <name>CryptoVerification</name>
+        <message>
+            <source>Authenticode content-boundary digest verification is unsupported; only metadata/PKCS#7 blob evaluation is reported.</source>
+            <translation>Verificarea digestului de frontieră Authenticode este neacceptată; se raportează doar evaluarea metadatelor/blob-urilor PKCS#7.</translation>
+        </message>
+        <message>
+            <source>Cannot open trust anchor '%1': %2</source>
+            <translation>Nu poate fi deschis referența de încredere '%1': %2</translation>
+        </message>
+        <message>
+            <source>Certificate chain validation failed: %1</source>
+            <translation>Validarea lanțului certificatelor a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Certificate exceeds the 1 MiB parse bound.</source>
+            <translation>Certificatul depășește limita de parsare de 1 MiB.</translation>
+        </message>
+        <message>
+            <source>Certificate is outside its validity period at the current clock.</source>
+            <translation>Certificatul este în afara perioadei sale de valabilitate la ora curentă.</translation>
+        </message>
+        <message>
+            <source>Certificate verification list capped at 256 entries.</source>
+            <translation>Lista de verificare a verificării certificatelor este limitată la 256 de înregistrări.</translation>
+        </message>
+        <message>
+            <source>Certificate verification: %1 certificate(s) evaluated; signature+trust verified: %2; signature valid without trust anchor: %3; invalid/chain-failed: %4; metadata-only/unsupported/malformed: %5. Parsed certificates in firmware do not prove runtime activation or Secure Boot state.</source>
+            <translation>Verificare certificat: %1 certificate(s) evaluateți; semnătură+încredere verificată: %2; semnătură validă fără referință de încredere: %3; invalid/lanț-eșuat: %4; doar metadate/neacceptat/malformatat: %5. Certificatele parsează din firmware nu demonstrează activarea la rulare sau starea Secure Boot.</translation>
+        </message>
+        <message>
+            <source>Certificate verification: no certificate evidence was present (state not_present). No trust or runtime conclusion is drawn.</source>
+            <translation>Verificare certificat: nu a fost prezentă nicio dovadă a unui certificat (stare not_present). Nu se trage nicio concluzie de încredere sau la rulare.</translation>
+        </message>
+        <message>
+            <source>Could not initialize X.509 chain validation.</source>
+            <translation>Nu s-a putut inițializa validarea lanțului X.509.</translation>
+        </message>
+        <message>
+            <source>Could not initialize the X.509 chain context.</source>
+            <translation>Nu s-a putut inițializa contextul lanțului X.509.</translation>
+        </message>
+        <message>
+            <source>Could not initialize the X.509 trust store.</source>
+            <translation>Nu s-a putut inițializa depozitul de încredere X.509.</translation>
+        </message>
+        <message>
+            <source>Could not initialize the trust store for PKCS#7 verification.</source>
+            <translation>Nu s-a putut inițializa depozitul de încredere pentru verificarea PKCS#7.</translation>
+        </message>
+        <message>
+            <source>Cryptographic verification is performed only against explicit trust anchors. No system CA store, network revocation service or runtime Secure Boot/TPM state is consulted. A valid signature does not establish that the signer or firmware behavior is trustworthy in operation.</source>
+            <translation>Verificarea criptografică este efectuată doar împotriva ancorajelor explicite de încredere. Nu se consultă niciun depozit CA sistem, serviciu de revocare a certificatelor din rețea sau starea runtime Secure Boot/TPM. O semnătură validă nu stabilește că semnatarul sau comportamentul firmware-ului este de încredere în funcționare.</translation>
+        </message>
+        <message>
+            <source>DER PKCS#7 object could not be parsed.</source>
+            <translation>Obiectul PKCS#7 DER nu poate fi parsat.</translation>
+        </message>
+        <message>
+            <source>DER X.509 certificate could not be parsed.</source>
+            <translation>Certificatul X.509 DER nu poate fi parsat.</translation>
+        </message>
+        <message>
+            <source>Embedded certificate list was capped at %1 entries.</source>
+            <translation>Lista de certificate încorporate a fost limitată la %1 intrări.</translation>
+        </message>
+        <message>
+            <source>Issuer certificate was not supplied; signature/chain verification requires an explicit trust chain.</source>
+            <translation>Certificatul emițător nu a fost furnizat; verificarea semnăturii/lanțului necesită o lanț de încredere explicită.</translation>
+        </message>
+        <message>
+            <source>Malformed cryptographic evidence</source>
+            <translation>Dovezi criptografice malformate</translation>
+        </message>
+        <message>
+            <source>No PE/COFF certificate table is present in parsed metadata.</source>
+            <translation>Nu există o tabelă de certificat PE/COFF în metadatele parseate.</translation>
+        </message>
+        <message>
+            <source>No PKCS#7 bytes were supplied.</source>
+            <translation>Nu au fost furnizate byte-uri PKCS#7.</translation>
+        </message>
+        <message>
+            <source>No certificate bytes were supplied.</source>
+            <translation>Nu au fost furnizate byte-uri de certificat.</translation>
+        </message>
+        <message>
+            <source>No explicit trust anchor was supplied.</source>
+            <translation>Nu a fost furnizat un ancoraj de încredere explicit.</translation>
+        </message>
+        <message>
+            <source>No signature/certificate evidence present</source>
+            <translation>Nicio dovadă a semnăturii/certificatului prezentă.</translation>
+        </message>
+        <message>
+            <source>No trust anchor certificate was loaded from the supplied paths.</source>
+            <translation>Certificatul de ancorare de încredere nu a fost încărcat din căile furnizate.</translation>
+        </message>
+        <message>
+            <source>Only PKCS#7 SignedData verification is supported; other PKCS#7 content types are reported unsupported.</source>
+            <translation>Este suportată doar verificarea SignedData PKCS#7; alte tipuri de conținut PKCS#7 sunt raportate ca fiind neacceptate.</translation>
+        </message>
+        <message>
+            <source>PE WIN_CERTIFICATE header is truncated.</source>
+            <translation>Antetul WIN_CERTIFICATE al PE a fost tăiat.</translation>
+        </message>
+        <message>
+            <source>PE WIN_CERTIFICATE length is invalid or exceeds the certificate table.</source>
+            <translation>Lungimea WIN_CERTIFICATE a este invalidă sau depășește tabelei de certificate.</translation>
+        </message>
+        <message>
+            <source>PE certificate table offset/size lies outside the supplied executable bytes.</source>
+            <translation>Offsetul/dimensiunea tabelei de certificate a este în afara volumului de biți executabil furnizat.</translation>
+        </message>
+        <message>
+            <source>PEM PKCS#7 object could not be parsed.</source>
+            <translation>Obiectul PKCS#7 PEM nu a putut fi parsat.</translation>
+        </message>
+        <message>
+            <source>PEM certificate could not be parsed.</source>
+            <translation>Certificatul PEM nu a putut fi parsat.</translation>
+        </message>
+        <message>
+            <source>PKCS#7 blob signature arithmetic was evaluated, but Authenticode PE digest binding (SpcIndirectDataContent over the image excluding checksum/certificate-table fields) was not verified; the PE image signature is therefore not claimed valid.</source>
+            <translation>A fost evaluată aritmetica semnăturii blob PKCS#7, dar legătura de digest Authenticode PE (SpcIndirectDataContent peste imaginea excluzând câmpurile checksum/tabelă de certificate) nu a fost verificată; semnătura imaginii PE nu este deci revendicată valid.</translation>
+        </message>
+        <message>
+            <source>PKCS#7 chain validation against explicit anchors failed.</source>
+            <translation>Validarea lanțului PKCS#7 împotriva ancorajelor explicite a eșuat.</translation>
+        </message>
+        <message>
+            <source>PKCS#7 chain validation against explicit anchors failed: %1</source>
+            <translation>Validarea lanțului PKCS#7 împotriva ancorajelor explicite a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>PKCS#7 object could not be re-encoded within bounds.</source>
+            <translation>Obiectul PKCS#7 nu putea fi re-codificat în limitele configurate.</translation>
+        </message>
+        <message>
+            <source>PKCS#7 object exceeds the configured parse bound.</source>
+            <translation>Obiectul PKCS#7 depășește limita de parsare configurată.</translation>
+        </message>
+        <message>
+            <source>PKCS#7 re-encoding failed.</source>
+            <translation>Re-codificarea PKCS#7 a eșuat.</translation>
+        </message>
+        <message>
+            <source>PKCS#7 signature or content digest does not verify.</source>
+            <translation>Semnătura sau digestul conținutului PKCS#7 nu sunt validate.</translation>
+        </message>
+        <message>
+            <source>PKCS#7 signature or content digest does not verify: %1</source>
+            <translation>Semnătura sau digestul conținutului PKCS#7 nu sunt validate: %1</translation>
+        </message>
+        <message>
+            <source>PKCS#7 signature verifies, but no explicit trust anchor was supplied and no chain trust is established.</source>
+            <translation>Semnatura PKCS#7 este validă, dar nicio ancoră de încredere explicită nu a fost furnizată și nici nu se stabilește încrederea lanțului.</translation>
+        </message>
+        <message>
+            <source>Parsed PKCS#7 metadata, but no attached or supplied detached content exists to verify.</source>
+            <translation>Metadatele PKCS#7 parsite, dar nu există conținut atașat sau detasat pentru a fi verificat.</translation>
+        </message>
+        <message>
+            <source>Parsed metadata only; verification incomplete</source>
+            <translation>Metadate parsite doar; verificarea este incompletă</translation>
+        </message>
+        <message>
+            <source>Security inventory certificate #%1 (%2)</source>
+            <translation>Certificat de inventar securizat #%1 (%2)</translation>
+        </message>
+        <message>
+            <source>Self-issued certificate signature does not verify.</source>
+            <translation>Semnătura certificatului autoemises nu este verificată.</translation>
+        </message>
+        <message>
+            <source>Self-signature verified, but no explicit trust anchor was supplied and no chain trust is established.</source>
+            <translation>Semnatura auto verificată, dar nu a fost furnizat o ancoră de încredere explicită și nu s-a stabilit încrederea în lanț.</translation>
+        </message>
+        <message>
+            <source>Signature or digest invalid</source>
+            <translation>Semnătura sau digestul este invalid</translation>
+        </message>
+        <message>
+            <source>Signature valid and chain trusted by explicit anchor</source>
+            <translation>Semnătura este validă și lanțul este încrezut de o ancoră explicită</translation>
+        </message>
+        <message>
+            <source>Signature valid but chain/trust validation failed</source>
+            <translation>Semnătura este validă, dar verificarea lanțului/încredinței a eșuat</translation>
+        </message>
+        <message>
+            <source>Signature valid; no trusted anchor chain established</source>
+            <translation>Semnătura este validă; nu s-a stabilit o lanț de ancorare încrezută</translation>
+        </message>
+        <message>
+            <source>Supplied certificate #%1</source>
+            <translation>Certificatul furnizat #%1</translation>
+        </message>
+        <message>
+            <source>Too many trust-anchor files were supplied (maximum 64).</source>
+            <translation>Au fost furnizate prea multe fișiere cu anchor de încredere (maxim 64).</translation>
+        </message>
+        <message>
+            <source>Trust anchor '%1' does not contain a parseable PEM certificate.</source>
+            <translation>Cheia de încredere '%1' nu conține un certificat PEM parsabil.</translation>
+        </message>
+        <message>
+            <source>Trust anchor '%1' exceeded its bounded read size.</source>
+            <translation>Trust anchor-ul '%1' a depășit dimensiunea maximă de citire limitată.</translation>
+        </message>
+        <message>
+            <source>Trust anchor '%1' is empty or exceeds the 1 MiB bound.</source>
+            <translation>Trust anchor-ul '%1' este gol sau depășește limita de 1 MiB.</translation>
+        </message>
+        <message>
+            <source>Trust anchor '%1' is missing, not a regular file or is a symbolic link.</source>
+            <translation>Trust anchor-ul '%1' lipsește, nu este un fișier obișnuit sau este un link simbolic.</translation>
+        </message>
+        <message>
+            <source>Trust anchor '%1' is not a valid DER X.509 certificate.</source>
+            <translation>Trust anchor-ul '%1' nu este un certificat X.509 DER valid.</translation>
+        </message>
+        <message>
+            <source>Trust anchor list capped at 128 certificates.</source>
+            <translation>Lista de trust anchors este limitată la 128 de certificate.</translation>
+        </message>
+        <message>
+            <source>Unsupported or unverified cryptographic method</source>
+            <translation>Metodă criptografică necunoscută sau neverificată.</translation>
+        </message>
+        <message>
+            <source>WIN_CERTIFICATE revision %1, type %2, length %3.</source>
+            <translation>Revizia WIN_CERTIFICATE %1, tipul %2, lungimea %3.</translation>
+        </message>
+        <message>
+            <source>WIN_CERTIFICATE type is not PKCS#7 SignedData (type 2).</source>
+            <translation>Tipul WIN_CERTIFICATE nu este PKCS#7 SignedData (tip 2).</translation>
+        </message>
+    </context>
+    <context>
+        <name>EmbeddedExtraction</name>
+        <message>
+            <source>Cannot create an extraction workspace: %1</source>
+            <translation>Nu se poate crea spațiul de extragere: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create directory '%1': %2</source>
+            <translation>Nu se poate crea directorul '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot create temporary extraction file in '%1': %2</source>
+            <translation>Nu se poate crea fișierul de extragere temporar în '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot duplicate filesystem root descriptor.</source>
+            <translation>Nu se poate duplica descriitorul rădăcină al sistemului de fișiere.</translation>
+        </message>
+        <message>
+            <source>Cannot open destination parent directory safely: %1</source>
+            <translation>Nu se poate deschide directorul părinte de destinație în siguranță: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open directory '%1' safely: %2</source>
+            <translation>Nu se poate deschide directorul '%1' în siguranță: %2</translation>
+        </message>
+        <message>
+            <source>Cannot open extraction workspace safely.</source>
+            <translation>Nu poate fi deschis spațiul de extragere în siguranță.</translation>
+        </message>
+        <message>
+            <source>Cannot publish extracted file '%1': %2</source>
+            <translation>Nu poate fi publicat fișierul extras '%1': %2</translation>
+        </message>
+        <message>
+            <source>Could not publish extracted directory '%1': %2</source>
+            <translation>Nu s-a putut publica directorul extras '%1': %2</translation>
+        </message>
+        <message>
+            <source>Could not write bounded extraction metadata sidecar.</source>
+            <translation>Nu s-a putut scrie metadatele de extracție cu limită (sidecar).</translation>
+        </message>
+        <message>
+            <source>Created directory '%1' is not a safe directory: %2</source>
+            <translation>Directorul creat '%1' nu este un director sigur: %2</translation>
+        </message>
+        <message>
+            <source>Destination '%1' already exists; refusing to overwrite or merge.</source>
+            <translation>Destinația '%1' există deja; refuz să suprascriu sau să combin.</translation>
+        </message>
+        <message>
+            <source>Destination '%1' appeared during extraction; refusing to overwrite.</source>
+            <translation>Destinația '%1' a apărut în timpul extragerii; refuz să suprascriu.</translation>
+        </message>
+        <message>
+            <source>Destination parent must be an existing non-symbolic-link directory.</source>
+            <translation>Directorul părinte al destinației trebuie să fie un director existent, fără link-uri simbolice.</translation>
+        </message>
+        <message>
+            <source>Embedded analysis result is not available for extraction.</source>
+            <translation>Rezultatul analizei încorporate nu este disponibil pentru extragere.</translation>
+        </message>
+        <message>
+            <source>Extracted hash mismatch for '%1' (image node hash %2, written %3).</source>
+            <translation>A fost detectată nepotrivire a hash-ului pentru '%1' (hash-ul nodului imagine %2, scris %3).</translation>
+        </message>
+        <message>
+            <source>Extraction cancelled; incomplete temporary workspace was removed.</source>
+            <translation>Extracția a fost anulată; spațiul temporar incomplet a fost eliminat.</translation>
+        </message>
+        <message>
+            <source>Extraction file/entry count bound reached; remaining entries were not extracted.</source>
+            <translation>Numărul total de fișiere/intrare din extras a fost atins; intrările rămase nu au fost extrase.</translation>
+        </message>
+        <message>
+            <source>Extraction of '%1' failed: %2</source>
+            <translation>Extragerea lui '%1' a eșuat: %2</translation>
+        </message>
+        <message>
+            <source>Extraction would exceed the configured total byte bound (%1 bytes).</source>
+            <translation>Extragerea ar depăși limita totală configurată de octeți (%1 octeți).</translation>
+        </message>
+        <message>
+            <source>File '%1' (%2 bytes) exceeds the single-file extraction bound (%3 bytes).</source>
+            <translation>Fișierul '%1' (%2 octeți) depășește limita de extragere a fișierului unic (%3 octeți).</translation>
+        </message>
+        <message>
+            <source>File '%1' has no lazy content reader.</source>
+            <translation>Fișierul '%1' nu are un cititor de conținut leneș.</translation>
+        </message>
+        <message>
+            <source>Flushing '%1' failed: %2</source>
+            <translation>Eșecul flush-ului '%1': %2</translation>
+        </message>
+        <message>
+            <source>Hardlink target parent path is missing or unsafe.</source>
+            <translation>Calea părinte a țintei legăturii Hard este lipsă sau nesigură.</translation>
+        </message>
+        <message>
+            <source>Hardlink target was not available as a safe extracted file; content was written as a separate regular file.</source>
+            <translation>Ținta legăturii Hard nu era disponibilă ca fișier extras sigur; conținutul a fost scris ca un fișier regulat separat.</translation>
+        </message>
+        <message>
+            <source>No destination parent directory was selected.</source>
+            <translation>Nu a fost selectat directorul părinte de destinație.</translation>
+        </message>
+        <message>
+            <source>No extractable filesystem/archive nodes were found in this image.</source>
+            <translation>Nu au fost găsite noduri de sistem de fișiere/arhive extrabile în această imagine.</translation>
+        </message>
+        <message>
+            <source>Non-filesystem-artifact node not extracted as a host file.</source>
+            <translation>Nodul non-fișier de sistem de fișiere nu a fost extras ca fișier gazdă.</translation>
+        </message>
+        <message>
+            <source>Read-only bounded extraction without mounting, symlink creation, special-file creation, executable permissions or overwrites. Original firmware inputs are never modified.</source>
+            <translation>Extragere limitată doar pentru citire, fără montare, crearea de link-uri simbolice, fișiere speciale, permisiuni de executare sau suprascriere. Intrările originale de firmware nu sunt niciodată modificate.</translation>
+        </message>
+        <message>
+            <source>Reading '%1' failed: %2</source>
+            <translation>Citirea `%1` a eșuat: %2</translation>
+        </message>
+        <message>
+            <source>Skipped directory with unsafe name at '%1'.</source>
+            <translation>Directorul cu un nume nesigur a fost omis la '%1'.</translation>
+        </message>
+        <message>
+            <source>Skipped file with unsafe name at '%1'.</source>
+            <translation>Fișierul cu un nume nesigur a fost omis la '%1'.</translation>
+        </message>
+        <message>
+            <source>Special file not materialized on the host; device/FIFO/socket metadata only.</source>
+            <translation>Fișier special nu a fost materializat pe gazdă; doar metadate pentru dispozitiv/FIFO/socket.</translation>
+        </message>
+        <message>
+            <source>Symbolic link not materialized on the host; target is recorded in metadata only.</source>
+            <translation>Legătura symbolică nu este materializată pe gazdă; ținta este înregistrată doar în metadate.</translation>
+        </message>
+        <message>
+            <source>Writing '%1' failed: %2</source>
+            <translation>Scrierea `%1` a eșuat: %2</translation>
+        </message>
+        <message>
+            <source>invalid-dir-name</source>
+            <translation>nume director invalid</translation>
+        </message>
+        <message>
+            <source>short read</source>
+            <translation>Citire scurt</translation>
+        </message>
+    </context>
+    <context>
+        <name>ElfMetadata</name>
+        <message>
+            <source>ELF header is truncated.</source>
+            <translation>Antetul ELF este tăiat.</translation>
+        </message>
+        <message>
+            <source>ELF header version field is not 1.</source>
+            <translation>Câmpul versiunii header-ului ELF nu este 1.</translation>
+        </message>
+        <message>
+            <source>ELF program header table is truncated or out of bounds.</source>
+            <translation>Tabelul de programe ELF este tăiat sau depășește limitele.</translation>
+        </message>
+        <message>
+            <source>ELF program/section header count exceeds parser bounds.</source>
+            <translation>Numărul de anteturi de programe/secțiuni ELF depășește limitele parserului.</translation>
+        </message>
+        <message>
+            <source>ELF section header table is truncated or out of bounds.</source>
+            <translation>Tabelul de anteturi de secțiuni ELF este tăiat sau depășește limitele.</translation>
+        </message>
+        <message>
+            <source>Not an ELF image (bad magic).</source>
+            <translation>Nu este o imagine ELF (magic invalid).</translation>
+        </message>
+        <message>
+            <source>Skipped out-of-bounds ELF program header.</source>
+            <translation>Antetul de program ELF dincolo de limite a fost omis.</translation>
+        </message>
+        <message>
+            <source>Unsupported ELF class/endianness/version identification.</source>
+            <translation>Identificarea claselor/endian-urilor/versiunilor ELF nu este suportată.</translation>
         </message>
     </context>
 </TS>

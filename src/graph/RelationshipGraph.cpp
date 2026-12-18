@@ -2,8 +2,10 @@
 
 #include "core/Guid.h"
 #include "executables/Executable.h"
+#include "firmware/DependencyAnalysis.h"
 
 #include <QCoreApplication>
+#include <QJsonArray>
 #include <QMap>
 #include <QSet>
 #include <QStringList>
@@ -980,6 +982,132 @@ struct Builder {
             indexOtherTree(child.get(), key, keys);
     }
 
+    void addDependencyRelationships()
+    {
+        if (!inputs.dependencies || !inputs.dependencies->ok || inputs.dependencies->modules.isEmpty())
+            return;
+        const FirmwareDependencyResult &deps = *inputs.dependencies;
+        if (!nodeIndex.contains(QStringLiteral("image:root")))
+            return;
+        const QString groupId = QStringLiteral("deps:group");
+        QVariantMap gextra;
+        gextra.insert(QStringLiteral("moduleCount"), deps.moduleCount);
+        gextra.insert(QStringLiteral("depexModuleCount"), deps.depexModuleCount);
+        gextra.insert(QStringLiteral("validDepexCount"), deps.validDepexCount);
+        gextra.insert(QStringLiteral("resolvedDependencyEdges"), deps.resolvedDependencyEdges);
+        gextra.insert(QStringLiteral("unresolvedReferenceCount"), deps.unresolvedReferenceCount);
+        gextra.insert(QStringLiteral("cycleCount"), deps.cycleCount);
+        gextra.insert(QStringLiteral("expandable"), false);
+        if (addNode(groupId, QStringLiteral("dependency-group"),
+                    tr("UEFI dependency projection (%1 module(s))").arg(deps.moduleCount),
+                    tr("Static depex references and file-type-derived stage buckets; never evaluated"),
+                    nodes[nodeIndex.value(QStringLiteral("image:root"))].depth + 1, true,
+                    deps.cycleCount > 0 ? QStringLiteral("probable") : QStringLiteral("probable"),
+                    tr("Bounded projection from parsed FFS files and dependency expressions, not runtime dispatch evidence"),
+                    gextra)
+                .isEmpty())
+            return;
+        addEdge(QStringLiteral("image:root"), groupId, QStringLiteral("contains"),
+                tr("contains static dependency projection"), false, QStringLiteral("probable"));
+        // Stage nodes.
+        int stageAdded = 0;
+        for (const BootStageProjection &p : deps.stages) {
+            if (p.moduleGuids.isEmpty() || stageAdded++ >= 8)
+                continue;
+            const QString sid = QStringLiteral("deps:stage:%1").arg(p.key);
+            QVariantMap sextra;
+            sextra.insert(QStringLiteral("stageKey"), p.key);
+            sextra.insert(QStringLiteral("moduleCount"), static_cast<int>(p.moduleGuids.size()));
+            sextra.insert(QStringLiteral("limitation"), p.limitation);
+            sextra.insert(QStringLiteral("expandable"), false);
+            if (!addNode(sid, QStringLiteral("boot-stage"),
+                         p.label, tr("%1 module(s); grouped from FFS file-type bytes").arg(p.moduleGuids.size()),
+                         nodes[nodeIndex.value(groupId)].depth + 1, true, QStringLiteral("probable"), p.evidence, sextra)
+                     .isEmpty())
+                break;
+            addEdge(groupId, sid, QStringLiteral("contains"), tr("stage bucket"), false, QStringLiteral("probable"));
+        }
+        // Module nodes keyed by GUID.
+        QHash<QString, QString> visibleModuleId;
+        for (const auto &[id, node] : visibleOrdered()) {
+            if (node->type == NodeType::File && node->guid)
+                visibleModuleId.insert(QString::fromStdString(node->guid->toString()).toUpper(), id);
+        }
+        QHash<QString, QString> moduleNodeByGuid;
+        int rendered = 0;
+        for (const DependencyModule &m : deps.modules) {
+            if (rendered >= 72)
+                break;
+            const QString key = m.guid.isEmpty() ? QStringLiteral("name:%1").arg(rendered) : m.guid;
+            const QString mid = QStringLiteral("deps:module:%1").arg(key);
+            QVariantMap mextra;
+            mextra.insert(QStringLiteral("guid"), m.guid);
+            mextra.insert(QStringLiteral("fileTypeKey"), m.fileTypeKey);
+            mextra.insert(QStringLiteral("moduleRole"), m.moduleRole);
+            mextra.insert(QStringLiteral("physicalOffset"), formatOffset(m.physicalOffset));
+            mextra.insert(QStringLiteral("hasDepex"), m.hasDepex);
+            mextra.insert(QStringLiteral("depexValid"), m.depexValid);
+            mextra.insert(QStringLiteral("depexComplete"), m.depexComplete);
+            mextra.insert(QStringLiteral("depexExpressions"), m.depexExpressions);
+            mextra.insert(QStringLiteral("unresolvedReferenceGuids"), m.unresolvedReferenceGuids);
+            mextra.insert(QStringLiteral("expandable"), false);
+            const QString moduleLabel = m.guid.isEmpty() ? m.fileTypeKey : m.guid;
+            const QString depexState = m.depexValid ? (m.depexComplete ? tr("valid/complete") : tr("valid/partial")) : tr("invalid/partial");
+            const QString sub = m.hasDepex ? tr("%1 · depex %2 (%3 section(s))").arg(moduleLabel).arg(depexState).arg(m.depexSectionCount)
+                                           : tr("%1 · no dependency expression section").arg(moduleLabel);
+            if (addNode(mid, QStringLiteral("dependency-module"), m.name, sub,
+                        nodes[nodeIndex.value(groupId)].depth + 1, true,
+                        m.hasDepex && m.depexValid ? QStringLiteral("probable") : QStringLiteral("heuristic"),
+                        tr("Parsed FFS file %1 and depex section evidence (expressions never evaluated)").arg(m.fileTypeKey),
+                        mextra)
+                    .isEmpty())
+                break;
+            ++rendered;
+            if (!m.guid.isEmpty()) {
+                moduleNodeByGuid.insert(m.guid, mid);
+                const QString vid = visibleModuleId.value(m.guid);
+                if (!vid.isEmpty())
+                    addEdge(vid, mid, QStringLiteral("dependency-projection"), tr("module dependency projection"), false,
+                            QStringLiteral("probable"));
+            }
+            addEdge(groupId, mid, QStringLiteral("contains"), tr("static dependency module"), false, QStringLiteral("probable"));
+        }
+        // Dependency edges (not evaluated).
+        int depEdges = 0;
+        for (auto it = deps.edges.constBegin(); it != deps.edges.constEnd() && depEdges < 120; ++it) {
+            const QString fromId = moduleNodeByGuid.value(it.key());
+            if (fromId.isEmpty())
+                continue;
+            for (const QString &to : it.value()) {
+                const QString toId = moduleNodeByGuid.value(to);
+                if (toId.isEmpty() || depEdges >= 120)
+                    continue;
+                addEdge(fromId, toId, QStringLiteral("depex-dependency"),
+                        tr("referenced in dependency expression (not evaluated)"), false, QStringLiteral("probable"));
+                ++depEdges;
+            }
+        }
+        // Cycle nodes.
+        int cyclesAdded = 0;
+        for (const DependencyCycle &c : deps.cycles) {
+            if (cyclesAdded++ >= 12)
+                break;
+            const QString cid = QStringLiteral("deps:cycle:%1").arg(cyclesAdded);
+            QVariantMap cextra;
+            cextra.insert(QStringLiteral("moduleGuids"), QJsonArray::fromStringList(c.moduleGuids));
+            cextra.insert(QStringLiteral("note"), c.note);
+            cextra.insert(QStringLiteral("expandable"), false);
+            if (addNode(cid, QStringLiteral("dependency-cycle"),
+                        tr("Dependency cycle candidate (%1 module(s))").arg(c.moduleGuids.size()),
+                        c.moduleNames.join(QStringLiteral(" → ")).left(240),
+                        nodes[nodeIndex.value(groupId)].depth + 1, false, QStringLiteral("probable"), c.note, cextra)
+                    .isEmpty())
+                break;
+            addEdge(groupId, cid, QStringLiteral("contains"), tr("static cycle candidate"), false, QStringLiteral("probable"));
+            Q_UNUSED(c);
+        }
+    }
+
     void addRevisionRelationships()
     {
         if (!inputs.otherImage || !inputs.comparison || !inputs.comparison->ok || inputs.image == inputs.otherImage)
@@ -1101,6 +1229,7 @@ QVariantMap buildRelationshipGraph(const RelationshipGraphInputs &inputs, const 
         builder.addAmlRelationships();
         builder.addSecurityRelationships();
         builder.addComponentRelationships();
+        builder.addDependencyRelationships();
         builder.addRevisionRelationships();
     }
     builder.layoutAndAssign();

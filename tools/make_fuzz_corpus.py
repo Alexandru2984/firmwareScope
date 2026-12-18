@@ -184,6 +184,63 @@ def main():
     psp[4:8] = struct.pack("<I", (-s) & 0xFFFFFFFF)
     seeds["amd_psp_directory"] = bytes(psp)
 
+    # Minimal CPIO newc archive with one directory, one file, one symlink and trailer.
+    def cpio_record(name, mode, body, ino):
+        raw = name.encode() + b"\x00"
+        header = b"070701" + b"".join(
+            f"{v:08x}".encode() for v in [ino, mode, 0, 0, 1, 0, len(body), 0, 0, 0, 0, len(raw), 0]
+        )
+        rec = header + raw
+        rec += b"\x00" * ((4 - len(rec) % 4) % 4)
+        rec += body
+        rec += b"\x00" * ((4 - len(rec) % 4) % 4)
+        return rec
+
+    seed_cpio = b""
+    seed_cpio += cpio_record("./etc", 0o040755, b"", 2)
+    seed_cpio += cpio_record("./etc/config", 0o100644, b"fuzz=1\n", 3)
+    seed_cpio += cpio_record("./link", 0o120777, b"/etc/config", 4)
+    seed_cpio += cpio_record("TRAILER!!!", 0, b"", 0)
+    seeds["cpio_newc"] = seed_cpio
+    import gzip as _gzip
+    seeds["cpio_newc_gzip"] = _gzip.compress(seed_cpio)
+
+    # Minimal valid FDT blob.
+    strings = b"model\x00compatible\x00"
+    structure = struct.pack(">I", 1) + b"\x00\x00\x00\x00"
+    val = b"Fuzz Board"
+    structure += struct.pack(">III", 3, len(val), 0) + val + b"\x00" * ((4 - len(val) % 4) % 4)
+    val2 = b"fuzz,board"
+    structure += struct.pack(">III", 3, len(val2), 6) + val2 + b"\x00" * ((4 - len(val2) % 4) % 4)
+    structure += struct.pack(">I", 2) + struct.pack(">I", 9)
+    off_struct = 56
+    off_strings = off_struct + len(structure)
+    total = off_strings + len(strings)
+    fdt = bytearray(total)
+    fdt[0:40] = struct.pack(">IIIIIIIIII", 0xD00DFEED, total, off_struct, off_strings, 40, 17, 16, 0, len(strings), len(structure))
+    fdt[off_struct:off_struct + len(structure)] = structure
+    fdt[off_strings:] = strings
+    seeds["fdt_minimal"] = bytes(fdt)
+
+    # Valid uImage wrapping compressed CPIO payload.
+    gz = _gzip.compress(seed_cpio)
+    hdr = bytearray(64)
+    hdr[0:4] = struct.pack(">I", 0x27051956)
+    hdr[8:12] = struct.pack(">I", 1)
+    hdr[12:16] = struct.pack(">I", len(gz))
+    hdr[16:20] = struct.pack(">I", 0x80008000)
+    hdr[20:24] = struct.pack(">I", 0x80008000)
+    import zlib as _zlib
+    hdr[24:28] = struct.pack(">I", _zlib.crc32(gz) & 0xFFFFFFFF)
+    hdr[28] = 5
+    hdr[29] = 2
+    hdr[30] = 2
+    hdr[31] = 1
+    hdr[32:36] = b"fuzz"
+    crc = _zlib.crc32(bytes(hdr)) & 0xFFFFFFFF
+    hdr[4:8] = struct.pack(">I", crc)
+    seeds["uimage_gzip_cpio"] = bytes(hdr) + gz
+
     for name, data in seeds.items():
         (out / name).write_bytes(data)
     print(f"wrote {len(seeds)} fuzz seeds to {out}")

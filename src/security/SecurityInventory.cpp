@@ -302,6 +302,8 @@ X509CertificateInfo parseX509Certificate(const QByteArray &der, uint64_t offset,
     info.provenance = provenance;
     const Bytes data(reinterpret_cast<const uint8_t *>(der.constData()), static_cast<size_t>(der.size()));
     info.derLength = static_cast<uint32_t>(std::min<qsizetype>(der.size(), 0xFFFFFFFF));
+    if (der.size() <= 1024 * 1024)
+        info.der = der;
     if (der.isEmpty() || der.size() > 1024 * 1024) {
         info.error = trSec("Certificate DER is empty or exceeds the 1 MiB parse bound.");
         return info;

@@ -2,9 +2,12 @@
 
 #include "acpi/Acpi.h"
 #include "acpi/Aml.h"
+#include "comparison/ExecutableCompare.h"
 #include "comparison/SemanticCompare.h"
+#include "formats/EmbeddedFirmware.h"
 #include "component/ComponentInventory.h"
 #include "security/SecurityInventory.h"
+#include "security/CryptoVerification.h"
 #include "analysis/Analysis.h"
 #include "comparison/Compare.h"
 #include "core/Diagnostics.h"
@@ -12,8 +15,10 @@
 #include "core/Version.h"
 #include "executables/Executable.h"
 #include "firmware/FirmwareParser.h"
+#include "firmware/DependencyAnalysis.h"
 #include "firmware/StructureScanner.h"
 #include "reporting/Reporting.h"
+#include "reporting/InvestigationBundle.h"
 #include "search/Search.h"
 #include "tools/ToolManager.h"
 
@@ -208,6 +213,30 @@ Commands:
   sbom <image> [--format spdx|cyclonedx|json] [--output FILE [--force]]
       [--component-db FILE] [--advisory-db FILE]
       Offline component inventory and validated SPDX 2.3 / CycloneDX 1.5 SBOM export.
+  formats <image> [--json]
+      Evidence-based multi-format firmware/container/filesystem/external format probe.
+  embedded <image> [--json] [--max-nodes N] [--max-depth N]
+      Bounded multi-format embedded firmware tree analysis (container/filesystem/archive inventory).
+  extract-embedded <image> --output PARENT_DIR [--json]
+      Safe bounded extraction of embedded filesystems to a new directory under PARENT_DIR (no mount/overwrite).
+  embedded-analyze <image> [--json] [--max-nodes N]
+      Analyze embedded Linux filesystem contents (ELF metadata, configs, packages, certificates, references).
+  compare-exec <executableA> <executableB> [--json] [--format json|html] [--output FILE] [--force]
+      Static normalized ELF/PE/TE section/import/export/build-ID comparison with heuristic classification.
+  embedded-components <image> [--format json|spdx|cyclonedx] [--output FILE [--force]]
+                     [--component-db FILE] [--json]
+      Embedded Linux package/ELF/config evidence with provenance links and validated SPDX/CycloneDX export.
+  component-diff <old> <new> [--embedded] [--component-db FILE] [--advisory-db FILE] [--json]
+      Cross-version observed component inventory difference (metadata changes only; no vulnerability claim).
+  deps <image> [--json]
+      Static UEFI module dependency-expression reconstruction, cycle detection and boot-stage projection.
+  bundle export <image> --output FILE [--force] [--trust-anchor FILE]... [--component-db FILE]
+                       [--advisory-db FILE] [--json]
+  bundle inspect <bundle.json> [--json]
+      Investigation metadata/evidence bundle export and bounded structural inspection (no firmware bytes).
+  verify cert|pkcs7|image <path> [--trust-anchor PEM_OR_DER]... [--content DETACHED_FILE] [--json]
+      Offline OpenSSL-backed signature/chain verification using explicit trust anchors only (no system CA store).
+      Certificates alone never establish Secure Boot, TPM or runtime state.
   doctor [--json]
       Check runtime dependencies, version metadata and optional local tools without network access.
   --help, -h                               Show this help.
@@ -1017,6 +1046,925 @@ QJsonObject amlToJson(const AmlAnalysisResult &a)
     return o;
 }
 
+QByteArray readRegularFileBounded(const QString &path, qsizetype maxBytes, QString &error)
+{
+    const QFileInfo fi(path);
+    if (!fi.exists() || fi.isSymLink() || !fi.isFile()) {
+        error = QStringLiteral("File is missing, not a regular file or is a symbolic link: %1").arg(path);
+        return {};
+    }
+    if (fi.size() <= 0 || fi.size() > maxBytes) {
+        error = QStringLiteral("File is empty or exceeds the %1-byte bound: %2").arg(maxBytes).arg(path);
+        return {};
+    }
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        error = QStringLiteral("Cannot open '%1': %2").arg(path, f.errorString());
+        return {};
+    }
+    const QByteArray data = f.read(maxBytes + 1);
+    if (data.size() > maxBytes) {
+        error = QStringLiteral("File exceeded its bounded read size: %1").arg(path);
+        return {};
+    }
+    return data;
+}
+
+int cmdCompareExec(OptionReader r, const QString &pathA, const QString &pathB, const QString &formatStr,
+                   const QString &outputPath, bool force)
+{
+    QString err;
+    const QByteArray a = readRegularFileBounded(pathA, 128 * 1024 * 1024, err);
+    if (a.isEmpty() && !err.isEmpty()) {
+        printErr(err, r.json);
+        return kExitInput;
+    }
+    const QByteArray b = readRegularFileBounded(pathB, 128 * 1024 * 1024, err);
+    if (b.isEmpty() && !err.isEmpty()) {
+        printErr(err, r.json);
+        return kExitInput;
+    }
+    const ExecutableComparisonResult result = compareExecutablePayloads(Bytes(reinterpret_cast<const uint8_t *>(a.constData()), static_cast<size_t>(a.size())), Bytes(reinterpret_cast<const uint8_t *>(b.constData()), static_cast<size_t>(b.size())), gCliToken);
+    bool html = false;
+    if (!formatStr.isEmpty()) {
+        if (formatStr.compare(QStringLiteral("html"), Qt::CaseInsensitive) == 0)
+            html = true;
+        else if (formatStr.compare(QStringLiteral("json"), Qt::CaseInsensitive) == 0)
+            html = false;
+        else {
+            printErr(QStringLiteral("Unsupported executable comparison format '%1'. Use json or html.").arg(formatStr), r.json);
+            return kExitUsage;
+        }
+    }
+    const QJsonObject json = executableComparisonToJson(result);
+    QByteArray payload;
+    if (html)
+        payload = renderExecutableComparisonHtml(result, QFileInfo(pathA).fileName(), QFileInfo(pathB).fileName());
+    else {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.compare-exec.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), result.ok);
+        root.insert(QStringLiteral("oldPath"), QFileInfo(pathA).absoluteFilePath());
+        root.insert(QStringLiteral("newPath"), QFileInfo(pathB).absoluteFilePath());
+        root.insert(QStringLiteral("comparison"), json);
+        payload = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    }
+    if (!outputPath.isEmpty()) {
+        if (!writeReportFile(outputPath, payload, force, &err)) {
+            printErr(err, r.json);
+            return kExitExport;
+        }
+        if (r.json) {
+            QJsonObject o;
+            o.insert(QStringLiteral("ok"), result.ok);
+            o.insert(QStringLiteral("output"), QFileInfo(outputPath).absoluteFilePath());
+            o.insert(QStringLiteral("classification"), executableChangeClassKey(result.classification));
+            o.insert(QStringLiteral("summary"), result.summary);
+            printOut(jsonText(o));
+        } else {
+            printOut(QStringLiteral("Wrote executable comparison (%1): %2").arg(executableChangeClassKey(result.classification), result.summary));
+            printOut(QStringLiteral("Output: %1").arg(QFileInfo(outputPath).absoluteFilePath()));
+        }
+        return result.ok ? kExitOk : kExitCompare;
+    }
+    if (r.json) {
+        printOut(jsonText(QJsonDocument::fromJson(payload).object()));
+    } else if (html) {
+        std::cout.write(payload.constData(), payload.size());
+        std::cout.flush();
+    } else {
+        if (!result.ok) {
+            printErr(result.error, false);
+            return kExitCompare;
+        }
+        printOut(QStringLiteral("Executable comparison: %1 vs %2").arg(pathA, pathB));
+        printOut(QStringLiteral("Classification: %1 (%2); confidence: %3")
+                     .arg(executableChangeClassKey(result.classification), executableChangeClassLabel(result.classification), result.confidence));
+        printOut(result.summary);
+        for (const auto &d : result.details.mid(0, 60))
+            printOut(QStringLiteral("[%1] %2: %3 — %4").arg(d.category, d.name, d.change, d.note));
+        printOut(QStringLiteral("Old SHA-256: %1; new SHA-256: %2").arg(result.oldExecutable.rawSha256, result.newExecutable.rawSha256));
+        printOut(result.limitation);
+    }
+    return result.ok ? kExitOk : kExitCompare;
+}
+
+int cmdDependencies(OptionReader r, const QString &path)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    std::unique_ptr<FirmwareImage> image;
+    FirmwareDependencyResult result;
+    try {
+        image = parseFirmware(source, ParseOptions{}, gCliToken);
+        if (!image) {
+            printErr(QStringLiteral("Firmware parsing did not recognize an image."), r.json);
+            return kExitAnalysis;
+        }
+        result = analyzeFirmwareDependencies(*image, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        printErr(QStringLiteral("Dependency analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        return kExitAnalysis;
+    }
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dependencies.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), result.ok);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, sha256Hex(*source)));
+        root.insert(QStringLiteral("dependencyAnalysis"), dependencyAnalysisToJson(result));
+        printOut(jsonText(root));
+    } else if (result.ok) {
+        printOut(QStringLiteral("FirmwareScope UEFI dependency analysis on %1").arg(path));
+        printOut(result.summary);
+        for (const DependencyModule &m : result.modules.mid(0, 120)) {
+            if (!m.hasDepex && m.resolvedDependencyGuids.isEmpty())
+                continue;
+            printOut(QStringLiteral("module: %1 [%2/%3] guid=%4 depex=%5 valid=%6 complete=%7")
+                         .arg(m.name, m.fileTypeKey, m.moduleRole, m.guid.isEmpty() ? QStringLiteral("none") : m.guid,
+                              m.hasDepex ? QStringLiteral("yes") : QStringLiteral("no"),
+                              m.depexValid ? QStringLiteral("yes") : QStringLiteral("no"),
+                              m.depexComplete ? QStringLiteral("yes") : QStringLiteral("no")));
+            if (!m.depexExpressions.isEmpty())
+                printOut(QStringLiteral("    expression: %1").arg(m.depexExpressions.front().left(240)));
+            if (!m.resolvedDependencyGuids.isEmpty())
+                printOut(QStringLiteral("    resolved dependencies: %1").arg(m.resolvedDependencyGuids.join(QStringLiteral(", "))));
+            if (!m.unresolvedReferenceGuids.isEmpty())
+                printOut(QStringLiteral("    unresolved GUID references: %1").arg(m.unresolvedReferenceGuids.join(QStringLiteral(", "))));
+        }
+        for (const BootStageProjection &p : result.stages) {
+            if (p.moduleGuids.isEmpty())
+                continue;
+            printOut(QStringLiteral("stage %1: %2 module(s) — %3").arg(p.key).arg(p.moduleGuids.size()).arg(p.moduleNames.mid(0, 12).join(QStringLiteral(", "))));
+        }
+        for (const DependencyCycle &c : result.cycles)
+            printOut(QStringLiteral("cycle candidate: %1").arg(c.moduleNames.join(QStringLiteral(" -> "))));
+        for (const QString &w : result.warnings.mid(0, 30))
+            printOut(QStringLiteral("[warning] %1").arg(w));
+        printOut(result.limitation);
+    } else {
+        printErr(result.error, false);
+    }
+    return result.ok ? kExitOk : kExitAnalysis;
+}
+
+int cmdEmbeddedComponents(OptionReader r, const QString &path, const QString &formatStr, const QString &outputPath,
+                          bool force, const QString &componentDb)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    EmbeddedProbeOptions opts;
+    EmbeddedImageResult embedded;
+    EmbeddedAnalysisResult analysis;
+    ComponentInventoryResult components;
+    try {
+        embedded = analyzeEmbeddedImage(source, opts, gCliToken);
+        if (!embedded.ok) {
+            printErr(embedded.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : embedded.error, r.json);
+            return kExitAnalysis;
+        }
+        analysis = analyzeEmbeddedLinux(embedded, opts.limits, gCliToken);
+        if (!analysis.ok) {
+            printErr(analysis.error.isEmpty() ? QStringLiteral("Embedded Linux analysis failed.") : analysis.error, r.json);
+            return kExitAnalysis;
+        }
+        EmbeddedComponentOptions copts;
+        copts.userReferenceDbPath = componentDb;
+        components = analyzeEmbeddedComponents(analysis, copts, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        printErr(QStringLiteral("Embedded component analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        return kExitAnalysis;
+    }
+    if (!components.ok) {
+        printErr(components.error.isEmpty() ? QStringLiteral("Embedded component analysis failed.") : components.error, r.json);
+        return kExitAnalysis;
+    }
+    const QString sha = sha256Hex(*source);
+    enum class OutFormat { Json,
+                           Spdx,
+                           CycloneDx };
+    OutFormat fmt = OutFormat::Json;
+    if (!formatStr.isEmpty()) {
+        if (formatStr.compare(QStringLiteral("json"), Qt::CaseInsensitive) == 0)
+            fmt = OutFormat::Json;
+        else if (formatStr.compare(QStringLiteral("spdx"), Qt::CaseInsensitive) == 0)
+            fmt = OutFormat::Spdx;
+        else if (formatStr.compare(QStringLiteral("cyclonedx"), Qt::CaseInsensitive) == 0)
+            fmt = OutFormat::CycloneDx;
+        else {
+            printErr(QStringLiteral("Unsupported embedded component format '%1'. Use json, spdx or cyclonedx.").arg(formatStr), r.json);
+            return kExitUsage;
+        }
+    }
+    SbomOptions sbom;
+    const QString label = QFileInfo(path).fileName();
+    QByteArray payload;
+    if (fmt == OutFormat::Spdx)
+        payload = exportSpdxSbom(components, label, sha, sbom);
+    else if (fmt == OutFormat::CycloneDx)
+        payload = exportCycloneDxSbom(components, label, sha, sbom);
+    else {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.embedded-components.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, sha));
+        root.insert(QStringLiteral("embedded"), QJsonObject::fromVariantMap(embeddedImageSummary(embedded)));
+        root.insert(QStringLiteral("componentInventory"), componentInventoryToJson(components, label, sha));
+        root.insert(QStringLiteral("limitations"), QStringLiteral("Embedded component identities/versions are static evidence observations; package manifest presence does not prove runtime loading or active use, and advisory matches do not confirm vulnerability applicability."));
+        payload = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    }
+    if (!outputPath.isEmpty()) {
+        QString err2;
+        if (!writeReportFile(outputPath, payload, force, &err2)) {
+            printErr(err2, r.json);
+            return kExitExport;
+        }
+        if (r.json) {
+            QJsonObject o;
+            o.insert(QStringLiteral("ok"), true);
+            o.insert(QStringLiteral("output"), QFileInfo(outputPath).absoluteFilePath());
+            o.insert(QStringLiteral("componentCount"), components.components.size());
+            o.insert(QStringLiteral("summary"), components.summary);
+            printOut(jsonText(o));
+        } else {
+            printOut(QStringLiteral("Wrote embedded component output to %1").arg(QFileInfo(outputPath).absoluteFilePath()));
+            printOut(components.summary);
+        }
+        return kExitOk;
+    }
+    if (r.json || fmt != OutFormat::Json) {
+        std::cout.write(payload.constData(), payload.size());
+        if (!payload.endsWith('\n'))
+            std::cout << '\n';
+        std::cout.flush();
+    } else {
+        printOut(QStringLiteral("Embedded component inventory for %1").arg(path));
+        printOut(components.summary);
+        for (const ComponentFinding &c : components.components.mid(0, 80)) {
+            printOut(QStringLiteral("%1 [%2] version=%3 (%4) confidence=%5 sources=%6")
+                         .arg(c.name, c.id, c.version.isEmpty() ? QStringLiteral("unknown") : c.version,
+                              c.versionConfidence, c.confidence, c.sourcePaths.mid(0, 3).join(QStringLiteral(", "))));
+            for (const QString &cf : c.conflicts)
+                printOut(QStringLiteral("  [conflict] %1").arg(cf));
+            for (const ComponentEvidence &e : c.evidenceDetails.mid(0, 3))
+                printOut(QStringLiteral("  evidence %1: %2").arg(e.kind, e.detail.left(220)));
+        }
+        if (components.components.size() > 80)
+            printOut(QStringLiteral("... %1 more component(s) omitted from text output.").arg(components.components.size() - 80));
+        printOut(QStringLiteral("Note: static evidence only; no vulnerability, runtime-use or legal-license conclusion is made."));
+    }
+    return kExitOk;
+}
+
+int cmdComponentDiff(OptionReader r, const QString &oldPath, const QString &newPath, bool embeddedMode,
+                     const QString &componentDb, const QString &advisoryDb)
+{
+    auto loadInventory = [&](const QString &path, const QString &label, ComponentInventoryResult &out, QString &errText) -> bool {
+        CliError err;
+        auto source = loadImage(path, err);
+        if (!source) {
+            errText = err.message;
+            return false;
+        }
+        try {
+            if (embeddedMode) {
+                EmbeddedProbeOptions peo;
+                const EmbeddedImageResult er = analyzeEmbeddedImage(source, peo, gCliToken);
+                if (!er.ok) {
+                    errText = er.error;
+                    return false;
+                }
+                const EmbeddedAnalysisResult ea = analyzeEmbeddedLinux(er, peo.limits, gCliToken);
+                if (!ea.ok) {
+                    errText = ea.error;
+                    return false;
+                }
+                EmbeddedComponentOptions eo;
+                eo.userReferenceDbPath = componentDb;
+                out = analyzeEmbeddedComponents(ea, eo, gCliToken);
+                if (!out.ok) {
+                    errText = out.error;
+                    return false;
+                }
+                out.summary = label + QStringLiteral(": ") + out.summary;
+                return true;
+            }
+            auto image = parseFirmware(source, ParseOptions{}, gCliToken);
+            if (!image) {
+                errText = QStringLiteral("Firmware parsing did not recognize an image.");
+                return false;
+            }
+            const AcpiScanResult acpi = scanAcpiInFirmware(*image, gCliToken);
+            const auto exes = discoverFirmwareExecutables(*image, gCliToken);
+            ComponentInventoryOptions co;
+            co.userReferenceDbPath = componentDb;
+            co.advisoryDbPath = advisoryDb;
+            out = analyzeComponents(*image, &acpi, &exes, nullptr, nullptr, co, gCliToken);
+            if (!out.ok) {
+                errText = out.error;
+                return false;
+            }
+            out.summary = label + QStringLiteral(": ") + out.summary;
+            return true;
+        } catch (const Cancelled &) {
+            throw;
+        } catch (const std::exception &e) {
+            errText = QString::fromUtf8(e.what());
+            return false;
+        }
+    };
+    ComponentInventoryResult oldInv, newInv;
+    QString err;
+    if (!loadInventory(oldPath, QFileInfo(oldPath).fileName(), oldInv, err) ||
+        !loadInventory(newPath, QFileInfo(newPath).fileName(), newInv, err)) {
+        printErr(QStringLiteral("Component inventory failed: %1").arg(err), r.json);
+        return kExitAnalysis;
+    }
+    const ComponentInventoryDiff diff = compareComponentInventories(oldInv, newInv, gCliToken);
+    if (!diff.ok) {
+        printErr(diff.error, r.json);
+        return kExitAnalysis;
+    }
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.component-diff.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("mode"), embeddedMode ? QStringLiteral("embedded") : QStringLiteral("uefi"));
+        root.insert(QStringLiteral("oldImage"), QFileInfo(oldPath).fileName());
+        root.insert(QStringLiteral("newImage"), QFileInfo(newPath).fileName());
+        root.insert(QStringLiteral("diff"), componentInventoryDiffToJson(diff));
+        printOut(jsonText(root));
+    } else {
+        printOut(diff.summary);
+        for (const ComponentVersionDelta &d : diff.entries.mid(0, 120)) {
+            if (d.change == QStringLiteral("unchanged"))
+                continue;
+            printOut(QStringLiteral("[%1] %2 (%3): %4 -> %5; state %6 -> %7")
+                         .arg(d.change, d.name, d.componentId, d.oldVersion.isEmpty() ? QStringLiteral("-") : d.oldVersion,
+                              d.newVersion.isEmpty() ? QStringLiteral("-") : d.newVersion, d.oldIdentificationState, d.newIdentificationState));
+            for (const QString &note : d.details.mid(0, 4))
+                printOut(QStringLiteral("    %1").arg(note));
+        }
+        printOut(QStringLiteral("Note: observed metadata differences only; no vulnerability introduction/removal is asserted."));
+    }
+    return kExitOk;
+}
+
+int cmdBundle(OptionReader r, const QString &mode, const QString &path, const QString &outputPath, bool force,
+              const QStringList &trustAnchors, const QString &componentDb, const QString &advisoryDb)
+{
+    if (mode == QStringLiteral("inspect")) {
+        const InvestigationBundleInspection inspection = readInvestigationBundleFile(path);
+        if (r.json) {
+            QJsonObject root;
+            root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.bundle.inspect.v1"));
+            root.insert(QStringLiteral("tool"), toolObject());
+            root.insert(QStringLiteral("inspection"), investigationBundleInspectionToJson(inspection));
+            printOut(jsonText(root));
+        } else if (inspection.ok) {
+            printOut(QStringLiteral("Investigation bundle: %1").arg(inspection.schema));
+            printOut(QStringLiteral("Source: %1 (%2 bytes, SHA-256 %3, format %4)")
+                         .arg(inspection.sourceLabel)
+                         .arg(inspection.sourceSize)
+                         .arg(inspection.sourceSha256, inspection.formatKey));
+            printOut(QStringLiteral("Evidence links: %1; components: %2; findings: %3; warnings: %4; truncated: %5")
+                         .arg(inspection.evidenceCount)
+                         .arg(inspection.componentCount)
+                         .arg(inspection.findingCount)
+                         .arg(inspection.warningCount)
+                         .arg(inspection.truncated ? QStringLiteral("yes") : QStringLiteral("no")));
+            printOut(QStringLiteral("Includes: security=%1 components=%2 embedded=%3 embeddedAnalysis=%4 crypto=%5 dependencies=%6")
+                         .arg(inspection.hasSecurity ? QStringLiteral("yes") : QStringLiteral("no"),
+                              inspection.hasComponents ? QStringLiteral("yes") : QStringLiteral("no"),
+                              inspection.hasEmbedded ? QStringLiteral("yes") : QStringLiteral("no"),
+                              inspection.hasEmbeddedAnalysis ? QStringLiteral("yes") : QStringLiteral("no"),
+                              inspection.hasCryptoVerification ? QStringLiteral("yes") : QStringLiteral("no"),
+                              inspection.hasDependencies ? QStringLiteral("yes") : QStringLiteral("no")));
+            printOut(QStringLiteral("Inspection validates structure only; no content was extracted or executed."));
+        } else {
+            printErr(inspection.error, false);
+        }
+        return inspection.ok ? kExitOk : kExitAnalysis;
+    }
+    if (mode != QStringLiteral("export")) {
+        printErr(QStringLiteral("bundle requires mode 'export' or 'inspect'."), r.json);
+        return kExitUsage;
+    }
+    if (outputPath.isEmpty()) {
+        printErr(QStringLiteral("bundle export requires --output FILE."), r.json);
+        return kExitUsage;
+    }
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    const QString sha = sha256Hex(*source, gCliToken);
+    const QString label = QFileInfo(path).fileName();
+    try {
+        EmbeddedProbeOptions eopts;
+        const EmbeddedImageResult embedded = analyzeEmbeddedImage(source, eopts, gCliToken);
+        EmbeddedAnalysisResult eanalysis;
+        ComponentInventoryResult ecomponents;
+        if (embedded.ok) {
+            eanalysis = analyzeEmbeddedLinux(embedded, eopts.limits, gCliToken);
+            if (eanalysis.ok) {
+                EmbeddedComponentOptions eco;
+                eco.userReferenceDbPath = componentDb;
+                ecomponents = analyzeEmbeddedComponents(eanalysis, eco, gCliToken);
+            }
+        }
+        std::unique_ptr<FirmwareImage> firmware;
+        try {
+            firmware = parseFirmware(source, ParseOptions{}, gCliToken);
+        } catch (const Cancelled &) {
+            throw;
+        } catch (const std::exception &) {
+            firmware.reset();
+        }
+        AcpiScanResult acpi;
+        std::vector<ExecutableInfo> exes;
+        SecurityInventoryResult security;
+        ComponentInventoryResult components;
+        CryptoImageVerificationResult crypto;
+        FirmwareDependencyResult dependencies;
+        if (firmware && firmware->root && firmware->detection.kind != FormatKind::Unknown) {
+            acpi = scanAcpiInFirmware(*firmware, gCliToken);
+            exes = discoverFirmwareExecutables(*firmware, gCliToken);
+            security = buildSecurityInventory(*firmware, acpi, &exes, nullptr, gCliToken);
+            ComponentInventoryOptions co;
+            co.userReferenceDbPath = componentDb;
+            co.advisoryDbPath = advisoryDb;
+            components = analyzeComponents(*firmware, &acpi, &exes, nullptr, nullptr, co, gCliToken);
+            CryptoVerifyOptions vo;
+            vo.trustAnchorPaths = trustAnchors;
+            crypto = verifyImageCertificates(security, {}, vo, gCliToken);
+            dependencies = analyzeFirmwareDependencies(*firmware, gCliToken);
+        }
+        InvestigationBundleInputs in;
+        in.imageLabel = label;
+        in.imagePath = path;
+        in.imageSha256 = sha;
+        in.imageSize = source->size();
+        in.formatKey = embedded.ok ? embedded.formatKey : QString();
+        in.formatLabel = embedded.ok ? embedded.formatLabel : QString();
+        if (firmware) {
+            if (in.formatKey.isEmpty()) {
+                in.formatKey = firmware->detection.id;
+                in.formatLabel = firmware->detection.description;
+            }
+            in.firmware = firmware.get();
+        }
+        in.security = security.ok ? &security : nullptr;
+        in.components = components.ok ? &components : nullptr;
+        in.embedded = embedded.ok ? &embedded : nullptr;
+        in.embeddedAnalysis = eanalysis.ok ? &eanalysis : nullptr;
+        in.embeddedComponents = ecomponents.ok ? &ecomponents : nullptr;
+        in.crypto = crypto.ok ? &crypto : nullptr;
+        in.dependencies = dependencies.ok ? &dependencies : nullptr;
+        const QJsonObject bundle = buildInvestigationBundle(in, gCliToken);
+        const QByteArray bytes = serializeInvestigationBundle(bundle);
+        QString werr;
+        if (!writeInvestigationBundleFile(outputPath, bytes, force, &werr)) {
+            printErr(werr, r.json);
+            return kExitExport;
+        }
+        InvestigationBundleInspection inspection = readInvestigationBundleFile(outputPath);
+        if (r.json) {
+            QJsonObject root;
+            root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.bundle.export.v1"));
+            root.insert(QStringLiteral("tool"), toolObject());
+            root.insert(QStringLiteral("ok"), inspection.ok);
+            root.insert(QStringLiteral("output"), QFileInfo(outputPath).absoluteFilePath());
+            root.insert(QStringLiteral("bytes"), static_cast<double>(bytes.size()));
+            root.insert(QStringLiteral("inspection"), investigationBundleInspectionToJson(inspection));
+            printOut(jsonText(root));
+        } else {
+            printOut(QStringLiteral("Wrote investigation bundle (%1 bytes) to %2").arg(bytes.size()).arg(QFileInfo(outputPath).absoluteFilePath()));
+            printOut(QStringLiteral("Evidence links: %1; components: %2; warnings: %3; structural inspection: %4")
+                         .arg(inspection.evidenceCount)
+                         .arg(inspection.componentCount)
+                         .arg(inspection.warningCount)
+                         .arg(inspection.ok ? QStringLiteral("ok") : QStringLiteral("failed")));
+            printOut(QStringLiteral("No firmware bytes were embedded."));
+        }
+        return inspection.ok ? kExitOk : kExitExport;
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        printErr(QStringLiteral("Bundle export failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        return kExitExport;
+    }
+}
+
+int cmdVerify(OptionReader r, const QString &mode, const QString &path, const QStringList &trustAnchors,
+              const QString &contentPath)
+{
+    CryptoVerifyOptions opts;
+    opts.trustAnchorPaths = trustAnchors;
+    auto readSmall = [](const QString &p, qsizetype maxBytes, QByteArray &out, QString &error) -> bool {
+        const QFileInfo fi(p);
+        if (!fi.exists() || fi.isSymLink() || !fi.isFile()) {
+            error = QStringLiteral("File is missing, not a regular file or is a symbolic link: %1").arg(p);
+            return false;
+        }
+        if (fi.size() <= 0 || fi.size() > maxBytes) {
+            error = QStringLiteral("File is empty or exceeds the %1-byte bound: %2").arg(maxBytes).arg(p);
+            return false;
+        }
+        QFile f(p);
+        if (!f.open(QIODevice::ReadOnly)) {
+            error = QStringLiteral("Cannot open '%1': %2").arg(p, f.errorString());
+            return false;
+        }
+        out = f.read(maxBytes + 1);
+        if (out.size() > maxBytes) {
+            error = QStringLiteral("File exceeded its bounded read size: %1").arg(p);
+            return false;
+        }
+        return true;
+    };
+    if (!contentPath.isEmpty()) {
+        QString err;
+        if (!readSmall(contentPath, 64 * 1024 * 1024, opts.detachedContent, err)) {
+            printErr(err, r.json);
+            return kExitInput;
+        }
+    }
+    if (mode == QStringLiteral("cert") || mode == QStringLiteral("pkcs7")) {
+        QByteArray data;
+        QString err;
+        if (!readSmall(path, 64 * 1024 * 1024, data, err)) {
+            printErr(err, r.json);
+            return kExitInput;
+        }
+        if (mode == QStringLiteral("cert")) {
+            const CertificateVerificationResult cr = verifyCertificate(data, opts, gCliToken);
+            if (r.json) {
+                QJsonObject root;
+                root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.verify.certificate.v1"));
+                root.insert(QStringLiteral("tool"), toolObject());
+                root.insert(QStringLiteral("ok"), true);
+                root.insert(QStringLiteral("verification"), certificateVerificationToJson(cr));
+                printOut(jsonText(root));
+            } else {
+                printOut(QStringLiteral("Certificate verification state: %1 (%2)").arg(cryptoEvidenceStateKey(cr.state), cryptoEvidenceStateLabel(cr.state)));
+                printOut(QStringLiteral("Subject: %1; issuer: %2; serial: %3").arg(cr.subject, cr.issuer, cr.serialHex));
+                printOut(QStringLiteral("Signature valid: %1; chain trusted: %2; validity period checked: %3 (ok=%4)")
+                             .arg(cr.signatureValid ? QStringLiteral("yes") : QStringLiteral("no"),
+                                  cr.chainTrusted ? QStringLiteral("yes") : QStringLiteral("no"),
+                                  cr.validityChecked ? QStringLiteral("yes") : QStringLiteral("no"),
+                                  cr.validityOk ? QStringLiteral("yes") : QStringLiteral("no")));
+                for (const QString &w : cr.warnings)
+                    printOut(QStringLiteral("[warning] %1").arg(w));
+                for (const QString &e : cr.errors)
+                    printOut(QStringLiteral("[error] %1").arg(e));
+                printOut(QStringLiteral("Note: only explicit trust anchors are used; no system CA store or runtime Secure Boot state is consulted."));
+            }
+            return kExitOk;
+        }
+        const Pkcs7VerificationResult pr = verifyPkcs7(data, opts, gCliToken);
+        if (r.json) {
+            QJsonObject root;
+            root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.verify.pkcs7.v1"));
+            root.insert(QStringLiteral("tool"), toolObject());
+            root.insert(QStringLiteral("ok"), true);
+            root.insert(QStringLiteral("verification"), pkcs7VerificationToJson(pr));
+            printOut(jsonText(root));
+        } else {
+            printOut(QStringLiteral("PKCS#7 verification state: %1 (%2)").arg(cryptoEvidenceStateKey(pr.state), cryptoEvidenceStateLabel(pr.state)));
+            printOut(QStringLiteral("Signature valid: %1; chain trusted: %2; signers: %3; embedded certificates: %4")
+                         .arg(pr.signatureValid ? QStringLiteral("yes") : QStringLiteral("no"),
+                              pr.chainTrusted ? QStringLiteral("yes") : QStringLiteral("no"))
+                         .arg(pr.signerCount)
+                         .arg(pr.embeddedCertificateCount));
+            for (const QString &w : pr.warnings)
+                printOut(QStringLiteral("[warning] %1").arg(w));
+            for (const QString &e : pr.errors)
+                printOut(QStringLiteral("[error] %1").arg(e));
+            printOut(QStringLiteral("Note: no system CA store, revocation service or network lookup is used."));
+        }
+        return kExitOk;
+    }
+    if (mode == QStringLiteral("image") || mode == QStringLiteral("firmware")) {
+        CliError err;
+        auto source = loadImage(path, err);
+        if (!source) {
+            printErr(err.message, r.json);
+            return err.code;
+        }
+        std::unique_ptr<FirmwareImage> image;
+        try {
+            image = parseFirmware(source, ParseOptions{}, gCliToken);
+            if (!image) {
+                printErr(QStringLiteral("Firmware parsing did not recognize an image."), r.json);
+                return kExitAnalysis;
+            }
+            AcpiScanResult acpi = scanAcpi(*source, gCliToken);
+            const SecurityInventoryResult sec = buildSecurityInventory(*image, acpi, nullptr, nullptr, gCliToken);
+            const CryptoImageVerificationResult result = verifyImageCertificates(sec, {}, opts, gCliToken);
+            if (r.json) {
+                QJsonObject root;
+                root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.verify.image.v1"));
+                root.insert(QStringLiteral("tool"), toolObject());
+                root.insert(QStringLiteral("ok"), result.ok);
+                root.insert(QStringLiteral("image"), imageObject(path, *source, sha256Hex(*source)));
+                root.insert(QStringLiteral("verification"), cryptoImageVerificationToJson(result));
+                printOut(jsonText(root));
+            } else {
+                printOut(result.summary);
+                for (const auto &c : result.certificates) {
+                    printOut(QStringLiteral("%1: %2 | subject=%3 | issuer=%4 | signature=%5 trust=%6")
+                                 .arg(c.source, cryptoEvidenceStateKey(c.verification.state),
+                                      c.verification.subject, c.verification.issuer,
+                                      c.verification.signatureValid ? QStringLiteral("valid") : QStringLiteral("not-valid"),
+                                      c.verification.chainTrusted ? QStringLiteral("trusted") : QStringLiteral("untrusted")));
+                }
+                for (const QString &w : result.warnings)
+                    printOut(QStringLiteral("[warning] %1").arg(w));
+            }
+            return result.ok ? kExitOk : kExitAnalysis;
+        } catch (const Cancelled &) {
+            throw;
+        } catch (const std::exception &e) {
+            printErr(QStringLiteral("Verification failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+            return kExitAnalysis;
+        }
+    }
+    printErr(QStringLiteral("Unsupported verify mode '%1'. Use cert, pkcs7 or image.").arg(mode), r.json);
+    return kExitUsage;
+}
+
+int cmdEmbeddedAnalyze(OptionReader r, const QString &path, int maxNodes)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    EmbeddedProbeOptions opts;
+    if (maxNodes > 0)
+        opts.limits.maxNodes = std::clamp(maxNodes, 1, 500000);
+    EmbeddedImageResult embedded;
+    EmbeddedAnalysisResult analysis;
+    try {
+        embedded = analyzeEmbeddedImage(source, opts, gCliToken);
+        if (!embedded.ok) {
+            printErr(embedded.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : embedded.error, r.json);
+            return kExitAnalysis;
+        }
+        analysis = analyzeEmbeddedLinux(embedded, opts.limits, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        printErr(QStringLiteral("Embedded Linux analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        return kExitAnalysis;
+    }
+    if (!analysis.ok) {
+        printErr(analysis.error.isEmpty() ? QStringLiteral("Embedded Linux analysis failed.") : analysis.error, r.json);
+        return kExitAnalysis;
+    }
+    const QString sha = sha256Hex(*source);
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.embedded-analyze.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, sha));
+        root.insert(QStringLiteral("embedded"), QJsonObject::fromVariantMap(embeddedImageSummary(embedded)));
+        root.insert(QStringLiteral("analysis"), embeddedAnalysisToJson(analysis));
+        printOut(jsonText(root));
+        return kExitOk;
+    }
+    printOut(QStringLiteral("FirmwareScope embedded Linux analysis on %1").arg(path));
+    printOut(embedded.summary);
+    printOut(analysis.summary);
+    for (const QString &w : analysis.warnings.mid(0, 40))
+        printOut(QStringLiteral("[warning] %1").arg(w));
+    printOut(QStringLiteral("Kernel version: %1; BusyBox: %2; OS: %3 %4")
+                 .arg(analysis.kernelVersion.isEmpty() ? QStringLiteral("not observed") : analysis.kernelVersion,
+                      analysis.busyboxVersion.isEmpty() ? QStringLiteral("not observed") : analysis.busyboxVersion,
+                      analysis.osReleasePrettyName.isEmpty() ? QStringLiteral("not observed") : analysis.osReleasePrettyName,
+                      analysis.osReleaseVersion));
+    printOut(QStringLiteral("Init-system hints: %1").arg(analysis.initSystemHints.join(QStringLiteral("; "))));
+    for (const EmbeddedExecutable &e : analysis.executables.mid(0, 30))
+        printOut(QStringLiteral("executable: %1 [%2 %3] %4 bytes%5").arg(e.path, e.format, e.arch).arg(e.size).arg(e.sha256.isEmpty() ? QString() : QStringLiteral(" sha256:") + e.sha256.left(12)));
+    for (const EmbeddedExecutable &e : analysis.sharedLibraries.mid(0, 30))
+        printOut(QStringLiteral("library: %1 [%2 %3] soname=%4 needed=%5").arg(e.path, e.format, e.arch, e.soname, e.needed.join(QStringLiteral(","))));
+    for (const EmbeddedPackageRecord &p : analysis.packages.mid(0, 30))
+        printOut(QStringLiteral("package: %1 %2 [%3] via %4").arg(p.name, p.version, p.manager, p.sourcePath));
+    for (const EmbeddedCertificateRef &c : analysis.certificates.mid(0, 20))
+        printOut(QStringLiteral("certificate: %1 parsed=%2 subject=%3").arg(c.path, c.parsed ? QStringLiteral("yes") : QStringLiteral("no"), c.subject));
+    printOut(QStringLiteral("Note: file presence, executable metadata, config text and references are static observations only; no extracted code is executed and no service is assumed active."));
+    return kExitOk;
+}
+
+int cmdEmbeddedExtract(OptionReader r, const QString &path, const QString &outputParent, bool force)
+{
+    Q_UNUSED(force);
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    EmbeddedProbeOptions opts;
+    EmbeddedImageResult result;
+    try {
+        result = analyzeEmbeddedImage(source, opts, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        printErr(QStringLiteral("Embedded analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        return kExitAnalysis;
+    }
+    if (!result.ok) {
+        printErr(result.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : result.error, r.json);
+        return kExitAnalysis;
+    }
+    EmbeddedExtractionOptions eopts;
+    EmbeddedExtractionResult ex;
+    try {
+        ex = extractEmbeddedFilesystem(result, outputParent, QFileInfo(path).fileName(), eopts, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        printErr(QStringLiteral("Embedded extraction failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        return kExitExport;
+    }
+    QJsonObject o;
+    o.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.extract-embedded.v1"));
+    o.insert(QStringLiteral("tool"), toolObject());
+    o.insert(QStringLiteral("ok"), ex.ok);
+    o.insert(QStringLiteral("cancelled"), ex.cancelled);
+    o.insert(QStringLiteral("error"), ex.error);
+    o.insert(QStringLiteral("destination"), ex.destination);
+    o.insert(QStringLiteral("metadataPath"), ex.metadataPath);
+    o.insert(QStringLiteral("filesWritten"), ex.filesWritten);
+    o.insert(QStringLiteral("directoriesCreated"), ex.directoriesCreated);
+    o.insert(QStringLiteral("skippedSymlinks"), ex.skippedSymlinks);
+    o.insert(QStringLiteral("skippedSpecial"), ex.skippedSpecial);
+    o.insert(QStringLiteral("hardlinksCreated"), ex.hardlinksCreated);
+    o.insert(QStringLiteral("duplicateHashes"), ex.duplicateHashes);
+    o.insert(QStringLiteral("bytesWritten"), static_cast<double>(ex.bytesWritten));
+    o.insert(QStringLiteral("truncated"), ex.truncated);
+    o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(ex.warnings));
+    if (r.json) {
+        printOut(jsonText(o));
+    } else if (ex.ok) {
+        printOut(QStringLiteral("Extracted %1 file(s) (%2 bytes), %3 director(ies), %4 hardlink(s) to %5")
+                     .arg(ex.filesWritten)
+                     .arg(ex.bytesWritten)
+                     .arg(ex.directoriesCreated)
+                     .arg(ex.hardlinksCreated, 0)
+                     .arg(ex.destination));
+        for (const QString &w : ex.warnings.mid(0, 30))
+            printOut(QStringLiteral("[warning] %1").arg(w));
+        printOut(QStringLiteral("Metadata sidecar: %1").arg(ex.metadataPath));
+    } else {
+        printErr(ex.error.isEmpty() ? QStringLiteral("Extraction failed.") : ex.error, false);
+    }
+    return ex.ok ? kExitOk : (ex.error.isEmpty() ? kExitExport : kExitExport);
+}
+
+int cmdFormats(OptionReader r, const QString &path)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    EmbeddedLimits limits;
+    const FormatProbeResult probe = probeEmbeddedFormats(*source, limits, gCliToken);
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.formats.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        const QString sha = sha256Hex(*source);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, sha));
+        QJsonObject primary;
+        primary.insert(QStringLiteral("id"), probe.primary.id);
+        primary.insert(QStringLiteral("description"), probe.primary.description);
+        primary.insert(QStringLiteral("evidence"), probe.primary.evidence);
+        primary.insert(QStringLiteral("confidence"), QString::fromLatin1(confidenceKey(probe.primary.confidence)));
+        primary.insert(QStringLiteral("offset"), formatOffset(probe.primary.offset));
+        primary.insert(QStringLiteral("length"), static_cast<double>(probe.primary.length));
+        root.insert(QStringLiteral("primary"), primary);
+        QJsonArray arr;
+        for (const FormatCandidate &c : probe.candidates) {
+            QJsonObject co;
+            co.insert(QStringLiteral("id"), c.id);
+            co.insert(QStringLiteral("description"), c.description);
+            co.insert(QStringLiteral("evidence"), c.evidence);
+            co.insert(QStringLiteral("confidence"), QString::fromLatin1(confidenceKey(c.confidence)));
+            co.insert(QStringLiteral("offset"), formatOffset(c.offset));
+            co.insert(QStringLiteral("length"), static_cast<double>(c.length));
+            arr.append(co);
+        }
+        root.insert(QStringLiteral("candidates"), arr);
+        root.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(probe.warnings));
+        root.insert(QStringLiteral("truncated"), probe.truncated);
+        printOut(jsonText(root));
+        return kExitOk;
+    }
+    printOut(QStringLiteral("FirmwareScope format probe on %1").arg(path));
+    printOut(QStringLiteral("Primary: %1 (%2) [%3] at %4, length %5 — %6")
+                 .arg(probe.primary.description, probe.primary.id, QString::fromLatin1(confidenceKey(probe.primary.confidence)),
+                      formatOffset(probe.primary.offset))
+                 .arg(probe.primary.length)
+                 .arg(probe.primary.evidence));
+    for (const FormatCandidate &c : probe.candidates) {
+        if (c.offset == probe.primary.offset && c.id == probe.primary.id)
+            continue;
+        printOut(QStringLiteral("Candidate: %1 (%2) [%3] at %4, length %5 — %6")
+                     .arg(c.description, c.id, QString::fromLatin1(confidenceKey(c.confidence)), formatOffset(c.offset))
+                     .arg(c.length)
+                     .arg(c.evidence));
+    }
+    for (const QString &w : probe.warnings)
+        printOut(QStringLiteral("[warning] %1").arg(w));
+    printOut(QStringLiteral("Note: format detection uses structural validation and bounds, not filename extensions or isolated magic bytes alone."));
+    return kExitOk;
+}
+
+int cmdEmbedded(OptionReader r, const QString &path, int maxNodes, int maxDepth)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    EmbeddedProbeOptions opts;
+    if (maxNodes > 0)
+        opts.limits.maxNodes = std::clamp(maxNodes, 1, 500000);
+    if (maxDepth > 0)
+        opts.limits.maxDepth = std::clamp(maxDepth, 1, 64);
+    EmbeddedImageResult result;
+    try {
+        result = analyzeEmbeddedImage(source, opts, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        printErr(QStringLiteral("Embedded analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        return kExitAnalysis;
+    }
+    if (!result.ok) {
+        printErr(result.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : result.error, r.json);
+        return kExitAnalysis;
+    }
+    const QString sha = sha256Hex(*source);
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.embedded.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, sha));
+        root.insert(QStringLiteral("result"), embeddedImageToJson(result, QFileInfo(path).fileName(), sha));
+        printOut(jsonText(root));
+        return kExitOk;
+    }
+    printOut(QStringLiteral("FirmwareScope embedded analysis on %1").arg(path));
+    printOut(result.summary);
+    for (const QString &w : result.warnings.mid(0, 40))
+        printOut(QStringLiteral("[warning] %1").arg(w));
+    int shown = 0;
+    for (const EmbeddedNode &n : result.nodes) {
+        if (++shown > 120) {
+            printOut(QStringLiteral("... further nodes omitted from text output (use --json)"));
+            break;
+        }
+        QString line = QStringLiteral("%1%2 [%3] %4").arg(QString(n.depth * 2, QLatin1Char(' ')), embeddedNodeKindLabel(n.kind), n.formatId, n.path.isEmpty() ? n.name : n.path);
+        if (n.size > 0)
+            line += QStringLiteral(" (%1 bytes)").arg(n.size);
+        if (!n.sha256.isEmpty())
+            line += QStringLiteral(" sha256:%1").arg(n.sha256.left(16));
+        if (!n.linkTarget.isEmpty())
+            line += QStringLiteral(" -> %1").arg(n.linkTarget);
+        printOut(line);
+    }
+    return kExitOk;
+}
+
 int cmdAcpi(OptionReader r, const QString &path, const QString &iaslPath, bool useExternal)
 {
     CliError err;
@@ -1302,7 +2250,7 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "doctor"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
@@ -1312,11 +2260,13 @@ int runCli(int argc, char **argv)
     QStringList positionals;
     bool json = false, force = false, structural = false;
     int maxDepth = 0, maxNodes = 5000;
+    bool maxNodesProvided = false;
     uint32_t windowSize = 4096;
     StringOptions stringOptions;
     QString formatStr, outputPath;
-    QString iaslPath, componentDb, advisoryDb;
-    bool noIasl = false;
+    QString iaslPath, componentDb, advisoryDb, contentPath;
+    QStringList trustAnchors;
+    bool noIasl = false, embeddedMode = false;
     for (int i = 0; i < args.size(); ++i) {
         const QString a = args[i];
         if (a == "--json") {
@@ -1331,6 +2281,15 @@ int runCli(int argc, char **argv)
                 return kExitUsage;
             }
             iaslPath = args[++i];
+        } else if (a == "--trust-anchor" || a == "--content") {
+            if (i + 1 >= args.size()) {
+                printErr(QStringLiteral("Option %1 requires a value.").arg(a), json);
+                return kExitUsage;
+            }
+            if (a == "--trust-anchor")
+                trustAnchors.append(args[++i]);
+            else
+                contentPath = args[++i];
         } else if (a == "--component-db" || a == "--advisory-db") {
             if (i + 1 >= args.size()) {
                 printErr(QStringLiteral("Option %1 requires a value.").arg(a), json);
@@ -1340,6 +2299,8 @@ int runCli(int argc, char **argv)
                 componentDb = args[++i];
             else
                 advisoryDb = args[++i];
+        } else if (a == "--embedded") {
+            embeddedMode = true;
         } else if (a == "--structural") {
             structural = true;
         } else if (a == "--max-depth" || a == "--max-nodes" || a == "--window-size" || a == "--min" || a == "--max-results" || a == "--format" || a == "--output") {
@@ -1361,6 +2322,7 @@ int runCli(int argc, char **argv)
                     printErr(QStringLiteral("--max-nodes must be between 1 and 1000000."), json);
                     return kExitUsage;
                 }
+                maxNodesProvided = true;
             } else if (a == "--window-size") {
                 const int v = value.toInt(&ok);
                 if (!ok || v < 16 || v > 16 * 1024 * 1024) {
@@ -1449,6 +2411,80 @@ int runCli(int argc, char **argv)
                 return kExitUsage;
             }
             return cmdReport(r, positionals[0], formatStr, outputPath, force, windowSize, stringOptions, maxNodes);
+        }
+        if (command == "compare-exec") {
+            if (positionals.size() != 2) {
+                printErr(QStringLiteral("compare-exec requires exactly two executable paths."), json);
+                return kExitUsage;
+            }
+            return cmdCompareExec(r, positionals[0], positionals[1], formatStr, outputPath, force);
+        }
+        if (command == "embedded-components") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("embedded-components requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdEmbeddedComponents(r, positionals[0], formatStr, outputPath, force, componentDb);
+        }
+        if (command == "component-diff") {
+            if (positionals.size() != 2) {
+                printErr(QStringLiteral("component-diff requires exactly two image paths."), json);
+                return kExitUsage;
+            }
+            return cmdComponentDiff(r, positionals[0], positionals[1], embeddedMode, componentDb, advisoryDb);
+        }
+        if (command == "deps") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("deps requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdDependencies(r, positionals[0]);
+        }
+        if (command == "bundle") {
+            if (positionals.size() != 2) {
+                printErr(QStringLiteral("bundle requires a mode (export|inspect) and one path."), json);
+                return kExitUsage;
+            }
+            return cmdBundle(r, positionals[0], positionals[1], outputPath, force, trustAnchors, componentDb, advisoryDb);
+        }
+        if (command == "verify") {
+            if (positionals.size() != 2) {
+                printErr(QStringLiteral("verify requires a mode (cert|pkcs7|image) and one path."), json);
+                return kExitUsage;
+            }
+            return cmdVerify(r, positionals[0], positionals[1], trustAnchors, contentPath);
+        }
+        if (command == "embedded-analyze") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("embedded-analyze requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdEmbeddedAnalyze(r, positionals[0], maxNodesProvided ? maxNodes : 30000);
+        }
+        if (command == "extract-embedded") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("extract-embedded requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            if (outputPath.isEmpty()) {
+                printErr(QStringLiteral("extract-embedded requires --output PARENT_DIR."), json);
+                return kExitUsage;
+            }
+            return cmdEmbeddedExtract(r, positionals[0], outputPath, force);
+        }
+        if (command == "formats") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("formats requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdFormats(r, positionals[0]);
+        }
+        if (command == "embedded") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("embedded requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdEmbedded(r, positionals[0], maxNodesProvided ? maxNodes : 30000, maxDepth > 0 ? maxDepth : 12);
         }
         if (command == "acpi") {
             if (positionals.size() != 1) {

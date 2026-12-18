@@ -81,6 +81,30 @@ Item {
 
             Panel {
                 Layout.fillWidth: true
+                implicitHeight: bundleCol.implicitHeight + 28
+                ColumnLayout {
+                    id: bundleCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 7
+                    Text { text: qsTr("INVESTIGATION BUNDLE (METADATA ONLY)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    Text { Layout.fillWidth: true; text: qsTr("Export a self-contained JSON bundle with source hash, analysis summaries, component/security/crypto/dependency/embedded evidence links and findings. No firmware bytes or extracted file contents are embedded. Inspection validates structure only, never executes or extracts bundle content."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    RowLayout {
+                        spacing: 8
+                        TechButton { text: qsTr("Export investigation bundle…"); primary: true; enabled: !!page.doc && app.investigationBundleInfo.state !== "running"; onClicked: app.exportInvestigationBundleDialog() }
+                        TechButton { text: qsTr("Inspect bundle…"); enabled: app.investigationBundleInfo.state !== "running"; onClicked: app.inspectInvestigationBundleDialog() }
+                        Item { Layout.fillWidth: true }
+                        Text { text: page.doc ? qsTr("State: %1").arg(app.investigationBundleInfo.state || "idle") : qsTr("No image open"); color: app.investigationBundleInfo.state === "failed" ? app.theme.danger : app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    }
+                    Text {
+                        visible: (app.investigationBundleInfo.state || "").length > 0
+                        Layout.fillWidth: true
+                        text: app.investigationBundleInfo.state === "done" ? qsTr("Bundle source: %1 · evidence links: %2 · components: %3 · findings: %4 · %5").arg(app.investigationBundleInfo.sourceLabel || "").arg(app.investigationBundleInfo.evidenceCount || 0).arg(app.investigationBundleInfo.componentCount || 0).arg(app.investigationBundleInfo.findingCount || 0).arg(app.investigationBundleInfo.outputPath || app.investigationBundleInfo.bundleSchema || "") : (app.investigationBundleInfo.state === "failed" ? qsTr("Bundle operation failed: %1").arg(app.investigationBundleInfo.error || "") : qsTr("Working…"))
+                        color: app.investigationBundleInfo.state === "failed" ? app.theme.danger : app.theme.muted
+                        font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap
+                    }
+                }
+            }
+
+            Panel {
+                Layout.fillWidth: true
                 implicitHeight: previewCol.implicitHeight + 28
                 ColumnLayout {
                     id: previewCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 7

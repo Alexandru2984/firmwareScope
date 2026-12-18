@@ -16,6 +16,8 @@
 #include "app/VisualItems.h"
 #include "core/Version.h"
 #include "fixtures/Fixtures.h"
+#include "core/Guid.h"
+#include "core/Hash.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -33,6 +35,8 @@ static void qmlMessageHandler(QtMsgType type, const QMessageLogContext &ctx, con
 }
 
 namespace {
+
+using namespace fs::test;
 
 QByteArray buildImage(const QByteArray &rawPayload)
 {
@@ -55,6 +59,59 @@ QByteArray buildImage(const QByteArray &rawPayload)
     const QByteArray dsdt = makeAcpiTable("DSDT", 2, aml, true, "FSTEST", "DSDT0001");
     const QByteArray file3 = makeFfsFile(guidC, 0x01, 0x00, makeMadt() + dsdt);
     return makeFirmwareVolume({file1, file2, file3}, "8C8CE578-8A3D-4F1C-9935-896185C32DD3", true, 0x1000, nullptr, 0x180);
+}
+
+QByteArray guiCertSignatureList(const QByteArray &certDer)
+{
+    const auto typeGuid = Guid::parse("a5c059a1-94e4-4aa7-87b5-ab155c2bf072");
+    if (!typeGuid)
+        return {};
+    const auto bytes = typeGuid->bytes();
+    QByteArray out(reinterpret_cast<const char *>(bytes.data()), 16);
+    auto put32 = [&](quint32 v) {
+        for (int i = 0; i < 4; ++i)
+            out.append(static_cast<char>((v >> (8 * i)) & 0xFF));
+    };
+    const quint32 sigSize = 16 + static_cast<quint32>(certDer.size());
+    const quint32 listSize = 28 + sigSize;
+    put32(listSize);
+    put32(0);
+    put32(sigSize);
+    out += QByteArray(16, '\0');
+    out += certDer;
+    return out;
+}
+
+QByteArray guiCryptoFirmware()
+{
+    QFile cert(QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/crypto/root.der"));
+    if (!cert.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray der = cert.readAll();
+    cert.close();
+    const QByteArray payload = QByteArrayLiteral("prefix ") + guiCertSignatureList(der) + QByteArrayLiteral(" suffix");
+    const QByteArray file = makeFfsFile("A9000000-1111-2222-3333-444444444444", 0x01, 0x00, payload);
+    return makeFirmwareVolume({file});
+}
+
+QByteArray guiDependencyFirmware()
+{
+    auto makeDep = [](const char *guid) {
+        const auto g = Guid::parse(guid);
+        QByteArray out;
+        out.append('\x02');
+        if (g) {
+            const auto b = g->bytes();
+            out.append(reinterpret_cast<const char *>(b.data()), 16);
+        }
+        out.append('\x08');
+        return out;
+    };
+    const QByteArray fileA = makeFfsFile("D1000000-1111-2222-3333-444444444444", 0x07, 0x00,
+                                         makeUiSection("GUI Alpha Driver") + makeSection(0x13, makeDep("D2000000-1111-2222-3333-444444444444")));
+    const QByteArray fileB = makeFfsFile("D2000000-1111-2222-3333-444444444444", 0x07, 0x00,
+                                         makeUiSection("GUI Beta Driver") + makeSection(0x13, makeDep("D1000000-1111-2222-3333-444444444444")));
+    return makeFirmwareVolume({fileA, fileB});
 }
 
 } // namespace
@@ -118,7 +175,7 @@ private slots:
 
     void qmlNavigatesEmptyPages()
     {
-        const QStringList pages = {"overview", "explorer", "hex", "compare", "executables", "disassembly", "acpi",
+        const QStringList pages = {"overview", "explorer", "embedded", "hex", "compare", "executables", "disassembly", "acpi",
                                    "graph", "entropy", "strings", "security", "securityinventory", "components", "knowledge", "reports", "ghidra", "assistant", "settings"};
         for (const QString &p : pages) {
             gQmlWarnings.clear();
@@ -1002,6 +1059,136 @@ private slots:
         app_->closeImage(imagesBefore);
         QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == imagesBefore, 5000);
         checkQml("workload image closed");
+    }
+
+    void embeddedCryptoDependencyAndBundleWorkflow()
+    {
+        auto waitUntil = [](const std::function<bool()> &pred, int timeoutMs = 15000) {
+            QElapsedTimer timer;
+            timer.start();
+            while (!pred() && timer.elapsed() < timeoutMs)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            return pred();
+        };
+
+        // 1. Open the open-source SquashFS fixture and drive the embedded workspace through the GUI.
+        const QString sfPath = QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/embedded/fixture.sqfs");
+        const int before = app_->imageCount();
+        QVERIFY(app_->openImagePath(sfPath));
+        QVERIFY(waitUntil([&]() { return app_->imageCount() == before + 1 && app_->activeDocument() && app_->activeDocument()->name() == QStringLiteral("fixture.sqfs"); }));
+        ImageDocument *sfDoc = app_->activeDocument();
+        QVERIFY(sfDoc != nullptr);
+        app_->setCurrentPage(QStringLiteral("embedded"));
+        QVERIFY(waitUntil([&]() { return sfDoc->embeddedState_ == QStringLiteral("done"); }));
+        QCOMPARE(app_->embeddedInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->embeddedInfo().value(QStringLiteral("filesystemCount")).toInt() >= 1);
+        QVERIFY(app_->embeddedNodeModel()->rowCount() >= 5);
+        checkQml("embedded tree page");
+
+        app_->setEmbeddedNodeFilter(QStringLiteral("etc/config"));
+        QVERIFY(app_->embeddedNodeProxy()->rowCount() >= 1);
+        app_->setEmbeddedNodeFilter(QString());
+        app_->runEmbeddedLinuxAnalysis();
+        QVERIFY(waitUntil([&]() { return sfDoc->embeddedAnalysisState_ == QStringLiteral("done") && sfDoc->embeddedComponentsState_ == QStringLiteral("done"); }));
+        QVERIFY(app_->embeddedInfo().value(QStringLiteral("analysisSummary")).toString().contains(QStringLiteral("Embedded Linux analysis")));
+        QVERIFY(app_->embeddedInfo().value(QStringLiteral("executableCount")).toInt() >= 1);
+        QVERIFY(app_->embeddedAnalysisModel()->rowCount() >= 2);
+        app_->setEmbeddedAnalysisFilter(QStringLiteral("sample"));
+        QVERIFY(app_->embeddedAnalysisProxy()->rowCount() >= 1);
+        app_->setEmbeddedAnalysisFilter(QString());
+        QVERIFY(app_->embeddedComponentsInfo().contains(QStringLiteral("componentCount")));
+        checkQml("embedded Linux analysis page");
+
+        // Navigate an embedded file node into Hex view as derived read-only content.
+        int cfgNode = -1;
+        for (const EmbeddedNode &n : sfDoc->embedded_.nodes) {
+            if (n.path == QStringLiteral("etc/config.txt")) {
+                cfgNode = n.index;
+                break;
+            }
+        }
+        QVERIFY(cfgNode >= 0);
+        app_->navigateEmbeddedNodeToHex(cfgNode);
+        QCOMPARE(app_->currentPage(), QStringLiteral("hex"));
+        QVERIFY(sfDoc->hexDerived_);
+        QVERIFY(sfDoc->hexSource_ && sfDoc->hexSource_->size() > 0);
+        checkQml("embedded node hex navigation");
+
+        // Safe extraction into a new directory under a temp parent.
+        QTemporaryDir extractParent;
+        QVERIFY(extractParent.isValid());
+        QVERIFY(app_->extractEmbeddedToPath(extractParent.path()));
+        QVERIFY(waitUntil([&]() { return app_->embeddedExtractionInfo().contains(QStringLiteral("destination")) && !app_->busy(); }));
+        const QVariantMap exInfo = app_->embeddedExtractionInfo();
+        QVERIFY2(exInfo.value(QStringLiteral("ok")).toBool(), qPrintable(exInfo.value(QStringLiteral("error")).toString()));
+        QVERIFY(exInfo.value(QStringLiteral("filesWritten")).toInt() >= 5);
+        QVERIFY(exInfo.value(QStringLiteral("skippedSymlinks")).toInt() >= 1);
+        QVERIFY(QFileInfo::exists(exInfo.value(QStringLiteral("metadataPath")).toString()));
+        checkQml("embedded extraction info");
+
+        const QString spdxPath = temp_->filePath(QStringLiteral("gui-embedded.spdx.json"));
+        app_->exportEmbeddedSbomToPath(QStringLiteral("spdx"), spdxPath);
+        QVERIFY(QFileInfo::exists(spdxPath));
+        QFile spdxFile(spdxPath);
+        QVERIFY(spdxFile.open(QIODevice::ReadOnly));
+        QVERIFY(spdxFile.readAll().contains("SPDX-2.3"));
+        const QString cdxPath = temp_->filePath(QStringLiteral("gui-embedded.cdx.json"));
+        app_->exportEmbeddedSbomToPath(QStringLiteral("cyclonedx"), cdxPath);
+        QVERIFY(QFileInfo::exists(cdxPath));
+        QFile cdxFile(cdxPath);
+        QVERIFY(cdxFile.open(QIODevice::ReadOnly));
+        QVERIFY(cdxFile.readAll().contains("CycloneDX"));
+
+        // 2. Cryptographic verification of a synthetic UEFI signature list with an explicit anchor.
+        const QString cryptoPath = temp_->filePath(QStringLiteral("gui-crypto.bin"));
+        QVERIFY(test::writeFile(cryptoPath, guiCryptoFirmware()));
+        const int beforeCrypto = app_->imageCount();
+        QVERIFY(app_->openImagePath(cryptoPath));
+        QVERIFY(waitUntil([&]() { return app_->imageCount() == beforeCrypto + 1 && app_->activeDocument() && app_->activeDocument()->name() == QStringLiteral("gui-crypto.bin"); }));
+        ImageDocument *cryptoDoc = app_->activeDocument();
+        QVERIFY(cryptoDoc != nullptr);
+        app_->runSecurityInventory();
+        QVERIFY(waitUntil([&]() { return cryptoDoc->securityInventoryState_ == QStringLiteral("done"); }));
+        QVERIFY(cryptoDoc->securityInventory_.certificateCount >= 1);
+        app_->verifySecurityCertificatesWithAnchor(QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/crypto/root.pem"));
+        QVERIFY(waitUntil([&]() { return cryptoDoc->cryptoState_ == QStringLiteral("done"); }));
+        QCOMPARE(app_->cryptoInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->cryptoInfo().value(QStringLiteral("verifiedTrustedCount")).toInt() >= 1);
+        QVERIFY(app_->cryptoModel()->rowCount() >= 1);
+        app_->setCurrentPage(QStringLiteral("securityinventory"));
+        checkQml("security inventory crypto verification");
+
+        // 3. UEFI dependency analysis with cycle projection into the relationship graph.
+        const QString depsPath = temp_->filePath(QStringLiteral("gui-dependencies.bin"));
+        QVERIFY(test::writeFile(depsPath, guiDependencyFirmware()));
+        const int beforeDeps = app_->imageCount();
+        QVERIFY(app_->openImagePath(depsPath));
+        QVERIFY(waitUntil([&]() { return app_->imageCount() == beforeDeps + 1 && app_->activeDocument() && app_->activeDocument()->name() == QStringLiteral("gui-dependencies.bin"); }));
+        ImageDocument *depsDoc = app_->activeDocument();
+        QVERIFY(depsDoc != nullptr);
+        app_->runDependencyAnalysis();
+        QVERIFY(waitUntil([&]() { return depsDoc->dependencyState_ == QStringLiteral("done"); }));
+        QCOMPARE(app_->dependencyInfo().value(QStringLiteral("cycleCount")).toInt(), 1);
+        QVERIFY(app_->dependencyModel()->rowCount() == 2);
+        app_->refreshRelationshipGraph();
+        QVERIFY(QJsonDocument::fromVariant(app_->relationshipGraph()).toJson().contains("dependency-group"));
+        app_->setCurrentPage(QStringLiteral("relationships"));
+        checkQml("dependency graph projection");
+
+        // 4. Investigation bundle export/inspection from GUI.
+        const QString bundlePath = temp_->filePath(QStringLiteral("gui-investigation.bundle.json"));
+        QVERIFY(app_->exportInvestigationBundleToPath(bundlePath));
+        QVERIFY(waitUntil([&]() { return app_->investigationBundleInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done"); }));
+        QVERIFY(QFileInfo::exists(bundlePath));
+        QCOMPARE(app_->investigationBundleInfo().value(QStringLiteral("hasDependencyAnalysis")).toBool(), true);
+        QVERIFY(app_->investigationBundleInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+        QVERIFY(app_->inspectInvestigationBundlePath(bundlePath));
+        QCOMPARE(app_->investigationBundleInfo().value(QStringLiteral("sourceSha256")).toString(), depsDoc->sha256_);
+        app_->setCurrentPage(QStringLiteral("reports"));
+        checkQml("investigation bundle reports page");
+        const QString badBundle = temp_->filePath(QStringLiteral("gui-bad-bundle.json"));
+        QVERIFY(test::writeFile(badBundle, QByteArrayLiteral("{\"schema\":\"unsupported\"}")));
+        QVERIFY(!app_->inspectInvestigationBundlePath(badBundle));
     }
 
     void cleanupTestCase()
