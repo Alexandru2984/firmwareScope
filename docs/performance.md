@@ -6,11 +6,43 @@
 
 ```sh
 python3 tools/run_workloads.py --binary build/release/firmware_workload \
-  --sizes 32,64,128,256,512 --work-dir /tmp/opencode/workloads-02-final \
-  --output /tmp/opencode/workload-results-02-final.json
+  --sizes 32,64,128,256,512 --work-dir /tmp/opencode/workloads-03-final \
+  --output /tmp/opencode/workload-results-03-warm.json
+python3 tools/run_workloads.py --binary build/release/firmware_workload \
+  --sizes 32,128,512 --work-dir build/workload-cold --cold \
+  --output /tmp/opencode/workload-results-03-cold.json
 ```
 
-Measured 2026-12-18, GCC 15.2 Release, Qt 6.10.2, single run per size, final code:
+## 0.3.0 results: bounded mapped-page residency
+
+Warm page cache, GCC 15.2 Release, Qt 6.10.2, `/tmp` work directory, single run per size:
+
+| Size | Parse | Raw compare (1 byte changed) | Structural compare (8,192 files) | Byte search | Peak RSS | Open FDs | SQLite growth |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 MiB | 24 ms | 5 ms | 470 ms | 17 ms | **31.3 MiB** | 5 → 5 | 225,280 B |
+| 64 MiB | 28 ms | 13 ms | 894 ms | 29 ms | **31.3 MiB** | 5 → 5 | 225,280 B |
+| 128 MiB | 26 ms | 24 ms | 1,704 ms | 63 ms | **31.4 MiB** | 5 → 5 | 225,280 B |
+| 256 MiB | 30 ms | 43 ms | 3,365 ms | 136 ms | **31.6 MiB** | 5 → 5 | 225,280 B |
+| 512 MiB | 30 ms | 79 ms | 6,627 ms | 218 ms | **31.5 MiB** | 5 → 5 | 225,280 B |
+
+Cold page cache: `FS_WORKLOAD_DROP_CACHE=1` uses `posix_fadvise(POSIX_FADV_DONTNEED)` on the generated files after generation and before parse; this run used an ext4 work directory (`build/workload-cold`, removed after measurement) because `/tmp` is tmpfs:
+
+| Size | Parse | Raw compare | Structural compare | Byte search | Peak RSS | Open FDs |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 MiB | 114 ms | 91 ms | 479 ms | 18 ms | **31.3 MiB** | 5 → 5 |
+| 128 MiB | 439 ms | 369 ms | 1,714 ms | 1,351 ms | **31.2 MiB** | 5 → 5 |
+| 512 MiB | 403 ms | 1,521 ms | 6,624 ms | 1,528 ms | **31.4 MiB** | 5 → 5 |
+
+Compared with 0.2.0 (512 MiB peak RSS **1,052.4 MiB**), peak RSS dropped to ~31 MiB and is essentially independent of image size. SQLite growth rose from 172,032 B (schema v3) to 225,280 B for the same 200 records/type because schema v4 adds artifact version, analysis cache, profile and comparison-history tables/indexes. Cold parse/search/raw compare reflect disk page faults; structural compare runs after parse has warmed the files, so its time is similar. `docs/performance.md` numbers are single-run synthetic measurements; variance is expected.
+
+### 0.3.0 memory strategy
+
+- `ByteSource::releaseRange(offset, length)` is a residency hint; `FileByteSource` executes `madvise(MADV_DONTNEED)` on page-aligned ranges intersecting the consumed span with a 64 KiB guard band to absorb Linux filemap fault-around. Bytes are never altered; subsequent reads refault unchanged file data.
+- The firmware parser retains only metadata/offsets and releases each processed FFS file's mapped range.
+- Streaming SHA-256 range hashing, byte-pattern search, raw-compare resynchronization (including long equal runs), executable-description release, and structural node/section hashing release consumed chunks.
+- All work remains read-only, bounded by existing node/decompression/time limits, and cancellation-aware. No full-image heap copies exist; page residency is explicitly bounded instead of relying on OS reclaim.
+
+## Historical 0.2.0 results
 
 | Size | Parse | Raw compare (1 byte changed) | Structural compare (8,192 files) | Byte search | Peak RSS | Open FDs | SQLite growth |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -47,9 +79,14 @@ Structural compare time at 128 MiB remained comparable (1653 ms baseline vs 1623
 - Structure scanner scans mapped 256 KiB chunks with direct pointer reads and validates only candidate headers/checksums; no copies.
 - All heavy work remains off the Qt GUI thread and bounded by existing caps; cancellation checks remain in parser, hashing/compare loops, scan chunks and decompression.
 
-## Remaining memory model and limits
+## Historical remaining memory model (0.2.0)
 
-RSS grows approximately linearly with **2× input size + ~28 MiB runtime/mapping baseline** because structural comparison keeps both read-only mapped images resident (mmap pages touched by hashing/compare count in RSS). This is page-backed mapped data, not heap copies. Further reduction would require evicting mapped pages (`madvise`) or a windowed/chunked `ByteSource` redesign with cache invalidation across callers; the current implementation avoids duplicate buffers while maintaining stable `Bytes` spans for callers. 512 MiB is within tested local budget; larger images remain bounded by caps/decompression budgets and host resources.
+Before 0.3.0, RSS grew approximately linearly with **2× input size + ~28 MiB runtime/mapping
+baseline** because structural comparison kept both read-only mapped images resident. 0.3.0
+`releaseRange` + guard-band eviction changes this to a size-independent ~31 MiB floor; the
+historical note remains for context. Further reduction is possible with a windowed mapping cache
+but is not required for current limits; memory-mapped I/O still faults from the filesystem when
+pages are cold and page eviction cost is visible in the cold table above.
 
 ## GUI responsiveness
 
@@ -66,7 +103,6 @@ Single-run wall-clock/RSS measurements with `/usr/bin/time -f '%e s %M KB'` on s
 
 ## Not measured / limitations
 
-- Cold vs warm page cache, multiple filesystems, physical-display frame timing and other GPU/desktop environments were not measured.
-- Throughput benchmarks for large complete decompression streams and malicious-ratio attacks are not included; those paths are covered by bounded correctness/limit tests and fuzzing.
-- Real ASUS ROG Strix G16 G614FM BIOS revision 303/317 data was unavailable (none downloaded), so no real-vendor performance or comparison claims are made.
+- Real ASUS ROG Strix G16 G614FM 303/317 images were validated read-only under `/tmp/opencode/vendor` (never committed); performance tables above remain synthetic, and the real images were not benchmarked for throughput/RSS.
+- Large streams >512 MiB, multi-filesystem cold/warm variance and physical GUI frame timing remain unmeasured; kernel page-cache/fault-around behavior differs by platform.
 - Single-run measurements have normal OS/filesystem variance; use `tools/run_workloads.py` for repeatable local regression comparisons.

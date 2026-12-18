@@ -54,7 +54,7 @@ Each entry has kind (`added`, `removed`, `content-changed`, `metadata-changed`, 
 - HTML includes escaped inputs/evidence summary, structural differences table, string samples table, function comparison table and limitations.
 - The legacy structural-only export (`firmwarescope.structural-comparison.v1`, CSV/HTML/JSON) remains available for callers and existing tests; CSV remains structural-only. Compare workspace exports JSON/HTML using the v2 report and displays evidence summary plus bounded side-by-side structural hex excerpts in addition to raw side-by-side excerpts. Structural/raw evidence navigation to tree/hex is retained.
 
-Independent synthetic revision tests validate combined structural+string+function reports, deterministic JSON/HTML output, missing-one-side handling and property identity/symmetry/accounting. Real vendor revision comparison (ASUS ROG Strix G16 G614FM 303/317) remains unperformed because images were not supplied/downloaded.
+Independent synthetic revision tests validate combined structural+string+function reports, deterministic JSON/HTML output, missing-one-side handling and property identity/symmetry/accounting. Real official ASUS ROG Strix G16 G614FM 303/317 images were compared locally read-only in 0.3.0 (798 files, 14 added, 11 removed, 1,152 content-changed entries, 1 volume metadata change, 0 moved; deterministic local JSON/HTML reports; vendor images not committed) and structural parity was cross-checked with UEFITool NE. Matching hashes/metadata still does not establish semantic equivalence.
 
 ## Ghidra function comparison
 

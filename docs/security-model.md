@@ -12,7 +12,8 @@ The application contains no code to flash firmware, write SPI/UEFI variables/NVR
 
 - **Bounds**: `checkedAdd`/`checkedMul`/`checkedRange` guard offset arithmetic; `ByteReader` validates each read. Header lengths, counts and declared sizes are clamped to parent/source bounds and flagged; they are never used to allocate unchecked buffers.
 - **Iteration limits**: depth, node count, files per volume, FV count, section iterations, parser tokens, string results/lengths, disassembly instructions/bytes, GOTO graph nodes, comparison segments/entries, report rows and AI context are bounded.
-- **Decompression**: liblzma with strict input/output/global/ratio/memory limits; corrupt, truncated, trailing non-zero data and limit violations fail explicitly; no "best effort" output is ever labelled decoded.
+- **Decompression**: liblzma and zlib with strict input/output/global/ratio/memory/time limits; LZMA ratio budget is bounded against complete compressed input size; corrupt, truncated, trailing non-zero data and limit violations fail explicitly; no "best effort" output is ever labelled decoded.
+- **Mapped-page release**: `releaseRange` only calls `madvise(MADV_DONTNEED)` on read-only mapped pages; it never writes or changes file content, uses a guard band to prevent RSS accumulation from fault-around, and remaining reads refault unchanged data.
 - **No execution**: disassembly uses Capstone only; AML and decompiled pseudocode are displayed as text; extracted strings are never passed to shells, evaluators or markup renderers. QML shows model output and file-derived text with `Text.PlainText`, and reports escape HTML/CSV.
 - **Fuzzing**: `tests/fuzz/fuzz_firmware.cpp` exercises the parser, ACPI scan, executable discovery, dependency expressions, disassembly, entropy/review and context builder under libFuzzer/ASan/UBSan with tight limits.
 
@@ -27,12 +28,13 @@ The application contains no code to flash firmware, write SPI/UEFI variables/NVR
 
 ## Project persistence
 
-SQLite uses foreign keys, WAL, `synchronous=NORMAL`, busy timeout 5000 ms and transactions for multi-statement operations. Image paths are references with stored SHA-256; relinking re-hashes the chosen file and refuses mismatches. Source images are never modified or deleted by the application. Project-loaded AI history is cleared from memory when the project closes.
+SQLite uses foreign keys, WAL, `synchronous=NORMAL`, busy timeout 5000 ms and transactions for multi-statement operations. Image paths are references with stored SHA-256; relinking re-hashes the chosen file and refuses mismatches. Source images are never modified or deleted by the application. Project-loaded AI history is cleared from memory when the project closes. Schema v4 artifact versions, bounded analysis caches (keys/JSON/1 MiB results, prune limits), comparison history and JSON profiles remain metadata-only. `backupProject` uses `VACUUM INTO` and refuses existing/symlink destinations (sets 0600); `restoreBackup` copies a ≤512 MiB regular non-symlink backup exclusively to a brand-new path, migrates, runs `PRAGMA quick_check`, refuses existing targets and removes partial files on failure.
 
 ## Ghidra adapter
 
 - Disabled unless the user configures/discovers an existing installation. Never downloads or installs Ghidra or Java, runs `sudo` or invokes a shell.
-- Validates `support/analyzeHeadless` executable, Java present in PATH and Java major ≥ 11 using `QProcess` with an explicit argument list.
+- Validates `support/analyzeHeadless` executable, Java discovered from `FIRMWARESCOPE_JAVA_HOME`/`JAVA_HOME`/app-data portable JDK/`PATH`, Java major via `java -version`, and release policy (10.4+ minimum; 10.x Java 17+, 11.x Java 21+, 12.x Java 25+) using `QProcess` with an explicit argument list.
+- Headless child processes isolate `HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_DATA_HOME`, `TMPDIR` and `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=...` to app-owned `<AppData>/ghidra/runtime` directories; real Ghidra 12.2 acceptance checked no user-home Ghidra writes.
 - Payloads are extracted only for an explicitly selected executable (≤ 64 MiB) into an application-owned directory keyed by a unique analysis ID. The trusted packaged `FirmwareScopeExport.java` is copied into an application-owned scripts directory; scripts from imported projects are never executed.
 - `QProcess` has a timeout, cancellation polling and bounded stdout/stderr capture; cancellation kills the process. The headless project is isolated under the app data directory. Launching the GUI is only a direct user action using `ghidraRun` with project path arguments.
 - Imported JSON must have schema `firmwarescope.ghidra.export.v1` and is size/entry/string bounded. Virtual addresses are mapped to file offsets only through validated executable section tables; otherwise offsets are explicitly `unmapped`.
@@ -42,11 +44,11 @@ SQLite uses foreign keys, WAL, `synchronous=NORMAL`, busy timeout 5000 ms and tr
 
 - Only loopback HTTP(S) endpoints (`localhost`, `127.0.0.0/8`, `::1`), without credentials, query strings or fragments. Proxies are disabled (`QNetworkProxy::NoProxy`), redirects are refused, and no remote endpoint is accepted.
 - No automatic requests on startup or image open; the user must prepare context and press Send. No tools, filesystem, shell, git credentials or network access are provided to the model.
-- Evidence is serialized as JSON with `trust:"untrusted_data"`, explicit handling instructions, JSON escaping against delimiter breakout, bounded content and a token budget. Firmware bytes are not sent wholesale; only the selected evidence sections/previews are included.
-- AI output is rendered as plain text. `[ev:<id>]` citations are validated against the supplied evidence; citations not in the context are flagged and not navigable. Model identity, duration and token counts are shown.
+- Evidence is serialized as JSON with `trust:"untrusted_data"`, explicit handling instructions, JSON escaping against delimiter breakout, bounded content, `evidence_type`/`confidence` metadata, previews and a token budget. Firmware bytes are not sent wholesale; only the selected evidence sections/previews are included.
+- AI output is rendered as plain text. `[ev:<id>]` citations are validated against the supplied evidence; citations not in the context are flagged and not navigable. Model identity, duration and token counts are shown. Evidence links navigate directly to open tree nodes/modules, findings, ACPI tables, executables, strings/signatures, graph nodes, comparison workspace or matching imported Ghidra functions.
 - Persistence happens only when the user opts in and a project is open; export manifests never include AI history. JSON exports/imports do not include AI messages.
-- A bounded live check against local Ollama (`gemma3:4b`) succeeded in the development environment for both a basic request (8 tokens, 434 ms final) and a semantic explanation acceptance with hostile evidence injection (104 tokens, ~1.45 s, valid citation, override ignored). These are optional opt-in tests, not CI requirements.
-- Deterministic pre-generation retrieval (`src/ai/Retrieval.cpp`) treats candidate sections as data; scores/order are deterministic and bounded; evidence serialization still includes `trust="untrusted_data"`, artifact SHA-256, locator/address and exact budget truncation.
+- A bounded live check against local Ollama (`gemma3:4b`) succeeded in development for both a basic request (8 tokens) and a typed-evidence semantic explanation acceptance with hostile injection (120 tokens, ~1.67 s, valid citation, override ignored, Confirmed facts/Tool interpretations separation). These are optional opt-in tests, not CI requirements.
+- Deterministic pre-generation retrieval (`src/ai/Retrieval.cpp`) treats candidate sections as data; scores/order are deterministic and bounded; evidence serialization still includes `trust="untrusted_data"`, artifact SHA-256, typed confidence, locator/address and exact budget truncation.
 
 ## Persistent knowledge layer
 
@@ -54,12 +56,12 @@ SQLite uses foreign keys, WAL, `synchronous=NORMAL`, busy timeout 5000 ms and tr
 - Search uses parameterized SQL with escaped `LIKE` wildcards, bounded limit/offset and optional image/kind filters. Navigation targets are data (`node:<stableKey>`, `finding:<id>`, `offset:start:len`, `executable:index`, `ghidra:function:<name>`, etc.) and are validated against currently open documents/analyses before selection.
 - `analysis_history` stores bounded status/JSON details/provenance only.
 
-## Ghidra cache and portable installer (0.2.0)
+## Ghidra cache and portable installer (0.3.0)
 
 - Cache files live only under the application-owned app-data `ghidra/cache` tree. Reads reject symlink paths/files, missing/non-regular files, files above 64 KiB metadata/64 MiB export, mismatched cache key/payload SHA-256/Ghidra version and invalid export schema. Writes use atomic `QSaveFile`. Cached project GUI launch is allowed only when the cached directory still exists canonically inside `<AppData>/ghidra/projects`.
 - Project listing rejects an unsafe/symlink root and skips symlink directories; project removal requires a safe name and canonical path inside the app-owned projects root, removing only isolated project/payload siblings.
 - `tools/install_ghidra_portable.py` requires either an offline official archive + SHA-256 or explicit `--approve-download` plus official HTTPS GitHub release host URL and SHA-256. It rejects traversal/absolute/symlink archive entries, enforces a 1 GiB download cap, refuses overwriting existing installs, never uses sudo and never executes archive contents. It is never invoked by CI. Offline tests use synthetic archives only.
-- Ghidra 10.4+ compatibility and release-dependent Java (17+ for 10.x, 21+ for 11.x) are validated before use; ambiguous address mapping never invents a file offset.
+- Ghidra 10.4+ compatibility and release-dependent Java (17+ for 10.x, 21+ for 11.x, 25+ for 12.x) are validated before use; ambiguous address mapping never invents a file offset. Official Ghidra 12.2 + Temurin JDK 25 archives were downloaded/extracted outside the repository with recorded SHA-256 and used for headless acceptance; they are not redistributed.
 
 ## Distribution and diagnostics
 
@@ -74,4 +76,4 @@ SQLite uses foreign keys, WAL, `synchronous=NORMAL`, busy timeout 5000 ms and tr
 - Certificate tables are reported as present, never as verified.
 - High entropy may indicate compression, encryption or randomness; it is never reported alone as encryption or malicious behavior.
 - Heuristic observations (entropy, W+X section characteristics, moved files, ambiguous function matches) carry heuristic/probable/ambiguous confidence and explanatory text.
-- No finding claims exploitability or absence of other issues. No real vendor firmware is included in the repository.
+- No finding claims exploitability or absence of other issues. Vendor firmware images remain outside the repository; only hashes, counts and synthetic regression fixtures are committed. Structural parity with UEFITool does not prove vendor authenticity or safety.

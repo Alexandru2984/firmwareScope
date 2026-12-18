@@ -1,6 +1,10 @@
 # Optional Ghidra Integration
 
-Status: adapter, cache, mapping and UI implemented and verified with mock headless lifecycle + structured JSON fixtures. **Real Ghidra execution/script compilation remains unverified** because no Ghidra installation is present in this environment and no download was authorized. Source: `src/ghidra/Ghidra.{h,cpp}`, `resources/ghidra/FirmwareScopeExport.java`, `tools/install_ghidra_portable.py`, `qml/pages/GhidraPage.qml`.
+Status: adapter, cache, mapping, UI and **real Ghidra 12.2 headless acceptance** implemented/verified
+(official Ghidra 12.2 archive with Temurin JDK 25; 96 assertions against benign compiled ELF and PE
+fixtures). Earlier 10.4/11.x policy paths remain compatibility-tested with fake installations only.
+Source: `src/ghidra/Ghidra.{h,cpp}`, `resources/ghidra/FirmwareScopeExport.java`,
+`tools/install_ghidra_portable.py`, `qml/pages/GhidraPage.qml`.
 
 ## Discovery and compatibility
 
@@ -8,12 +12,31 @@ Status: adapter, cache, mapping and UI implemented and verified with mock headle
 
 A candidate is usable only when:
 - `support/analyzeHeadless` is an executable regular file;
-- `java` is found in PATH and `java -version` succeeds;
+- `java` is discovered from `FIRMWARESCOPE_JAVA_HOME`, `JAVA_HOME`, app-data portable
+  `<AppData>/jdk/bin/java`, then `PATH`; `java -version` must succeed;
 - `Ghidra/application.properties` provides a parseable `application.version`;
 - release is **Ghidra 10.4 or newer**;
-- Java runtime satisfies the release policy: Ghidra 10.x → Java 17+; Ghidra 11.x → Java 21+.
+- Java runtime satisfies the release policy: Ghidra 10.x → Java 17+; Ghidra 11.x → Java 21+;
+  **Ghidra 12.x → Java 25+** (Ghidra 12.2 requires JDK 25).
 
-Errors identify the first invalid candidate (missing directory/launcher, non-executable launcher, unknown version, old version, incompatible Java). The installed Java path/runtime is never installed or modified.
+Errors identify the first invalid candidate (missing directory/launcher, non-executable launcher,
+unknown version, old version, incompatible Java). No Java runtime is installed or modified by
+FirmwareScope. Every headless run sets child `HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`,
+`XDG_DATA_HOME`, `TMPDIR` and `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=...` to app-owned
+`<AppData>/ghidra/runtime/{home,config,cache,data,tmp}` directories; real acceptance verified no
+user-home Ghidra writes. A portable JDK extracted under `<AppData>/jdk` is auto-discovered.
+
+Verified real environment (2026-12-18, local outside repository):
+- Ghidra 12.2 official ZIP SHA-256 `2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67`
+  (Apache-2.0), extracted at `/tmp/opencode/ghidra-12.2/ghidra_12.2_PUBLIC`;
+- Temurin JDK 25 archive SHA-256 `760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0`,
+  extracted at `/tmp/opencode/jdk-25/jdk-25.0.5.1+2`.
+Real API compatibility fixes found by actual execution: Ghidra 12.2 removed
+`Program.getEntryPoint()` (fallback to `entry` symbol then external entry points preferring
+`_start`/`entry`/`entrypoint`/`entry_point`); `CodeBlock` exposes `getMinAddress()`/`getMaxAddress()`;
+symbol lookup at an address uses reflection-safe symbol-name enumeration; self-comparison
+disambiguates identical entry+name with exact exported function content (e.g. duplicate
+`__stack_chk_fail` thunk/stub).
 
 ## Portable user-space setup (explicit approval)
 
@@ -62,9 +85,10 @@ Each function carries `offsetMapping`/`offsetMappingNote`; UI shows status and o
 
 ## Trusted export script
 
-`resources/ghidra/FirmwareScopeExport.java` extends `GhidraScript`, exports bounded structured JSON (functions/decompiler/instructions/blocks/callers/callees/refs/constants/labels/symbols/data types/sections/program metadata via reflection-compatible optional accessors). Decompiled text ≤256 KiB/function, 5,000 functions/instructions, 2,000 blocks, 500 refs, 1,000 xrefs, 20,000 symbols, 5,000 types, 512 sections. It writes UTF-8 JSON only to the output path argument; no shell/network/patching logic. It has only been exercised with fake headless fixtures, **not compiled/loaded by real Ghidra** here.
+`resources/ghidra/FirmwareScopeExport.java` extends `GhidraScript`, exports bounded structured JSON (functions/decompiler/instructions/blocks/callers/callees/refs/constants/labels/symbols/data types/sections/program metadata via reflection-compatible optional accessors). Decompiled text ≤256 KiB/function, 5,000 functions/instructions, 2,000 blocks, 500 refs, 1,000 xrefs, 20,000 symbols, 5,000 types, 512 sections. It writes UTF-8 JSON only to the output path argument; no shell/network/patching logic. The script compiled and ran inside real Ghidra 12.2 headless on benign compiled ELF (`benign_ghidra_sample`) and MinGW PE fixtures, producing validated exports, decompiled `driver_init`/`helper_add`/`main`, constants, parameters, references, cache hits and self-comparison.
 
 ## Tests and blockers
 
-- Tests: explicit validation and no fallback; missing/non-executable launcher; old Ghidra rejection; Java-requirement rejection/acceptance; fake success + provenance/hash validation/mismatch/foreign generator; malformed/oversized fields; exit code failure; exit-0 missing export; cancellation/pre-cancel no project; 1 s timeout termination; TE rejection; cache hit/miss/tamper; project listing/removal/traversal; ambiguous mapping status; function comparison classes; TSan local Ghidra test pass.
-- Real-tool gaps: actual Ghidra 10.4/11.x script compilation, real headless project creation, real decompiler output, GUI launch, and real API compatibility are unverified. Provide a user-installed/approved Ghidra and Java runtime to finish this acceptance gate.
+- Tests: explicit validation and no fallback; missing/non-executable launcher; old Ghidra rejection; Java-requirement rejection/acceptance (10.x→17, 11.x→21, 12.x→25); fake success + provenance/hash validation/mismatch/foreign generator; malformed/oversized fields; exit code failure; exit-0 missing export; cancellation/pre-cancel no project; 1 s timeout termination; TE rejection; cache hit/miss/tamper; project listing/removal/traversal; ambiguous mapping status; function comparison classes; local TSan lifecycle pass; **real Ghidra 12.2 opt-in acceptance (`[integration][ghidra][real]`, 96 assertions)**. Run locally:
+  `JAVA_HOME=/tmp/opencode/jdk-25/jdk-25.0.5.1+2 PATH="$JAVA_HOME/bin:$PATH" FS_REAL_GHIDRA_DIR=/tmp/opencode/ghidra-12.2/ghidra_12.2_PUBLIC ./build/work/tests/firmware_tests "[real]"`.
+- Real-tool gaps: actual Ghidra 10.4/11.x compilation/execution (policy verified with fake installations only), interactive GUI project launch, and vendor firmware Ghidra decompilation remain unverified. Real Ghidra 12.2 execution does not imply all versions/releases are tested.

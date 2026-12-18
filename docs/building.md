@@ -1,16 +1,16 @@
 # Building and Development
 
-## Requirements (0.2.0)
+## Requirements (0.3.0)
 
-- Linux with a POSIX filesystem (`openat`, `linkat`, `fsync`, read-only `mmap`).
+- Linux with a POSIX filesystem (`openat`, `linkat`, `fsync`, read-only `mmap`, `madvise`, `posix_fadvise`).
 - CMake ≥ 3.24, Ninja, a C++23 compiler (GCC 13+ or Clang 16+).
 - Qt 6 (minimum declared 6.4; locally verified 6.10.2, CI Ubuntu 24.04 Qt 6.4.2): Core, Gui, Widgets, Qml, Quick, Concurrent, Sql (`QSQLITE` plugin), Network, Test.
 - Capstone development files (verified locally with 5.0.7; Ubuntu package in CI).
-- liblzma development files.
+- liblzma and zlib development files.
 - Catch2 v3 if installed; otherwise CMake fetches pinned tag `v3.8.1` via FetchContent.
-- Optional: Clang + compiler-rt for libFuzzer targets; Java 17+ / Ghidra 10.4+ or Java 21+ / Ghidra 11.x for optional real Ghidra use; local loopback Ollama or `llama-server` for optional AI; Python 3 for localization/packaging/installer self-tests; `desktop-file-validate` and `rsvg-convert` for metadata/icon validation.
+- Optional: Clang + compiler-rt for libFuzzer targets; Java 17+/Ghidra 10.x, Java 21+/Ghidra 11.x or **Java 25+/Ghidra 12.x** for optional real Ghidra use; local loopback Ollama or `llama-server` for optional AI; Python 3 for localization/packaging/installer/cross-check self-tests; `desktop-file-validate` and `rsvg-convert` for metadata/icon validation.
 
-Ubuntu 24.04 CI installs: `cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtqml-workerscript qml6-module-qtquick-shapes libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev catch2 clang clang-format`.
+Ubuntu 24.04 CI installs: `cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtqml-workerscript qml6-module-qtquick-shapes libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev zlib1g-dev catch2 clang clang-format`.
 
 ## Project-local dependency prefix (no system modification)
 
@@ -40,9 +40,9 @@ QT_QPA_PLATFORM=offscreen ctest --preset release --output-on-failure
 ./build/release/firmwareScope doctor --json
 ```
 
-Final local tests: Debug/Release CTest **55/55**; Catch2 **48 cases / 4,104 assertions**; GUI **11**; AI **8 pass + 2 opt-in skips** (10 pass with `FS_LIVE_OLLAMA=1 FS_LIVE_OLLAMA_SEMANTIC=1`); ASan/UBSan **53/53**; TSan **52/52** excluding documented `integration:tst_ai`; libFuzzer **86,003 runs/21 s** with 11 seeds. See [docs/testing.md](docs/testing.md).
+Final local tests (0.3.0): Debug/Release CTest **61/61** (real Ghidra test skipped without env; separately **96 assertions** against Ghidra 12.2); Qt GUI **11**; Qt AI **10 passed live**; ASan/UBSan headless **59/59**; local TSan **58/58** excluding documented `integration:tst_ai`; libFuzzer **75,950 runs/21 s** with 11 seeds. See [docs/testing.md](docs/testing.md).
 
-Application version is `0.2.0` (`src/core/Version.h`, `CMakeLists.txt`), platform parser version `0.2.0` (`FirmwareParser.h`), project schema version `3` (`ProjectStore::kSchemaVersion`).
+Application version is `0.3.0` (`src/core/Version.h`, `CMakeLists.txt`), platform parser version `0.3.0` (`FirmwareParser.h`), project schema version `4` (`ProjectStore::kSchemaVersion`).
 
 ## Formatting and linting
 
@@ -56,7 +56,7 @@ Application version is `0.2.0` (`src/core/Version.h`, `CMakeLists.txt`), platfor
 python3 tools/check_localization.py translations/firmwareScope_ro.ts translations/firmwareScope_ro.qm
 ```
 
-Current catalog: **1,632 messages**, all finished, 0 unfinished; placeholders/newlines validated by CTest `localization:catalog`. Add new user-visible strings through `qsTr`/translation helpers and keep Romanian catalog complete.
+Current catalog: **1,632 messages** from the pre-0.3 UI, all finished, 0 unfinished; placeholders/newlines validated by CTest `localization:catalog`. New 0.3 user-visible strings use `qsTr`/translation helpers and fall back to English in Romanian until added/translated; regenerate/translate with lupdate/lrelease when updating localization.
 
 ## Running
 

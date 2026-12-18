@@ -2,6 +2,32 @@
 
 All notable changes to FirmwareScope. Dates are UTC. Versions are pre-1.0 engineering milestones; no public release has been packaged yet.
 
+## [0.3.0] — 2026-12-18
+
+### Real Ghidra 12.2 validation
+- Official Ghidra 12.2 archive (`2c2cd776...a7be67`, Apache-2.0) and Temurin JDK 25 archive (`760f91b2...5a62c0`) verified/extracted outside repository; Java policy extended to Ghidra 12.x → Java 25+; JAVA_HOME/portable JDK discovery; app-owned runtime HOME/XDG/cache/config/tmp/`JAVA_TOOL_OPTIONS` isolation.
+- Fixed packaged script against real Ghidra 12.2 APIs (entry point, basic-block bounds, labels reflection, entry-symbol fallback) and duplicate-name function self-comparison; added benign compiled ELF/MinGW PE fixtures and opt-in real acceptance test (96 assertions, skips cleanly without env). Real 10.4/11.x execution remains unverified.
+
+### Real ASUS firmware validation and parser fixes
+- Official ASUS ROG Strix G16 G614FM 303/317 EZ Flash ZIP SHA-256 matched official metadata; images validated read-only locally without committing/redistributing vendor bytes.
+- Fixed capsule `CapsuleImageSize` semantics (includes header), vendor capsule bounded embedded-FV scan, raw FREEFORM non-section payloads, exact RAW-file section stream parsing, and LZMA ratio budget over complete compressed input. Added AMD ZLIB GUID-defined section decoding (strict 256-byte compressed-size header + bounded zlib), GuidDatabase entry and synthetic regression tests.
+- 303/317 parse: 8 FVs; 809/812 files; 2,688/2,698 sections; 53 decoded streams each; 0 warnings/unsupported; 40.8/41.2 MB decompressed. UEFITool NE A78 exact parity for volumes/files/sections/GUID multiset/section types; LIEF 1.0.0 cross-check parsed 393 dumped PE files; executable discovery cap raised to 1024 (599/602 validated). Structural comparison 798 files: 14 added, 11 removed, 1,152 content-changed, 1 metadata change, 1,178 entries; deterministic local JSON/HTML reports. Raw ACPI scanner found 0 tables because vendor tables are nested in decompressed/vendor payloads (documented boundary).
+
+### AI evidence workspace
+- Evidence objects carry `evidence_type` and `confidence`; bundles track previews/types/confidences; prompts require Confirmed facts / Tool interpretations / Hypotheses separation. Added `module` scope and `module:`/Ghidra function/string/signature evidence navigation; evidence-link tooltips show type/confidence/preview.
+- Deterministic evidence budgeting now trims trailing content to fit exact JSON budget. Live Ollama `gemma3:4b` basic + typed semantic acceptance passed (10 tests; semantic 120 tokens/~1.67 s, valid citation, hostile override ignored, labeled facts/interpretations). llama.cpp remains mock-only.
+
+### Large-file memory and benchmarks
+- Added `ByteSource::releaseRange` and `FileByteSource::madvise(MADV_DONTNEED)` page eviction with 64 KiB fault-around guard band; parser releases processed file ranges; hash/search/raw-resync/structural hashing release consumed pages. Added stage peak metrics and cold-cache workload option (`FS_WORKLOAD_DROP_CACHE=1`, `run_workloads.py --cold`).
+- Warm 32/64/128/256/512 MiB workloads: peak RSS **31.3/31.3/31.4/31.6/31.5 MiB** (from 92.9/156.5/284.4/540.3/1,052.4 MiB); structural 470/894/1,704/3,365/6,627 ms; FDs 5→5; DB growth 225,280 B. Cold ext4 32/128/512 MiB peak RSS 31.3/31.2/31.4 MiB with disk-cold parse/search/raw latency.
+
+### Project workflows schema v4
+- Transactional v1/v2/v3→v4 migration adds artifact version history (auto-recorded on image add), bounded analysis cache (get/put/remove/stats/prune limits), comparison history (auto-recorded from GUI compares), and reusable JSON profiles. Added consistent `VACUUM INTO` backup, validated new-path restore with cleanup, GUI backup/restore/prune actions, manifest v2 export/import preserving profiles/versions/comparisons while excluding bytes/cache/AI history (v1 import compatible).
+
+### Verification/docs
+- Version 0.3.0; Debug/Release CTest 61/61 (real Ghidra skipped; separately 96 assertions); GUI 11; AI live 10; ASan/UBSan 59/59; local TSan 58/58 excluding `integration:tst_ai`; libFuzzer 75,950 runs/21 s with 11 seeds no findings; clang-format 79 files clean; reproducible hashes `firmwareScope 51bf36a0...8ab2`, `firmware_workload 377d940b...7983`. Docs/README/checkpoint/testing/performance/formats/Ghidra/AI/limitations/roadmap/architecture/building/security/third-party/AppStream default updated.
+- Known unverified: real `llama-server`, Ghidra 10.4/11.x real compile, interactive GUI/physical desktop, vendor capsule signature authenticity, nested vendor ACPI parsing, new Romanian translations, license/AppStream publication.
+
 ## [0.2.0] — 2026-12-18
 
 ### Ghidra integration and portable setup

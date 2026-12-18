@@ -6,8 +6,22 @@ FirmwareScope identifies formats from validated structure, not from a single mag
 
 - **UEFI firmware volume**: `_FVH` at offset `0x28`, non-nil/non-erased file-system GUID, in-bounds header length/length, power-of-two block map entries whose mapped size covers the declared volume length. Valid header checksum upgrades confidence to `confirmed`; otherwise `probable`.
 - **Raw firmware**: no volume at offset 0, but one or more validated 8-byte-aligned embedded volumes found in the first 32 MiB (e.g. descriptor region before an FV). All validated embedded volumes are parsed, skipping overlaps.
-- **FMP capsule**: capsule GUID `6DCBD5ED-E82D-4C44-BDA1-7194199AD92A`, header size ≥ 28 and multiple of 4, documented flag bits, bounded image size. FMP items and nested firmware volumes are parsed with count/length limits.
-- **Generic UEFI capsule**: documented capsule header structure with same bounds and documented flag bits; vendor GUID is reported without interpretation. Layout is never guessed; if the payload begins with a valid FV it is exposed, otherwise the raw payload remains inspectable.
+- **FMP capsule**: capsule GUID `6DCBD5ED-E82D-4C44-BDA1-7194199AD92A`, header size ≥ 28 and multiple of 4, documented flag bits, **image size includes the capsule header** (UEFI `EFI_CAPSULE_HEADER` semantics). FMP items and nested firmware volumes are parsed with count/length limits.
+- **Generic UEFI capsule**: documented capsule header structure with same bounds/flags and header-inclusive image size; vendor GUID is reported without interpretation. Layout is never guessed: the bounded payload is scanned at 8-byte alignment for fully validated `_FVH` volumes, skipping overlaps and reporting a warning when none validate; raw payload remains inspectable.
+- **Real-firmware compatibility matrix (0.3.0, local official ASUS images, not committed)**:
+
+| Case | 303 | 317 | Cross-check / notes |
+| --- | ---: | ---: | --- |
+| Detection | `uefi.capsule` (probable, vendor GUID `4A3CA68B-7723-48FB-803D-578CC1FEC44D`) | same | header size 0x800; CapsuleImageSize 0x02000800 = 33,556,480 B |
+| Firmware volumes | 8 | 8 | UEFITool NE A78: 8 / 8 exact |
+| FFS files | 809 | 812 | UEFITool NE: 809 / 812; non-padding GUID multiset exact |
+| Sections | 2,688 | 2,698 | UEFITool NE: 2,688 / 2,698; type histogram exact (2 compressed, 51 GUID-defined incl. 2 AMD ZLIB) |
+| Decoded streams / unsupported | 53 / 0 | 53 / 0 | parser warnings 0; 40.8 / 41.2 MB decompressed |
+| Validated executables | 599 | 602 | discovery bound 1024; 594/596 executable-typed sections; LIEF 1.0.0 parsed 393 dumped PE files (370 PE32+, 23 PE32) |
+| Structural compare 303→317 | — | — | 8 volumes, 798 files, 14 added, 11 removed, 1,152 content-changed (872 content, 226 executable, 28 relocation, 21 compression, 5 layout), 1 metadata change, 0 moved, 1,178 entries |
+| ACPI raw-source scan | 0 | 0 | Known boundary: UEFITool's vendor PSP/ACPI sub-parser finds nested tables in decompressed/vendor payloads; FirmwareScope raw ACPI scanner does not parse those; AML never executed |
+
+Regression fixtures/synthetic tests cover capsule header-inclusive sizes, vendor capsule embedded FVs, AMD ZLIB header/length/corruption, raw FREEFORM non-section payloads and exact RAW section streams. Reproduce parity with `tools/crosscheck_uefitool.py --inspect <inspect.json> --uefitool-report <report.txt>`.
 - **PE/COFF**: `MZ`, in-bounds `e_lfanew`, `PE\0\0`, plausible COFF section count and optional-header magic (`0x10B`/`0x20B`). A bare `MZ` is not reported as recognized.
 - **UEFI TE**: `VZ`, section count 1..96, in-bounds section table.
 - **ELF**: valid class/data/version, non-zero type/machine and header size; section table bounds checked.
@@ -35,6 +49,7 @@ Built-in GUID labels include their documented public source in `src/guid/GuidDat
 
 - **LZMA GUID-defined sections** (`EE4E5898-3914-4259-9D6E-DC7BD79403CF`): decoded from `dataOffset` to section end through liblzma (`lzma_auto_decoder`) with input cap, output cap, global decompressed budget, maximum ratio, memory limit and cancellation checks. Non-zero trailing data is rejected. Decoded bytes form a new derived `VectorByteSource`; child sections are marked `derived=true` and keep their logical offsets in that stream.
 - **Uncompressed compression sections** (`CompressionType=0`): nested sections are parsed directly in the original stream (physical offsets preserved). Declared uncompressed length mismatch is flagged.
+- **AMD ZLIB GUID-defined sections (`CE3233F5-2CD6-4D87-9152-4A238BB6D1C4`)**: decoded with RFC 1950 zlib inflate. Validates the 256-byte vendor header's `CompressedSize` against available payload length, enforces bounded input/output/ratio/time and cancellation, and rejects non-zero trailing data/errors while keeping raw bytes explicit.
 - **UEFI standard compression (`CompressionType=1`)**: decoded with the bounded audited EDK2-derived UEFI version-1 decoder; declared section length is checked against the compressed stream header and decoded nested sections use a derived stream.
 - **Tiano-compatible GUID-defined compression (`A31280AD-481E-41B6-95E8-127F4C984779`)**: decoded with the bounded audited EDK2-derived Tiano version-2 decoder; nested sections use a derived stream.
 - **LZMA-F86 GUID (`D42AE6BD-1352-4BFB-909A-CA72A6EAE889`)**: present in the GUID label database; not decoded in this build.
@@ -49,7 +64,7 @@ Supported decoded summaries: FADT (fixed fields and 64-bit X fields when present
 - **PE32/PE32+**: sections, characteristics, RVA→file offset mapping only through validated raw-backed sections, entry point mapping, export names/functions, import descriptors/thunks (names or ordinals), base relocations count, debug directory entries, certificate table presence (never verification). Counts and strings are capped; malformed tables are flagged.
 - **TE**: TE header semantics are used directly: section virtual addresses and raw pointers are adjusted by `StrippedSize - sizeof(TE_IMAGE_HEADER)`, with underflow/invalid mapping warnings. No PE import/export directories are invented for TE. Entry mapping uses the adjusted section table.
 - **ELF32/64** (little or big endian): header, program table bounds check, section table, section flags, `.dynsym`/`.symtab` basic import/export classification, names via section string table. Extended section count and `shstrndx` are handled; counts capped.
-- **Executable payload bound**: only executable payloads ≤ 64 MiB are inspected as executables; larger sections remain inspectable via hex and manual bounded disassembly.
+- **Executable payload bound**: only executable payloads ≤ 64 MiB are inspected as executables; larger sections remain inspectable via hex and manual bounded disassembly. Firmware-wide executable discovery is bounded to **1,024** validated images per image (real ASUS 303/317 require 599/602; raising from 512 covered all sections).
 
 ## Dependency expressions
 

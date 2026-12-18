@@ -686,7 +686,10 @@ TEST_CASE("real Ghidra headless acceptance with benign compiled ELF", "[integrat
     if (!install.valid) {
         if (!explicitDir.isEmpty())
             FAIL("FS_REAL_GHIDRA_DIR is set but unusable: " + install.error.toStdString());
-        SKIP("Real Ghidra installation not available; set FS_REAL_GHIDRA_DIR and PATH/JAVA_HOME to a compatible release");
+        // Report an explicit warning and return normally so older Catch2/CMake versions that do
+        // not propagate Catch2 SKIP exit codes still treat this opt-in gate as a clean pass.
+        WARN("Real Ghidra installation not available; set FS_REAL_GHIDRA_DIR and PATH/JAVA_HOME to a compatible release");
+        return;
     }
     const QString fixturePath = QCoreApplication::applicationDirPath() + QStringLiteral("/benign_ghidra_sample");
     REQUIRE(QFileInfo::exists(fixturePath));

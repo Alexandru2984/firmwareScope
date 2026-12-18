@@ -46,19 +46,21 @@ Checksums, signatures and trust chains are never treated as verified.
   bounded warnings; malformed symbol/export/import tables do not abort independent inspection.
 - A high-entropy or writable+executable section is an observation only, never a vulnerability claim.
 
-## Optional LIEF cross-check evaluation
+## Optional LIEF cross-check (0.3.0)
 
-Evaluated on 2026-12-18:
-
-- `python3 -c "import lief"` → `ModuleNotFoundError: No module named 'lief'`.
-- `pkg-config --modversion lief` → not found; no system LIEF CMake package or library was present.
-- Upstream tag `0.16.4` exists (`git ls-remote` tag object `10f74acfddc349552a0e48075b29424aeea1945a`).
-  LIEF is Apache-2.0 and a large native dependency; it was not downloaded or added during this run.
-- Decision: keep the native bounded parsers as the default and do not claim LIEF cross-checking.
-  The independent synthetic fixtures (PE32+ with imports/exports/relocations/debug/certificate,
-  TE, ELF64 with segment and relocation) are validated directly by Catch2 tests and report JSON.
-  A future pinned LIEF (0.16.4 or newer reviewed release) cross-check should be an opt-in test tool
-  with its own license notice and independent fixture comparison, not a runtime requirement.
+- LIEF 1.0.0 (Apache-2.0) was installed only in an isolated `/tmp/opencode/venv-lief` environment for
+  independent cross-checking; it is **not** a build/runtime dependency, is not vendored, and its
+  output is not parsed by FirmwareScope.
+- Cross-check results (2026-12-18): LIEF parsed the benign ELF fixture (`benign_ghidra_sample`)
+  entry `0x401050`/image base `0x400000` and the MinGW PE fixture (`benign_pe_fixture.exe`) entry
+  RVA `0x1420` / VA `0x140001420`, matching the synthetic/real-Ghidra fixture expectations. On the
+  real ASUS 303 UEFITool dump directory, LIEF parsed **393** MZ/PE files (370 PE32+, 23 PE32; 380
+  unique SHA-256 because duplicate files were dumped at multiple paths). FirmwareScope parsed the
+  same executable-typed section population (385 PE32 + 209 TE sections; 599 validated executable
+  images including raw/nested section payloads, cap 1024). Differences in the raw/nested dump count
+  are due to extraction/scoping, not a conflicting PE interpretation on shared fixtures.
+- Decision: keep native bounded parsers as the default and document `tools/crosscheck_uefitool.py`
+  for UEFITool structural parity; LIEF remains an optional external oracle, not integrated.
 
 ## Tests
 

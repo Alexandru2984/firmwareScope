@@ -1,4 +1,4 @@
-# Linux Packaging Metadata and Manual Acceptance (0.2.0)
+# Linux Packaging Metadata and Manual Acceptance (0.3.0)
 
 This directory contains original Linux desktop metadata:
 
@@ -11,9 +11,9 @@ This directory contains original Linux desktop metadata:
 
 Runtime/build prerequisites on Ubuntu 24.04 or newer (Qt 6.4+ minimum; local verification used Qt 6.10.2):
 
-- Build: CMake ≥3.24, Ninja, C++23 compiler, pkg-config, Qt 6 development (`qt6-base-dev`, `qt6-declarative-dev`, QML modules `QtQuick`, `QtQuick.Controls`, `QtQuick.Layouts`, `QtQuick.Window`, `QtQuick.Dialogs`, `QtQuick.Templates`, `QtQml.WorkerScript`, `QtQuick.Shapes`), `libqt6sql6-sqlite`, `libqt6network6`, Capstone (`libcapstone-dev`), liblzma (`liblzma-dev`), Catch2 for tests, Python 3 for localization/packaging/installer checks.
-- Runtime: Qt 6 Core/Gui/Widgets/Qml/Quick/Concurrent/Sql(QSQLITE)/Network and the QML modules above, Capstone 5 runtime, liblzma 5 runtime, SQLite driver. Exact package names differ between distributions; verify with `ldd` on the target and run `firmwareScope doctor --json`.
-- Optional tools (never installed/downloaded by FirmwareScope): compatible Java/Ghidra (10.4+ with Java 17+, or 11.x with Java 21+) for optional headless analysis; user-run loopback Ollama or llama.cpp-compatible server for AI; `llama-server` and real Ghidra were absent locally.
+- Build: CMake ≥3.24, Ninja, C++23 compiler, pkg-config, Qt 6 development (`qt6-base-dev`, `qt6-declarative-dev`, QML modules `QtQuick`, `QtQuick.Controls`, `QtQuick.Layouts`, `QtQuick.Window`, `QtQuick.Dialogs`, `QtQuick.Templates`, `QtQml.WorkerScript`, `QtQuick.Shapes`), `libqt6sql6-sqlite`, `libqt6network6`, Capstone (`libcapstone-dev`), liblzma (`liblzma-dev`), zlib (`zlib1g-dev`), Catch2 for tests, Python 3 for localization/packaging/installer checks.
+- Runtime: Qt 6 Core/Gui/Widgets/Qml/Quick/Concurrent/Sql(QSQLITE)/Network and the QML modules above, Capstone 5 runtime, liblzma 5 runtime, zlib runtime, SQLite driver. Exact package names differ between distributions; verify with `ldd` on the target and run `firmwareScope doctor --json`.
+- Optional tools (never installed/downloaded by FirmwareScope): compatible Java/Ghidra (10.x with Java 17+, 11.x with Java 21+, 12.x with Java 25+) for optional headless analysis; user-run loopback Ollama or llama.cpp-compatible server for AI; `llama-server` was absent locally and Ghidra 12.2 + JDK 25 were verified locally outside the repository.
 - Development-only validation tools: Clang/compiler-rt for libFuzzer, `clang-format` 18, `desktop-file-validate`, `rsvg-convert`, `appstreamcli`.
 
 Build/stage locally (all generated files stay outside the repository):
@@ -23,9 +23,9 @@ cmake --preset release
 cmake --build --preset release
 rm -rf /tmp/opencode/pkg-artifacts /tmp/opencode/pkg-stage
 tools/package_linux.sh build/release /tmp/opencode/pkg-artifacts
-(cd /tmp/opencode/pkg-artifacts && sha256sum -c FirmwareScope-0.2.0-Linux-x86_64.tar.gz.sha256)
+(cd /tmp/opencode/pkg-artifacts && sha256sum -c FirmwareScope-0.3.0-Linux-x86_64.tar.gz.sha256)
 mkdir -p /tmp/opencode/pkg-stage
-tar -xzf /tmp/opencode/pkg-artifacts/FirmwareScope-0.2.0-Linux-x86_64.tar.gz -C /tmp/opencode/pkg-stage --strip-components=1
+tar -xzf /tmp/opencode/pkg-artifacts/FirmwareScope-0.3.0-Linux-x86_64.tar.gz -C /tmp/opencode/pkg-stage --strip-components=1
 /tmp/opencode/pkg-stage/usr/bin/firmwareScope --version
 /tmp/opencode/pkg-stage/usr/bin/firmwareScope doctor --json
 desktop-file-validate /tmp/opencode/pkg-stage/usr/share/applications/org.firmwarescope.FirmwareScope.desktop
@@ -44,7 +44,7 @@ Optional AppStream generation only after user licensing decisions:
 ```sh
 python3 tools/generate_appstream_metainfo.py \
   --project-license "<SPDX project license>" --metadata-license "<SPDX metadata license>" \
-  --version 0.2.0 --output build/org.firmwarescope.FirmwareScope.metainfo.xml
+  --version 0.3.0 --output build/org.firmwarescope.FirmwareScope.metainfo.xml
 # appstreamcli validate --no-net build/org.firmwarescope.FirmwareScope.metainfo.xml
 ```
 
@@ -58,7 +58,7 @@ python3 tools/generate_appstream_metainfo.py \
 
 Run on a real desktop only when the user chooses. No vendor firmware required; use a synthetic fixture or benign local file.
 
-1. Verify package checksum, `firmwareScope --version` → `FirmwareScope 0.2.0`, and `firmwareScope doctor --json` required checks ok; ensure extraction/install paths match intended prefix.
+1. Verify package checksum, `firmwareScope --version` → `FirmwareScope 0.3.0`, and `firmwareScope doctor --json` required checks ok; ensure extraction/install paths match intended prefix.
 2. Launch from desktop menu or `firmwareScope`; confirm window opens with no console/QML errors and installed SVG icon is used.
 3. Keyboard only: Tab focus buttons/fields, Enter/Space activate controls, arrow keys navigate workspace list and Explorer tree with selected row scrolling into view; verify focus visible in dark/light themes. Test shortcuts (Ctrl+O/W/E/H/K/B, Ctrl+Tab, F5, Alt+Left/Right).
 4. Drag sidebar, inspector and dock handles; restart and confirm widths persist and remain usable at minimum 1024×680.
@@ -72,7 +72,7 @@ Run on a real desktop only when the user chooses. No vendor firmware required; u
 ## Current local verification evidence (2026-12-18)
 
 - `desktop-file-validate` passed for desktop entry; SVG valid XML rendered by `rsvg-convert` to 256×256 RGBA PNG.
-- CPack produced `FirmwareScope-0.2.0-Linux-x86_64.tar.gz` + `.sha256` (2.7 MiB); `sha256sum -c` passed; extracted binary printed `FirmwareScope 0.2.0`; `doctor --json` reported `schema=firmwarescope.cli.doctor.v1`, `ok=true`, app 0.2.0, schema 3.
+- CPack produced `FirmwareScope-0.3.0-Linux-x86_64.tar.gz` + `.sha256` (2.7 MiB); `sha256sum -c` passed; extracted binary printed `FirmwareScope 0.3.0`; `doctor --json` reported `schema=firmwarescope.cli.doctor.v1`, `ok=true`, app 0.3.0, schema 4.
 - Offscreen launch (`QT_QPA_PLATFORM=offscreen`, 3 s timeout) exited 124 (expected timeout) with 0 bytes stderr/stdout.
 - CTest `packaging:relocatable` passed; `packaging:appstream-generator` self-test passed; `packaging:ghidra-portable-installer` offline safety self-test passed. Temporary user-supplied-license AppStream output validated with `appstreamcli validate --no-net` (not shipped).
 - Physical desktop dialogs/scaling/shortcut conflicts/screen-reader behavior were not automated or physically verified; see `docs/limitations.md`.
