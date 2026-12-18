@@ -20,6 +20,7 @@ import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.listing.Parameter;
 import ghidra.program.model.listing.Program;
+import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.symbol.Reference;
 import ghidra.program.model.symbol.ReferenceIterator;
 import ghidra.program.model.symbol.Symbol;
@@ -29,6 +30,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -46,6 +48,7 @@ public class FirmwareScopeExport extends GhidraScript {
     private static final int MAX_CONSTANTS_PER_FUNCTION = 256;
     private static final int MAX_SYMBOLS = 20000;
     private static final int MAX_DATATYPES = 5000;
+    private static final int MAX_SECTIONS = 512;
     private static final int MAX_DECOMPILED_CHARS = 256 * 1024;
 
     private String hex(Address address) {
@@ -53,6 +56,24 @@ public class FirmwareScopeExport extends GhidraScript {
             return "0x0";
         }
         return "0x" + Long.toHexString(address.getOffset()).toUpperCase();
+    }
+
+    // Optional Program metadata accessors differ between Ghidra releases; reflection keeps the
+    // trusted script compilable without pinning a specific release while still exporting when present.
+    private String optionalProgramString(Program program, String methodName) {
+        try {
+            Method method = program.getClass().getMethod(methodName);
+            Object value = method.invoke(program);
+            if (value == null) {
+                return "";
+            }
+            if (value instanceof Address) {
+                return hex((Address) value);
+            }
+            return value.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 
     private String jsonString(String value) {
@@ -198,8 +219,42 @@ public class FirmwareScopeExport extends GhidraScript {
             writer.print("\"language\": " + jsonString(program.getLanguageID().getIdAsString()) + ", ");
             writer.print("\"compiler\": " + jsonString(program.getCompilerSpec().getCompilerSpecID().getIdAsString()) + ", ");
             writer.print("\"executableFormat\": " + jsonString(program.getExecutableFormat()) + ", ");
-            writer.print("\"imageBase\": " + jsonString(hex(program.getImageBase())));
+            writer.print("\"imageBase\": " + jsonString(hex(program.getImageBase())) + ", ");
+            String sha256 = optionalProgramString(program, "getExecutableSHA256");
+            String md5 = optionalProgramString(program, "getExecutableMD5");
+            String entryPoint = optionalProgramString(program, "getEntryPoint");
+            writer.print("\"sha256\": " + jsonString(sha256) + ", ");
+            writer.print("\"md5\": " + jsonString(md5) + ", ");
+            writer.print("\"entryPoint\": " + jsonString(entryPoint));
             writer.println("},");
+            writer.print("  \"sections\": [");
+            int sectionCount = 0;
+            try {
+                MemoryBlock[] blocks = program.getMemory().getBlocks();
+                for (int i = 0; i < blocks.length && sectionCount < MAX_SECTIONS; i++) {
+                    MemoryBlock block = blocks[i];
+                    if (block == null) {
+                        continue;
+                    }
+                    if (sectionCount > 0) {
+                        writer.print(',');
+                    }
+                    writer.print("{\"name\": " + jsonString(block.getName()));
+                    writer.print(",\"start\": " + jsonString(hex(block.getStart())));
+                    writer.print(",\"end\": " + jsonString(hex(block.getEnd())));
+                    writer.print(",\"initialized\": " + block.isInitialized());
+                    writer.print(",\"readable\": " + block.isRead());
+                    writer.print(",\"writable\": " + block.isWrite());
+                    writer.print(",\"executable\": " + block.isExecute() + "}");
+                    sectionCount++;
+                }
+                if (blocks.length > MAX_SECTIONS) {
+                    capsWarning.add("Memory block count reached " + MAX_SECTIONS + "; remaining sections were not exported.");
+                }
+            } catch (Throwable e) {
+                capsWarning.add("Memory section enumeration failed: " + e.getMessage());
+            }
+            writer.println("],");
             writer.print("  \"functions\": [\n");
             writer.print(functionsJson);
             writer.println("\n  ],");

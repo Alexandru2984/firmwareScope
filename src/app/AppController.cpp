@@ -2123,6 +2123,12 @@ void AppController::updateInspector()
                 add(trApp("State"), doc->ghidraState_);
                 add(trApp("Executable"), doc->ghidraInfo_.value(QStringLiteral("executable")).toString());
                 add(trApp("Ghidra version"), doc->ghidraInfo_.value(QStringLiteral("ghidraVersion")).toString());
+                add(trApp("Export format"), doc->ghidraInfo_.value(QStringLiteral("executableFormat")).toString() + QStringLiteral(" / ") + doc->ghidraInfo_.value(QStringLiteral("language")).toString());
+                add(trApp("Program entry point"), doc->ghidraInfo_.value(QStringLiteral("programEntryPoint")).toString());
+                add(trApp("Sections exported"), QString::number(doc->ghidraInfo_.value(QStringLiteral("sectionCount")).toInt()));
+                add(trApp("Source hash provenance"), doc->ghidraInfo_.value(QStringLiteral("sourceHashVerified")).toBool()
+                                                          ? trApp("Export SHA-256 matches selected payload")
+                                                          : trApp("Not embedded in export; payload identity from adapter context"));
                 add(trApp("Project"), doc->ghidraInfo_.value(QStringLiteral("projectDir")).toString());
                 add(trApp("Export JSON"), doc->ghidraInfo_.value(QStringLiteral("exportJsonPath")).toString());
                 add(trApp("Log"), doc->ghidraInfo_.value(QStringLiteral("logPath")).toString());
@@ -3387,6 +3393,13 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
               << trApp("Module GUID: %1; provenance: %2; source kind: %3").arg(res.moduleGuid, res.provenance, res.nodeSourceKind)
               << trApp("Ghidra project: %1; exported by trusted FirmwareScopeExport.java; Ghidra version: %2").arg(res.projectDir, res.ghidraVersion)
               << trApp("Payload SHA-256: %1; executable format: %2; language: %3; compiler: %4").arg(res.payloadSha256, res.executableFormat, res.languageId, res.compilerSpec)
+              << trApp("Export SHA-256 provenance: %1; program SHA-256: %2; program MD5: %3; image base: %4; entry point: %5; sections: %6")
+                    .arg(res.sourceHashVerified ? trApp("matches selected payload") : trApp("absent from export (context only)"),
+                         res.programSha256.isEmpty() ? trApp("not exported") : res.programSha256,
+                         res.programMd5.isEmpty() ? trApp("not exported") : res.programMd5,
+                         formatOffset(res.imageBase),
+                         res.programEntryPoint ? formatOffset(*res.programEntryPoint) : trApp("not exported"))
+                    .arg(res.sections.size())
               << trApp("Original node physical/logical offset: %1 / %2; node size: %3 bytes").arg(formatOffset(res.nodePhysicalOffset), formatOffset(res.nodeLogicalOffset)).arg(res.nodeSize)
               << trApp("Function: %1; entry address: %2; RVA: %3; file offset mapping: %4").arg(d.value(QStringLiteral("name")).toString(), d.value(QStringLiteral("entry")).toString(), d.value(QStringLiteral("rva")).toString(), d.value(QStringLiteral("fileOffset")).toString())
               << trApp("Signature: %1; parameters: %2").arg(d.value(QStringLiteral("signature")).toString(), d.value(QStringLiteral("parameters")).toString())

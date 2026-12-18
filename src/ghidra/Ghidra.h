@@ -98,10 +98,22 @@ struct GhidraDataType {
     QString path;
 };
 
+struct GhidraSection {
+    QString name;
+    uint64_t start = 0;
+    uint64_t end = 0;
+    bool initialized = false;
+    bool readable = false;
+    bool writable = false;
+    bool executable = false;
+    std::optional<uint64_t> fileOffset;
+};
+
 struct GhidraAnalysisResult {
     bool ok = false;
     bool cancelled = false;
     QString error;
+    QString generator;
     QString executableName;
     QString payloadSha256;
     QString imageSha256;
@@ -134,11 +146,16 @@ struct GhidraAnalysisResult {
     QString languageId;
     QString compilerSpec;
     QString executableFormat;
+    QString programSha256;
+    QString programMd5;
+    bool sourceHashVerified = false;
+    std::optional<uint64_t> programEntryPoint;
     uint64_t imageBase = 0;
 
     std::vector<GhidraFunction> functions;
     std::vector<GhidraSymbol> symbols;
     std::vector<GhidraDataType> dataTypes;
+    std::vector<GhidraSection> sections;
     QStringList warnings;
     QStringList errors;
     bool truncated = false;

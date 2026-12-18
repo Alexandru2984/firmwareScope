@@ -406,19 +406,22 @@ GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
 {
     GhidraInstallationInfo info;
     QStringList candidates;
-    if (!explicitDir.trimmed().isEmpty())
+    if (!explicitDir.trimmed().isEmpty()) {
+        // An explicitly configured installation must not silently fall back to another copy.
         candidates << explicitDir.trimmed();
-    const QString envDir = qEnvironmentVariable("GHIDRA_INSTALL_DIR").trimmed();
-    if (!envDir.isEmpty())
-        candidates << envDir;
-    const QString home = QDir::homePath();
-    candidates << QStringLiteral("/opt/ghidra") << QStringLiteral("/usr/share/ghidra")
-               << home + QStringLiteral("/ghidra") << home + QStringLiteral("/opt/ghidra");
-    QDir opt(QStringLiteral("/opt"));
-    if (opt.exists()) {
-        const QStringList entries = opt.entryList(QStringList() << QStringLiteral("ghidra*"), QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
-        for (const QString &e : entries)
-            candidates << opt.absoluteFilePath(e);
+    } else {
+        const QString envDir = qEnvironmentVariable("GHIDRA_INSTALL_DIR").trimmed();
+        if (!envDir.isEmpty())
+            candidates << envDir;
+        const QString home = QDir::homePath();
+        candidates << QStringLiteral("/opt/ghidra") << QStringLiteral("/usr/share/ghidra")
+                   << home + QStringLiteral("/ghidra") << home + QStringLiteral("/opt/ghidra");
+        QDir opt(QStringLiteral("/opt"));
+        if (opt.exists()) {
+            const QStringList entries = opt.entryList(QStringList() << QStringLiteral("ghidra*"), QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+            for (const QString &e : entries)
+                candidates << opt.absoluteFilePath(e);
+        }
     }
     candidates.removeDuplicates();
 
@@ -519,6 +522,9 @@ GhidraAnalysisResult parseGhidraExport(const QByteArray &json, const GhidraImpor
     const QJsonObject root = doc.object();
     if (root.value(QStringLiteral("schema")).toString() != QStringLiteral("firmwarescope.ghidra.export.v1"))
         return fail(tr("Unsupported Ghidra export schema (expected firmwarescope.ghidra.export.v1)."));
+    result.generator = boundedString(root, QStringLiteral("generator"), 128);
+    if (!result.generator.isEmpty() && result.generator != QStringLiteral("FirmwareScopeExport.java"))
+        return fail(tr("Unsupported Ghidra export generator: %1.").arg(result.generator));
 
     result.executableName = context.executableName;
     result.payloadSha256 = context.payloadSha256;
@@ -538,11 +544,76 @@ GhidraAnalysisResult parseGhidraExport(const QByteArray &json, const GhidraImpor
     result.languageId = boundedString(program, QStringLiteral("language"), 256);
     result.compilerSpec = boundedString(program, QStringLiteral("compiler"), 128);
     result.executableFormat = boundedString(program, QStringLiteral("executableFormat"), 128);
+    result.programSha256 = boundedString(program, QStringLiteral("sha256"), 64);
+    result.programMd5 = boundedString(program, QStringLiteral("md5"), 32);
+    static const QRegularExpression shaRe(QStringLiteral("^[0-9a-fA-F]{64}$"));
+    if (!result.programSha256.isEmpty()) {
+        if (!shaRe.match(result.programSha256).hasMatch())
+            return fail(tr("Ghidra export program.sha256 is not a 64-character hexadecimal SHA-256 digest."));
+        if (context.payloadSha256.isEmpty()) {
+            result.warnings.append(tr("Ghidra export program.sha256 could not be verified because the adapter context has no payload digest."));
+        } else if (result.programSha256.compare(context.payloadSha256, Qt::CaseInsensitive) != 0) {
+            return fail(tr("Ghidra export provenance mismatch: program.sha256 does not match the selected executable payload."));
+        } else {
+            result.sourceHashVerified = true;
+        }
+    } else if (!context.payloadSha256.isEmpty()) {
+        result.warnings.append(tr("Ghidra export did not include program.sha256; payload identity relies on the adapter context only."));
+    }
+    if (!result.programMd5.isEmpty()) {
+        static const QRegularExpression md5Re(QStringLiteral("^[0-9a-fA-F]{32}$"));
+        if (!md5Re.match(result.programMd5).hasMatch()) {
+            result.warnings.append(tr("Ghidra export program.md5 is malformed and was ignored."));
+            result.programMd5.clear();
+        }
+    }
+    const QJsonValue entryValue = program.value(QStringLiteral("entryPoint"));
+    if (entryValue.isString() && !entryValue.toString().isEmpty()) {
+        uint64_t entry = 0;
+        if (parseAddressValue(entryValue, entry))
+            result.programEntryPoint = entry;
+        else
+            result.warnings.append(tr("Ghidra export program.entryPoint is invalid and was ignored."));
+    } else if (!entryValue.isUndefined() && !entryValue.isNull() && !entryValue.isString()) {
+        uint64_t entry = 0;
+        if (parseAddressValue(entryValue, entry))
+            result.programEntryPoint = entry;
+        else
+            result.warnings.append(tr("Ghidra export program.entryPoint is invalid and was ignored."));
+    }
     if (!parseAddressValue(program.value(QStringLiteral("imageBase")), result.imageBase))
         result.imageBase = context.executable.imageBase;
 
     parseStringList(root, QStringLiteral("warnings"), 128, 1024, result.warnings, result.warnings, tr("Export warnings"));
     parseStringList(root, QStringLiteral("errors"), 128, 1024, result.errors, result.warnings, tr("Export errors"));
+
+    const QJsonArray sections = root.value(QStringLiteral("sections")).toArray();
+    if (sections.size() > 4096) {
+        result.truncated = true;
+        result.warnings.append(tr("Section array exceeded 4096 entries and was truncated."));
+    }
+    for (int i = 0; i < sections.size() && i < 4096; ++i) {
+        if (!sections[i].isObject())
+            continue;
+        const QJsonObject so = sections[i].toObject();
+        GhidraSection sec;
+        sec.name = capText(boundedString(so, QStringLiteral("name"), 128), 128);
+        if (!parseAddressValue(so.value(QStringLiteral("start")), sec.start)
+            || !parseAddressValue(so.value(QStringLiteral("end")), sec.end)) {
+            result.warnings.append(tr("Section entry %1 has invalid bounds and was skipped.").arg(i));
+            continue;
+        }
+        if (sec.end < sec.start) {
+            result.warnings.append(tr("Section entry %1 has end before start and was skipped.").arg(i));
+            continue;
+        }
+        sec.initialized = so.value(QStringLiteral("initialized")).toBool(false);
+        sec.readable = so.value(QStringLiteral("readable")).toBool(false);
+        sec.writable = so.value(QStringLiteral("writable")).toBool(false);
+        sec.executable = so.value(QStringLiteral("executable")).toBool(false);
+        sec.fileOffset = mapAddress(context.executable, sec.start);
+        result.sections.push_back(std::move(sec));
+    }
 
     const QJsonArray functions = root.value(QStringLiteral("functions")).toArray();
     if (functions.size() > 10000) {
@@ -564,24 +635,35 @@ GhidraAnalysisResult parseGhidraExport(const QByteArray &json, const GhidraImpor
     std::stable_sort(result.functions.begin(), result.functions.end(), [](const GhidraFunction &a, const GhidraFunction &b) { return a.entry < b.entry; });
 
     const QJsonArray symbols = root.value(QStringLiteral("symbols")).toArray();
+    int invalidSymbols = 0;
     for (int i = 0; i < symbols.size() && i < 20000; ++i) {
-        if (!symbols[i].isObject())
+        if (!symbols[i].isObject()) {
+            ++invalidSymbols;
             continue;
+        }
         const QJsonObject so = symbols[i].toObject();
         GhidraSymbol s;
-        if (!parseAddressValue(so.value(QStringLiteral("address")), s.address))
+        if (!parseAddressValue(so.value(QStringLiteral("address")), s.address)) {
+            ++invalidSymbols;
             continue;
+        }
         s.name = capText(boundedString(so, QStringLiteral("name"), 512), 512);
         s.type = capText(boundedString(so, QStringLiteral("type"), 128), 128);
         s.namespaceName = capText(boundedString(so, QStringLiteral("namespace"), 512), 512);
         s.fileOffset = mapAddress(context.executable, s.address);
         result.symbols.push_back(std::move(s));
     }
+    if (invalidSymbols > 0)
+        result.warnings.append(tr("%1 symbol entries were malformed and skipped.").arg(invalidSymbols));
     if (symbols.size() > 20000) {
         result.truncated = true;
         result.warnings.append(tr("Symbol array exceeded 20000 entries and was truncated."));
     }
     const QJsonArray datatypes = root.value(QStringLiteral("dataTypes")).toArray();
+    if (datatypes.size() > 5000) {
+        result.truncated = true;
+        result.warnings.append(tr("Data type array exceeded 5000 entries and was truncated."));
+    }
     for (int i = 0; i < datatypes.size() && i < 5000; ++i) {
         if (!datatypes[i].isObject())
             continue;
@@ -779,7 +861,7 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
         if (stderrBytes.size() > kLogCap)
             stderrBytes = stderrBytes.right(kLogCap);
     };
-    const int timeoutMs = std::clamp(request.timeoutMs > 0 ? request.timeoutMs : 300000, 10000, 3600000);
+    const int timeoutMs = std::clamp(request.timeoutMs > 0 ? request.timeoutMs : 300000, 1000, 3600000);
     bool processCancelled = false;
     bool processTimedOut = false;
     while (proc.state() != QProcess::NotRunning) {

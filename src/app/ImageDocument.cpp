@@ -660,6 +660,11 @@ void ImageDocument::buildGhidraModels()
     ghidraInfo_.insert(QStringLiteral("compiler"), r.compilerSpec);
     ghidraInfo_.insert(QStringLiteral("executableFormat"), r.executableFormat);
     ghidraInfo_.insert(QStringLiteral("imageBase"), formatOffset(r.imageBase));
+    ghidraInfo_.insert(QStringLiteral("programEntryPoint"), r.programEntryPoint ? formatOffset(*r.programEntryPoint) : QString());
+    ghidraInfo_.insert(QStringLiteral("programSha256"), r.programSha256);
+    ghidraInfo_.insert(QStringLiteral("programMd5"), r.programMd5);
+    ghidraInfo_.insert(QStringLiteral("sourceHashVerified"), r.sourceHashVerified);
+    ghidraInfo_.insert(QStringLiteral("sectionCount"), static_cast<int>(r.sections.size()));
     ghidraInfo_.insert(QStringLiteral("functionCount"), static_cast<int>(r.functions.size()));
     ghidraInfo_.insert(QStringLiteral("symbolCount"), static_cast<int>(r.symbols.size()));
     ghidraInfo_.insert(QStringLiteral("dataTypeCount"), static_cast<int>(r.dataTypes.size()));

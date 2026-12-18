@@ -92,7 +92,9 @@ QByteArray ghidraExportJson()
 {
     return QByteArrayLiteral(R"JSON({
   "schema": "firmwarescope.ghidra.export.v1",
-  "program": {"name": "sample.efi", "language": "x86:LE:64:default", "compiler": "windows", "executableFormat": "PE32+", "imageBase": "0x180000000"},
+  "generator": "FirmwareScopeExport.java",
+  "program": {"name": "sample.efi", "language": "x86:LE:64:default", "compiler": "windows", "executableFormat": "PE32+", "imageBase": "0x180000000", "entryPoint": "0x180001000"},
+  "sections": [{"name": ".text", "start": "0x180001000", "end": "0x180001fff", "initialized": true, "readable": true, "writable": false, "executable": true}],
   "functions": [
     {
       "name": "DriverEntry", "entry": "0x180001000", "signature": "int DriverEntry(void)", "callingConvention": "",
@@ -123,6 +125,15 @@ QByteArray ghidraExportJson()
   "warnings": [],
   "errors": []
 })JSON");
+}
+
+QByteArray ghidraExportJsonWithSha(const QByteArray &sha256)
+{
+    QJsonObject root = QJsonDocument::fromJson(ghidraExportJson()).object();
+    QJsonObject program = root.value(QStringLiteral("program")).toObject();
+    program.insert(QStringLiteral("sha256"), QString::fromLatin1(sha256));
+    root.insert(QStringLiteral("program"), program);
+    return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
 GhidraImportContext sampleImportContext(const ExecutableInfo &exe)
@@ -503,6 +514,19 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         REQUIRE(install.javaPath.endsWith("java"));
         REQUIRE_FALSE(discoverGhidra(temp.filePath("does-not-exist")).valid);
 
+        // Missing-tool states are explicit and never fall back to an implicit system install.
+        const QString noLauncher = temp.filePath("no-launcher-ghidra");
+        REQUIRE(QDir().mkpath(noLauncher + "/Ghidra"));
+        const GhidraInstallationInfo missingLauncher = discoverGhidra(noLauncher);
+        REQUIRE_FALSE(missingLauncher.valid);
+        REQUIRE_THAT(missingLauncher.error.toStdString(), ContainsSubstring("analyzeHeadless"));
+        const QString notExecutable = temp.filePath("not-executable-ghidra");
+        REQUIRE(makeFakeGhidra(notExecutable, "#!/bin/sh\nexit 0\n"));
+        REQUIRE(::chmod(QFile::encodeName(notExecutable + "/support/analyzeHeadless").constData(), 0644) == 0);
+        const GhidraInstallationInfo nonExec = discoverGhidra(notExecutable);
+        REQUIRE_FALSE(nonExec.valid);
+        REQUIRE_THAT(nonExec.error.toStdString(), ContainsSubstring("not executable"));
+
         GhidraAnalyzeRequest req;
         req.installDir = fakeRoot;
         req.executableName = "../../sample.efi";
@@ -519,9 +543,19 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         req.baseDataDir = temp.filePath("appdata");
         req.timeoutMs = 20000;
         req.analysisTimeoutSec = 30;
+        const QString peSha = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(peBytes.constData()), static_cast<size_t>(peBytes.size())));
         const GhidraAnalysisResult r = runGhidraHeadless(req);
         INFO(r.error.toStdString());
         REQUIRE(r.ok);
+        // The fake script in this run exports no program hash; identity still relies on adapter context.
+        REQUIRE_FALSE(r.sourceHashVerified);
+        REQUIRE(r.programEntryPoint.has_value());
+        REQUIRE(*r.programEntryPoint == 0x180001000ULL);
+        REQUIRE(r.sections.size() == 1);
+        REQUIRE(r.sections.front().name == ".text");
+        REQUIRE(r.sections.front().executable);
+        REQUIRE(r.sections.front().fileOffset.has_value());
+        REQUIRE(*r.sections.front().fileOffset == 0x200);
         REQUIRE(r.functions.size() == 2);
         REQUIRE(r.programName == "sample.efi");
         REQUIRE(r.languageId == "x86:LE:64:default");
@@ -570,6 +604,20 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         REQUIRE(r.ghidraVersion == "11.3.2-FAKE");
         // Fake installation so never claim a real verification marker.
         REQUIRE_THAT(r.logPath.toStdString(), ContainsSubstring("analysis.log"));
+
+        // A hash-bearing export must match the selected payload exactly.
+        const QString verifiedRoot = temp.filePath("verified-ghidra");
+        REQUIRE(makeFakeGhidra(verifiedRoot, fakeGhidraBody(ghidraExportJsonWithSha(peSha.toLatin1()))));
+        GhidraAnalyzeRequest verifiedReq = req;
+        verifiedReq.installDir = verifiedRoot;
+        verifiedReq.baseDataDir = temp.filePath("appdata-verified");
+        const GhidraAnalysisResult verified = runGhidraHeadless(verifiedReq);
+        INFO(verified.error.toStdString());
+        REQUIRE(verified.ok);
+        REQUIRE(verified.sourceHashVerified);
+        REQUIRE(verified.programSha256.compare(peSha, Qt::CaseInsensitive) == 0);
+        REQUIRE_FALSE(verified.warnings.join(" ").contains("did not include program.sha256"));
+        REQUIRE(verified.functions.front().fileOffset.has_value());
     }
 
     SECTION("process failure, cancellation and unsupported formats")
@@ -611,11 +659,42 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         REQUIRE_FALSE(cancelledResult.ok);
         REQUIRE(elapsed < 10000);
 
+        // Timeout terminates the headless process and returns a bounded failure.
+        GhidraAnalyzeRequest timeoutReq = slow;
+        timeoutReq.baseDataDir = temp.filePath("appdata-timeout");
+        timeoutReq.timeoutMs = 1000;
+        auto timeoutStart = std::chrono::steady_clock::now();
+        const GhidraAnalysisResult timedOut = runGhidraHeadless(timeoutReq);
+        const auto timeoutElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - timeoutStart).count();
+        REQUIRE_FALSE(timedOut.ok);
+        REQUIRE_FALSE(timedOut.cancelled);
+        REQUIRE_THAT(timedOut.error.toStdString(), ContainsSubstring("timeout"));
+        REQUIRE(timeoutElapsed < 8000);
+        REQUIRE(QFileInfo(timedOut.logPath).exists());
+
+        const QString okRoot = temp.filePath("ok-ghidra");
+        REQUIRE(makeFakeGhidra(okRoot, fakeGhidraBody(ghidraExportJson())));
+
+        // Pre-cancelled requests must not start a process or create a project.
+        CancellationToken preCancelled;
+        preCancelled.cancel();
+        GhidraAnalyzeRequest preReq = req;
+        preReq.installDir = okRoot;
+        preReq.baseDataDir = temp.filePath("appdata-precancel");
+        const GhidraAnalysisResult preResult = runGhidraHeadless(preReq, preCancelled);
+        REQUIRE(preResult.cancelled);
+        REQUIRE_FALSE(preResult.ok);
+        REQUIRE_FALSE(QFileInfo(preReq.baseDataDir).exists());
+
+        // Invalid or unsupported executable payloads are rejected before process launch.
+        GhidraAnalyzeRequest badPayloadReq = req;
+        badPayloadReq.installDir = okRoot;
+        badPayloadReq.payload.clear();
+        REQUIRE_FALSE(runGhidraHeadless(badPayloadReq).ok);
+
         const QByteArray teBytes = makeTeImage();
         const ExecutableInfo te = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(teBytes.constData()), static_cast<size_t>(teBytes.size())));
         REQUIRE(te.valid);
-        const QString okRoot = temp.filePath("ok-ghidra");
-        REQUIRE(makeFakeGhidra(okRoot, fakeGhidraBody(ghidraExportJson())));
         GhidraAnalyzeRequest teReq = req;
         teReq.installDir = okRoot;
         teReq.executable = te;
@@ -706,6 +785,25 @@ TEST_CASE("optional Ghidra adapter lifecycle with a fake headless installation",
         REQUIRE(truncated.functions.size() == 1); // invalid entry function skipped
         REQUIRE(truncated.truncated);
         REQUIRE_FALSE(truncated.warnings.isEmpty());
+
+        // Hash provenance mismatches and unexpected generator identities are rejected.
+        const GhidraAnalysisResult mismatch = parseGhidraExport(ghidraExportJsonWithSha(QByteArray(64, 'c')), sampleImportContext(exe));
+        REQUIRE_FALSE(mismatch.ok);
+        REQUIRE_THAT(mismatch.error.toStdString(), ContainsSubstring("provenance mismatch"));
+        QJsonObject foreign = QJsonDocument::fromJson(ghidraExportJson()).object();
+        foreign.insert(QStringLiteral("generator"), QStringLiteral("OtherExport.java"));
+        REQUIRE_FALSE(parseGhidraExport(QJsonDocument(foreign).toJson(), sampleImportContext(exe)).ok);
+        // Malformed section bounds and oversized arrays are reported, never trusted.
+        foreign = QJsonDocument::fromJson(ghidraExportJson()).object();
+        QJsonArray badSections;
+        badSections.append(QJsonObject{{QStringLiteral("name"), QStringLiteral("bad")},
+                                       {QStringLiteral("start"), QStringLiteral("0x2000")},
+                                       {QStringLiteral("end"), QStringLiteral("0x1000")}});
+        foreign.insert(QStringLiteral("sections"), badSections);
+        const GhidraAnalysisResult badSec = parseGhidraExport(QJsonDocument(foreign).toJson(), sampleImportContext(exe));
+        REQUIRE(badSec.ok);
+        REQUIRE(badSec.sections.empty());
+        REQUIRE_FALSE(badSec.warnings.isEmpty());
     }
 }
 
