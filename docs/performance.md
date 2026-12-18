@@ -8,7 +8,7 @@
   - OpenWrt 23.05.5 SquashFS rootfs: **0.82 s**, max RSS **166,052 KiB**, 1,402 nodes/1,069 files/46 executables/152 packages.
   - RAX40 V1.0.6.106_1.0.1: **3.81 s**, max RSS **177,444 KiB**, 4,602 nodes/3,738 files/2 filesystems/8,658,816 decompressed bytes/467 packages.
 - ASUS 303 new workflows: dependency analysis **1.29 s / 119,584 KiB**, structural security inventory **1.73 s / 166,404 KiB**, no-anchor certificate verification **1.34 s / 165,456 KiB**, investigation bundle export **2.46 s / 200,512 KiB** (1,577,629-byte JSON, 271 evidence links).
-- Reproducible Release hashes: `firmwareScope 4652fa50…c9e35`, `firmware_workload 66f7226a…ed2a`; CPack archive 4,356,793 bytes SHA-256 `cad25635…34a4`.
+- Reproducible Release hashes: `firmwareScope a5b466d9…ba44f6`, `firmware_workload 66f7226a…ed2a`; CPack archive 4,356,858 bytes SHA-256 `9338b9b3…b672c3`.
 - Single-run embedded measurements include SQLite/Qt/CLI process overhead and vary with host; synthetic benchmark remains the regression signal. No system cache clearing, raw devices, sudo or thermal/CPU changes were used.
 
 

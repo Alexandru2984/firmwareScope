@@ -79,7 +79,7 @@ Run on a real desktop only when the user chooses. No vendor firmware required; u
 
 ## 0.6.0 local package verification
 
-- CPack TGZ produced locally: `FirmwareScope-0.6.0-Linux-x86_64.tar.gz` (**4,356,793 bytes**), SHA-256 `cad2563560760f571d71100616deacc25cb5bab06df17b7172c12c12b4f234a4`; checksum verification passed; extracted binary reports `FirmwareScope 0.6.0`; `doctor --json` reports `ok=true`, project schema 4, application/parser 0.6.0. Reproducible Release A/B hashes and remote CI status are recorded in `docs/checkpoint.md`; 0.6.0 remote CI has not been checked yet.
+- CPack TGZ produced locally: `FirmwareScope-0.6.0-Linux-x86_64.tar.gz` (**4,356,858 bytes**), SHA-256 `9338b9b3d2a484c59059bd02f953f7a8cdcc4b3a4399a6e408e1ee2fffb672c3`; checksum verification passed; extracted binary reports `FirmwareScope 0.6.0`; `doctor --json` reports `ok=true`, project schema 4, application/parser 0.6.0. Reproducible Release A/B hashes and remote CI status are recorded in `docs/checkpoint.md`; GitHub Actions run 50392069622 on code commit `28e5c8a` passed all six jobs.
 
 ## Historical 0.5.0 local package verification
 

@@ -11,7 +11,7 @@
 | 5. Investigation bundles | done | Metadata/evidence-link-only bounded JSON schema/validation/inspection/no-clobber symlink-safe writer; CLI `bundle export|inspect` + GUI Reports panel; real ASUS 303 bundle 1,577,629 bytes/271 evidence links/dependencies present; no firmware bytes. |
 | 6. Real multi-module Ghidra verification | done (Ghidra 12.2/JDK 25) | `[real]` tests: 2 test cases/153 assertions; new 2-module batch completed in 5,485 ms, second run cached=2 with identical cache/program hashes; older 10.4/11.x + interactive GUI remain unverified. |
 | 7. AI evaluation/GUI/localization | done (native review pending) | 23-case `benign-v4` dataset/rubric/report; live Ollama `gemma3:4b`: 21/23 citation, 18/23 factual, 0 unsupported, 0 empty, median 1,396 ms (local `/tmp/opencode/ai-eval-ollama-06-v1.json`); `llama-server` absent; new Embedded page + Security/Graph/Reports controls offscreen QML tests pass; Romanian catalog 3,949/3,949 complete (0 unfinished) with extended helper regex and source gate; machine-assisted translations need native review. |
-| 8. Performance/robustness/packaging/docs | done locally; remote CI pending | Debug/Release CTest 97 passed + 1 skipped of 98 each; ASan/UBSan 95+1 skipped of 96; TSan 94+1 skipped of 95 excluding `integration:tst_ai`; fuzz 56,480 runs/21 s (15 seeds); clang-format 18 clean on 120 files; workload 32/64/128 MiB RSS 32.5/32.4/32.4 MiB, parse 24/26/25 ms, structural 470/936/1,765 ms, FDs 5->5; real ASUS 303 workload total 410 ms/RSS 97.5 MiB; reproducible Release hashes; CPack verified; docs updated. |
+| 8. Performance/robustness/packaging/docs | done; CI verified for code commit | Debug/Release CTest 97 passed + 1 skipped of 98 each; ASan/UBSan 95+1 skipped of 96; TSan 94+1 skipped of 95 excluding `integration:tst_ai`; fuzz 56,480 runs/21 s (15 seeds); clang-format 18 clean on 120 files; workload 32/64/128 MiB RSS 32.5/32.4/32.4 MiB, parse 24/26/25 ms, structural 470/936/1,765 ms, FDs 5->5; real ASUS 303 workload total 410 ms/RSS 97.5 MiB; reproducible Release hashes; CPack verified; docs updated. |
 
 ## Local verification results (0.6.0 final source before commit/push)
 
@@ -25,10 +25,10 @@
 - AI live loopback Ollama `gemma3:4b`: 23-case `benign-v4`, **21/23 citation-correct, 18/23 factual-consistent, 0 unsupported assertions, 0 empty, median 1,396 ms** (min 915/max 2,007/mean 1,475.7 ms; local report `/tmp/opencode/ai-eval-ollama-06-v1.json`).
 - Fuzz smoke (Clang libFuzzer, 15 deterministic seeds incl. CPIO/FDT/gzip-uImage corpus): **56,480 executions / 21 s**, no findings.
 - Formatting/hygiene: clang-format 18 clean on **120** C++/header files; no tabs/conflict markers; `git diff --check` clean.
-- Reproducible Release A/B (`tools/check_reproducible_builds.sh`, GUI OFF): `firmwareScope` `4652fa50128cb8d9e2c053555435906a35bb7d37997d108f730e561c274c9e35` (A=B), `firmware_workload` `66f7226a986a1c35881cad8160b96811395f3627717a019d920c7af0707fed2a` (A=B).
-- CPack: `FirmwareScope-0.6.0-Linux-x86_64.tar.gz` **4,356,793 bytes**, SHA-256 `cad2563560760f571d71100616deacc25cb5bab06df17b7172c12c12b4f234a4`; checksum verified; extracted `FirmwareScope 0.6.0`; `doctor --json` ok/schema 4/app 0.6.0/parser 0.6.0.
+- Reproducible Release A/B (`tools/check_reproducible_builds.sh`, GUI OFF): `firmwareScope` `a5b466d945f93eaab3519dd07ab46505042d0a952e92cde9df7a9f1724ba44f6` (A=B), `firmware_workload` `66f7226a986a1c35881cad8160b96811395f3627717a019d920c7af0707fed2a` (A=B).
+- CPack: `FirmwareScope-0.6.0-Linux-x86_64.tar.gz` **4,356,858 bytes**, SHA-256 `9338b9b3d2a484c59059bd02f953f7a8cdcc4b3a4399a6e408e1ee2fffb672c3`; checksum verified; extracted `FirmwareScope 0.6.0`; `doctor --json` ok/schema 4/app 0.6.0/parser 0.6.0.
 - Localization: `translations/firmwareScope_ro.ts`/`.qm` **3,949 messages complete, 0 unfinished**, placeholder/newline preserved; `tools/check_localization.py` passes with new helper regexes.
-- Remote CI: **not yet run/checked for 0.6.0**; push and verify all six jobs, then record the actual run result honestly.
+- **Remote CI verified**: [run 50392069622](https://github.com/Alexandru2984/firmwareScope/actions/runs/50392069622) on code commit `28e5c8a9d6096505e5d12122dc85d4e7da2c3c65` completed **success on all six jobs** (hygiene, linux-debug, linux-release incl. workloads/reproducible check, sanitizers, tsan excluding only `integration:tst_ai`, fuzz-smoke). Later commits in this checkpoint are documentation-only and do not alter code/tests.
 
 ## Honest blockers / limitations (0.6.0)
 
