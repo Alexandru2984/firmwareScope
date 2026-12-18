@@ -118,7 +118,7 @@ See [docs/architecture.md](docs/architecture.md).
 - **Qt Test AI**: **8 passed + 2 optional skipped** normally; with `FS_LIVE_OLLAMA=1 FS_LIVE_OLLAMA_SEMANTIC=1`: **10 passed** (bounded basic request 8 tokens/434 ms; semantic explanation 104 tokens/1.45 s with valid citation and hostile-instruction resistance).
 - **CTest**: **55/55 passed** in Debug and Release (48 Catch2 + GUI + AI + localization + packaging metadata/AppStream generator/portable Ghidra installer/relocatable install).
 - **ASan+UBSan**: **53/53 passed** headless.
-- **TSan**: **52/52 passed** headless excluding `integration:tst_ai` (documented QtNetwork/GLib framework TSan reports). The Ghidra lifecycle test is included and passes; investigation is recorded in [docs/testing.md](docs/testing.md).
+- **TSan**: local **52/52 passed** headless excluding only `integration:tst_ai` (QtNetwork/GLib framework reports); CI excludes `integration:tst_ai|optional Ghidra` (GCC 13 libtsan unsupported fork/exec CHECK in `QProcess` starting `java -version`), while normal CI Debug/Release jobs run both tests. Investigation is recorded in [docs/testing.md](docs/testing.md).
 - **Fuzzing**: Clang 21 + local compiler-rt, **11 seeds, 86,003 executions in 21 s**, no findings.
 - **Formatting/reproducibility**: all **78** C++/header files clang-format 18-clean; two Release build trees produced byte-identical `firmwareScope` (`5b63e2c2...`) and `firmware_workload` (`fda5883b...`) with `SOURCE_DATE_EPOCH=0`.
 - **Performance**: optimized workloads across **32/64/128/256/512 MiB** reduce peak RSS from **408.1 MiB → 284.4 MiB at 128 MiB** (32 MiB: 120.1 → 92.9 MiB) by removing full-image hash copies; heaptrack measured **8.03 MiB peak heap** at 32 MiB. See [docs/performance.md](docs/performance.md).

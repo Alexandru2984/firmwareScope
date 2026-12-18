@@ -9,7 +9,7 @@
 - Advanced comparison: string-set diffs, executable/relocation/metadata/padding/compression summaries, optional Ghidra function matching, methodology v3, deterministic JSON/HTML `comparison-report.v2`, evidence summary and symmetric side-by-side structural hex excerpts.
 - Performance: removed full-image hash copies, duplicate-free hash skipping, chunked structure scanning, 256/512 MiB workloads; 128 MiB peak RSS 408.1→284.4 MiB; heaptrack 8.03 MiB heap at 32 MiB.
 - Workspace UI: resizable/persisted sidebar/inspector/dock, keyboard shortcuts, tree context menu, knowledge workspace, symbol explorer filters/navigation, QML warning gate, scale 1.5.
-- Robustness: property/concurrency/read-only/hostile tests, TSan test-thread defect fixed, Ghidra test now passes TSan, TSan QtNetwork/GLib limitation documented, 11-seed/86k fuzz run, clang-format 18, reproducible builds, relocatable/AppStream/doctor packaging checks.
+- Robustness: property/concurrency/read-only/hostile tests, TSan test-thread defect fixed, Ghidra test passes local TSan (CI GCC 13 libtsan fork/exec limitation documented), TSan QtNetwork/GLib limitation documented, 11-seed/86k fuzz run, clang-format 18, reproducible builds, relocatable/AppStream/doctor packaging checks.
 
 ## Remaining work / user-controlled decisions
 

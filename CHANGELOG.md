@@ -35,7 +35,7 @@ All notable changes to FirmwareScope. Dates are UTC. Versions are pre-1.0 engine
 ### UI, localization, robustness, distribution
 - Persisted/bounded resizable sidebar/inspector/dock, keyboard shortcuts, Explorer tree context menu, Knowledge workspace, symbol explorer filters/navigation, removed hardcoded UI version; QML warning gate and 1.5× scale pass.
 - Localization catalog expanded to 1,632/1,632 finished Romanian messages (machine-assisted, placeholders/newlines validated).
-- Fixed Catch2 worker-thread test race found by TSan; Ghidra lifecycle test now passes TSan and is included; `tst_ai` QtNetwork/GLib framework TSan reports investigated/documented. Added property/random hostile-input, source immutability, concurrency/cancellation, no-export process, AI hostile, schema migration/rollback and layout/Ghidra mock GUI tests.
+- Fixed Catch2 worker-thread test race found by TSan; Ghidra lifecycle test passes local GCC 15 TSan and is included locally, while CI GCC 13 libtsan hits an unsupported fork/exec runtime CHECK in QProcess so CI TSan excludes it (documented); `tst_ai` QtNetwork/GLib framework TSan reports investigated/documented. Added property/random hostile-input, source immutability, concurrency/cancellation, no-export process, AI hostile, schema migration/rollback and layout/Ghidra mock GUI tests.
 - Fuzzing expanded to 11 seeds with structure scan (86,003 runs/21 s no findings); clang-format 18 clean for 78 files; reproducible Release hashes verified.
 - Added `firmwareScope doctor [--json]`, relocatable install CTest, optional license-gated AppStream generator/tests, CPack `0.2.0` archive + verified SHA-256, offline portable-Ghidra installer tests, and updated all docs/packaging guides.
 
