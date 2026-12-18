@@ -18,6 +18,7 @@ Item {
         { scope: "comparison", label: qsTr("Comparison detail") },
         { scope: "disassembly", label: qsTr("Disassembly range") },
         { scope: "ghidra", label: qsTr("Ghidra function") },
+        { scope: "module", label: qsTr("Selected module") },
         { scope: "graph", label: qsTr("Dependency node") },
         { scope: "string", label: qsTr("Selected string") }
     ]
@@ -258,7 +259,13 @@ Item {
                                 enabled: model.valid
                                 onClicked: app.navigateToEvidence(model.id)
                                 ToolTip.visible: hovered
-                                ToolTip.text: model.valid ? qsTr("Open evidence %1").arg(model.id) : qsTr("Citation %1 was not present in the supplied context and cannot be navigated").arg(model.id)
+                                ToolTip.text: model.valid
+                                              ? qsTr("Open evidence %1\nType: %2 · Confidence: %3\n%4")
+                                                .arg(model.id)
+                                                .arg((model.kind || "").length > 0 ? model.kind : qsTr("context"))
+                                                .arg((model.confidence || "").length > 0 ? model.confidence : qsTr("unverified"))
+                                                .arg((model.preview || "").length > 0 ? model.preview : qsTr("No preview stored."))
+                                              : qsTr("Citation %1 was not present in the supplied context and cannot be navigated").arg(model.id)
                             }
                         }
                     }

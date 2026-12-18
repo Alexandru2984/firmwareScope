@@ -539,6 +539,28 @@ private slots:
             app_->navigateGhidraSymbolToHex();
             checkQml("ghidra symbol hex navigation");
             QCOMPARE(app_->currentPage(), QStringLiteral("hex"));
+
+            // Assistant module and Ghidra-function contexts populate without error and
+            // evidence navigation selects the referenced Ghidra function.
+            const int moduleNode = doc->treeModel()->nodeIdForGuid(QStringLiteral("A1000000-1111-2222-3333-444444444444"));
+            if (moduleNode >= 0) {
+                app_->setCurrentPage(QStringLiteral("explorer"));
+                app_->selectTreeNode(moduleNode);
+                app_->askAssistant(QStringLiteral("module"));
+                checkQml("assistant module context");
+                QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+                QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+            }
+            doc->selectGhidraAnalysis(0);
+            doc->selectGhidraFunction(0);
+            app_->askAssistant(QStringLiteral("ghidra"));
+            checkQml("assistant ghidra context");
+            QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+            QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+            app_->navigateToEvidence(QStringLiteral("ghidra:function:GuiDriverEntry"));
+            checkQml("assistant evidence navigation to ghidra function");
+            QCOMPARE(app_->currentPage(), QStringLiteral("ghidra"));
+            QCOMPARE(doc->selectedGhidraFunction_, 0);
         }
         app_->setAiEndpoint(QStringLiteral("http://127.0.0.1:8080"));
 

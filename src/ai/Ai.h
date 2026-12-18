@@ -57,12 +57,18 @@ struct AiContextSection {
     int priority = 50; // smaller values are included first
     QString locator; // optional bounded offset/address descriptor for citation grounding
     QString address; // optional function/virtual address descriptor
+    QString evidenceType = QStringLiteral("context"); // parser_fact | ghidra_interpretation | comparison_result | heuristic_observation | disassembly_interpretation | parser_finding | user_context
+    QString confidence = QStringLiteral("unverified"); // confirmed | probable | heuristic | tool_interpretation | unverified
+    QString preview; // optional short human-readable preview; derived from content when empty
 };
 
 struct AiContextBundle {
     QString text;
     QStringList evidenceIds;
     QHash<QString, QString> evidenceTitles;
+    QHash<QString, QString> evidenceTypes;
+    QHash<QString, QString> evidenceConfidences;
+    QHash<QString, QString> evidencePreviews;
     QStringList includedIds;
     QStringList omittedIds;
     int estimatedTokens = 0;

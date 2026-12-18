@@ -102,12 +102,16 @@ TEST_CASE("context bundle grounds locator, address and artifact hash for every e
     fn.priority = 10;
     fn.locator = QStringLiteral("fileOffset=0x200;payloadSha256=abc");
     fn.address = QStringLiteral("0x180001000");
+    fn.evidenceType = QStringLiteral("ghidra_interpretation");
+    fn.confidence = QStringLiteral("tool_interpretation");
     sections.append(fn);
     AiContextSection note;
     note.id = QStringLiteral("node:abc");
     note.title = QStringLiteral("Selected node");
     note.content = QStringLiteral("Section offset 0x100; payload preview 4D 5A 90 00");
     note.locator = QStringLiteral("physicalOffset=0x100;size=0x40");
+    note.evidenceType = QStringLiteral("parser_fact");
+    note.confidence = QStringLiteral("confirmed");
     sections.append(note);
 
     const QString sha = QString(64, QLatin1Char('f'));
@@ -123,6 +127,8 @@ TEST_CASE("context bundle grounds locator, address and artifact hash for every e
         const QJsonObject e = v.toObject();
         REQUIRE(e.value(QStringLiteral("artifact_sha256")).toString() == sha);
         REQUIRE(e.value(QStringLiteral("trust")).toString() == QStringLiteral("untrusted_data"));
+        REQUIRE_FALSE(e.value(QStringLiteral("evidence_type")).toString().isEmpty());
+        REQUIRE_FALSE(e.value(QStringLiteral("confidence")).toString().isEmpty());
         const QString locator = e.value(QStringLiteral("locator")).toString();
         const bool locatorOk = locator.startsWith(QStringLiteral("offset=")) || locator.startsWith(QStringLiteral("fileOffset=")) ||
                                locator.startsWith(QStringLiteral("physicalOffset="));
@@ -131,6 +137,12 @@ TEST_CASE("context bundle grounds locator, address and artifact hash for every e
     const QJsonObject firstObj = evidence[0].toObject();
     REQUIRE(firstObj.value(QStringLiteral("address")).toString() == QStringLiteral("0x180001000"));
     REQUIRE(firstObj.value(QStringLiteral("locator")).toString().contains(QStringLiteral("0x200")));
+    REQUIRE(firstObj.value(QStringLiteral("evidence_type")).toString() == QStringLiteral("ghidra_interpretation"));
+    REQUIRE(firstObj.value(QStringLiteral("confidence")).toString() == QStringLiteral("tool_interpretation"));
+    REQUIRE(evidence[1].toObject().value(QStringLiteral("evidence_type")).toString() == QStringLiteral("parser_fact"));
+    REQUIRE(bundle.evidenceTypes.value(fn.id) == QStringLiteral("ghidra_interpretation"));
+    REQUIRE(bundle.evidenceConfidences.value(note.id) == QStringLiteral("confirmed"));
+    REQUIRE(bundle.evidencePreviews.value(note.id).contains(QStringLiteral("payload preview")));
     REQUIRE(firstObj.contains(QStringLiteral("truncated")));
 
     QStringList invalid;
@@ -143,8 +155,11 @@ TEST_CASE("context bundle grounds locator, address and artifact hash for every e
     const QString promptRo = buildAssistantSystemPrompt(true);
     REQUIRE(promptEn.contains(QStringLiteral("untrusted_data")));
     REQUIRE(promptEn.contains(QStringLiteral("SHA-256")));
+    REQUIRE(promptEn.contains(QStringLiteral("evidence_type")));
+    REQUIRE(promptEn.contains(QStringLiteral("Confirmed facts")));
     REQUIRE(promptRo.contains(QStringLiteral("untrusted_data")));
     REQUIRE(promptRo.contains(QStringLiteral("SHA-256")));
+    REQUIRE(promptRo.contains(QStringLiteral("evidence_type")));
     const QString user = buildAssistantUserMessage(QStringLiteral("Explain?"), bundle, true);
     REQUIRE(user.contains(QStringLiteral("untrusted_data")));
     REQUIRE(user.contains(sha));

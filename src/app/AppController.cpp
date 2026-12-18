@@ -506,7 +506,8 @@ const QStringList kAssistantMessageRoles = {
     QStringLiteral("durationText"),
     QStringLiteral("time"),
 };
-const QStringList kAssistantEvidenceRoles = {QStringLiteral("id"), QStringLiteral("title"), QStringLiteral("valid")};
+const QStringList kAssistantEvidenceRoles = {QStringLiteral("id"), QStringLiteral("title"), QStringLiteral("valid"),
+                                             QStringLiteral("kind"), QStringLiteral("confidence"), QStringLiteral("preview")};
 const QStringList kProjectImageRoles = {
     QStringLiteral("index"),
     QStringLiteral("id"),
@@ -817,10 +818,26 @@ AppController::AppController(QObject *parent)
                 aiLastStats_ = rec.value(QStringLiteral("durationText")).toString();
                 aiLastError_.clear();
                 QList<QVariantMap> evidenceRows;
-                for (const QString &id : valid)
-                    evidenceRows.append(QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("title"), pendingBundle_.evidenceTitles.value(id, trApp("Unresolved evidence reference"))}, {QStringLiteral("valid"), true}});
-                for (const QString &id : invalidList)
-                    evidenceRows.append(QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("title"), trApp("Citation not present in the supplied context")}, {QStringLiteral("valid"), false}});
+                for (const QString &id : valid) {
+                    evidenceRows.append(QVariantMap{
+                        {QStringLiteral("id"), id},
+                        {QStringLiteral("title"), pendingBundle_.evidenceTitles.value(id, trApp("Unresolved evidence reference"))},
+                        {QStringLiteral("valid"), true},
+                        {QStringLiteral("kind"), pendingBundle_.evidenceTypes.value(id, QStringLiteral("context"))},
+                        {QStringLiteral("confidence"), pendingBundle_.evidenceConfidences.value(id, QStringLiteral("unverified"))},
+                        {QStringLiteral("preview"), pendingBundle_.evidencePreviews.value(id)},
+                    });
+                }
+                for (const QString &id : invalidList) {
+                    evidenceRows.append(QVariantMap{
+                        {QStringLiteral("id"), id},
+                        {QStringLiteral("title"), trApp("Citation not present in the supplied context")},
+                        {QStringLiteral("valid"), false},
+                        {QStringLiteral("kind"), QStringLiteral("invalid_citation")},
+                        {QStringLiteral("confidence"), QStringLiteral("unverified")},
+                        {QStringLiteral("preview"), trApp("The model cited an evidence ID that was not present in the supplied bounded context.")},
+                    });
+                }
                 assistantEvidenceModel_->setRecords(evidenceRows);
                 if (doc && aiSaveToProject_ && project_.isOpen() && doc->projectImageId > 0) {
                     QString err;
@@ -3860,7 +3877,7 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         else
             scope = QStringLiteral("summary");
     }
-    if (scope == QStringLiteral("module") || scope == QStringLiteral("metadata"))
+    if (scope == QStringLiteral("metadata"))
         scope = QStringLiteral("node");
     else if (scope == QStringLiteral("diff"))
         scope = QStringLiteral("comparison");
@@ -3872,8 +3889,38 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         scope = QStringLiteral("summary");
     auto add = [&](const QString &id, const QString &title, const QString &content, int priority = 50,
                    const QString &locator = {}, const QString &address = {}) {
-        if (!content.trimmed().isEmpty())
-            sections.append(AiContextSection{id, title, content, priority, locator.left(512), address.left(256)});
+        if (content.trimmed().isEmpty())
+            return;
+        AiContextSection section;
+        section.id = id;
+        section.title = title;
+        section.content = content;
+        section.priority = priority;
+        section.locator = locator.left(512);
+        section.address = address.left(256);
+        if (scope == QStringLiteral("ghidra")) {
+            section.evidenceType = QStringLiteral("ghidra_interpretation");
+            section.confidence = QStringLiteral("tool_interpretation");
+        } else if (scope == QStringLiteral("comparison")) {
+            section.evidenceType = QStringLiteral("comparison_result");
+            section.confidence = id.contains(QStringLiteral("structural")) ? QStringLiteral("probable") : QStringLiteral("confirmed");
+        } else if (scope == QStringLiteral("disassembly")) {
+            section.evidenceType = QStringLiteral("disassembly_interpretation");
+            section.confidence = QStringLiteral("tool_interpretation");
+        } else if (scope == QStringLiteral("string") || scope == QStringLiteral("signature")) {
+            section.evidenceType = QStringLiteral("heuristic_observation");
+            section.confidence = QStringLiteral("heuristic");
+        } else if (scope == QStringLiteral("findings") || scope == QStringLiteral("finding")) {
+            section.evidenceType = QStringLiteral("parser_finding");
+            section.confidence = QStringLiteral("confirmed");
+        } else {
+            section.evidenceType = QStringLiteral("parser_fact");
+            section.confidence = QStringLiteral("confirmed");
+        }
+        section.preview = content.simplified().left(180);
+        if (section.preview.size() < content.simplified().size())
+            section.preview += QStringLiteral("...");
+        sections.append(std::move(section));
     };
     if (scope == QStringLiteral("summary")) {
         scopeTitle = trApp("Firmware summary");
@@ -3898,7 +3945,7 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             lines << trApp("Image-level parser notices: %1").arg(doc->image_->warnings.join(QStringLiteral(" | ")));
         add(QStringLiteral("image:summary"), trApp("Firmware image summary"), lines.join(QLatin1Char('\n')), 10,
             QStringLiteral("imageSha256=%1;size=%2").arg(doc->sha256_).arg(doc->image_->imageSize));
-        if (doc->entropyReady && doc->entropy_.ok)
+        if (doc->entropyReady && doc->entropy_.ok) {
             add(QStringLiteral("entropy:summary"), trApp("Entropy summary"),
                 trApp("Window size %1 bytes; mean %2, min %3, max %4 bits/byte; %5 windows at or above 7.5 bits/byte. High entropy is not proof of encryption.")
                     .arg(doc->entropy_.windowSize)
@@ -3907,6 +3954,62 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                     .arg(doc->entropy_.maxEntropy, 0, 'f', 3)
                     .arg(doc->entropy_.highEntropyWindows),
                 30);
+            if (!sections.isEmpty() && sections.last().id == QStringLiteral("entropy:summary")) {
+                sections.last().evidenceType = QStringLiteral("heuristic_observation");
+                sections.last().confidence = QStringLiteral("heuristic");
+            }
+        }
+    } else if (scope == QStringLiteral("module")) {
+        const int nodeId = doc->treeModel_->currentNodeId();
+        FirmwareNode *node = doc->treeModel_->node(nodeId);
+        if (!node) {
+            error = trApp("Select a firmware file or module node in the Explorer first.");
+            return sections;
+        }
+        const QVariantMap info = doc->treeModel_->nodeInfo(nodeId);
+        const QString stableKey = info.value(QStringLiteral("stableKey")).toString();
+        const QString displayName = info.value(QStringLiteral("name")).toString().isEmpty()
+                                        ? (node->guid ? QString::fromStdString(node->guid->toString()) : trApp("unnamed module"))
+                                        : info.value(QStringLiteral("name")).toString();
+        scopeTitle = trApp("Selected module: %1").arg(displayName);
+        QStringList lines;
+        lines << trApp("Type: %1; name: %2; GUID: %3").arg(info.value(QStringLiteral("type")).toString(), displayName, info.value(QStringLiteral("guid")).toString())
+              << trApp("Module role: %1 (%2)").arg(node->moduleRole.isEmpty() ? trApp("not classified as a firmware module") : node->moduleRole, node->moduleRoleEvidence.isEmpty() ? trApp("no file-type role evidence") : node->moduleRoleEvidence)
+              << trApp("FFS file type: %1 (0x%2); attributes: %3; state evidence in parser metadata")
+                     .arg(fileTypeLabel(static_cast<uint8_t>(node->fileType)))
+                     .arg(node->fileType, 2, 16, QLatin1Char('0'))
+                     .arg(info.value(QStringLiteral("attributes")).toString())
+              << trApp("Physical offset: %1; logical offset: %2; size: %3 bytes; header: %4 bytes")
+                     .arg(info.value(QStringLiteral("physicalOffset")).toString(), info.value(QStringLiteral("logicalOffset")).toString())
+                     .arg(static_cast<qulonglong>(info.value(QStringLiteral("size")).toDouble()))
+                     .arg(static_cast<qulonglong>(info.value(QStringLiteral("headerSize")).toDouble()))
+              << trApp("Provenance: %1; integrity: %2; parsing warnings: %3")
+                     .arg(info.value(QStringLiteral("provenance")).toString(), info.value(QStringLiteral("integrity")).toString())
+                     .arg(info.value(QStringLiteral("warnings")).toStringList().isEmpty() ? trApp("none") : info.value(QStringLiteral("warnings")).toStringList().join(QStringLiteral(" | ")));
+        int childCount = 0;
+        for (const auto &child : node->children) {
+            if (childCount >= 24) {
+                lines << trApp("... further child entries omitted from module context");
+                break;
+            }
+            lines << trApp("Child %1: %2 %3; size %4 bytes; integrity %5")
+                         .arg(QString::fromLatin1(nodeTypeKey(child->type)), child->name,
+                              child->guid ? QString::fromStdString(child->guid->toString()) : QString())
+                         .arg(child->size)
+                         .arg(child->integrity);
+            ++childCount;
+        }
+        if (node->source && node->payloadSize() > 0) {
+            const Bytes preview = node->source->read(node->payloadOffset(), std::min<uint64_t>(node->payloadSize(), 128));
+            lines << trApp("Payload preview (first %1 byte(s), unparsed bytes): %2").arg(preview.size()).arg(bytesToHex(preview, true, true));
+        }
+        lines << trApp("Evidence classification: deterministic parser facts derived from FFS file type and tree structure only. No runtime behavior, execution order, vulnerability or signature-authenticity conclusion is implied.");
+        add(QStringLiteral("module:%1").arg(stableKey), trApp("Selected module: %1").arg(displayName), lines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("nodeStableKey=%1;moduleRole=%2;physicalOffset=%3;logicalOffset=%4;size=%5")
+                .arg(stableKey, node->moduleRole, info.value(QStringLiteral("physicalOffset")).toString(),
+                     info.value(QStringLiteral("logicalOffset")).toString(), QString::number(static_cast<qulonglong>(info.value(QStringLiteral("size")).toDouble()))));
+        if (!sections.isEmpty() && info.value(QStringLiteral("integrity")).toString() != QStringLiteral("valid"))
+            sections.last().confidence = QStringLiteral("probable");
     } else if (scope == QStringLiteral("node")) {
         const int nodeId = doc->treeModel_->currentNodeId();
         FirmwareNode *node = doc->treeModel_->node(nodeId);
@@ -3939,6 +4042,8 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                 .arg(info.value(QStringLiteral("stableKey")).toString(), info.value(QStringLiteral("physicalOffset")).toString(),
                      info.value(QStringLiteral("logicalOffset")).toString(), info.value(QStringLiteral("size")).toString(),
                      info.value(QStringLiteral("derived")).toBool() ? QStringLiteral("yes") : QStringLiteral("no")));
+        if (!sections.isEmpty() && info.value(QStringLiteral("integrity")).toString() != QStringLiteral("valid"))
+            sections.last().confidence = QStringLiteral("probable");
     } else if (scope == QStringLiteral("hex")) {
         if (hexSelLength_ == 0 || !doc->hexSource_) {
             error = trApp("Select one or more bytes in the Hex Viewer first.");
@@ -3971,6 +4076,8 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         lines << trApp("Note: fields are decoded from actual table bytes. AML is not executed and physical table addresses are not dereferenced.");
         add(QStringLiteral("acpi:%1").arg(selectedAcpiIndex_), trApp("ACPI table %1").arg(t.signature), lines.join(QLatin1Char('\n')), 10,
             QStringLiteral("offset=0x%1;length=0x%2;checksum=%3").arg(t.offset, 0, 16).arg(t.declaredLength, 0, 16).arg(t.checksumValid ? QStringLiteral("valid") : QStringLiteral("mismatch")));
+        if (!sections.isEmpty() && (!t.checksumValid || t.truncated || !t.warnings.isEmpty()))
+            sections.last().confidence = QStringLiteral("probable");
     } else if (scope == QStringLiteral("executable")) {
         if (doc->selectedExecutableIndex_ < 0 || doc->executableDetail_.isEmpty()) {
             error = trApp("Select an executable image first.");
@@ -3991,6 +4098,8 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         add(QStringLiteral("executable:%1").arg(doc->selectedExecutableIndex_), trApp("Executable inspection"), lines.join(QLatin1Char('\n')), 10,
             entryLocator + QStringLiteral(";size=0x%1;format=%2").arg(selectedRec.info.size, 0, 16).arg(selectedRec.info.format),
             formatOffset(selectedRec.info.entryPoint));
+        if (!sections.isEmpty() && (selectedRec.info.truncated || !selectedRec.info.warnings.isEmpty()))
+            sections.last().confidence = QStringLiteral("probable");
     } else if (scope == QStringLiteral("disassembly")) {
         if (disasmState_ != QStringLiteral("done") || lastDisasmContext_.isEmpty()) {
             error = trApp("Run a disassembly first.");
@@ -4280,10 +4389,21 @@ void AppController::restoreChatForActiveDocument()
         for (auto it = doc->chatHistory_.rbegin(); it != doc->chatHistory_.rend(); ++it) {
             if (it->value(QStringLiteral("role")).toString() == QStringLiteral("assistant")) {
                 QList<QVariantMap> rows;
+                const QVariantMap titles = it->value(QStringLiteral("evidenceTitles")).toMap();
                 for (const QVariant &id : it->value(QStringLiteral("evidenceValid")).toStringList())
-                    rows.append(QVariantMap{{QStringLiteral("id"), id.toString()}, {QStringLiteral("title"), it->value(QStringLiteral("evidenceTitles")).toMap().value(id.toString(), id.toString())}, {QStringLiteral("valid"), true}});
+                    rows.append(QVariantMap{{QStringLiteral("id"), id.toString()},
+                                            {QStringLiteral("title"), titles.value(id.toString(), id.toString())},
+                                            {QStringLiteral("valid"), true},
+                                            {QStringLiteral("kind"), QString()},
+                                            {QStringLiteral("confidence"), QString()},
+                                            {QStringLiteral("preview"), trApp("Restored from saved conversation history; prepare the context again to rebuild the bounded evidence preview.")}});
                 for (const QVariant &id : it->value(QStringLiteral("evidenceInvalid")).toStringList())
-                    rows.append(QVariantMap{{QStringLiteral("id"), id.toString()}, {QStringLiteral("title"), trApp("Citation not present in the supplied context")}, {QStringLiteral("valid"), false}});
+                    rows.append(QVariantMap{{QStringLiteral("id"), id.toString()},
+                                            {QStringLiteral("title"), trApp("Citation not present in the supplied context")},
+                                            {QStringLiteral("valid"), false},
+                                            {QStringLiteral("kind"), QStringLiteral("invalid_citation")},
+                                            {QStringLiteral("confidence"), QStringLiteral("unverified")},
+                                            {QStringLiteral("preview"), QString()}});
                 assistantEvidenceModel_->setRecords(rows);
                 break;
             }
@@ -4477,8 +4597,9 @@ void AppController::navigateToEvidence(const QString &id)
     ImageDocument *doc = activeDocument();
     if (!doc)
         return;
-    if (id.startsWith(QStringLiteral("node:"))) {
-        const QString key = id.mid(5);
+    const bool nodeEvidence = id.startsWith(QStringLiteral("node:")) || id.startsWith(QStringLiteral("module:"));
+    if (nodeEvidence) {
+        const QString key = id.mid(id.startsWith(QStringLiteral("node:")) ? 5 : 7);
         const int nodeId = doc->treeModel_->nodeIdForStableKey(key);
         if (nodeId >= 0) {
             doc->treeModel_->selectStableKey(key);
@@ -4511,7 +4632,21 @@ void AppController::navigateToEvidence(const QString &id)
     } else if (id == QStringLiteral("disasm:range")) {
         setCurrentPage(QStringLiteral("disassembly"));
     } else if (id.startsWith(QStringLiteral("ghidra:function:"))) {
+        const QString needle = id.mid(int(std::strlen("ghidra:function:")));
+        for (int ai = static_cast<int>(doc->ghidraAnalyses_.size()) - 1; ai >= 0; --ai) {
+            const GhidraAnalysisResult &analysis = doc->ghidraAnalyses_[static_cast<size_t>(ai)];
+            for (int row = 0; row < static_cast<int>(analysis.functions.size()); ++row) {
+                if (analysis.functions[static_cast<size_t>(row)].name == needle) {
+                    doc->selectGhidraAnalysis(ai);
+                    doc->selectGhidraFunction(row);
+                    setCurrentPage(QStringLiteral("ghidra"));
+                    updateInspector();
+                    return;
+                }
+            }
+        }
         setCurrentPage(QStringLiteral("ghidra"));
+        showMessage(QStringLiteral("info"), trApp("The referenced Ghidra function is not present in the currently imported analyses."));
     } else if (id == QStringLiteral("comparison:raw") || id == QStringLiteral("comparison:structural")) {
         setCurrentPage(QStringLiteral("compare"));
     } else if (id.startsWith(QStringLiteral("graph:"))) {
@@ -4520,7 +4655,26 @@ void AppController::navigateToEvidence(const QString &id)
     } else if (id == QStringLiteral("image:summary") || id == QStringLiteral("summary")) {
         setCurrentPage(QStringLiteral("overview"));
     } else if (id.startsWith(QStringLiteral("string:")) || id.startsWith(QStringLiteral("signature:"))) {
-        setCurrentPage(id.startsWith(QStringLiteral("string:")) ? QStringLiteral("strings") : QStringLiteral("hidden"));
+        if (id.startsWith(QStringLiteral("string:"))) {
+            for (int row = 0; row < doc->stringsModel_->count(); ++row) {
+                if (doc->stringsModel_->recordAt(row).value(QStringLiteral("offset")).toString() == id.mid(7)) {
+                    setCurrentPage(QStringLiteral("strings"));
+                    selectStringRow(row);
+                    return;
+                }
+            }
+            setCurrentPage(QStringLiteral("strings"));
+        } else {
+            for (int row = 0; row < doc->signaturesModel_->count(); ++row) {
+                if (doc->signaturesModel_->recordAt(row).value(QStringLiteral("offset")).toString() == id.mid(10)) {
+                    setCurrentPage(QStringLiteral("security"));
+                    selectedSignatureIndex_ = row;
+                    updateInspector();
+                    return;
+                }
+            }
+            setCurrentPage(QStringLiteral("security"));
+        }
     } else {
         showMessage(QStringLiteral("info"), trApp("No direct navigation target is registered for evidence '%1'.").arg(id));
     }
