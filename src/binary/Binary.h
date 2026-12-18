@@ -63,7 +63,10 @@ public:
     [[nodiscard]] Bytes all() const;
 };
 
-/// Read-only memory-mapped file. The mapping keeps the file data alive after close(fd).
+/// Read-only immutable memory-mapped file snapshot. At open time the regular file is copied
+/// into an unlinked application-private snapshot and mapped read-only, so later in-place
+/// modification, truncation, rename, replacement or deletion of the source path cannot change
+/// analyzed bytes or raise SIGBUS. Path identity metadata is retained to report provenance drift.
 class FileByteSource final : public ByteSource {
 public:
     static std::shared_ptr<FileByteSource> open(const QString &path);
@@ -76,12 +79,25 @@ public:
     [[nodiscard]] Bytes read(uint64_t offset, uint64_t length) const override;
     void releaseRange(uint64_t offset, uint64_t length) const noexcept override;
     [[nodiscard]] const QString &path() const noexcept { return path_; }
+    [[nodiscard]] bool isImmutableSnapshot() const noexcept { return true; }
+    /// True when the source path still resolves to the same regular file identity/size/timestamps
+    /// observed when the immutable snapshot was captured. This detects replacement, truncation,
+    /// deletion and in-place rewrites without affecting the snapshot bytes.
+    [[nodiscard]] bool originalIdentityUnchanged(QString *reason = nullptr) const;
+    [[nodiscard]] uint64_t originalSize() const noexcept { return originalSize_; }
+    [[nodiscard]] uint64_t originalDevice() const noexcept { return deviceId_; }
+    [[nodiscard]] uint64_t originalInode() const noexcept { return inodeId_; }
 
 private:
     FileByteSource(QString path, uint64_t size, const uint8_t *data);
     QString path_;
     uint64_t size_ = 0;
     const uint8_t *data_ = nullptr;
+    uint64_t originalSize_ = 0;
+    uint64_t deviceId_ = 0;
+    uint64_t inodeId_ = 0;
+    int64_t mtimeNs_ = 0;
+    int64_t ctimeNs_ = 0;
 };
 
 /// Owned in-memory byte stream, used for derived/decoded data and test fixtures.

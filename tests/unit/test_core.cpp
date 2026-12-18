@@ -140,6 +140,102 @@ TEST_CASE("byte sources enforce bounds", "[core][binary]")
     REQUIRE_THROWS_AS(FileByteSource::open(temp.path()), BinaryError);
 }
 
+TEST_CASE("file byte source uses immutable snapshots across source lifecycle faults", "[core][source][lifecycle]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    QByteArray original(256 * 1024, 'A');
+    for (qsizetype i = 0; i < original.size(); i += 4096)
+        original[i] = static_cast<char>('0' + (i / 4096) % 10);
+    const QString path = temp.filePath(QStringLiteral("snapshot-source.bin"));
+    REQUIRE(writeFile(path, original));
+    const QString originalHash = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(original.constData()), static_cast<size_t>(original.size())));
+
+    auto mapped = FileByteSource::open(path);
+    REQUIRE(mapped->isImmutableSnapshot());
+    REQUIRE(mapped->size() == static_cast<uint64_t>(original.size()));
+    REQUIRE(mapped->originalSize() == static_cast<uint64_t>(original.size()));
+    REQUIRE(mapped->originalInode() != 0);
+    QString reason;
+    REQUIRE(mapped->originalIdentityUnchanged(&reason));
+    REQUIRE(reason.isEmpty());
+    REQUIRE(sha256Hex(*mapped) == originalHash);
+
+    // Concurrent readers keep observing the immutable snapshot even while the source is modified,
+    // truncated, renamed and finally deleted. No SIGBUS or torn bytes may occur.
+    QFile source(path);
+    REQUIRE(source.open(QIODevice::ReadWrite));
+    REQUIRE(source.seek(0));
+    REQUIRE(source.write(QByteArray(128 * 1024, 'X')) == 128 * 1024);
+    source.flush();
+    REQUIRE_FALSE(mapped->originalIdentityUnchanged(&reason));
+    REQUIRE((reason.contains(QStringLiteral("size"), Qt::CaseInsensitive) || reason.contains(QStringLiteral("metadata"), Qt::CaseInsensitive) ||
+             reason.contains(QStringLiteral("identity"), Qt::CaseInsensitive)));
+    REQUIRE(sha256Hex(*mapped) == originalHash);
+    REQUIRE(source.resize(7));
+    source.close();
+    REQUIRE_FALSE(mapped->originalIdentityUnchanged(&reason));
+    REQUIRE(reason.contains(QStringLiteral("size"), Qt::CaseInsensitive));
+    REQUIRE(toQByteArray(mapped->read(0, 16)) == original.left(16));
+    REQUIRE(sha256Hex(*mapped) == originalHash);
+
+    // A rename/move is observable as identity/path drift but never changes mapped bytes.
+    const QString movedPath = temp.filePath(QStringLiteral("snapshot-moved.bin"));
+    REQUIRE(::rename(QFile::encodeName(path).constData(), QFile::encodeName(movedPath).constData()) == 0);
+    REQUIRE_FALSE(mapped->originalIdentityUnchanged(&reason));
+    REQUIRE(reason.contains(QStringLiteral("no longer accessible"), Qt::CaseInsensitive));
+    REQUIRE(sha256Hex(*mapped) == originalHash);
+
+    // Replacement at the original path is detected; the old snapshot remains independent.
+    REQUIRE(writeFile(path, QByteArray("replacement bytes")));
+    REQUIRE_FALSE(mapped->originalIdentityUnchanged(&reason));
+    REQUIRE(reason.contains(QStringLiteral("different file identity")));
+
+    std::vector<uint64_t> lengths(4, 0);
+    std::vector<QString> hashes(4);
+    std::vector<std::thread> readers;
+    for (int t = 0; t < 4; ++t) {
+        readers.emplace_back([&, t]() {
+            Bytes all = mapped->read(0, mapped->size());
+            lengths[static_cast<size_t>(t)] = static_cast<uint64_t>(all.size());
+            hashes[static_cast<size_t>(t)] = sha256Hex(all);
+        });
+    }
+    REQUIRE(::unlink(QFile::encodeName(path).constData()) == 0);
+    for (std::thread &t : readers)
+        t.join();
+    for (int t = 0; t < 4; ++t) {
+        REQUIRE(lengths[static_cast<size_t>(t)] == static_cast<uint64_t>(original.size()));
+        REQUIRE(hashes[static_cast<size_t>(t)] == originalHash);
+    }
+
+    // Special files, symlinks and unreadable permissions fail explicitly.
+    const QString linkPath = temp.filePath(QStringLiteral("source-link.bin"));
+    REQUIRE(writeFile(movedPath, original));
+    REQUIRE(::symlink(QFile::encodeName(movedPath).constData(), QFile::encodeName(linkPath).constData()) == 0);
+    REQUIRE_THROWS_WITH(FileByteSource::open(linkPath), Catch::Matchers::ContainsSubstring("symbolic link"));
+
+    const QString fifoPath = temp.filePath(QStringLiteral("source.fifo"));
+    REQUIRE(::mkfifo(QFile::encodeName(fifoPath).constData(), 0600) == 0);
+    REQUIRE_THROWS_WITH(FileByteSource::open(fifoPath), Catch::Matchers::ContainsSubstring("regular file"));
+    REQUIRE_THROWS_WITH(FileByteSource::open(QStringLiteral("/dev/null")), Catch::Matchers::ContainsSubstring("regular file"));
+
+    const QString unreadablePath = temp.filePath(QStringLiteral("unreadable.bin"));
+    REQUIRE(writeFile(unreadablePath, QByteArray("secret")));
+    REQUIRE(::chmod(QFile::encodeName(unreadablePath).constData(), 0000) == 0);
+    if (::geteuid() != 0)
+        REQUIRE_THROWS_AS(FileByteSource::open(unreadablePath), BinaryError);
+    ::chmod(QFile::encodeName(unreadablePath).constData(), 0600);
+
+    // Empty snapshots keep stable identity and range checks.
+    const QString emptyPath = temp.filePath(QStringLiteral("empty-snapshot.bin"));
+    REQUIRE(writeFile(emptyPath, QByteArray()));
+    auto empty = FileByteSource::open(emptyPath);
+    REQUIRE(empty->size() == 0);
+    REQUIRE(empty->originalIdentityUnchanged(&reason));
+    REQUIRE_THROWS_AS(empty->read(0, 1), BinaryError);
+}
+
 TEST_CASE("GUID on-disk mixed endianness and canonical text", "[core][guid]")
 {
     const auto parsed = Guid::parse("00112233-4455-6677-8899-aabbccddeeff");

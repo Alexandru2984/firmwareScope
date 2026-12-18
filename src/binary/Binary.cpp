@@ -1,9 +1,11 @@
 #include "binary/Binary.h"
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -11,6 +13,26 @@
 #include <unistd.h>
 
 namespace fs {
+
+namespace {
+
+int64_t statMtimeNs(const struct stat &st)
+{
+    return static_cast<int64_t>(st.st_mtim.tv_sec) * 1000000000LL + static_cast<int64_t>(st.st_mtim.tv_nsec);
+}
+
+int64_t statCtimeNs(const struct stat &st)
+{
+    return static_cast<int64_t>(st.st_ctim.tv_sec) * 1000000000LL + static_cast<int64_t>(st.st_ctim.tv_nsec);
+}
+
+bool sameSourceIdentity(const struct stat &a, const struct stat &b)
+{
+    return a.st_dev == b.st_dev && a.st_ino == b.st_ino && a.st_size == b.st_size &&
+           statMtimeNs(a) == statMtimeNs(b) && statCtimeNs(a) == statCtimeNs(b);
+}
+
+} // namespace
 
 bool checkedAdd(uint64_t a, uint64_t b, uint64_t &out) noexcept
 {
@@ -77,37 +99,165 @@ FileByteSource::~FileByteSource()
 std::shared_ptr<FileByteSource> FileByteSource::open(const QString &path)
 {
     const QByteArray encoded = QFile::encodeName(path);
-    const int fd = ::open(encoded.constData(), O_RDONLY | O_CLOEXEC);
-    if (fd < 0)
-        throw BinaryError("cannot open file: " + std::string(std::strerror(errno)), 0);
-
-    struct stat st {};
-    if (::fstat(fd, &st) != 0) {
+    // O_NOFOLLOW rejects symlinks atomically; O_NONBLOCK avoids blocking on FIFOs before fstat.
+    const int srcFd = ::open(encoded.constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (srcFd < 0) {
         const int saved = errno;
-        ::close(fd);
+        if (saved == ELOOP)
+            throw BinaryError("input is a symbolic link; open the regular file directly", 0);
+        throw BinaryError("cannot open file: " + std::string(std::strerror(saved)), 0);
+    }
+    struct stat initial {};
+    if (::fstat(srcFd, &initial) != 0) {
+        const int saved = errno;
+        ::close(srcFd);
         throw BinaryError("cannot stat file: " + std::string(std::strerror(saved)), 0);
     }
-    if (!S_ISREG(st.st_mode)) {
-        ::close(fd);
+    if (!S_ISREG(initial.st_mode)) {
+        ::close(srcFd);
         throw BinaryError("input is not a regular file", 0);
     }
-    const uint64_t size = static_cast<uint64_t>(st.st_size);
-    if (size == 0) {
-        ::close(fd);
-        return std::shared_ptr<FileByteSource>(new FileByteSource(path, 0, nullptr));
+    if (initial.st_size < 0) {
+        ::close(srcFd);
+        throw BinaryError("input file has a negative size", 0);
     }
-    if (size > static_cast<uint64_t>(std::numeric_limits<size_t>::max())) {
-        ::close(fd);
+    const uint64_t size = static_cast<uint64_t>(initial.st_size);
+    if (size > static_cast<uint64_t>(std::numeric_limits<size_t>::max()) ||
+        size > static_cast<uint64_t>(std::numeric_limits<off_t>::max())) {
+        ::close(srcFd);
         throw BinaryError("file is too large to map", 0);
     }
-    void *map = ::mmap(nullptr, static_cast<size_t>(size), PROT_READ, MAP_PRIVATE, fd, 0);
+    if (size == 0) {
+        ::close(srcFd);
+        auto source = std::shared_ptr<FileByteSource>(new FileByteSource(path, 0, nullptr));
+        source->originalSize_ = 0;
+        source->deviceId_ = static_cast<uint64_t>(initial.st_dev);
+        source->inodeId_ = static_cast<uint64_t>(initial.st_ino);
+        source->mtimeNs_ = statMtimeNs(initial);
+        source->ctimeNs_ = statCtimeNs(initial);
+        return source;
+    }
+
+    // Copy into an unlinked private snapshot file. A mapped snapshot is immutable with respect
+    // to source mutation/truncation/rename/replacement and stays clean page-cache backed so
+    // releaseRange can still evict pages. Retry if the source metadata changes mid-copy.
+    int snapshotFd = -1;
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        struct stat before {};
+        if (::fstat(srcFd, &before) != 0) {
+            const int saved = errno;
+            ::close(srcFd);
+            if (snapshotFd >= 0)
+                ::close(snapshotFd);
+            throw BinaryError("cannot stat file: " + std::string(std::strerror(saved)), 0);
+        }
+        if (!S_ISREG(before.st_mode) || static_cast<uint64_t>(before.st_size) != size) {
+            if (snapshotFd >= 0)
+                ::close(snapshotFd);
+            ::close(srcFd);
+            throw BinaryError("input file changed or was truncated while creating immutable evidence snapshot", 0);
+        }
+        QString tmpl = QDir(QDir::tempPath()).absoluteFilePath(QStringLiteral("firmwarescope-snapshot-XXXXXX"));
+        QByteArray tmplEncoded = QFile::encodeName(tmpl);
+        snapshotFd = ::mkstemp(tmplEncoded.data());
+        if (snapshotFd < 0) {
+            const int saved = errno;
+            ::close(srcFd);
+            throw BinaryError("cannot create immutable snapshot file: " + std::string(std::strerror(saved)), 0);
+        }
+        ::unlink(tmplEncoded.constData());
+        ::fcntl(snapshotFd, F_SETFD, FD_CLOEXEC);
+        ::fchmod(snapshotFd, 0600);
+        bool copyOk = true;
+        bool sourceShort = false;
+        uint64_t copied = 0;
+        std::vector<uint8_t> buffer(256 * 1024);
+        while (copied < size) {
+            const size_t chunk = static_cast<size_t>(std::min<uint64_t>(buffer.size(), size - copied));
+            const ssize_t got = ::pread(srcFd, buffer.data(), chunk, static_cast<off_t>(copied));
+            if (got < 0) {
+                if (errno == EINTR)
+                    continue;
+                copyOk = false;
+                break;
+            }
+            if (got == 0) {
+                sourceShort = true;
+                break;
+            }
+            size_t written = 0;
+            while (written < static_cast<size_t>(got)) {
+                const ssize_t w = ::write(snapshotFd, buffer.data() + written, static_cast<size_t>(got) - written);
+                if (w < 0) {
+                    if (errno == EINTR)
+                        continue;
+                    copyOk = false;
+                    break;
+                }
+                written += static_cast<size_t>(w);
+            }
+            if (!copyOk)
+                break;
+            copied += static_cast<uint64_t>(got);
+        }
+        struct stat after {};
+        const bool sourceStatOk = ::fstat(srcFd, &after) == 0;
+        if (!copyOk || sourceShort || copied != size || !sourceStatOk || !sameSourceIdentity(before, after)) {
+            ::close(snapshotFd);
+            snapshotFd = -1;
+            if (!copyOk && errno != EINTR) {
+                ::close(srcFd);
+                throw BinaryError("cannot copy file into immutable evidence snapshot", 0);
+            }
+            continue;
+        }
+        initial = after;
+        break;
+    }
+    ::close(srcFd);
+    if (snapshotFd < 0)
+        throw BinaryError("input file changed or was truncated while creating immutable evidence snapshot", 0);
+
+    void *map = ::mmap(nullptr, static_cast<size_t>(size), PROT_READ, MAP_PRIVATE, snapshotFd, 0);
     const int saved = errno;
-    ::close(fd);
+    ::close(snapshotFd);
     if (map == MAP_FAILED)
-        throw BinaryError("cannot map file read-only: " + std::string(std::strerror(saved)), 0);
+        throw BinaryError("cannot map immutable snapshot read-only: " + std::string(std::strerror(saved)), 0);
     ::madvise(map, static_cast<size_t>(size), MADV_RANDOM);
-    return std::shared_ptr<FileByteSource>(
+    auto source = std::shared_ptr<FileByteSource>(
         new FileByteSource(path, size, static_cast<const uint8_t *>(map)));
+    source->originalSize_ = size;
+    source->deviceId_ = static_cast<uint64_t>(initial.st_dev);
+    source->inodeId_ = static_cast<uint64_t>(initial.st_ino);
+    source->mtimeNs_ = statMtimeNs(initial);
+    source->ctimeNs_ = statCtimeNs(initial);
+    return source;
+}
+
+bool FileByteSource::originalIdentityUnchanged(QString *reason) const
+{
+    auto fail = [&](const QString &message) {
+        if (reason)
+            *reason = message;
+        return false;
+    };
+    const QByteArray encoded = QFile::encodeName(path_);
+    struct stat st {};
+    if (::lstat(encoded.constData(), &st) != 0)
+        return fail(QStringLiteral("source path is no longer accessible (renamed, moved or deleted?)"));
+    if (S_ISLNK(st.st_mode))
+        return fail(QStringLiteral("source path was replaced by a symbolic link"));
+    if (!S_ISREG(st.st_mode))
+        return fail(QStringLiteral("source path no longer resolves to a regular file"));
+    if (static_cast<uint64_t>(st.st_dev) != deviceId_ || static_cast<uint64_t>(st.st_ino) != inodeId_)
+        return fail(QStringLiteral("source path now refers to a different file identity (replaced or moved)"));
+    if (static_cast<uint64_t>(st.st_size) != originalSize_)
+        return fail(QStringLiteral("source file size changed after the immutable snapshot was captured"));
+    if (statMtimeNs(st) != mtimeNs_ || statCtimeNs(st) != ctimeNs_)
+        return fail(QStringLiteral("source file metadata changed after the immutable snapshot was captured"));
+    if (reason)
+        reason->clear();
+    return true;
 }
 
 Bytes FileByteSource::read(uint64_t offset, uint64_t length) const
