@@ -9,7 +9,7 @@ FirmwareScope 0.6.0: multi-format offline firmware reverse-engineering and foren
 - 0.5.0 docs/evidence commit: `0a40c56`
 - 0.5.0 CI runs `50371016439` and `50372847233` passed all six jobs.
 - 0.6.0 implementation commit: `1fbd95d`; 0.6.0 docs commit: `35d00c5`; Qt 6.4 compatibility fix: `28e5c8a9d6096505e5d12122dc85d4e7da2c3c65`.
-- 0.6.0 remote CI run [50392069622](https://github.com/Alexandru2984/firmwareScope/actions/runs/50392069622) on `28e5c8a` passed all six jobs (an earlier run 50391754527 failed linux-debug compile on Qt 6.4 lacking `QVector::assign`, fixed). Final docs/package evidence commit follows.
+- 0.6.0 remote CI run [50395346209](https://github.com/Alexandru2984/firmwareScope/actions/runs/50395346209) on `6f5b1a8` passed all six jobs; prior code run 50392069622 on `28e5c8a` also passed all six (earlier run 50391754527 failed linux-debug compile on Qt 6.4 lacking `QVector::assign`, fixed). Docs run 50394008833 stalled and was cancelled before the successful dispatch rerun. Final package-evidence docs commit follows.
 
 ## Completed 0.6.0 implementation
 1. **Embedded multi-format architecture (`src/formats`)**: structural probes + bounded parsers for TRX, uImage (header/payload CRC, multi-file, gzip/LZMA/Zstd), FIT/FDT, SquashFS 4, CramFS, CPIO newc/CRC (standard combined header+name alignment, hardlinks/traversal warnings), ext2/3/4 (extents/indirect/directories/fast symlinks), UBI/UBIFS metadata, gzip/XZ/LZMA-alone/Zstd wrappers, PE/TE/ELF/ACPI delegation, lazy content readers, derived provenance, explicit malformed/unsupported/truncated reporting and CLI/GUI integration.
@@ -31,7 +31,7 @@ FirmwareScope 0.6.0: multi-format offline firmware reverse-engineering and foren
 - ASan/UBSan: 95 passed + 1 skipped of 96; TSan core excluding `integration:tst_ai`: 94 passed + 1 skipped of 95.
 - Fuzz: 56,480 executions / 21 s, 15 seeds, no findings; clang-format 18 clean on 120 files.
 - Reproducible Release A/B: `firmwareScope a5b466d9…ba44f6` / `firmware_workload 66f7226a…ed2a` (exact hashes in `docs/checkpoint.md`).
-- CPack: `FirmwareScope-0.6.0-Linux-x86_64.tar.gz` 4,356,858 bytes SHA-256 `9338b9b3d2a484c59059bd02f953f7a8cdcc4b3a4399a6e408e1ee2fffb672c3`; extracted `FirmwareScope 0.6.0`, `doctor --json` ok/schema 4/app 0.6.0/parser 0.6.0.
+- CPack: `FirmwareScope-0.6.0-Linux-x86_64.tar.gz` 4,356,922 bytes SHA-256 `3ebe9e0491fe4a107b9af23c9bd46b14f44b6138975697d769a5a02353b7b4b1`; extracted `FirmwareScope 0.6.0`, `doctor --json` ok/schema 4/app 0.6.0/parser 0.6.0.
 - Real inputs: RAX40 4,602 nodes/3,738 files/2 filesystems/8,658,816 decompressed bytes/277 exe/304 libs/145 modules/467 packages; OpenWrt 1,402 nodes/1,069 files/46 exe/48 libs/67 modules/152 packages; ASUS 303 805 modules/573 depex/0 cycles and 10 certs (1 untrusted, 9 metadata-only, 0 trusted); ASUS 317 808 modules/575 depex/0 cycles; ASUS 303 bundle 1,577,629 bytes/271 evidence links.
 
 ## Honest blockers / limitations (current)
@@ -39,7 +39,7 @@ FirmwareScope 0.6.0: multi-format offline firmware reverse-engineering and foren
 - PE Authenticode SpcIndirectDataContent image-digest binding is not implemented; BZip2/LZ4 wrappers, UBIFS semantic extraction, ext encryption/inline/bigalloc content, SquashFS unsupported compression and vendor-specific containers remain explicitly unsupported. No external SPDX/CycloneDX schema validator used (internal structural validators only).
 - Physical desktop/screen-reader/HiDPI/dialog testing remains manual; Romanian translations are machine-assisted/drafted and need native-speaker review.
 - Real Ghidra 10.4/11.x execution and interactive Ghidra GUI launch remain unverified/fake-installation checks only. Vendor input tmpfs prevents storage cold-I/O measurements.
-- Remote CI for the code commit is verified (run 50392069622); final documentation-only commit CI is not separately claimed until checked.
+- Remote CI run [50395346209](https://github.com/Alexandru2984/firmwareScope/actions/runs/50395346209) on commit `6f5b1a8` is verified for all six jobs; this final package-evidence commit is documentation-only and does not alter code/tests.
 
 ## Next concrete steps after checkpoint
 1. Verify final repro log matches documented hashes, commit code/docs, push, and check all six remote CI jobs; record actual run result honestly.
