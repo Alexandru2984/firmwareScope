@@ -40,6 +40,22 @@ Implementation: `compareStructures`. Covers parsed firmware volumes, their direc
 
 Each entry has kind (`added`, `removed`, `content-changed`, `metadata-changed`, `moved`), category, node type, name, GUID, details, stable tree keys, old/new physical offsets/sizes, old/new hashes where applicable, confidence, parser uncertainty flags and `depth`. Exports: JSON (`firmwarescope.structural-comparison.v1`, methodology `firmwarescope.comparison.methodology.v2`), CSV (all fields, formula-protected) and self-contained HTML. Comparison exports are deterministic: identical inputs produce byte-identical JSON/CSV/HTML (no wall-clock timestamps). Reports include A/B names and SHA-256 values, summary counts, warnings and limitations.
 
+## Revision comparison, string sets and reports (0.2.0)
+
+`compareRevisions(input)` composes the structural comparison with:
+- **Exact unique extracted string sets** (`compareExtractedStrings`): considers up to 200,000 extracted strings/side, reports unique A/B/common/onlyA/onlyB counts and deterministic first 200 samples per side (discovery order), truncation when caps hit. String extraction is heuristic; set presence/absence does not prove behavior or intent; no binary payload is included in the string report.
+- **Category summary counts**: executable-category changes, relocation-metadata changes, metadata changes, padding-only and compression-only entries derived from structural entries.
+- **Optional imported function comparison**: when both revisions have completed Ghidra analyses, includes `compareGhidraAnalyses` classes and details; otherwise records a warning and `functionsCompared=false` rather than guessing.
+- **Evidence summary**: one deterministic sentence summary covering observed structural counts, category counts, string-set counts, function match classes and explicit limitation that identical hashes alone, relocation-only differences, or decompiler text are not claimed as semantic equivalence.
+- **Methodology v3** (`firmwarescope.comparison.methodology.v3`).
+
+`renderRevisionComparisonExport(comparison, format, nameA, nameB, shaA, shaB, error)` supports deterministic JSON and self-contained HTML (no wall-clock timestamp):
+- JSON schema `firmwarescope.comparison-report.v2` includes images/hashes, nested structural comparison object, summary category counts, `evidenceSummary`, strings counts/samples, functions compared/counts/entries (bounded 500) with confidence/details/change flags, warnings and limitations.
+- HTML includes escaped inputs/evidence summary, structural differences table, string samples table, function comparison table and limitations.
+- The legacy structural-only export (`firmwarescope.structural-comparison.v1`, CSV/HTML/JSON) remains available for callers and existing tests; CSV remains structural-only. Compare workspace exports JSON/HTML using the v2 report and displays evidence summary plus bounded side-by-side structural hex excerpts in addition to raw side-by-side excerpts. Structural/raw evidence navigation to tree/hex is retained.
+
+Independent synthetic revision tests validate combined structural+string+function reports, deterministic JSON/HTML output, missing-one-side handling and property identity/symmetry/accounting. Real vendor revision comparison (ASUS ROG Strix G16 G614FM 303/317) remains unperformed because images were not supplied/downloaded.
+
 ## Ghidra function comparison
 
 Implementation: `compareGhidraAnalyses` (optional integration). Matching stages:

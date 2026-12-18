@@ -1,55 +1,58 @@
 # Known Limitations and Non-Goals
 
-## Format and parser limitations
+## Firmware/platform parsing
 
-- **LZMA-F86** and unknown GUID-defined processing are recognized but not decoded; no vendor algorithm is guessed. UEFI standard compression (type 1) and Tiano-compatible GUID-defined compression (version 2) use a bounded audited EDK2-derived decoder with input/output/ratio/time limits and cancellation; failures keep raw bytes accessible and are marked invalid/unsupported.
-- Section-bearing files: only known section-bearing FFS file types (0x02–0x0F) are parsed for sections; RAW (0x01), PAD (0xF0), vendor/unknown file types expose a raw payload (the UI/API do not claim sections inside them).
-- The parser is strict about volume/file/section boundaries and reports confirmed inconsistencies, but it is not a complete implementation of every vendor extension, alignment quirk or PI specification feature (e.g. block-map erase-polarity physical layout checks, FFS state-machine semantics beyond raw display, capsule vendor layouts, FMP dependency/version semantics).
-- Compressed section sizes/counts are clamped and flagged when truncated; once a corrupt section/file size cannot establish the next boundary, remaining siblings inside that parent are not guessed.
-- Capsule support validates documented headers and FMP item bounds; generic capsule payload semantics are vendor-specific and not interpreted.
-- ACPI: embedded table discovery is intentionally conservative (recognized signature + checksum + plausible fields + bounds), so damaged/checksum-invalid tables embedded inside an image are not reported (offset-zero explicitly supplied invalid table is still displayed and flagged). AML is never decoded/executed. RSDT/XSDT/RSDP physical addresses are never dereferenced. Table field decoders are summaries for supported tables, not full ACPI object validation.
-- Executables: imports/exports/relocations/debug names are capped; malformed tables are flagged; certificate signatures/chains/revocation/trust anchors are never verified. PE checksum is not validated (value exported with `checksumVerified=false`). TE import/export directories are not assumed. Executables > 64 MiB skip executable parsing. ELF symbol classification is basic and does not resolve versions/IFUNC semantics. LIEF is not integrated; see `docs/executable-analysis.md` for the pinned-candidate evaluation and native-parser coverage.
-- Disassembly is bounded linear Capstone disassembly; it is not recursive-descent control-flow recovery, does not discover function boundaries or data, and does not claim x86 segments/privilege semantics.
-- Raw string/UTF-16 extraction is heuristic; irregular data can produce false-positive UTF-16 candidates. UTF-16 scanning only starts at even source offsets.
+- **UEFI compression**: standard (type 1) and Tiano-compatible GUID-defined (version 2) sections decode with a bounded audited EDK2-derived decoder; input/output/ratio/time/cancellation limits and non-zero trailing data rejection apply. LZMA GUID sections use liblzma. LZMA-F86 (`D42AE6BD-...`) and unknown GUID processing remain recognized but **not decoded**; unsupported/corrupt streams retain raw bytes and are marked unsupported/invalid, never labelled decoded.
+- **Structure scanner**: Intel flash descriptor regions are decoded conservatively from documented signature/FLREG fields and clamped/marked unsupported when bounds are inconsistent. Intel microcode validation requires header version 1, 1024-aligned total size, bounded fields and 32-bit zero-sum checksum; scanning is bounded to the first 64 MiB and 256 entries. AMD PSP `$PSP`/`$PS2` recognition is conservative/probable; vendor entry types are reported as raw fields and not interpreted. Unknown vendor structures are not guessed.
+- **Module roles** are derived only from FFS file-type values (PEI/DXE/SMM/MM/combined); no role is inferred from names, UI strings or payload similarity.
+- Section-bearing files: only known section-bearing FFS file types (0x02–0x0F) are parsed for sections; RAW/PAD/vendor/unknown file types expose a raw payload. Parser checks volume/file/section boundaries and common checksums, not every vendor extension, alignment quirk or PI feature. Capsule vendor layouts are not interpreted. ACPI embedded discovery is conservative; AML is never decoded/executed and physical RSDT/XSDT/RSDP addresses are never dereferenced.
+- **Executables**: PE/TE/ELF metadata/imports/exports/relocations/segments are bounded summaries; malformed tables are flagged; certificates/signatures/trust chains are never verified; PE checksum is exported with `checksumVerified=false`-style wording, not validated. TE import/export directories are not assumed. Executables >64 MiB skip executable parsing. ELF symbol classification is basic. LIEF is evaluated but not integrated. Address-to-file mapping may be unavailable, virtual-tail-only or ambiguous; ambiguous mappings are never guessed.
+- Disassembly is bounded linear Capstone disassembly, not recursive-descent control-flow/function recovery and not execution. Raw string extraction is heuristic.
 
-## Comparison limitations
+## Comparison
 
-- Raw comparison resynchronizes only within the configured lookahead (64 KiB default). Blocks with no in-lookahead match are reported as replaced blocks; segments beyond the display/storage cap are counted in totals but not listed.
-- Structural comparison covers parsed UEFI volumes, files, direct sections and recursively matched nested/decoded sections of matched files. Unsupported compressed payloads are compared as raw bytes, not decoded structures; ACPI/executables are only compared when inside the described executable sections. Duplicate GUIDs are paired deterministically and moved-file identity is labeled `probable`; changed GUID + changed content is removed+added. Padding-only, compression-only, nested-content, executable/relocation-metadata and metadata changes are classified with explicit flags; relocation-only equivalence is never claimed merely from changed bytes.
-- Ghidra function comparison is heuristic beyond symbol identity/normalized instruction sequences; similar pseudocode/instruction structure is not semantic equivalence.
+- Raw comparison resynchronizes only within the configured lookahead (64 KiB default); blocks with no in-lookahead match are reported as replaced. Segment storage is capped (total count retained). Incompletely different data can be represented as large replaced blocks.
+- Structural comparison covers parsed UEFI volumes/files/direct sections and recursively matched nested/decoded sections; unsupported compressed payloads are compared as raw bytes, not structures. ACPI/executables are compared only when inside described sections. Duplicate GUIDs pair deterministically; content-identical moves are `probable`, not certain. Padding-only/compression-only/relocation-metadata/executable/content/metadata classification is explicit, but **matching hashes/relocation metadata never establishes semantic equivalence**.
+- String-set comparison is set membership over bounded heuristic extraction; it does not prove intent/behavior. Ghidra function matching beyond unique symbol identity is heuristic (`normalized-sequence`, `approximate`, `ambiguous`); decompiled text is tool interpretation, not verified source. Revision report JSON/HTML do not establish security conclusions.
+- Real ASUS ROG Strix G16 G614FM 303/317 comparison remains unperformed; no vendor firmware was supplied or downloaded.
 
-## Ghidra
+## Persistent knowledge layer
 
-- **Real Ghidra execution was not verified** because Ghidra is not installed in the development environment. `FirmwareScopeExport.java` was written against documented Ghidra APIs but has not been compiled by a real Ghidra installation here.
-- TE headless import is not implemented; PE32/PE32+/ELF32/ELF64 only. GUI launch relies on `ghidraRun <projectDir> <projectName>`; real behavior is unverified.
-- Ghidra results may be incomplete, truncated by caps, or affected by analysis timeouts; warnings are imported and shown.
+- Indexes bounded metadata/search text and navigation targets, never binary payloads. Default cap 6000 entities/image; strings ≤2000, findings ≤500, executables ≤128, Ghidra functions ≤1500/analysis (capped by global limit), symbols ≤3000, xrefs ≤2000. Truncation is flagged; older entities are not automatically pruned except through replacement/upsert or explicit image-scoped clear.
+- Search uses SQLite `LIKE` on indexed searchable text (not FTS/tokenizer/ranking); bounded pagination 100 rows/UI page (API up to 500). Search text is case-insensitive for ASCII via SQLite defaults, not locale-aware segmentation.
+- Knowledge navigation works only for images currently open; offline project entities show an explicit open/relink warning. Analysis history stores bounded metadata only.
 
 ## Local AI assistant
 
-- Only loopback endpoints; no remote providers, cloud inference or automatic server/model management.
-- One active chat request at a time; token counts are estimates (4 chars/token budget with exact JSON sizing), not tokenizer-exact.
-- Requires the user to install/run a compatible local server and select a model. Request timeout (1,000–600,000 ms, default 180,000 ms), context budget, max generated tokens, temperature, streaming and model are editable in Settings; custom headers are not exposed.
-- Local model quality varies; output is shown as unverified AI text with citation validation but can still be wrong. No tool use is provided by design.
-- AI persistence is only opt-in and only for a linked open project; it is excluded from manifest export. Export history reflects reports/manifests/comparison exports, not every preview.
-- Live verification used one bounded request (`gemma3:4b` on local Ollama). llama.cpp was verified only with a mock HTTP server (no `llama-server` installed).
+- Loopback-only endpoints (`localhost`, `127.0.0.0/8`, `::1`), no credentials/query/fragment, proxies disabled, redirects refused. No remote providers/cloud inference. One chat request at a time. Token counts are estimates (4 chars/token + exact JSON budget), not tokenizer-exact.
+- Requires user-installed local server/model; no server/model management/download. `llama.cpp` paths are mock-verified only; local Ollama `gemma3:4b` passed basic and semantic opt-in live checks.
+- Context is bounded selected evidence, not whole images; deterministic lexical retrieval ranks prepared candidate sections before serialization. Model output remains unverified, can be wrong despite citation validation; no tools/shell/network execution is provided. Persistence is opt-in and project-scoped; manifests do not export AI history. Reasoning-model hidden fields are not specially parsed.
+- The live semantic test covers one benign synthetic function/hostile string; it does not prove general model accuracy for every firmware scenario.
 
-## Localization
+## Ghidra
 
-- Romanian coverage is complete for the current catalog: all 1,471 extracted messages are translated (0 unfinished), with `tools/check_localization.py` validating placeholders and newline structure in CTest. Translations were produced with local Ollama assistance and terminology cleanup, not full native-speaker review; technical format names, brand strings and some loanwords remain intentional.
-- PDF reports use built-in Helvetica/Courier with Latin-1 text; Romanian diacritics are transliterated and other non-Latin glyphs are replaced.
-- QML uses logical pixel sizes and Qt 6 high-DPI handling with pass-through scale rounding; layouts were tested offscreen at scale factor 1.0 and 1.5, not manually on each desktop environment/DPI combination. Native file dialogs are attached to the active QML window as transient parent where available; manual dialog verification across desktop environments remains advisable.
-- Keyboard tab focus, button Enter/Space activation, tree Up/Down/Left/Right navigation, tree current-row auto-scroll and accessibility names/roles are implemented; full screen-reader verification with Orca/NVDA was not performed.
+- **Real Ghidra execution remains unverified** because no Ghidra installation exists here and no download occurred without explicit approval. `FirmwareScopeExport.java` is written against documented Ghidra APIs and packaged, but not compiled/run by a real Ghidra installation here; fake headless lifecycle/cache/provenance/mapping/comparison tests are not real-tool proof.
+- Compatibility policy: Ghidra 10.4+ minimum; Java 17+ for 10.x, Java 21+ for 11.x. Portable installer (`tools/install_ghidra_portable.py`) was offline-tested with synthetic archives; it has not downloaded an actual Ghidra release. TE headless import unsupported (Capstone disassembly remains).
+- Cache is keyed by payload SHA-256, Ghidra version, analysis parameters, timeout and script SHA-256; cache metadata stray/wrong/symlink/oversized entries are rejected. Cached project GUI launch is available only if its isolated project directory still exists under app-owned root.
+- Real Ghidra outputs may be incomplete/truncated/capped; imported mappings are `mapped`/`unmapped`/`ambiguous`/`virtual-tail` and ambiguity is never guessed. Project listing/removal is app-owned only.
+
+## Localization and UI
+
+- Romanian catalog covers **1,632/1,632 messages** (0 unfinished) with placeholder/newline checks. Translations are local-model-assisted with terminology cleanup, not native-speaker reviewed.
+- PDF uses built-in Helvetica/Courier Latin-1 text; Romanian diacritics are transliterated and non-Latin glyphs replaced.
+- UI uses Qt 6 high-DPI pass-through scaling, offscreen tests at scale 1.0 and 1.5; physical displays, frame timing, native dialogs across desktop environments, multiple filesystems, Orca/NVDA screen readers and manual desktop acceptance were not physically verified. Resizable panel widths persist via QSettings and are bounds-tested; offscreen layout tests are not a visual design certification.
+- Keyboard shortcuts and tree context menu are implemented and QML-warning-gated; manual desktop shortcut conflict testing across window managers was not performed.
 
 ## Platform, packaging, tests
 
-- Linux only. POSIX `mmap`, `openat`, `linkat`, `fsync` paths have no Windows/macOS equivalent yet.
-- Linux distribution metadata: CPack TGZ binary archive with emitted SHA-256 artifact checksum, `.desktop` entry and original SVG icon; install rules/docs/EDK2 license notice. No `.deb`/AppImage/Flatpak, `.desktop` install test on a physical desktop, AppStream metainfo (requires metadata/project license decision) or release signing/publication pipeline is included. No project license has been selected; do not redistribute until the user chooses one and third-party notices are finalized.
-- `clang-format` 18 is enforced by CI hygiene and all 65 C++/header files are formatted; TSan headless run passed 33/33 core/context/localization/packaging tests with the networking (`tst_ai`, external GLib eventfd race) and Ghidra fork/QProcess tests excluded, while normal jobs run both; local Clang 21 libFuzzer run completed 60,124 executions in 16 s; reproducible Release binaries were verified across build directories.
-- Real vendor firmware validation was not possible (no ASUS ROG Strix G16 G614FM 303/317 images were supplied). All fixtures are synthetic and no vendor image was downloaded.
-- Physical-display frame timing, screen-reader testing (Orca/NVDA), cold/warm cache, multiple filesystems and native dialog behavior across desktop environments were not physically verified; offscreen GUI event-loop gaps (including 1.5 scale), transparent-parent dialog code and 32/64/128 MiB synthetic workloads are covered by automated tools/tests.
+- Linux only. POSIX `mmap`, `openat`, `linkat`, `fsync` paths have no Windows/macOS backend yet.
+- CPack TGZ archive with SHA-256 checksum, desktop entry, original SVG icon, docs/EDK2 license notice and relocatable-install test are provided. No `.deb`, AppImage, Flatpak, signing key or publication pipeline is included. AppStream metadata is **not shipped**: `tools/generate_appstream_metainfo.py` and CMake options generate/install it only after the user explicitly supplies project **and** metadata SPDX license identifiers. No project license has been selected; do not redistribute until the user decides licenses and finalizes notices.
+- `clang-format` 18 enforced in CI hygiene; all **78** C++/header files formatted. Local libFuzzer run: **86,003 executions/21 s**, 11 seeds. Reproducible Release binaries verified across build directories (`firmwareScope 5b63e2c2...`, `firmware_workload fda5883b...`).
+- TSan **52/52** local headless subset excluding `integration:tst_ai`; `tst_ai` produces QtNetwork/GLib framework TSan reports (stacks in `libglib-2.0`/QtNetwork/QtCore, not application fields), and normal Debug/Release plus ASan/UBSan run `tst_ai`. Investigation details are in `docs/testing.md`. No TSan suppression file is used.
+- No real vendor firmware validation was possible (no ASUS ROG Strix G16 G614FM 303/317 images supplied; none downloaded); all committed fixtures/workloads are synthetic. No `llama-server` installed.
+- Thermal/CPU/GPU/power settings are untouched; no sudo/system packages/desktop automation/firmware execution occurred.
 
-## Safety and reporting boundaries (by design, not bugs)
+## Safety and reporting boundaries (by design)
 
-- Valid checksum/checksum-valid structures do not establish authenticity or absence of tampering.
-- High entropy is not proof of encryption; writable+executable sections are not proof of exploitability; duplicate GUIDs are not proof of malicious modification; absent findings are not a security certification.
-- No exploitation, firmware modification, patch generation, Secure Boot bypass or flashing capability exists or is planned.
+- Valid checksum/structure does not establish authenticity or absence of tampering. High entropy is not proof of encryption; writable+executable sections are not proof of exploitability; duplicate GUIDs are not proof of malicious modification; absence of findings is not a security certification.
+- No exploitation, firmware modification, patching, Secure Boot bypass, SPI/raw-device access or flashing capability exists or is planned.

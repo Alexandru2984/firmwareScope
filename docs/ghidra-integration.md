@@ -1,43 +1,70 @@
 # Optional Ghidra Integration
 
-Status: implemented; **verified with mock headless lifecycle tests and structured JSON fixtures, not with a real Ghidra installation** (none was installed in the development environment). Source: `src/ghidra/Ghidra.{h,cpp}`, `resources/ghidra/FirmwareScopeExport.java`.
+Status: adapter, cache, mapping and UI implemented and verified with mock headless lifecycle + structured JSON fixtures. **Real Ghidra execution/script compilation remains unverified** because no Ghidra installation is present in this environment and no download was authorized. Source: `src/ghidra/Ghidra.{h,cpp}`, `resources/ghidra/FirmwareScopeExport.java`, `tools/install_ghidra_portable.py`, `qml/pages/GhidraPage.qml`.
 
-## Discovery and validation
+## Discovery and compatibility
 
-`discoverGhidra(explicitDir)` checks an explicitly configured directory only (no silent fallback to another copy); without one it searches `GHIDRA_INSTALL_DIR`, `/opt/ghidra`, `/opt/ghidra*`, `/usr/share/ghidra`, `~/ghidra`, `~/opt/ghidra`. A candidate is usable when `support/analyzeHeadless` is an executable regular file, Java is found with `QStandardPaths::findExecutable("java")`, `java -version` reports major ≥ 11 (17/21 recommended), and `Ghidra/application.properties` can provide a version string. Nothing is downloaded or installed. FirmwareScope never runs `sudo`.
+`discoverGhidra(explicitDir)` validates only the explicit directory when supplied (never silently falls back). Otherwise it checks: `GHIDRA_INSTALL_DIR`, `FIRMWARESCOPE_GHIDRA_DIR`, app-data portable `<AppData>/ghidra/install`, `/opt/ghidra`, `/usr/share/ghidra`, `~/ghidra`, `~/opt/ghidra`, `~/.local/share/ghidra`, `~/.local/opt/ghidra`, plus versioned `ghidra*`/`Ghidra*` directories under `/opt`, `~/Applications` and `~/.local/share`.
 
-## Isolated project workflow
+A candidate is usable only when:
+- `support/analyzeHeadless` is an executable regular file;
+- `java` is found in PATH and `java -version` succeeds;
+- `Ghidra/application.properties` provides a parseable `application.version`;
+- release is **Ghidra 10.4 or newer**;
+- Java runtime satisfies the release policy: Ghidra 10.x → Java 17+; Ghidra 11.x → Java 21+.
+
+Errors identify the first invalid candidate (missing directory/launcher, non-executable launcher, unknown version, old version, incompatible Java). The installed Java path/runtime is never installed or modified.
+
+## Portable user-space setup (explicit approval)
+
+FirmwareScope never downloads automatically. `tools/install_ghidra_portable.py` supports:
+- Offline archive: `--archive <official.zip> --sha256 <digest> --prefix <dir>`;
+- Explicit network approval: `--approve-download --archive-url <official HTTPS GitHub release URL> --sha256 <digest>`.
+
+The helper requires a 64-hex SHA-256, accepts only HTTPS hosts `github.com`, `objects.githubusercontent.com` or `release-assets.githubusercontent.com`, has a 1 GiB download bound, rejects absolute/`..`/symlink archive entries, extracts into a temporary directory, requires one recognizable distribution (`support/analyzeHeadless` + `Ghidra/application.properties`), sets launcher executable bit, refuses to overwrite an existing target, uses no sudo and never executes archive content. Default target is `~/.local/share/FirmwareScope/FirmwareScope/ghidra/install` (matches app-data discovery). The helper is never run by CI. `tools/test_ghidra_portable.py` verifies offline install, wrong checksum, traversal rejection, overwrite refusal and no-download-without-approval using synthetic archives.
+
+## Isolated headless project workflow
 
 On explicit user action ("Analyze selected executable with Ghidra"):
 
-1. The selected executable must be a validated PE32, PE32+, ELF32 or ELF64 payload (≤ 64 MiB) from the active image. TE headless import is rejected with a clear message; Capstone disassembly remains available.
-2. A unique analysis ID (`UTC timestamp + payload SHA-256 prefix + UUID prefix`) creates an application-owned directory under `<AppData>/ghidra/projects/<id>` and `<AppData>/ghidra/payloads/<id>/`.
-3. The packaged trusted script `FirmwareScopeExport.java` is copied into `<AppData>/ghidra/scripts/`; scripts from imported projects are never executed.
-4. Only the selected payload bytes are written to the isolated payload directory (`O_CREAT|O_EXCL|O_NOFOLLOW`, 0600). The original image is not modified.
-5. `analyzeHeadless` is started with an explicit argument list, no shell:
-   `projectDir projectName -import payload -scriptPath scriptsDir -postScript FirmwareScopeExport.java export.json -analysisTimeoutPerFile N -max-cpu 1`.
-   The process has a 5-minute default timeout (bounded 1 s–1 h), cancellation polling, and bounded stdout/stderr capture (128 KiB each in memory; analysis log written to `projectDir/analysis.log`). A timeout terminates the process and reports failure; a pre-cancelled token never starts the process or creates project directories.
-6. The expected structured export is read (≤ 64 MiB), validated against schema `firmwarescope.ghidra.export.v1` and, when present, generator `FirmwareScopeExport.java`, and parsed into program metadata, sections, functions, instructions, basic blocks, callers/callees, cross-references, constants, labels, symbols and data type names. Counts/string sizes are bounded; truncation is flagged. Optional `program.sha256` is validated against the selected payload digest and a mismatch aborts import; a missing hash is reported as a warning because identity then relies on adapter context only.
+1. Selected executable must be a validated PE32/PE32+/ELF32/ELF64 payload ≤64 MiB. TE headless import is rejected with a clear message; Capstone remains available.
+2. Analysis ID includes UTC timestamp, payload SHA-256 prefix and UUID prefix; directories are created under `<AppData>/ghidra/projects/<id>` and `<AppData>/ghidra/payloads/<id>`.
+3. The packaged trusted script `FirmwareScopeExport.java` is copied to `<AppData>/ghidra/scripts/`. Imported project scripts are never executed.
+4. Only selected payload bytes are written to the isolated payload directory (`O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW`, 0600).
+5. `support/analyzeHeadless` runs with explicit argument list (no shell): `projectDir projectName -import payload -scriptPath scriptsDir -postScript FirmwareScopeExport.java export.json -analysisTimeoutPerFile N -max-cpu 1`. Default process timeout 5 min (1 s–1 h), cancellation polling, bounded stdout/stderr (128 KiB tail) and analysis log. Timeout/cancel kills the process; a pre-cancelled request creates no project and starts no process.
+6. Expected export `ghidra-export.json` (≤64 MiB) is validated against schema `firmwarescope.ghidra.export.v1` and generator `FirmwareScopeExport.java` if present. Missing export after exit 0 is a failure with the log path retained.
+7. Optional `program.sha256` must match selected payload digest or import aborts; absence is a warning that payload identity relies on adapter context.
 
-## Result mapping and UI
+## Analysis cache
 
-- Virtual addresses are mapped to file offsets only through the validated `ExecutableInfo::vaToOffset`/`rvaToOffset` section table. Unmapped addresses are displayed as `Unmapped (not file-backed by validated section table)`; mappings are never guessed.
-- Context preserved with each result: image SHA-256, image label, selected executable/container name, module GUID (if any), payload SHA-256, provenance/source kind (`original`/`derived`), node physical/logical offsets and size, generator identity, Ghidra version, Java path, project/export/log paths, duration, program entry point/image base, exported memory/section summaries and whether the export's SHA-256 matched the selected payload.
-- Virtual addresses map to file offsets only through the validated `ExecutableInfo::vaToOffset`/`rvaToOffset` section table. Program entry point and section starts use the same mapping; unmapped values remain explicit.
-- Ghidra page displays installation status, analysis state, analysis selector for multiple runs, function list, pseudocode/instructions/relations tabs, log/export paths and warnings. "Open isolated project in Ghidra GUI" calls `ghidraRun <projectDir> <projectName>` only on explicit user action.
-- Ghidra analysis comparison uses the Compare A/B image selection and the latest completed Ghidra analysis in each image.
+Completed analyses cache under `<AppData>/ghidra/cache/<key>/` (`export.json`, `metadata.json`). Key = SHA-256 of payload SHA-256 + Ghidra version + analysis parameters + analysis timeout + packaged script SHA-256. Writes use atomic `QSaveFile`; reads reject symlink/missing/non-regular/oversized files, mismatched cache key/payload hash/Ghidra version/schema, and invalid export JSON. Cache hit parses through the normal validator, marks `cacheHit=true`, adds an explicit cache warning/source note, bypasses process launch and retains cached project launch only when its isolated directory still exists under the app-owned projects root. Cache write failure appends a warning without failing the analysis.
+
+## Project management
+
+`listGhidraProjects(baseDataDir)` lists up to 500 application-owned isolated projects (rejects unsafe/symlink root, skips symlink entries) with project name/path, payload path, export/log paths, existence flags and modified timestamp. `removeGhidraProject(baseDataDir, projectName)` validates a safe name, canonicalizes project path under the projects root, refuses symlinks/escape and removes only the isolated project and matching payload sibling. No global cleanup or system paths.
+
+## Imported result model and mapping
+
+`GhidraAnalysisResult` carries install/script/java/version, project/payload/log/export paths, duration, stdout/stderr tails, program name/language/compiler/executable format/image base/entry point/program SHA-256+MD5, source-hash verification flag, sections, functions (parameters, instructions with bytes, basic blocks/successors, callers/callees, xrefs, constants, labels, decompiler text, flags), symbols and data types. Counts/strings/decompiler sizes are bounded; truncation is flagged.
+
+Address mapping uses validated executable section tables (`ExecutableInfo::mapRva`/`mapVa`):
+- `mapped`: section raw-backed offset (header range also maps);
+- `virtual-tail`: virtual-only bytes without file backing;
+- `ambiguous`: overlapping sections map to different file offsets (no offset chosen);
+- `unmapped`: outside validated file-backed ranges/no image base/below base.
+
+Each function carries `offsetMapping`/`offsetMappingNote`; UI shows status and only enables "Function bytes" when mapped. Function details include raw/derived mapping context (payload SHA, module GUID, physical/logical offsets), exported values and interpretation note. Imported tool results are explicitly labelled interpretations, not deterministic parser facts.
+
+## UI and knowledge integration
+
+- Ghidra page: installation/compatibility status, analysis status/cancel via Jobs dock, function filter (`ghidraFunctionsProxy`), imported symbol explorer/filter (`ghidraSymbolsProxy`), analysis selector, pseudocode/instructions/relations tabs, mapping status, "Function bytes" → synchronized hex at payload+file offset, "Executable node" → firmware tree selection, copy pseudocode, explain with assistant, launch isolated project GUI (`ghidraRun <projectDir> <projectName>`) on explicit action.
+- Completed analyses can be indexed into project knowledge (`function`/`symbol`/`xref` entities with proxy navigation), and are optionally included in revision comparison.
 
 ## Trusted export script
 
-`resources/ghidra/FirmwareScopeExport.java` extends Ghidra `GhidraScript`. It exports function names/entry points/signatures/parameters, DecompInterface C pseudocode, instructions with bytes/operands, scalar constants, basic blocks and destinations, callers/callees, references to function entry, entry symbols and data type names. It also exports memory block summaries (name, start/end, initialized/read/write/execute) and, through reflection so optional Program accessors do not pin a Ghidra release, executable SHA-256/MD5 and entry point when available. All collections are capped; decompiled text is capped at 256 KiB per function. It writes UTF-8 JSON to the output path argument provided by the adapter. The script contains no shell, network or file modification logic beyond writing that output path. It is compiled by the user's Ghidra at script execution time; **Java compilation against a real Ghidra API was not verified in this environment**.
+`resources/ghidra/FirmwareScopeExport.java` extends `GhidraScript`, exports bounded structured JSON (functions/decompiler/instructions/blocks/callers/callees/refs/constants/labels/symbols/data types/sections/program metadata via reflection-compatible optional accessors). Decompiled text ≤256 KiB/function, 5,000 functions/instructions, 2,000 blocks, 500 refs, 1,000 xrefs, 20,000 symbols, 5,000 types, 512 sections. It writes UTF-8 JSON only to the output path argument; no shell/network/patching logic. It has only been exercised with fake headless fixtures, **not compiled/loaded by real Ghidra** here.
 
-## Comparison
+## Tests and blockers
 
-See `docs/comparison-methodology.md` § Ghidra function comparison. Symbol identity, normalized instruction fingerprint, approximate structural similarity and ambiguous pairings are distinguished; pseudocode differences are shown side by side with file-offset mapping where available.
-
-## Tests
-
-- Core/integration tests: explicit-directory validation; missing launcher and non-executable launcher states; success path with a fake `analyzeHeadless` script writing schema-valid JSON; payload hash-bearing export verified and mismatch rejected; foreign generator rejected; malformed section bounds reported; process failure (exit code 7); pre-start cancellation creates no project; slow-script cancellation (~0.3 s); 1 s timeout terminates and logs; empty payload rejection; TE rejection; unsupported schema, truncated/oversized fields, metadata/offset mapping, function comparison classes.
-- Verified absent-tool state: no Ghidra installation exists on this host; `discoverGhidra()` reports an explicit unusable-installation error and never claims real compatibility.
-- GUI test: Ghidra page unavailable/invalid-directory states are exercised without QML warnings.
-- Not verified: real Ghidra project creation, real script compilation, real decompiler output, real GUI launch.
+- Tests: explicit validation and no fallback; missing/non-executable launcher; old Ghidra rejection; Java-requirement rejection/acceptance; fake success + provenance/hash validation/mismatch/foreign generator; malformed/oversized fields; exit code failure; exit-0 missing export; cancellation/pre-cancel no project; 1 s timeout termination; TE rejection; cache hit/miss/tamper; project listing/removal/traversal; ambiguous mapping status; function comparison classes; TSan local Ghidra test pass.
+- Real-tool gaps: actual Ghidra 10.4/11.x script compilation, real headless project creation, real decompiler output, GUI launch, and real API compatibility are unverified. Provide a user-installed/approved Ghidra and Java runtime to finish this acceptance gate.

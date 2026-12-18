@@ -2,6 +2,50 @@
 
 All notable changes to FirmwareScope. Dates are UTC. Versions are pre-1.0 engineering milestones; no public release has been packaged yet.
 
+## [0.2.0] — 2026-12-18
+
+### Ghidra integration and portable setup
+- App-data/env/common Ghidra discovery with explicit-directory no-fallback; validated Ghidra 10.4+ minimum and release-dependent Java requirements (10.x Java 17+, 11.x Java 21+) with clear compatibility errors.
+- Isolated project listing and safe removal; artifact hash + Ghidra version + analysis parameters/timeout/script hash cache with atomic metadata/export validation, cache hits, parameter bypass and tamper rejection.
+- Explicit address mapping status (`mapped`/`unmapped`/`ambiguous`/`virtual-tail`) including overlapping-section ambiguity detection; searchable function/symbol explorers, symbol details, Ghidra function/symbol hex navigation and executable tree navigation.
+- Optional user-approved portable Ghidra installer helper (official HTTPS host + SHA-256, explicit download approval, safe traversal/symlink-rejecting extraction, no sudo/overwrite) with offline self-tests. Real Ghidra remains unverified because none is installed.
+
+### Advanced structure explorer
+- Bounded `StructureScanner`: Intel flash descriptor/FLREG regions with bounds/clamping/unsupported states; validated Intel microcode (version/alignment/size/checksum, corrupt-candidate reporting, 64 MiB/256-entry cap); conservative `$PSP`/`$PS2` AMD directory recognition with raw-entry observation/probable confidence; chunked pointer-based scan.
+- Evidence-based module roles (PEI/DXE/SMM/MM/combined) derived only from FFS file types, exposed in tree/CLI/inspector; CLI `inspect` outputs structures/module roles.
+
+### Knowledge/evidence system
+- SQLite schema v3 migration: indexed `knowledge` entities with unique `(image_sha,kind,stable_key)`, bounded JSON/search-text storage, transactional batch upsert, literal-escaped unified paginated search, kind counts, analysis history and image-scoped clear; no binary payload storage.
+- Bounded knowledge builder for artifacts, volumes/capsules/modules/sections, strings, architectures, findings and Ghidra functions/symbols/xrefs with stable navigation targets; automatic incremental indexing after project-linked load/add/strings/Ghidra updates.
+- New Knowledge Explorer page with query/kind filters, paging, counts, empty/error states and navigation to tree nodes, findings, hex offsets, executable records and imported Ghidra functions/symbols.
+
+### Local AI assistant
+- Deterministic bounded pre-generation evidence retrieval (`Retrieval.cpp`) over prepared candidate sections with stable ranking/tie-breaks, omitted/truncated tracking and hostile-text safety.
+- Structured `locator`/`address`/`artifact_sha256` evidence fields, split finding evidence sections, scope aliases (`module`/`metadata`/`diff`/`function`/`decompiler`/`security`) and comparison evidence summaries.
+- Expanded hostile/loopback/settings/context-budget tests; optional live semantic acceptance test against local Ollama `gemma3:4b` passed with valid citation and hostile-instruction resistance. `llama-server` remains mock-only.
+
+### Advanced comparison
+- `compareRevisions` with exact unique string-set deltas (bounded samples), structural category/executable/relocation/padding/compression counts and optional Ghidra function comparison; methodology v3.
+- Deterministic JSON `firmwarescope.comparison-report.v2` and self-contained HTML exports including evidence summary, string samples, function confidence/details and limitations; evidence summary and side-by-side structural hex excerpts in Compare workspace.
+- Independent synthetic revision tests and identity/symmetry/accounting property tests; no semantic equivalence from hashes alone.
+
+### Performance/scalability
+- Removed full-image QByteArray copies from hashing, skipped unnecessary whole-FV/duplicate-free section pre-hashing, chunked structure scanning. Final 32/64/128/256/512 MiB workloads: peak RSS 92.9/156.5/284.4/540.3/1,052.4 MiB (128 MiB baseline 408.1→284.4 MiB, −30.3%); heaptrack 8.03 MiB peak heap at 32 MiB; FDs 5→5; DB growth 172,032 B with schema v3.
+
+### UI, localization, robustness, distribution
+- Persisted/bounded resizable sidebar/inspector/dock, keyboard shortcuts, Explorer tree context menu, Knowledge workspace, symbol explorer filters/navigation, removed hardcoded UI version; QML warning gate and 1.5× scale pass.
+- Localization catalog expanded to 1,632/1,632 finished Romanian messages (machine-assisted, placeholders/newlines validated).
+- Fixed Catch2 worker-thread test race found by TSan; Ghidra lifecycle test now passes TSan and is included; `tst_ai` QtNetwork/GLib framework TSan reports investigated/documented. Added property/random hostile-input, source immutability, concurrency/cancellation, no-export process, AI hostile, schema migration/rollback and layout/Ghidra mock GUI tests.
+- Fuzzing expanded to 11 seeds with structure scan (86,003 runs/21 s no findings); clang-format 18 clean for 78 files; reproducible Release hashes verified.
+- Added `firmwareScope doctor [--json]`, relocatable install CTest, optional license-gated AppStream generator/tests, CPack `0.2.0` archive + verified SHA-256, offline portable-Ghidra installer tests, and updated all docs/packaging guides.
+
+### Not verified / blockers
+- Real Ghidra execution/script compilation/API compatibility (not installed; no download without explicit approval).
+- Real ASUS ROG Strix G16 G614FM 303/317 firmware validation (no supplied images).
+- Real llama.cpp server (not installed); live Ollama verified.
+- Project/metadata license selection, AppStream publication, signing/redistribution.
+- Physical desktop/screen-reader testing and TSan `tst_ai` framework reports.
+
 ## [0.1.0] — 2026-12-17
 
 ### Foundation and core engine

@@ -1,70 +1,80 @@
 # Building and Development
 
-## Requirements
+## Requirements (0.2.0)
 
-- Linux with a POSIX filesystem (read-only `mmap`, `openat`, `linkat`).
+- Linux with a POSIX filesystem (`openat`, `linkat`, `fsync`, read-only `mmap`).
 - CMake ≥ 3.24, Ninja, a C++23 compiler (GCC 13+ or Clang 16+).
-- Qt 6 (minimum declared 6.4; verified locally with 6.10.2 and in CI with Ubuntu 24.04 Qt 6.4.2): Core, Gui, Widgets, Qml, Quick, Concurrent, Sql (`QSQLITE` plugin), Network, Test.
-- Capstone development files (headers + library; verified locally with 5.0.7, CI uses Ubuntu's `libcapstone-dev`).
+- Qt 6 (minimum declared 6.4; locally verified 6.10.2, CI Ubuntu 24.04 Qt 6.4.2): Core, Gui, Widgets, Qml, Quick, Concurrent, Sql (`QSQLITE` plugin), Network, Test.
+- Capstone development files (verified locally with 5.0.7; Ubuntu package in CI).
 - liblzma development files.
-- Catch2 v3 if available; otherwise CMake fetches pinned tag `v3.8.1` with FetchContent.
-- Optional: Clang + compiler-rt for libFuzzer targets; Java 11+ only for Ghidra installation validation and real Ghidra runs. Java is not required for core/GUI/CLI operation.
+- Catch2 v3 if installed; otherwise CMake fetches pinned tag `v3.8.1` via FetchContent.
+- Optional: Clang + compiler-rt for libFuzzer targets; Java 17+ / Ghidra 10.4+ or Java 21+ / Ghidra 11.x for optional real Ghidra use; local loopback Ollama or `llama-server` for optional AI; Python 3 for localization/packaging/installer self-tests; `desktop-file-validate` and `rsvg-convert` for metadata/icon validation.
 
-Ubuntu 24.04 CI installs: `cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtqml-workerscript qml6-module-qtquick-shapes libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev catch2`.
+Ubuntu 24.04 CI installs: `cmake ninja-build g++ pkg-config qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtqml-workerscript qml6-module-qtquick-shapes libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev catch2 clang clang-format`.
 
 ## Project-local dependency prefix (no system modification)
 
-Development machines without system Qt QML/Capstone development packages can pass an extracted prefix. In this environment `qt6-declarative-dev`, `qt6-declarative-dev-tools` and `libcapstone-dev` `.deb` packages were extracted to `/tmp/opencode/qt-dev` (outside the repository and not committed), with Qt runtime libraries symlinked into that prefix. No system package or `sudo` was used.
+No system packages were installed during local development. Extracted dependencies live under `/tmp/opencode/qt-dev`. Configure with:
 
 ```sh
 cmake --preset debug \
   -DFIRMWARESCOPE_DEPENDENCY_PREFIX=/path/to/extracted/usr \
   -DCMAKE_PREFIX_PATH=/path/to/extracted/usr \
   -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH=/path/to/extracted/usr
-cmake --build --preset debug
-QT_QPA_PLATFORM=offscreen ctest --preset debug --output-on-failure
 ```
 
-CMake looks for Capstone under `FIRMWARESCOPE_DEPENDENCY_PREFIX` first. If Qt QML is in a non-system prefix, both `CMAKE_PREFIX_PATH` and `QT_ADDITIONAL_PACKAGES_PREFIX_PATH` are needed so `Qt6Qml`/`Qt6Quick` resolve.
+For environments without installed Catch2, pass `-DFETCHCONTENT_SOURCE_DIR_CATCH2=/path/to/catch2-src` to reuse a local source tree. Do not run `sudo` or change system packages.
 
-## Presets
+## Build and test
 
-| Preset | Purpose |
-| --- | --- |
-| `debug` | Debug GUI + CLI + tests |
-| `release` | Release GUI + CLI + tests |
-| `cli-only` | Headless CLI + core/network tests (no Qt Quick/GUI sources) |
-| `sanitizers` | ASan + UBSan, CLI + core/network tests |
-| `fuzzing` | Clang libFuzzer target `fuzz_firmware` (GUI/tests off) |
+```sh
+cmake --preset debug
+cmake --build --preset debug
+QT_QPA_PLATFORM=offscreen ctest --preset debug --output-on-failure
 
-Build: `cmake --build --preset <name>`. Test: `ctest --preset debug|release|cli-only|sanitizers` (presets set `QT_QPA_PLATFORM=offscreen` and sanitizer options).
+cmake --preset release
+cmake --build --preset release
+QT_QPA_PLATFORM=offscreen ctest --preset release --output-on-failure
 
-## Translations
+# Runtime diagnostics
+./build/release/firmwareScope doctor --json
+```
 
-Source strings use `qsTr`/`QCoreApplication::translate`. Romanian catalog: `translations/firmwareScope_ro.ts`, compiled to `firmwareScope_ro.qm` and embedded under `:/i18n`. Regenerate after source-string changes:
+Final local tests: Debug/Release CTest **55/55**; Catch2 **48 cases / 4,104 assertions**; GUI **11**; AI **8 pass + 2 opt-in skips** (10 pass with `FS_LIVE_OLLAMA=1 FS_LIVE_OLLAMA_SEMANTIC=1`); ASan/UBSan **53/53**; TSan **52/52** excluding documented `integration:tst_ai`; libFuzzer **86,003 runs/21 s** with 11 seeds. See [docs/testing.md](docs/testing.md).
+
+Application version is `0.2.0` (`src/core/Version.h`, `CMakeLists.txt`), platform parser version `0.2.0` (`FirmwareParser.h`), project schema version `3` (`ProjectStore::kSchemaVersion`).
+
+## Formatting and linting
+
+`.clang-format` defines repository style (4-space indentation, 4-space access offset, custom brace wrapping, right-aligned pointers/references, no automatic include sorting, no string literal splitting, unlimited column limit). Format C++ with `clang-format -i $(find src tests tools -name '*.cpp' -o -name '*.h')`. CI hygiene installs Ubuntu's clang-format 18 and enforces `--dry-run --Werror`; all **78** C++/header files are clean locally with clang-format 18 (also output-compatible with 21). QML is checked by the GUI warning gate.
+
+## Localization workflow
 
 ```sh
 /usr/lib/qt6/bin/lupdate -locations none -no-obsolete src qml -ts translations/firmwareScope_ro.ts
 /usr/lib/qt6/bin/lrelease translations/firmwareScope_ro.ts -qm translations/firmwareScope_ro.qm
+python3 tools/check_localization.py translations/firmwareScope_ro.ts translations/firmwareScope_ro.qm
 ```
 
-The Romanian catalog covers all 1,471 extracted messages (0 unfinished, placeholders and newline structure validated by `tools/check_localization.py` / CTest `localization:catalog`). Translations were produced with local Ollama `gemma3:4b` assistance and light terminology cleanup; native-speaker review is recommended before a public release. Untranslated/vanished strings would fall back to English. Application language switching reinstalls the translator and reloads the QML root while keeping open documents.
+Current catalog: **1,632 messages**, all finished, 0 unfinished; placeholders/newlines validated by CTest `localization:catalog`. Add new user-visible strings through `qsTr`/translation helpers and keep Romanian catalog complete.
 
 ## Running
 
 ```sh
-./build/debug/firmwareScope                 # GUI
-./build/debug/firmwareScope image.bin       # GUI opening image
-./build/debug/firmwareScope --help          # CLI help
-QT_QPA_PLATFORM=offscreen ./build/debug/firmwareScope   # headless launch smoke test
+./build/debug/firmwareScope                  # GUI
+./build/debug/firmwareScope image.bin        # GUI opening image
+./build/debug/firmwareScope --help           # CLI help
+./build/debug/firmwareScope doctor --json    # runtime diagnostics
+QT_QPA_PLATFORM=offscreen ./build/debug/firmwareScope   # offscreen startup smoke
 ```
 
-The GUI links Qt Widgets only for parented native `QFileDialog` instances (transient parent set from the active QML window when available); the interface itself is Qt Quick/QML. CLI commands use `QCoreApplication` and never load QML or Qt Quick.
+GUI uses Qt Widgets only for parented native `QFileDialog` helpers (transient parent set from active QML window when available). CLI uses `QCoreApplication` and never loads QML/Quick.
 
-## Formatting and linting
+## Distribution, packaging and optional integrations
 
-`.clang-format` defines the repository style (4-space indentation, 4-space access offset, custom brace wrapping: new line for function definitions, attached for control/class blocks, right-aligned pointers/references, no automatic include sorting, no string-literal splitting, unlimited column limit to match existing code). Format C++ sources with `clang-format -i $(find src tests tools -name '*.cpp' -o -name '*.h')`. CI's hygiene job installs Ubuntu's `clang-format` (18.1) and runs `clang-format --dry-run --Werror`; the repository was formatted with clang-format 18 and verified locally with 18 and 21. QML files are reviewed manually and checked by the GUI QML warning gate.
-
-## Packaging and distribution metadata
-
-`packaging/linux/` contains the `.desktop` entry, original SVG icon and packaging/dependency/manual-acceptance notes. `cmake --build --preset release` builds the GUI/CLI; `cpack --config build/release/CPackConfig.cmake -G TGZ -B /tmp/opencode/pkg-artifacts` produces the archive and `.sha256` checksum (or run `tools/package_linux.sh`). `ctest` includes `packaging:metadata` and `localization:catalog` Python checks. No project license, signing key or publication workflow is included. See [packaging/linux/README.md](../packaging/linux/README.md).
+- Linux metadata lives in `packaging/linux/` (desktop entry, original SVG icon, dependency/optional-tool notes, manual acceptance checklist). `tools/check_packaging.py` validates committed metadata in CTest `packaging:metadata`.
+- `cmake --build --preset release` then `tools/package_linux.sh build/release /tmp/opencode/firmwareScope-artifacts` (or `cpack --config build/release/CPackConfig.cmake -G TGZ -B ...`) produces archive + SHA-256 checksum; no root/publication/signing. See `packaging/linux/README.md`.
+- Relocatable install test: `tools/check_relocatable_install.sh <build-dir> <source-dir>` (registered as `packaging:relocatable` CTest for non-sanitizer builds).
+- Optional AppStream metadata: supply `-DFIRMWARESCOPE_PROJECT_LICENSE=<SPDX> -DFIRMWARESCOPE_METADATA_LICENSE=<SPDX>` or run `tools/generate_appstream_metainfo.py` with both options; omitted unless explicitly supplied. No project license is selected by the repository.
+- Optional portable Ghidra: `tools/install_ghidra_portable.py` (explicit user approval + official URL + SHA-256; never run by CI) with offline safety self-test `tools/test_ghidra_portable.py`. See `docs/ghidra-integration.md`.
+- Fuzz target: configure with `-DFIRMWARESCOPE_BUILD_FUZZERS=ON` and Clang/compiler-rt; local final build used Clang 21 + project-local extracted compiler-rt (`-resource-dir /tmp/opencode/llvm-rt/resource`) and `tools/make_fuzz_corpus.py`.

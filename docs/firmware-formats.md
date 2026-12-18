@@ -14,6 +14,23 @@ FirmwareScope identifies formats from validated structure, not from a single mag
 - **ACPI**: RSDP (`RSD PTR `, revision ≤ 2, length and checksums); recognized ACPI table signatures with length ≥ 36, in-bounds declared length, printable OEM fields and checksum. Embedded scanning requires the full validation set; an explicitly supplied offset-zero table with a checksum mismatch is still shown and flagged.
 - **LZMA-alone candidate**: `0x5D` properties byte and a common dictionary size — marked `heuristic` and never decompressed automatically.
 
+## Platform structure scanner (0.2.0)
+
+`scanFirmwareStructures` runs separately from the UEFI tree and reports conservative platform metadata without executing or modifying the image. Unsupported matches remain explicit; semantics are never invented.
+
+- **Intel flash descriptor**: signature `0x0FF0A55A` at offset `0x10`, minimum size `0x68`; FLMAP0/FLMAP1/FLMAP2 and component density encoding at `0x14`/`0x18`/`0x1C`; region registers FLREG0..4 at `0x54,0x58,0x5C,0x60,0x64`. Base = `(reg & 0x7FFF) << 12`; limit = `((reg >> 16) & 0x7FFF) << 12 | 0xFFF`; erased/zero slots skipped; reversed limits unsupported; base beyond image unsupported; region extending past image end clamped with explicit warning. Fields include FLMAP values/density and raw region register/base/limit.
+- **Intel microcode updates**: header version must be `1`, total size 1024-byte aligned and within `48..4 MiB`, dataSize nonzero ≤ total-header, loader revision ≤`0x100`, nonzero revision/processor signature/date, source in bounds and 32-bit little-endian word sum over the full update equal to zero. Valid entries report packed header fields, data/total size and checksum validity; near-valid updates failing checksum are reported as `unsupported` checksum mismatch. Scan is 16-byte aligned and bounded to first **64 MiB** by default (warning if truncated) and max 256 entries. Scan uses 256 KiB mapped chunks and pointer checks for performance.
+- **AMD PSP directories**: recognition of `$PSP` (`0x50535024`) / `$PS2` (`0x50535032`) signatures at 16-byte alignment with conservative checks: header size multiple of 16 in `0x10..0x4000`, entry count ≤256, table within image; confidence `probable`; 32-bit zero-sum over the directory table is checked and reported, but vendor entry meaning is not interpreted. Raw 16-byte entry fields (`type`, `subType`, `size`, `offset`) are listed bounded up to 64 entries with warnings if raw ranges escape the image. Invalid header/table bounds emit an explicit unsupported candidate.
+- **Compression/encapsulation relationships** remain represented in UEFI tree nodes and derived-source provenance; structure scanner is additive metadata, not a replacement parser.
+
+## Evidence-based module roles
+
+FFS file nodes record `moduleRole` and `moduleRoleEvidence` derived **only** from the FFS file type byte: PEI_CORE(0x04)/PEIM(0x06)→`pei`; DXE_CORE(0x05)/DRIVER(0x07)/APPLICATION(0x09)→`dxe`; COMBINED_PEIM_DRIVER(0x08)→`pei+dxe`; SMM(0x0A)/SMM_CORE(0x0D)→`smm`; COMBINED_SMM_DXE(0x0C)→`smm+dxe`; MM/MM_CORE(0x0E/0x0F)→`mm`. Unknown/raw/pad types have no role. No inference is made from file names, UI labels or payload content.
+
+## GUID database provenance
+
+Built-in GUID labels include their documented public source in `src/guid/GuidDatabase.cpp` (EDK2 public headers/PI/UEFI specification where applicable); no proprietary identifier database is bundled. User labels are marked local/unverified.
+
 ## Compression support
 
 - **LZMA GUID-defined sections** (`EE4E5898-3914-4259-9D6E-DC7BD79403CF`): decoded from `dataOffset` to section end through liblzma (`lzma_auto_decoder`) with input cap, output cap, global decompressed budget, maximum ratio, memory limit and cancellation checks. Non-zero trailing data is rejected. Decoded bytes form a new derived `VectorByteSource`; child sections are marked `derived=true` and keep their logical offsets in that stream.

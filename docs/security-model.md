@@ -45,7 +45,28 @@ SQLite uses foreign keys, WAL, `synchronous=NORMAL`, busy timeout 5000 ms and tr
 - Evidence is serialized as JSON with `trust:"untrusted_data"`, explicit handling instructions, JSON escaping against delimiter breakout, bounded content and a token budget. Firmware bytes are not sent wholesale; only the selected evidence sections/previews are included.
 - AI output is rendered as plain text. `[ev:<id>]` citations are validated against the supplied evidence; citations not in the context are flagged and not navigable. Model identity, duration and token counts are shown.
 - Persistence happens only when the user opts in and a project is open; export manifests never include AI history. JSON exports/imports do not include AI messages.
-- A bounded live check against local Ollama (`gemma3:4b`, 24-token cap) succeeded in the development environment (latest run: 8 completion tokens in ~6.3 s; earlier cold run ~71 s). It is an optional manual test, not a CI requirement.
+- A bounded live check against local Ollama (`gemma3:4b`) succeeded in the development environment for both a basic request (8 tokens, 434 ms final) and a semantic explanation acceptance with hostile evidence injection (104 tokens, ~1.45 s, valid citation, override ignored). These are optional opt-in tests, not CI requirements.
+- Deterministic pre-generation retrieval (`src/ai/Retrieval.cpp`) treats candidate sections as data; scores/order are deterministic and bounded; evidence serialization still includes `trust="untrusted_data"`, artifact SHA-256, locator/address and exact budget truncation.
+
+## Persistent knowledge layer
+
+- Schema v3 `knowledge` entries contain bounded identifiers, names, searchable text and small JSON metadata only. Binary firmware payloads, decompressed streams and extracted full files are never stored. Default build cap 6000 entities/image; upsert batches ≤4096 rows with field/JSON-size checks and transaction rollback on invalid input.
+- Search uses parameterized SQL with escaped `LIKE` wildcards, bounded limit/offset and optional image/kind filters. Navigation targets are data (`node:<stableKey>`, `finding:<id>`, `offset:start:len`, `executable:index`, `ghidra:function:<name>`, etc.) and are validated against currently open documents/analyses before selection.
+- `analysis_history` stores bounded status/JSON details/provenance only.
+
+## Ghidra cache and portable installer (0.2.0)
+
+- Cache files live only under the application-owned app-data `ghidra/cache` tree. Reads reject symlink paths/files, missing/non-regular files, files above 64 KiB metadata/64 MiB export, mismatched cache key/payload SHA-256/Ghidra version and invalid export schema. Writes use atomic `QSaveFile`. Cached project GUI launch is allowed only when the cached directory still exists canonically inside `<AppData>/ghidra/projects`.
+- Project listing rejects an unsafe/symlink root and skips symlink directories; project removal requires a safe name and canonical path inside the app-owned projects root, removing only isolated project/payload siblings.
+- `tools/install_ghidra_portable.py` requires either an offline official archive + SHA-256 or explicit `--approve-download` plus official HTTPS GitHub release host URL and SHA-256. It rejects traversal/absolute/symlink archive entries, enforces a 1 GiB download cap, refuses overwriting existing installs, never uses sudo and never executes archive contents. It is never invoked by CI. Offline tests use synthetic archives only.
+- Ghidra 10.4+ compatibility and release-dependent Java (17+ for 10.x, 21+ for 11.x) are validated before use; ambiguous address mapping never invents a file offset.
+
+## Distribution and diagnostics
+
+- `firmwareScope doctor [--json]` is read-only; it queries local runtime/library/SQLite/Capstone/liblzma/version/schema/Ghidra discovery/loopback-policy status without network probing, installation or file writes.
+- Relocatable-install test runs `cmake --install` only into a temporary `/tmp/opencode` prefix, moves it and runs read-only version/doctor checks; it never modifies `$HOME` or system paths.
+- AppStream metainfo generation is gated on explicit user-supplied project and metadata licenses and emits only XML under a user-specified output/build path; no license decision or publication is made by the repository.
+- CPack archives are local, unsigned and un-published; checksum verification is local.
 
 ## Honest reporting boundaries
 

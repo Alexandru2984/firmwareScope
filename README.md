@@ -1,57 +1,39 @@
-# FirmwareScope
+# FirmwareScope 0.2.0
 
-**Native, offline, read-only firmware analysis studio** built with C++23, Qt 6, Qt Quick/QML and CMake.
+**Native, offline, read-only firmware analysis and reverse-engineering studio** built with C++23, Qt 6, Qt Quick/QML and CMake.
 
-FirmwareScope is an original Linux desktop workstation for inspecting untrusted firmware and binary images without flashing, patching or executing them. It combines evidence-based UEFI structure exploration, a virtualized hex viewer, static executable/disassembly inspection, ACPI recognition, integrity review, binary and structural comparison, entropy/string/signature analysis, reproducible exports, persistent projects and optional local-only Ghidra and AI assistance.
+FirmwareScope inspects untrusted firmware and binary images without flashing, patching, executing or uploading them. It combines UEFI/platform structure exploration, a virtualized hex viewer, static executable and ACPI inspection, integrity review, semantic revision comparison, persistent indexed project knowledge, deterministic exports, optional local AI explanations and optional headless Ghidra import.
 
-> FirmwareScope is under active development. It is not a security certification tool, does not verify vendor signatures and never writes firmware. See [docs/limitations.md](docs/limitations.md).
+> FirmwareScope is under active development. It is not a security certification tool, never verifies vendor signatures and never writes firmware. See [docs/limitations.md](docs/limitations.md) and [docs/security-model.md](docs/security-model.md).
 
-## Supported platforms
+## Supported platforms and packaging
 
-- **Linux**: primary target, built and tested on Linux with GCC 15 and Qt 6.10 in this environment; CI also verifies Ubuntu 24.04 Qt 6.4.2. Linux packaging metadata, `.desktop` entry, original SVG icon and CPack TGZ + SHA-256 output are provided under `packaging/linux/`.
-- **Windows / macOS**: not implemented. The core byte-source abstraction, CMake layout and Qt Quick UI are designed to be portable; only POSIX file mapping/extraction paths currently exist. No untested portability claims are made.
+- **Linux**: built and tested with GCC 15.2 and Qt 6.10.2 locally; CI verifies Ubuntu 24.04 with Qt 6.4.2. Linux distribution metadata includes a `.desktop` entry, original SVG icon, install rules, CPack TGZ archive with SHA-256 checksum and a verified relocatable user-space install.
+- **AppStream metadata**: optional generator (`tools/generate_appstream_metainfo.py`) requires the user to supply both a project license and metadata license. No license decision, generated metainfo, signing key, publication, `.deb`, AppImage or Flatpak is included by default.
+- **Windows / macOS**: not implemented. Core layers use portable abstractions, but only POSIX file mapping/extraction backends exist. No untested portability claims are made.
 
-## Implemented features
+## Implemented capabilities
 
-| Area | Implemented | Notes |
+| Area | Implemented in 0.2.0 | Honest boundaries |
 | --- | --- | --- |
-| Binary input engine | Memory-mapped read-only files, bounded memory and slice sources, checked arithmetic, LE/BE readers, SHA-256/SHA-1/MD5, cancellation | SHA-1/MD5 are labelled legacy correlation only |
-| Format detection | Raw firmware with embedded FV, UEFI FV, FMP/generic capsules, PE32/PE32+, TE, ELF32/64, ACPI RSDP/table, LZMA candidate | Evidence-based; unknown bytes remain inspectable |
-| UEFI parser | FV header/block map/checksum/ext header, FFS files (standard + large header), file checksum/state, common/extended sections, nested sections, compression/GUID-defined sections, free space | LZMA-F86 and unknown GUID processing are recognized as unsupported; LZMA GUID-defined, UEFI standard and Tiano compressed sections decode with bounded decoders (see third-party notices) |
-| Firmware Explorer | Lazy flat-visible virtualized tree, expand/collapse, bounded expand-all, search by GUID/type/name/offset/size, type/problem/bookmark filters, breadcrumb, inspector, bookmarks, project notes | Derived/decoded nodes are explicitly labelled |
-| Hex viewer | Native painted virtualized read-only view, configurable bytes/row and grouping, mouse/keyboard selection, structural highlights, wildcard/text/UTF-16 search, hit navigation, data inspector, copy actions | No in-place editing |
-| Comparison | Raw byte diff with bounded resynchronization; structural UEFI diff with duplicate-GUID pairing, recursive nested/decoded section refinement, padding-only/compression-only/relocation-metadata classifications, deterministic JSON/CSV/HTML exports and tree/hex evidence navigation | Does not diff undecoded compressed payloads as structures; moves are probable, not certain |
-| Executables / disassembly | Static PE32/PE32+, TE and ELF32/64 headers, sections, segments, imports/exports (hints/forwarders), relocation type histograms, debug references, certificate presence; Capstone x86-16/32/64, ARM, Thumb, AArch64 bounded linear disassembly | Parse status distinguishes unrecognized/malformed/unsupported; certificate presence is not verification; LIEF is evaluated but not integrated |
-| ACPI Explorer | RSDP, DSDT/SSDT (raw AML only), FADT, MADT, MCFG, SRAT, SLIT, HPET, DMAR summaries, checksums | Embedded discovery requires checksum + plausible fields; AML is never decoded/executed |
-| Dependency graph | Static DXE/MM dependency-expression parser, GUID nodes/edges, unresolved references, cycle detection, deterministic layout, native painted graph with zoom/pan/search/filter, SVG/JSON export | PEI depex grammar is unsupported; no execution order inferred |
-| Analysis tools | Windowed Shannon entropy + interactive chart, ASCII/UTF-8/UTF-16LE/BE strings, validated/heuristic signature scan, byte statistics/duplicate blocks, hex inspector | High entropy is never reported as proof of encryption |
-| Security review | Evidence-based findings with severity, confidence, source region, spec reference, guidance; sorted and filterable | Not a vulnerability report or authenticity claim |
-| Reporting | JSON, CSV, self-contained HTML, plain text, pure-C++ PDF; atomic no-clobber writes | PDF uses built-in Latin-1 fonts and documents its limitation |
-| Projects | SQLite schema migrations (v1→v2), image SHA-256 references, missing/modified detection, verified relinking, bookmarks, notes, user GUID labels, saved searches, export history (reports, structural comparisons, dependency graphs, manifests), opt-in AI history, manifest export/import | Images are never copied into the database; no silent overwrite |
-| Extraction | Full node, payload, decoded payload or selected bytes; sanitized names; collision-safe atomic publication; symlink/path-traversal protection | Never overwrites existing files |
-| Ghidra (optional) | Discovery/config, Java/headless validation, isolated app-owned projects, trusted packaged `FirmwareScopeExport.java`, timeout/cancel QProcess lifecycle, structured JSON import, function/call/xref/pseudocode views, analysis comparison | Real Ghidra was not installed in the development environment; lifecycle is verified with a fake headless installation and the report states this honestly |
-| Local AI assistant (optional) | Editable loopback provider endpoint/model/timeout/context/max-token/temperature/streaming settings; Ollama and llama.cpp local API clients, redirect refusal, bounded streaming/non-streaming, model listing with error states, bounded JSON evidence bundles carrying artifact SHA-256/offsets, prompt-injection containment, `[ev:id]` validation/navigation, partial-text preservation on cancellation, optional project persistence | Mock HTTP tests plus bounded live Ollama `gemma3:4b` request succeeded; no remote upload or tool execution |
-| Localization | English and Romanian `.ts`/`.qm`; dynamic translator reload; `localization:catalog` regression check | All 1,471 catalog messages translated (0 unfinished; local Ollama-assisted, placeholders/newlines validated); native-speaker review recommended |
-| Linux packaging | `.desktop` entry, original SVG icon, CPack TGZ archive with SHA-256 checksum, install rules/docs/EDK2 license notice, dependency and manual acceptance guide | No AppStream metainfo (pending metadata/project license), signing, publication, `.deb`/AppImage; project license not selected |
-| CLI | `inspect`, `hash`, `strings`, `entropy`, `validate`, `compare`, `report` with `--json`, documented exit codes | Uses the same core engine without GUI initialization |
+| Binary engine | Read-only mmap/slices/in-memory sources, checked arithmetic, streaming hashes without full-image copies, cancellation | SHA-1/MD5 are legacy correlation only |
+| Format and structure discovery | UEFI FV/FFS/sections, capsules/FMP, nested decoded streams, PE32/PE32+/TE/ELF, ACPI summaries, Intel flash descriptor/regions, validated Intel microcode, conservative AMD PSP directory recognition, evidence-based PEI/DXE/SMM/MM module roles | LZMA-F86 and unknown GUID processing remain unsupported; AMD entries are raw observations, not vendor-semantic decoding; microcode scan is bounded to the first 64 MiB |
+| Firmware Explorer | Virtualized lazy tree, filters/search, module roles, original/derived provenance, bookmarks/notes, tree context menu, auto-scroll and keyboard navigation; separate platform structures model | Unsupported/vendor payloads are explicitly marked, never guessed |
+| Hex Viewer | Native painted virtualized viewer, wildcard/text/UTF-16 search, highlights, data inspector, copy actions, read-only | No editing |
+| Executables / disassembly | Expanded PE/TE/ELF metadata, explicit parseStatus, imports/exports/forwarders/relocations/segments, Capstone bounded linear disassembly | LIEF evaluated but not bundled; certificate presence is not verification |
+| Semantic comparison | Raw byte diff, structural UEFI diff with duplicate GUID pairing, nested/decoded refinement, padding/compression/relocation/executable classifications, string-set diff, Ghidra function matching, confidence labels, side-by-side structural/raw hex context, deterministic JSON/HTML `comparison-report.v2` and CSV structural export | Matching heuristics are labeled; hashes alone never imply semantic equivalence |
+| Persistent knowledge layer | SQLite schema v3 migration, indexed bounded `knowledge` entities (artifact/volume/module/section/string/architecture/function/symbol/xref/finding), unified search/pagination, analysis history, evidence navigation, no binary payload storage | Only metadata/search text is indexed; extraction remains bounded |
+| Projects | v1→v2→v3 migrations, SHA-256 references/verify/relink, bookmarks/notes/GUID labels/saved searches, export history, opt-in project AI history, manifest export/import | Images are never copied into SQLite; no silent overwrite |
+| Local AI assistant | Loopback-only Ollama and llama.cpp clients, model discovery/selection, streaming/non-streaming, adjustable context/max tokens/temperature/timeout, deterministic pre-generation evidence retrieval, structured locator/address/hash grounding, citations, project-scoped opt-in history, EN/RO prompts, cancellation/partial preservation | No tools or firmware upload; model output is untrusted; live semantic acceptance passed locally with `gemma3:4b`; no `llama-server` available |
+| Optional Ghidra | Portable user-space installer helper (explicit approval + SHA-256 required), app-data/env discovery, Ghidra 10.4+/Java compatibility checks, isolated project management/list/remove, artifact/version/parameter cache, structured export/import of functions/symbols/sections/xrefs/decompiler output, mapping status (mapped/unmapped/ambiguous/virtual-tail), searchable function/symbol explorers and hex/tree navigation | Real Ghidra remains unavailable here; fake lifecycle/cache/provenance/mapping tests pass, real script compilation/API compatibility unverified |
+| ACPI / dependency graph | Table summaries/detection with checksums; static DXE/MM dependency expressions, unresolved references, cycles, native graph | AML never decoded/executed; physical addresses never dereferenced |
+| Analysis / review / reports | Entropy chart, strings, signatures, byte statistics, evidence-based findings, JSON/CSV/HTML/TXT/PDF reports, no-clobber atomic writes | Heuristic findings clearly labeled; not vulnerability certification |
+| Security/safety | Checked bounds/overflow/depth/node/decompression budgets, safe extraction (no symlink/traversal/overwrite), hostiler-input tests, property tests and expanded fuzzing | No real vendor firmware validation was possible |
+| Localization | English and Romanian catalog: 1,632/1,632 messages translated (0 unfinished), placeholder/newline validation, RO UI smoke reload | Machine-assisted translations lack native-speaker review; PDF uses built-in Latin-1 fonts |
+| UI workspace | Resizable/persisted sidebar, inspector and dock widths; keyboard shortcuts; context menus; workspace pages including Knowledge Explorer; accessible controls; empty/error states | Physical desktop/screen-reader verification not performed |
+| Distribution diagnostics | `firmwareScope doctor [--json]`, relocatable install verification, optional license-gated AppStream metadata, CPack checksum/dependencies/troubleshooting docs | Licensing/publication remains user-controlled |
 
-## Screenshots
-
-No genuine screenshots are committed yet. The QML interface is exercised by automated offscreen GUI tests, but no fabricated mockup images are included.
-
-## Technology stack
-
-- **C++23**, CMake ≥ 3.24, Ninja
-- **Qt 6.10** locally (minimum declared 6.4): Core, Gui, Widgets (native file dialogs), Qml, Quick, Concurrent, Sql (SQLite), Network; Qt Test
-- **Catch2 v3.8.1** (fetched via CMake if not installed)
-- **Capstone 5.0.7** (extracted project-local development package locally; Ubuntu package in CI)
-- **liblzma 5.8.3**
-- SQLite through the Qt `QSQLITE` driver
-- No Electron, Chromium, WebView, JavaScript framework, HTTP backend server, Python runtime or microservice is used.
-
-## Build
-
-System dependencies on Ubuntu 24.04+ are listed in `.github/workflows/ci.yml` (`qt6-base-dev`, `qt6-declarative-dev`, QML Quick modules, `libqt6sql6-sqlite`, `libcapstone-dev`, `liblzma-dev`, `catch2`, Qt Test, Qt Network).
+## Build and test
 
 ```sh
 cmake --preset debug
@@ -61,104 +43,100 @@ QT_QPA_PLATFORM=offscreen ctest --preset debug --output-on-failure
 cmake --preset release
 cmake --build --preset release
 QT_QPA_PLATFORM=offscreen ctest --preset release --output-on-failure
+
+# Diagnostics
+./build/release/firmwareScope doctor --json
 ```
 
-When development headers are extracted outside the system paths, pass a local prefix:
+With project-local extracted dependencies: pass `FIRMWARESCOPE_DEPENDENCY_PREFIX`, `CMAKE_PREFIX_PATH` and `QT_ADDITIONAL_PACKAGES_PREFIX_PATH`. Full details are in [docs/building.md](docs/building.md).
 
-```sh
-cmake --preset debug \
-  -DFIRMWARESCOPE_DEPENDENCY_PREFIX=/path/to/extracted/usr \
-  -DCMAKE_PREFIX_PATH=/path/to/extracted/usr \
-  -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH=/path/to/extracted/usr
-```
-
-Headless CLI-only build: `cmake --preset cli-only && cmake --build --preset cli-only`. ASan/UBSan core build: `cmake --preset sanitizers && cmake --build --preset sanitizers && ctest --preset sanitizers`. Fuzzers require Clang: `cmake --preset fuzzing && cmake --build --preset fuzzing`.
-
-See [docs/building.md](docs/building.md) for details and system-package notes. No system packages were installed or modified during development; missing Qt QML/Capstone development files were extracted under `/tmp/opencode` for local verification only.
-
-## Packaging and distribution metadata
-
-Linux metadata lives in [`packaging/linux/`](packaging/linux/README.md): desktop entry, original vector icon, dependency/optional-tool notes and a manual acceptance checklist. CPack creates a reproducible-style binary archive and SHA-256 checksum without root, installation or publication:
+## Linux packaging and distribution
 
 ```sh
 cmake --build --preset release
 tools/package_linux.sh build/release /tmp/opencode/firmwareScope-artifacts
-# or: cpack --config build/release/CPackConfig.cmake -G TGZ -B /tmp/opencode/firmwareScope-artifacts
+# archive and SHA-256 checksum are written under /tmp/opencode/firmwareScope-artifacts
+cmake --install build/release --prefix "$HOME/.local"   # no root
 ```
 
-The archive contains `usr/bin/firmwareScope`, the desktop entry/icon, README/CHANGELOG/limitations/third-party notices and the EDK2 BSD-2-Clause-Patent license text. User-local install without root: `cmake --install build/release --prefix "$HOME/.local"`. CPack emits `FirmwareScope-0.1.0-Linux-<arch>.tar.gz.sha256`; verify with `sha256sum -c`. `tools/check_packaging.py` validates the committed metadata in CTest. No signing keys, publication, AppStream metadata or project license decision are included.
+The archive contains `usr/bin/firmwareScope`, the desktop entry, original SVG icon, README/CHANGELOG/limitations/third-party notices and EDK2 BSD-2-Clause-Patent license text. `packaging/relocatable` CTest installs into a temporary prefix, moves it and runs version/doctor checks.
 
-## CLI examples
+AppStream metadata is generated only with explicit user licensing choices:
 
 ```sh
-firmwareScope image.bin                       # launch GUI and open image (or just `firmwareScope`)
-firmwareScope inspect image.bin
-firmwareScope inspect image.bin --json
-firmwareScope hash image.bin --json
-firmwareScope strings image.bin --min 6 --json
-firmwareScope entropy image.bin --window-size 4096 --json
-firmwareScope validate image.bin
-firmwareScope compare old.bin new.bin --json
-firmwareScope compare old.bin new.bin --structural --format html --output diff.html
-firmwareScope report image.bin --format html --output report.html
-firmwareScope report image.bin --format pdf --output report.pdf
+python3 tools/generate_appstream_metainfo.py \
+  --project-license "<SPDX project license>" --metadata-license "<SPDX metadata license>" \
+  --version 0.2.0 --output build/org.firmwarescope.FirmwareScope.metainfo.xml
+# or configure with -DFIRMWARESCOPE_PROJECT_LICENSE=... -DFIRMWARESCOPE_METADATA_LICENSE=...
 ```
 
-Exit codes: `0` success; `2` input open/read failure; `3` parsing/analysis failure or unsupported operation; `4` comparison failure; `5` output write failure (including refusing to overwrite without `--force`); `64` usage error; `130` cancelled by signal. JSON reports use stable schema identifiers such as `firmwarescope.report.v1`, `firmwarescope.cli.inspect.v1`, `firmwarescope.structural-comparison.v1`.
+No license decision, signing key or publication is included. See [packaging/linux/README.md](packaging/linux/README.md).
 
-## Architecture overview
+## Optional Ghidra and portable installation
 
-- `src/binary`, `src/core` — read-only byte sources, checked arithmetic, endian readers, GUIDs/hashes, format detection.
-- `src/firmware` — UEFI FV/FFS/section parser, bounded liblzma decoding, dependency-expression parser.
-- `src/acpi`, `src/executables` — ACPI recognition/summary parsers; PE/TE/ELF inspection; Capstone disassembly.
-- `src/analysis`, `src/search`, `src/comparison` — entropy, strings, signatures, statistics, findings, wildcard search, raw/structural comparison.
-- `src/guid`, `src/projects`, `src/extraction`, `src/reporting` — GUID labels, SQLite persistence/migrations, safe extraction, report renderers (including pure-C++ PDF).
-- `src/ghidra`, `src/ai` — optional headless Ghidra adapter and loopback-only AI provider clients/context builder.
-- `src/app`, `qml/` — C++ Qt models/controllers/painted items and QML presentation.
-- `src/cli`, `tests/`, `resources/`, `docs/`.
+No system packages or automatic downloads occur. `discoverGhidra` checks explicit directories, `GHIDRA_INSTALL_DIR`, `FIRMWARESCOPE_GHIDRA_DIR`, app-data portable install, common `/opt`/home locations, and validates Ghidra version (`10.4+`) and Java requirements (Ghidra 10.x requires Java 17+, Ghidra 11.x requires Java 21+). Optional real-tool setup can use the user-approved helper with an official upstream release URL and SHA-256 digest:
 
-Core parsers and analysis do not depend on the GUI. Parsing identifiers, offsets and raw bytes remain distinct from derived/decoded streams.
+```sh
+# Do not run unless you explicitly approve downloading the official Ghidra archive and have its checksum.
+python3 tools/install_ghidra_portable.py --approve-download \
+  --archive-url "<official GitHub release URL>" --sha256 "<official 64-hex SHA-256>"
+```
 
-## Safety model (summary)
+The helper is never run by CI and never uses sudo. Real Ghidra validation remains blocked because no Ghidra installation is available in this environment. See [docs/ghidra-integration.md](docs/ghidra-integration.md).
 
-- Read-only files only; no flashing, SPI, `/dev/mem`, raw block devices, NVRAM, boot configuration, kernel modules or privilege requests.
-- Firmware bytes, extracted strings, AML, decompiled text and model output are treated as untrusted data and never executed.
-- Checked arithmetic and bounds checks precede every read; recursion, node counts, file counts, decompression output/ratio and disassembly are bounded.
-- Extraction rejects traversal, unsafe/reserved names, symlinked destination roots, existing targets and partial publication.
-- AI endpoints are loopback-only, proxies are disabled, redirects are refused and context is bounded/JSON-escaped with `trust="untrusted_data"`.
-- Ghidra scripts are packaged with the application and written to an application-owned directory; no shell is used.
+## CLI
 
-Full details: [docs/security-model.md](docs/security-model.md), [docs/limitations.md](docs/limitations.md).
+```sh
+firmwareScope image.bin                 # native GUI
+firmwareScope inspect image.bin --json
+firmwareScope hash image.bin --json
+firmwareScope strings image.bin --json
+firmwareScope entropy image.bin --json
+firmwareScope validate image.bin --json
+firmwareScope compare old.bin new.bin --structural --format html --output diff.html
+firmwareScope report image.bin --format pdf --output report.pdf
+firmwareScope doctor --json
+```
 
-## Known limitations
+Exit codes: `0` success; `2` input open/read failure; `3` parsing/analysis failure or unsupported operation; `4` comparison failure; `5` output write failure; `64` usage error; `130` cancelled by signal. CLI never initializes QML or exercises optional AI/Ghidra/network features.
 
-- LZMA-F86, unsupported compression types and unknown GUID-defined processing are recognized but not decoded. UEFI standard and Tiano decoding use a bounded adaptation of EDK2's BSD-2-Clause-Patent implementation (`third_party/edk2/`); LZMA GUID sections use liblzma.
-- ACPI AML is not decoded; RSDT/XSDT physical addresses are not dereferenced.
-- Signatures/trust chains are never verified; a certificate table is only reported as present.
-- Ghidra was not installed in the development environment; real Ghidra runs are unverified (mock lifecycle tests pass).
-- Romanian catalog covers all 1,471 current messages; translations are local-model-assisted and have not received full native-speaker review. PDF uses Latin-1 built-in fonts.
-- Linux package metadata includes CPack TGZ + SHA-256 checksum, desktop entry and original SVG icon; no AppStream metadata, `.deb`/AppImage, signing/publication pipeline or project license decision yet.
-- TSan excludes the networking (`tst_ai`) and Ghidra fork/QProcess tests for documented external/runtime reasons; no real Ghidra, no real `llama-server`, no live vendor firmware validation; LIEF is evaluated but not integrated.
-- PDF reports are Latin-1 with built-in Helvetica/Courier fonts; non-Latin glyphs are transliterated/replaced.
-- Raw comparison resynchronization is bounded by a 64 KiB lookahead; completely different data is reported in replaced blocks.
-- Structural compare operand/export details are conservative and heuristic moves are labelled `probable`.
-- No real vendor firmware was available or used; all committed fixtures are synthetic.
-- This project has no selected license yet; that decision requires the user's approval.
+## Architecture summary
 
-See [docs/limitations.md](docs/limitations.md) and [docs/implementation-report.md](docs/implementation-report.md).
+- `src/binary`, `src/core`: bounded sources, checked arithmetic, GUID/hash/format detection, runtime diagnostics.
+- `src/firmware`: UEFI parser/decompression/dependency expressions, conservative platform structure scanner.
+- `src/acpi`, `src/executables`, `src/analysis`, `src/search`, `src/comparison`: static inspection, analysis, search, raw/structural/advanced revision comparison.
+- `src/knowledge`, `src/guid`, `src/projects`, `src/extraction`, `src/reporting`: indexed metadata/evidence layer, persistence/migrations, safe extraction, deterministic reports.
+- `src/ghidra`, `src/ai`: optional headless adapter and loopback-only local assistant with deterministic evidence retrieval.
+- `src/app`, `qml/`, `src/cli`: native Qt Quick workspace, painted items/models and headless CLI.
 
-## Testing and reliability
+See [docs/architecture.md](docs/architecture.md).
 
-- Catch2: **32 test cases / 2,297 assertions passed** (unit, malformed-input, semantic comparison, decompression, project integrity and integration core).
-- Qt Test: **GUI 11 passed** (including tree auto-scroll/keyboard/navigation, comparison evidence navigation, concurrent 32 MiB responsiveness and Romanian reload); **AI network 8 passed + 1 optional live test skipped unless `FS_LIVE_OLLAMA=1`** (live `gemma3:4b` run passed in 6.3 s).
-- CTest: **36/36 passed** in Debug and Release locally (Qt 6.10.2, offscreen platform; includes `localization:catalog` and `packaging:metadata`); Gui tests also pass with `QT_SCALE_FACTOR=1.5`.
-- Sanitizers and race checks: **ASan/UBSan 35/35 passed** headless; **TSan 33/33 passed** for the headless subset excluding `tst_ai` (external GLib eventfd race under Qt networking) and the Ghidra fork/QProcess lifecycle test (TSan runtime limitation). Normal Debug/Release jobs run both.
-- Fuzzing: Clang 21 + local extracted compiler-rt built `fuzz_firmware`; a bounded run with 9 generated seeds completed **60,124 executions in 16 s** with no findings. CI configures Clang's own libFuzzer smoke with the same corpus generator.
-- Formatting/reproducibility: all C++/headers are clang-format 18-clean; two Release build directories produced byte-identical `firmwareScope` and `firmware_workload` binaries with normalized path prefixes and `SOURCE_DATE_EPOCH=0`.
-- Automated performance/reliability harness: 32/64/128 MiB synthetic FV workloads measure parse/search/raw+structural compare time, RSS, SQLite growth and descriptor counts; see [docs/performance.md](docs/performance.md).
-- GitHub Actions: **[run 50303461592](https://github.com/Alexandru2984/firmwareScope/actions/runs/50303461592) succeeded** on commit `b092a7d` across all six jobs: hygiene with clang-format, Qt 6.4.2 debug tests/CLI smoke, release tests/workloads/reproducible-build check, ASan/UBSan sanitizers, TSan subset and Clang libFuzzer corpus smoke. No real Ghidra or real vendor firmware validation is implied.
-- CI results and caveats: [docs/testing.md](docs/testing.md).
+## Verification summary (local, final 0.2.0 build)
 
-## Contributions and third-party provenance
+- **Catch2**: **48 test cases / 4,104 assertions passed** in Debug and Release.
+- **Qt Test GUI**: **11 test functions passed** including layouts/knowledge/Ghidra mock navigation; offscreen pass also verified at `QT_SCALE_FACTOR=1.5`.
+- **Qt Test AI**: **8 passed + 2 optional skipped** normally; with `FS_LIVE_OLLAMA=1 FS_LIVE_OLLAMA_SEMANTIC=1`: **10 passed** (bounded basic request 8 tokens/434 ms; semantic explanation 104 tokens/1.45 s with valid citation and hostile-instruction resistance).
+- **CTest**: **55/55 passed** in Debug and Release (48 Catch2 + GUI + AI + localization + packaging metadata/AppStream generator/portable Ghidra installer/relocatable install).
+- **ASan+UBSan**: **53/53 passed** headless.
+- **TSan**: **52/52 passed** headless excluding `integration:tst_ai` (documented QtNetwork/GLib framework TSan reports). The Ghidra lifecycle test is included and passes; investigation is recorded in [docs/testing.md](docs/testing.md).
+- **Fuzzing**: Clang 21 + local compiler-rt, **11 seeds, 86,003 executions in 21 s**, no findings.
+- **Formatting/reproducibility**: all **78** C++/header files clang-format 18-clean; two Release build trees produced byte-identical `firmwareScope` (`5b63e2c2...`) and `firmware_workload` (`fda5883b...`) with `SOURCE_DATE_EPOCH=0`.
+- **Performance**: optimized workloads across **32/64/128/256/512 MiB** reduce peak RSS from **408.1 MiB → 284.4 MiB at 128 MiB** (32 MiB: 120.1 → 92.9 MiB) by removing full-image hash copies; heaptrack measured **8.03 MiB peak heap** at 32 MiB. See [docs/performance.md](docs/performance.md).
+- **Packaging**: CPack `FirmwareScope-0.2.0-Linux-x86_64.tar.gz` + SHA-256 verified; extracted binary prints `FirmwareScope 0.2.0`, `doctor --json` ok, desktop entry/icon validate, offscreen launch 3 s produced zero output; relocatable install CTest passed.
+- **CI**: final GitHub Actions status is recorded in [docs/testing.md](docs/testing.md) and [docs/checkpoint.md](docs/checkpoint.md).
 
-See [AGENTS.md](AGENTS.md) for repository rules and [docs/third-party-components.md](docs/third-party-components.md) for dependency licenses. Do not commit proprietary firmware, extracted vendor modules or credentials.
+## Known limitations and blockers
+
+- No installed Ghidra: real headless project creation, script compilation and API compatibility remain unverified; fake lifecycle/cache/import/comparison tests pass. Portable installer was tested offline with synthetic archives, not downloaded.
+- No ASUS ROG Strix G16 G614FM BIOS 303/317 images supplied: no real vendor validation; all fixtures/workloads are synthetic.
+- No `llama-server`: llama.cpp paths remain mock-verified only; local Ollama semantic tests passed.
+- TSan excludes Qt networking test `tst_ai` due framework/GLib reports (stacks in `libglib-2.0`/QtNetwork/QtCore, not application objects); normal tests cover it.
+- No project license selected; AppStream metadata, signage and publication stay under user control.
+- Physical display timing, screen-reader operation, multiple filesystems and native dialog behavior across desktops were not physically verified; offscreen GUI and packaging tests are automated.
+- Romanian translations are local-model-assisted and need native-speaker review.
+
+See [docs/limitations.md](docs/limitations.md), [docs/implementation-report.md](docs/implementation-report.md), [docs/checkpoint.md](docs/checkpoint.md).
+
+## Third-party provenance
+
+See [docs/third-party-components.md](docs/third-party-components.md). No proprietary firmware, vendor code, credentials or extracted vendor modules are committed.
