@@ -166,7 +166,7 @@ private:
     std::vector<int> visible_;
     QHash<QString, int> keyToId_;
     QSet<int> filterSubtree_; // node ids with a matching node in their subtree
-    QSet<int> filterSelf_;    // node ids that match directly
+    QSet<int> filterSelf_; // node ids that match directly
     QString filterText_;
     QString filterType_ = QStringLiteral("all");
     bool filterProblems_ = false;

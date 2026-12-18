@@ -18,9 +18,9 @@ namespace fs {
 
 enum class RawChangeKind {
     Equal,
-    Changed,    // bytes present in both, content differs
-    Removed,    // bytes present only in A (old)
-    Inserted,   // bytes present only in B (new)
+    Changed, // bytes present in both, content differs
+    Removed, // bytes present only in A (old)
+    Inserted, // bytes present only in B (new)
 };
 
 struct RawDiffSegment {

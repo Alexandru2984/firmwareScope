@@ -43,7 +43,7 @@ DecompressResult decompressLzma(Bytes input, const DecompressLimits &limits, con
                 if (static_cast<uint64_t>(elapsed.count()) > limits.maxTimeMs) {
                     result.limitExceeded = true;
                     result.error = QCoreApplication::translate("Decompress", "LZMA decompression exceeded the configured time limit (%1 ms).")
-                                        .arg(limits.maxTimeMs);
+                                       .arg(limits.maxTimeMs);
                     lzma_end(&stream);
                     result.data.clear();
                     return result;

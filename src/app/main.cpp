@@ -34,8 +34,14 @@ int main(int argc, char **argv)
     return fs::runCli(argc, argv);
 #else
     const QStringList cliCommands = {
-        QStringLiteral("inspect"), QStringLiteral("hash"), QStringLiteral("strings"), QStringLiteral("entropy"),
-        QStringLiteral("validate"), QStringLiteral("compare"), QStringLiteral("report"), QStringLiteral("help"),
+        QStringLiteral("inspect"),
+        QStringLiteral("hash"),
+        QStringLiteral("strings"),
+        QStringLiteral("entropy"),
+        QStringLiteral("validate"),
+        QStringLiteral("compare"),
+        QStringLiteral("report"),
+        QStringLiteral("help"),
         QStringLiteral("version"),
     };
     bool guiMode = true;

@@ -478,7 +478,10 @@ SignatureScanResult scanSignatures(const ByteSource &source, const SignatureOpti
         return std::memcmp(data.data() + pos, pat.data(), 16) == 0;
     };
 
-    struct GuidPattern { std::array<uint8_t, 16> bytes; const char *name; };
+    struct GuidPattern {
+        std::array<uint8_t, 16> bytes;
+        const char *name;
+    };
     const auto guidBytes = [](const char *canonical) {
         const Guid g = *Guid::parse(canonical);
         return g.bytes();
@@ -503,19 +506,19 @@ SignatureScanResult scanSignatures(const ByteSource &source, const SignatureOpti
         if (b == 'M') {
             if (match(i, {'M', 'Z'}) && i + 64 <= n) {
                 const uint32_t peOff = loadU32(data.data() + i + 0x3C, Endian::Little);
-                if (peOff >= 64 && i + uint64_t(peOff) + 24 <= n
-                    && std::memcmp(data.data() + i + peOff, "PE\0\0", 4) == 0) {
+                if (peOff >= 64 && i + uint64_t(peOff) + 24 <= n && std::memcmp(data.data() + i + peOff, "PE\0\0", 4) == 0) {
                     const uint16_t machine = loadU16(data.data() + i + peOff + 4, Endian::Little);
                     const uint16_t sections = loadU16(data.data() + i + peOff + 6, Endian::Little);
                     const uint16_t optSize = loadU16(data.data() + i + peOff + 20, Endian::Little);
-                    if (sections > 0 && sections <= 96 && optSize >= 64
-                        && i + uint64_t(peOff) + 24 + optSize <= n) {
+                    if (sections > 0 && sections <= 96 && optSize >= 64 && i + uint64_t(peOff) + 24 + optSize <= n) {
                         const uint16_t magic = loadU16(data.data() + i + peOff + 24, Endian::Little);
                         if (magic == 0x10B || magic == 0x20B) {
                             if (!addHit(i, QStringLiteral("PE/COFF image"), QStringLiteral("executable"),
                                         QStringLiteral("validated"),
                                         tr("MZ stub, PE signature, %1 sections, machine 0x%2, optional header magic 0x%3.")
-                                            .arg(sections).arg(machine, 4, 16, QLatin1Char('0')).arg(magic, 4, 16, QLatin1Char('0')),
+                                            .arg(sections)
+                                            .arg(machine, 4, 16, QLatin1Char('0'))
+                                            .arg(magic, 4, 16, QLatin1Char('0')),
                                         0))
                                 break;
                         }
@@ -536,15 +539,13 @@ SignatureScanResult scanSignatures(const ByteSource &source, const SignatureOpti
             if (match(i, {0x7F, 'E', 'L', 'F'}) && i + 52 <= n) {
                 const uint8_t cls = data[static_cast<size_t>(i + 4)];
                 const uint8_t enc = data[static_cast<size_t>(i + 5)];
-                if ((cls == 1 || cls == 2) && (enc == 1 || enc == 2) && data[static_cast<size_t>(i + 6)] == 1
-                    && i + (cls == 2 ? 64u : 52u) <= n) {
+                if ((cls == 1 || cls == 2) && (enc == 1 || enc == 2) && data[static_cast<size_t>(i + 6)] == 1 && i + (cls == 2 ? 64u : 52u) <= n) {
                     const Endian e = enc == 1 ? Endian::Little : Endian::Big;
                     const uint16_t type = loadU16(data.data() + i + 16, e);
                     const uint16_t machine = loadU16(data.data() + i + 18, e);
                     if (type != 0 && machine != 0) {
                         if (!addHit(i, QStringLiteral("ELF image"), QStringLiteral("executable"), QStringLiteral("validated"),
-                                    tr("ELF%1 header, %2 endian, type %3, machine %4.").arg(cls == 2 ? 64 : 32)
-                                        .arg(enc == 1 ? QStringLiteral("little") : QStringLiteral("big")).arg(type).arg(machine), 0))
+                                    tr("ELF%1 header, %2 endian, type %3, machine %4.").arg(cls == 2 ? 64 : 32).arg(enc == 1 ? QStringLiteral("little") : QStringLiteral("big")).arg(type).arg(machine), 0))
                             break;
                     }
                 }
@@ -914,7 +915,9 @@ std::vector<Finding> buildSecurityReview(const ReviewInputs &inputs)
     };
 
     if (inputs.image && inputs.image->root) {
-        struct Pending { const FirmwareNode *node; };
+        struct Pending {
+            const FirmwareNode *node;
+        };
         std::vector<const FirmwareNode *> stack;
         stack.push_back(inputs.image->root.get());
         std::map<std::string, std::vector<const FirmwareNode *>> guidFiles;
@@ -928,8 +931,7 @@ std::vector<Finding> buildSecurityReview(const ReviewInputs &inputs)
             const QString spec = specRefForNode(node);
             const QString evidence = node->warnings.join(QStringLiteral(" | "));
             if (node->integrity == QStringLiteral("invalid")) {
-                const bool high = node->type == NodeType::FirmwareVolume || node->type == NodeType::Image
-                                  || node->type == NodeType::File || node->type == NodeType::Capsule;
+                const bool high = node->type == NodeType::FirmwareVolume || node->type == NodeType::Image || node->type == NodeType::File || node->type == NodeType::Capsule;
                 add(QStringLiteral("structural-integrity"), high ? QStringLiteral("high") : QStringLiteral("medium"),
                     QStringLiteral("confirmed"),
                     qtr("Structural integrity issue in %1").arg(display),
@@ -1029,7 +1031,9 @@ std::vector<Finding> buildSecurityReview(const ReviewInputs &inputs)
                         qtr("Section '%1' is both writable and executable").arg(section.name),
                         qtr("Section characteristics permit both write and execute access. This is a structural observation, not proof of a vulnerability or malicious behavior."),
                         qtr("Section characteristics: %1, raw offset 0x%2, raw size %3.")
-                            .arg(section.characteristicsText).arg(section.rawOffset, 0, 16).arg(section.rawSize),
+                            .arg(section.characteristicsText)
+                            .arg(section.rawOffset, 0, 16)
+                            .arg(section.rawSize),
                         qtr("PE/COFF specification, section flags"),
                         qtr("Review whether the runtime loader or memory protection policy makes this section writable at execution time."),
                         qtr("Executable analyzer"), section.rawOffset, section.rawSize);
@@ -1050,8 +1054,7 @@ std::vector<Finding> buildSecurityReview(const ReviewInputs &inputs)
             const uint64_t start = points[i].offset;
             double maxE = points[i].entropy;
             size_t j = i + 1;
-            while (j < points.size() && points[j].offset == points[j - 1].offset + points[j - 1].length
-                   && points[j].length == inputs.entropy->windowSize && points[j].entropy >= 7.5) {
+            while (j < points.size() && points[j].offset == points[j - 1].offset + points[j - 1].length && points[j].length == inputs.entropy->windowSize && points[j].entropy >= 7.5) {
                 maxE = std::max(maxE, points[j].entropy);
                 ++j;
             }
@@ -1061,8 +1064,10 @@ std::vector<Finding> buildSecurityReview(const ReviewInputs &inputs)
                 qtr("High entropy region (possible compression, encryption or random data)"),
                 qtr("Shannon entropy is at least 7.50 bits/byte across this region. High entropy may indicate compression, encryption, already-compressed media or random data; it is not proof of encryption or malicious content."),
                 qtr("%1 consecutive %2-byte windows, entropy %3 to %4 bits/byte.")
-                    .arg(j - i).arg(inputs.entropy->windowSize)
-                    .arg(points[i].entropy, 0, 'f', 2).arg(maxE, 0, 'f', 2),
+                    .arg(j - i)
+                    .arg(inputs.entropy->windowSize)
+                    .arg(points[i].entropy, 0, 'f', 2)
+                    .arg(maxE, 0, 'f', 2),
                 QString(),
                 qtr("Correlate this region with firmware structure boundaries and inspect it in the hexadecimal viewer."),
                 qtr("Entropy analyzer"), start, end - start);

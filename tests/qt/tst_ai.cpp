@@ -17,7 +17,20 @@ using namespace fs;
 class MockAiServer : public QObject {
     Q_OBJECT
 public:
-    enum class Mode { OllamaStream, LlamaStream, OllamaJson, LlamaJson, HttpError, BadJson, Redirect, Slow, OllamaPartialSlow, ModelsOllama, ModelsLlama, ModelsHttpError, ModelsRedirect, ModelsBadJson };
+    enum class Mode { OllamaStream,
+                      LlamaStream,
+                      OllamaJson,
+                      LlamaJson,
+                      HttpError,
+                      BadJson,
+                      Redirect,
+                      Slow,
+                      OllamaPartialSlow,
+                      ModelsOllama,
+                      ModelsLlama,
+                      ModelsHttpError,
+                      ModelsRedirect,
+                      ModelsBadJson };
     Mode mode = Mode::OllamaStream;
     int delayMs = 1500;
     int connections = 0;
@@ -25,7 +38,8 @@ public:
     QString lastPath;
     QTcpServer server;
 
-    MockAiServer() {
+    MockAiServer()
+    {
         connect(&server, &QTcpServer::newConnection, this, [this]() {
             while (QTcpSocket *sock = server.nextPendingConnection()) {
                 ++connections;
@@ -33,14 +47,16 @@ public:
                     QByteArray &buf = buffers_[sock];
                     buf += sock->readAll();
                     const int hdrEnd = buf.indexOf("\r\n\r\n");
-                    if (hdrEnd < 0) return;
+                    if (hdrEnd < 0)
+                        return;
                     const QByteArray headers = buf.left(hdrEnd);
                     int contentLength = 0;
                     for (const QByteArray &line : headers.split('\n')) {
                         if (line.toLower().startsWith("content-length:"))
                             contentLength = line.mid(15).trimmed().toInt();
                     }
-                    if (buf.size() < hdrEnd + 4 + contentLength) return;
+                    if (buf.size() < hdrEnd + 4 + contentLength)
+                        return;
                     lastRequest = buf.mid(hdrEnd + 4, contentLength);
                     lastPath = headers.split('\r').first().split(' ').value(1);
                     buf.clear();
@@ -52,7 +68,8 @@ public:
         if (!server.listen(QHostAddress::LocalHost, 0))
             qFatal("mock AI server failed to listen");
     }
-    ~MockAiServer() override {
+    ~MockAiServer() override
+    {
         const auto sockets = server.findChildren<QTcpSocket *>();
         for (QTcpSocket *s : sockets)
             s->disconnect(this);
@@ -62,16 +79,21 @@ public:
 
 private:
     QHash<QTcpSocket *, QByteArray> buffers_;
-    void send(QTcpSocket *sock, int status, const QByteArray &contentType, const QByteArray &body, const QByteArray &extra = {}) {
-        QByteArray resp = "HTTP/1.1 " + QByteArray::number(status) + (status == 200 ? " OK" : status == 302 ? " Found" : " Error") + "\r\n";
+    void send(QTcpSocket *sock, int status, const QByteArray &contentType, const QByteArray &body, const QByteArray &extra = {})
+    {
+        QByteArray resp = "HTTP/1.1 " + QByteArray::number(status) + (status == 200 ? " OK" : status == 302 ? " Found"
+                                                                                                            : " Error") +
+                          "\r\n";
         resp += "Content-Type: " + contentType + "\r\n";
         resp += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
-        if (!extra.isEmpty()) resp += extra;
+        if (!extra.isEmpty())
+            resp += extra;
         resp += "Connection: close\r\n\r\n" + body;
         sock->write(resp);
         sock->flush();
     }
-    void respond(QTcpSocket *sock) {
+    void respond(QTcpSocket *sock)
+    {
         switch (mode) {
         case Mode::OllamaStream:
             send(sock, 200, "application/x-ndjson",
@@ -110,8 +132,7 @@ private:
         case Mode::OllamaPartialSlow: {
             const QByteArray first = "{\"model\":\"test-model\",\"message\":{\"role\":\"assistant\",\"content\":\"Partial \"},\"done\":false}\n";
             const QByteArray second = "{\"model\":\"test-model\",\"message\":{\"role\":\"assistant\",\"content\":\"answer\"},\"done\":true,\"eval_count\":2}\n";
-            const QByteArray headers = "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nContent-Length: "
-                                       + QByteArray::number(first.size() + second.size()) + "\r\nConnection: close\r\n\r\n";
+            const QByteArray headers = "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nContent-Length: " + QByteArray::number(first.size() + second.size()) + "\r\nConnection: close\r\n\r\n";
             sock->write(headers + first);
             sock->flush();
             QPointer<QTcpSocket> s(sock);
@@ -146,7 +167,8 @@ private:
 class AiNetworkTests : public QObject {
     Q_OBJECT
 private:
-    AiRequest basicRequest(bool stream) const {
+    AiRequest basicRequest(bool stream) const
+    {
         AiRequest r;
         r.model = QStringLiteral("test-model");
         r.messages.append({QStringLiteral("system"), QStringLiteral("test system")});
@@ -156,7 +178,8 @@ private:
         r.stream = stream;
         return r;
     }
-    AiSettings settings(const MockAiServer &s, const QString &provider = QStringLiteral("ollama")) const {
+    AiSettings settings(const MockAiServer &s, const QString &provider = QStringLiteral("ollama")) const
+    {
         AiSettings st;
         st.provider = provider;
         st.endpoint = s.baseUrl();
@@ -168,7 +191,8 @@ private:
     }
 
 private slots:
-    void ollamaStreamingParsesNdjsonAndStats() {
+    void ollamaStreamingParsesNdjsonAndStats()
+    {
         MockAiServer server;
         server.mode = MockAiServer::Mode::OllamaStream;
         AiClient client;
@@ -193,7 +217,8 @@ private slots:
         QCOMPARE(body.value(QStringLiteral("messages")).toArray().size(), 2);
     }
 
-    void llamaCppStreamingParsesSseAndUsage() {
+    void llamaCppStreamingParsesSseAndUsage()
+    {
         MockAiServer server;
         server.mode = MockAiServer::Mode::LlamaStream;
         AiClient client;
@@ -211,7 +236,8 @@ private slots:
         QCOMPARE(body.value(QStringLiteral("max_tokens")).toInt(), 64);
     }
 
-    void nonStreamingResponsesForBothProviders() {
+    void nonStreamingResponsesForBothProviders()
+    {
         {
             MockAiServer server;
             server.mode = MockAiServer::Mode::OllamaJson;
@@ -238,7 +264,8 @@ private slots:
         }
     }
 
-    void errorsAreReportedNotSilentlyDropped() {
+    void errorsAreReportedNotSilentlyDropped()
+    {
         {
             MockAiServer server;
             server.mode = MockAiServer::Mode::HttpError;
@@ -289,7 +316,8 @@ private slots:
         }
     }
 
-    void timeoutAndCancellation() {
+    void timeoutAndCancellation()
+    {
         {
             MockAiServer server;
             server.mode = MockAiServer::Mode::Slow;
@@ -298,7 +326,8 @@ private slots:
             QSignalSpy finished(&client, &AiClient::finished);
             AiSettings st = settings(server);
             st.timeoutMs = 1000;
-            QElapsedTimer timer; timer.start();
+            QElapsedTimer timer;
+            timer.start();
             client.send(st, basicRequest(true));
             QVERIFY(finished.wait(2500));
             const auto resp = finished.takeFirst().at(0).value<AiResponse>();
@@ -343,7 +372,8 @@ private slots:
         }
     }
 
-    void concurrencyIsBoundedToOneAndModelsAreListed() {
+    void concurrencyIsBoundedToOneAndModelsAreListed()
+    {
         MockAiServer server;
         server.mode = MockAiServer::Mode::Slow;
         server.delayMs = 400;
@@ -398,11 +428,13 @@ private slots:
         }
     }
 
-    void optionalLiveOllamaIntegration() {
+    void optionalLiveOllamaIntegration()
+    {
         if (qEnvironmentVariable("FS_LIVE_OLLAMA") != QStringLiteral("1"))
             QSKIP("Set FS_LIVE_OLLAMA=1 to run a bounded request against a real local Ollama instance");
         QString model = qEnvironmentVariable("FS_LIVE_OLLAMA_MODEL");
-        if (model.isEmpty()) model = QStringLiteral("gemma3:4b");
+        if (model.isEmpty())
+            model = QStringLiteral("gemma3:4b");
         AiSettings st;
         st.provider = QStringLiteral("ollama");
         st.endpoint = QStringLiteral("http://127.0.0.1:11434");

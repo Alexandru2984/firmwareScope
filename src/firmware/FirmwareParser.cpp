@@ -70,8 +70,7 @@ QString firstUcs2Name(Bytes payload)
         const uint64_t start = i;
         QString current;
         while (i + 1 < limit) {
-            const uint16_t ch = static_cast<uint16_t>(payload[static_cast<size_t>(i)]
-                                                      | (uint16_t(payload[static_cast<size_t>(i + 1)]) << 8));
+            const uint16_t ch = static_cast<uint16_t>(payload[static_cast<size_t>(i)] | (uint16_t(payload[static_cast<size_t>(i + 1)]) << 8));
             if (!isPrintableUcs2Char(ch))
                 break;
             current.append(QChar(ch));
@@ -139,7 +138,6 @@ bool fileMayContainSections(uint8_t type)
 {
     return type >= 0x02 && type <= 0x0F;
 }
-
 
 } // namespace
 
@@ -397,9 +395,10 @@ private:
                 bad->name = tr("Firmware volume (invalid header)");
                 bad->attributes = attrs;
                 bad->attributesText = tr("Attributes=0x%1, declared length=%2, header length=%3")
-                                          .arg(attrs, 8, 16, QLatin1Char('0')).arg(declaredLen).arg(headerLen);
-                warn(bad, tr("Firmware volume length fields are inconsistent (volume length %1, header length %2, available %3).")
-                              .arg(declaredLen).arg(headerLen).arg(limit), true);
+                                          .arg(attrs, 8, 16, QLatin1Char('0'))
+                                          .arg(declaredLen)
+                                          .arg(headerLen);
+                warn(bad, tr("Firmware volume length fields are inconsistent (volume length %1, header length %2, available %3).").arg(declaredLen).arg(headerLen).arg(limit), true);
                 return bad;
             }
             return nullptr;
@@ -419,8 +418,7 @@ private:
         attrParts << tr("Block map covers %1 bytes").arg(declaredLen);
         attrParts << tr("Header=%1 bytes").arg(headerLen);
         if (declaredLen > limit) {
-            warn(fv, tr("Declared firmware volume length %1 exceeds available bytes %2; parsing was clamped to the available range.")
-                         .arg(declaredLen).arg(limit), true);
+            warn(fv, tr("Declared firmware volume length %1 exceeds available bytes %2; parsing was clamped to the available range.").arg(declaredLen).arg(limit), true);
             attrParts << tr("truncated");
         }
         if (headerChecksum != 0) {
@@ -452,8 +450,7 @@ private:
             if (!blockMapValid) {
                 warn(fv, tr("Firmware volume block map is missing, malformed or not terminated."), true);
             } else if (mappedBytes != declaredLen) {
-                warn(fv, tr("Firmware volume block map covers %1 bytes but the header declares %2 bytes.")
-                             .arg(mappedBytes).arg(declaredLen), true);
+                warn(fv, tr("Firmware volume block map covers %1 bytes but the header declares %2 bytes.").arg(mappedBytes).arg(declaredLen), true);
             }
         }
 
@@ -572,8 +569,7 @@ private:
                 if (bad) {
                     bad->name = tr("Invalid FFS file header");
                     bad->guid = fileGuid;
-                    warn(bad, tr("FFS file at %1 declares an invalid size (%2 bytes); the remainder of this volume was not parsed.")
-                                  .arg(formatOffset(fvAbs + rel)).arg(declaredSize), true);
+                    warn(bad, tr("FFS file at %1 declares an invalid size (%2 bytes); the remainder of this volume was not parsed.").arg(formatOffset(fvAbs + rel)).arg(declaredSize), true);
                 }
                 break;
             }
@@ -606,8 +602,7 @@ private:
             file->attributesText = attrText.join(QStringLiteral("; "));
 
             if (truncated) {
-                warn(file, tr("FFS file declares %1 bytes but only %2 bytes remain in the firmware volume; parsing was clamped.")
-                               .arg(declaredSize).arg(remaining), true);
+                warn(file, tr("FFS file declares %1 bytes but only %2 bytes remain in the firmware volume; parsing was clamped.").arg(declaredSize).arg(remaining), true);
             }
 
             // FFS header checksum: State and both checksum bytes are treated as zero.
@@ -629,8 +624,7 @@ private:
                     if ((dsum & 0xFFu) != 0)
                         warn(file, tr("FFS file data checksum mismatch (stored 0x%1).").arg(checksumFile, 2, 16, QLatin1Char('0')), true);
                 } else if (checksumFile != 0xAA) {
-                    warn(file, tr("FFS file integrity check byte is 0x%1 but 0xAA is required when the checksum attribute is clear.")
-                                   .arg(checksumFile, 2, 16, QLatin1Char('0')), true);
+                    warn(file, tr("FFS file integrity check byte is 0x%1 but 0xAA is required when the checksum attribute is clear.").arg(checksumFile, 2, 16, QLatin1Char('0')), true);
                 }
             }
 
@@ -705,23 +699,21 @@ private:
                     }
                     break;
                 }
-                sectionSize = uint64_t(common[4]) | (uint64_t(common[5]) << 8) | (uint64_t(common[6]) << 16)
-                              | (uint64_t(common[7]) << 24);
+                sectionSize = uint64_t(common[4]) | (uint64_t(common[5]) << 8) | (uint64_t(common[6]) << 16) | (uint64_t(common[7]) << 24);
                 headerSize = 8;
             }
             if (sectionSize == 0 || sectionSize < headerSize) {
                 FirmwareNode *bad = addNode(parent, NodeType::Unknown, ctx, absOff + rel, remaining, 0, depth);
                 if (bad) {
                     bad->name = tr("Invalid section header");
-                    warn(bad, tr("Section at %1 declares an invalid size (%2 bytes); the remaining section stream was not parsed.")
-                                  .arg(formatOffset(ctx.derived ? absOff + rel : absOff + rel)).arg(sectionSize), true);
+                    warn(bad, tr("Section at %1 declares an invalid size (%2 bytes); the remaining section stream was not parsed.").arg(formatOffset(ctx.derived ? absOff + rel : absOff + rel)).arg(sectionSize), true);
                 }
                 break;
             }
 
             const bool truncated = sectionSize > remaining;
             const uint64_t effectiveSize = truncated ? remaining : sectionSize;
-            const NodeType nodeType = sectionType == kSectionCompression ? NodeType::CompressedSection
+            const NodeType nodeType = sectionType == kSectionCompression   ? NodeType::CompressedSection
                                       : sectionType == kSectionGuidDefined ? NodeType::GuidDefinedSection
                                                                            : NodeType::Section;
             FirmwareNode *section = addNode(parent, nodeType, ctx, absOff + rel, effectiveSize, headerSize, depth);
@@ -737,10 +729,11 @@ private:
             section->name = sectionTypeLabel(sectionType);
             section->detail = QStringLiteral("sectionType=0x%1; key=%2").arg(sectionType, 2, 16, QLatin1Char('0')).arg(sectionKeyInternal(sectionType));
             section->attributesText = tr("Section type 0x%1 (%2); header %3 bytes")
-                                          .arg(sectionType, 2, 16, QLatin1Char('0')).arg(sectionTypeLabel(sectionType)).arg(headerSize);
+                                          .arg(sectionType, 2, 16, QLatin1Char('0'))
+                                          .arg(sectionTypeLabel(sectionType))
+                                          .arg(headerSize);
             if (truncated) {
-                warn(section, tr("Section declares %1 bytes but only %2 bytes remain in its parent; parsing was clamped.")
-                                 .arg(sectionSize).arg(remaining), true);
+                warn(section, tr("Section declares %1 bytes but only %2 bytes remain in its parent; parsing was clamped.").arg(sectionSize).arg(remaining), true);
             }
             if (sectionType == kSectionRaw || sectionType == kSectionPe32 || sectionType == kSectionTe || sectionType == kSectionPic)
                 section->integrity = QStringLiteral("unverified");
@@ -748,8 +741,7 @@ private:
             handleSection(section, sectionType, absOff + rel, effectiveSize, headerSize, depth, ctx, directFileSections, fileOwner);
 
             if (truncated) {
-                warn(parent, tr("Section at %1 is truncated; the remainder of the section stream was not parsed.")
-                              .arg(formatOffset(absOff + rel)), true);
+                warn(parent, tr("Section at %1 is truncated; the remainder of the section stream was not parsed.").arg(formatOffset(absOff + rel)), true);
                 break;
             }
             const uint64_t next = alignUp(rel + sectionSize, 4);
@@ -893,7 +885,8 @@ private:
                     section->integrity = QStringLiteral("invalid");
                     section->detail += QStringLiteral("; algorithm=uefi-standard; decode=failed");
                     warn(section, tr("UEFI standard compressed-stream header output size (%1) does not match the section's declared uncompressed length (%2).")
-                                      .arg(decoded.declaredOutputSize).arg(uncompressedLen));
+                                      .arg(decoded.declaredOutputSize)
+                                      .arg(uncompressedLen));
                     ++image_->stats.unsupportedSectionCount;
                     return;
                 }
@@ -930,7 +923,9 @@ private:
             attrParts << tr("dataOffset=%1").arg(dataOffset);
             section->attributesText += QStringLiteral("; ") + attrParts.join(QStringLiteral("; "));
             section->detail += QStringLiteral("; definitionGuid=%1; dataOffset=%2; guidAttributes=%3")
-                                   .arg(QString::fromStdString(definitionGuid.toString())).arg(dataOffset).arg(attributes);
+                                   .arg(QString::fromStdString(definitionGuid.toString()))
+                                   .arg(dataOffset)
+                                   .arg(attributes);
 
             if (dataOffset < headerSize + 20 || dataOffset > sectionSize) {
                 warn(section, tr("GUID-defined section data offset (%1) is invalid for a %2-byte section.").arg(dataOffset).arg(sectionSize), true);
@@ -1026,10 +1021,13 @@ private:
         capsule->name = fmp ? tr("FMP capsule") : tr("UEFI capsule");
         capsule->attributes = flags;
         capsule->attributesText = tr("Capsule GUID %1; header size %2 bytes; flags 0x%3; image size %4 bytes")
-                                      .arg(QString::fromStdString(capsuleGuid.toString())).arg(headerSize)
-                                      .arg(flags, 8, 16, QLatin1Char('0')).arg(imageSize);
+                                      .arg(QString::fromStdString(capsuleGuid.toString()))
+                                      .arg(headerSize)
+                                      .arg(flags, 8, 16, QLatin1Char('0'))
+                                      .arg(imageSize);
         capsule->detail = QStringLiteral("capsuleGuid=%1; headerSize=%2; flags=0x%3")
-                              .arg(QString::fromStdString(capsuleGuid.toString())).arg(headerSize)
+                              .arg(QString::fromStdString(capsuleGuid.toString()))
+                              .arg(headerSize)
                               .arg(flags, 0, 16);
         if (fmp) {
             parseFmpCapsule(capsule, absOff + headerSize, imageSize, depth + 1, ctx);
@@ -1110,8 +1108,7 @@ private:
                 continue;
             }
             uint64_t needed = 0;
-            if (!checkedAdd(imageHeaderSize, updateImageSize, needed) || !checkedAdd(needed, vendorCodeSize, needed)
-                || needed > itemLen) {
+            if (!checkedAdd(imageHeaderSize, updateImageSize, needed) || !checkedAdd(needed, vendorCodeSize, needed) || needed > itemLen) {
                 warn(capsule, tr("FMP image item %1 declares sizes that exceed its item bounds.").arg(idx), true);
                 continue;
             }
@@ -1122,10 +1119,16 @@ private:
             image->name = isDriver ? tr("FMP embedded driver %1").arg(idx) : tr("FMP firmware image %1").arg(idx - driverCount);
             image->attributes = imageIndex;
             image->attributesText = tr("Image type ID %1; index %2; image header version %3; image size %4; vendor code %5 bytes")
-                                        .arg(QString::fromStdString(imageTypeId.toString())).arg(imageIndex)
-                                        .arg(imageHeaderVersion).arg(updateImageSize).arg(vendorCodeSize);
+                                        .arg(QString::fromStdString(imageTypeId.toString()))
+                                        .arg(imageIndex)
+                                        .arg(imageHeaderVersion)
+                                        .arg(updateImageSize)
+                                        .arg(vendorCodeSize);
             image->detail = QStringLiteral("fmpItem=%1; headerVersion=%2; updateImageSize=%3; vendorCodeSize=%4")
-                                .arg(idx).arg(imageHeaderVersion).arg(updateImageSize).arg(vendorCodeSize);
+                                .arg(idx)
+                                .arg(imageHeaderVersion)
+                                .arg(updateImageSize)
+                                .arg(vendorCodeSize);
             const uint64_t payloadAbs = base + itemOff + imageHeaderSize;
             if (updateImageSize >= 0x38) {
                 const Bytes ph = ctx.source->read(payloadAbs, std::min<uint64_t>(updateImageSize, 0x38));

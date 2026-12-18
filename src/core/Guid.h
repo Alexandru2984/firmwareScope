@@ -12,7 +12,8 @@ namespace fs {
 class Guid {
 public:
     Guid() = default;
-    explicit Guid(std::array<uint8_t, 16> onDiskBytes) : bytes_(onDiskBytes) {}
+    explicit Guid(std::array<uint8_t, 16> onDiskBytes)
+        : bytes_(onDiskBytes) {}
 
     static Guid fromBytes(std::array<uint8_t, 16> bytes) { return Guid(bytes); }
     static Guid fromRaw(const uint8_t *data);

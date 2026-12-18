@@ -230,8 +230,7 @@ GhidraFunction parseFunction(const QJsonObject &o, const ExecutableInfo &exe, QS
             continue;
         const QJsonObject bo = blocks[i].toObject();
         GhidraBasicBlock bb;
-        if (!parseAddressValue(bo.value(QStringLiteral("start")), bb.start)
-            || !parseAddressValue(bo.value(QStringLiteral("end")), bb.end))
+        if (!parseAddressValue(bo.value(QStringLiteral("start")), bb.start) || !parseAddressValue(bo.value(QStringLiteral("end")), bb.end))
             continue;
         bb.startOffset = mapAddress(exe, bb.start);
         bb.endOffset = mapAddress(exe, bb.end);
@@ -270,8 +269,7 @@ GhidraFunction parseFunction(const QJsonObject &o, const ExecutableInfo &exe, QS
             continue;
         const QJsonObject xo = xrefs[i].toObject();
         GhidraXRef xr;
-        if (!parseAddressValue(xo.value(QStringLiteral("from")), xr.from)
-            || !parseAddressValue(xo.value(QStringLiteral("to")), xr.to))
+        if (!parseAddressValue(xo.value(QStringLiteral("from")), xr.from) || !parseAddressValue(xo.value(QStringLiteral("to")), xr.to))
             continue;
         xr.fromOffset = mapAddress(exe, xr.from);
         xr.toOffset = mapAddress(exe, xr.to);
@@ -372,7 +370,6 @@ double nameSetSimilarity(const QVector<GhidraReference> &a, const QVector<Ghidra
     const QSet<QString> uni = sa | sb;
     return uni.isEmpty() ? 0.0 : static_cast<double>(inter.size()) / static_cast<double>(uni.size());
 }
-
 
 } // namespace
 
@@ -598,8 +595,7 @@ GhidraAnalysisResult parseGhidraExport(const QByteArray &json, const GhidraImpor
         const QJsonObject so = sections[i].toObject();
         GhidraSection sec;
         sec.name = capText(boundedString(so, QStringLiteral("name"), 128), 128);
-        if (!parseAddressValue(so.value(QStringLiteral("start")), sec.start)
-            || !parseAddressValue(so.value(QStringLiteral("end")), sec.end)) {
+        if (!parseAddressValue(so.value(QStringLiteral("start")), sec.start) || !parseAddressValue(so.value(QStringLiteral("end")), sec.end)) {
             result.warnings.append(tr("Section entry %1 has invalid bounds and was skipped.").arg(i));
             continue;
         }
@@ -729,7 +725,7 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
     if (request.payload.size() > 64 * 1024 * 1024)
         return finishError(tr("The selected executable payload exceeds the 64 MiB Ghidra import bound."));
     const QString payloadSha256 = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(request.payload.constData()),
-                                                 static_cast<size_t>(request.payload.size())));
+                                                  static_cast<size_t>(request.payload.size())));
     if (!request.executable.valid)
         return finishError(tr("Ghidra analysis requires a validated PE32, PE32+ or ELF executable image."));
     const QString fk = request.executable.formatKey;
@@ -759,9 +755,7 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
         baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (baseDir.isEmpty())
         return finishError(tr("No application data directory is available for isolated Ghidra projects."));
-    const QString analysisId = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss"))
-                               + QLatin1Char('-') + payloadSha256.left(12) + QLatin1Char('-')
-                               + QUuid::createUuid().toString(QUuid::Id128).left(8);
+    const QString analysisId = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss")) + QLatin1Char('-') + payloadSha256.left(12) + QLatin1Char('-') + QUuid::createUuid().toString(QUuid::Id128).left(8);
     const QString projectsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/projects"));
     const QString payloadsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/payloads"));
     const QString scriptsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/scripts"));
@@ -831,11 +825,17 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
     const QStringList args = {
         projectDir,
         projectName,
-        QStringLiteral("-import"), payloadPath,
-        QStringLiteral("-scriptPath"), scriptsRoot,
-        QStringLiteral("-postScript"), QStringLiteral("FirmwareScopeExport.java"), exportPath,
-        QStringLiteral("-analysisTimeoutPerFile"), QString::number(analysisTimeout),
-        QStringLiteral("-max-cpu"), QStringLiteral("1"),
+        QStringLiteral("-import"),
+        payloadPath,
+        QStringLiteral("-scriptPath"),
+        scriptsRoot,
+        QStringLiteral("-postScript"),
+        QStringLiteral("FirmwareScopeExport.java"),
+        exportPath,
+        QStringLiteral("-analysisTimeoutPerFile"),
+        QString::number(analysisTimeout),
+        QStringLiteral("-max-cpu"),
+        QStringLiteral("1"),
     };
     QStringList redactedArgs;
     for (const QString &a : args)
@@ -895,7 +895,8 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
         if (logFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
             QString text = tr("Ghidra headless invocation\nTime (UTC): %1\nCommand: %2\nExit code: %3\nExit status: %4\n\n--- stdout (tail) ---\n%5\n\n--- stderr (tail) ---\n%6\n")
                                .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODate), commandLine)
-                               .arg(proc.exitCode()).arg(int(proc.exitStatus()))
+                               .arg(proc.exitCode())
+                               .arg(int(proc.exitStatus()))
                                .arg(QString::fromUtf8(stdoutBytes), QString::fromUtf8(stderrBytes));
             logFile.write(text.toUtf8());
         }
@@ -1079,7 +1080,13 @@ GhidraComparisonResult compareGhidraAnalyses(const GhidraAnalysisResult &oldAnal
         oldFeat[oi].hist = mnemonicHistogram(oldFns[oi]);
         oldFeat[oi].size = static_cast<double>(std::max<size_t>(1, oldFns[oi].instructions.size()));
     }
-    struct Candidate { size_t oi; size_t ni; double score; double secondGap; double secondScore; };
+    struct Candidate {
+        size_t oi;
+        size_t ni;
+        double score;
+        double secondGap;
+        double secondScore;
+    };
     std::vector<Candidate> candidates;
     for (size_t oi = 0; oi < nOld && matches.size() + candidates.size() < kMaxEntries * 2; ++oi) {
         if (oldUsed[oi] || oldFeat[oi].hist.empty())
@@ -1126,13 +1133,11 @@ GhidraComparisonResult compareGhidraAnalyses(const GhidraAnalysisResult &oldAnal
                 std::map<QString, int> h;
                 for (const QString &c : oldFns[oi].constants)
                     ++h[c];
-                return h;
-            }(), [&]() {
+                return h; }(), [&]() {
                 std::map<QString, int> h;
                 for (const QString &c : newFns[ni].constants)
                     ++h[c];
-                return h;
-            }());
+                return h; }());
             const double score = 0.52 * histSim + 0.18 * sizeRatio + 0.14 * calleeSim + 0.08 * callerSim + 0.08 * constSim;
             if (score > bestScore + 1e-9) {
                 secondScore = bestScore;
@@ -1165,9 +1170,12 @@ GhidraComparisonResult compareGhidraAnalyses(const GhidraAnalysisResult &oldAnal
         m.confidence = ambiguous ? QStringLiteral("ambiguous") : QStringLiteral("heuristic");
         m.details = ambiguous
                         ? tr("Approximate structural similarity %1; another candidate scored %2 (gap %3), so this pairing is ambiguous and is not a confirmed identity match.")
-                              .arg(cand.score, 0, 'f', 3).arg(cand.secondScore, 0, 'f', 3).arg(cand.secondGap, 0, 'f', 3)
+                              .arg(cand.score, 0, 'f', 3)
+                              .arg(cand.secondScore, 0, 'f', 3)
+                              .arg(cand.secondGap, 0, 'f', 3)
                         : tr("Best structural similarity %1 (mnemonic histogram, size, call relationships and constants); heuristic pairing, second-best score %2.")
-                              .arg(cand.score, 0, 'f', 3).arg(std::max(0.0, cand.secondScore), 0, 'f', 3);
+                              .arg(cand.score, 0, 'f', 3)
+                              .arg(std::max(0.0, cand.secondScore), 0, 'f', 3);
         oldUsed[cand.oi] = true;
         newUsed[cand.ni] = true;
         matches.push_back(std::move(m));
@@ -1195,8 +1203,7 @@ GhidraComparisonResult compareGhidraAnalyses(const GhidraAnalysisResult &oldAnal
         m.instructionsChanged = o->instructions.size() != n->instructions.size();
         if (!m.instructionsChanged) {
             for (size_t i = 0; i < o->instructions.size(); ++i) {
-                if (o->instructions[i].mnemonic != n->instructions[i].mnemonic
-                    || o->instructions[i].operands != n->instructions[i].operands) {
+                if (o->instructions[i].mnemonic != n->instructions[i].mnemonic || o->instructions[i].operands != n->instructions[i].operands) {
                     m.instructionsChanged = true;
                     break;
                 }

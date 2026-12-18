@@ -54,8 +54,7 @@ QString sanitizeFileName(const QString &untrusted, const QString &fallback)
     bool lastWasUnderscore = false;
     for (const QChar c : base) {
         const ushort u = c.unicode();
-        const bool safe = (u >= 'A' && u <= 'Z') || (u >= 'a' && u <= 'z') || (u >= '0' && u <= '9')
-                          || c == QLatin1Char('.') || c == QLatin1Char('-') || c == QLatin1Char('_') || c == QLatin1Char(' ');
+        const bool safe = (u >= 'A' && u <= 'Z') || (u >= 'a' && u <= 'z') || (u >= '0' && u <= '9') || c == QLatin1Char('.') || c == QLatin1Char('-') || c == QLatin1Char('_') || c == QLatin1Char(' ');
         if (safe) {
             out.append(c);
             lastWasUnderscore = false;
@@ -79,11 +78,28 @@ QString sanitizeFileName(const QString &untrusted, const QString &fallback)
     // Reserved device names on Windows-like platforms; reject them even on Linux for portability.
     const QString stem = out.section(QLatin1Char('.'), 0, 0).toUpper();
     static const QStringList reserved = {
-        QStringLiteral("CON"), QStringLiteral("PRN"), QStringLiteral("AUX"), QStringLiteral("NUL"),
-        QStringLiteral("COM1"), QStringLiteral("COM2"), QStringLiteral("COM3"), QStringLiteral("COM4"),
-        QStringLiteral("COM5"), QStringLiteral("COM6"), QStringLiteral("COM7"), QStringLiteral("COM8"), QStringLiteral("COM9"),
-        QStringLiteral("LPT1"), QStringLiteral("LPT2"), QStringLiteral("LPT3"), QStringLiteral("LPT4"),
-        QStringLiteral("LPT5"), QStringLiteral("LPT6"), QStringLiteral("LPT7"), QStringLiteral("LPT8"), QStringLiteral("LPT9"),
+        QStringLiteral("CON"),
+        QStringLiteral("PRN"),
+        QStringLiteral("AUX"),
+        QStringLiteral("NUL"),
+        QStringLiteral("COM1"),
+        QStringLiteral("COM2"),
+        QStringLiteral("COM3"),
+        QStringLiteral("COM4"),
+        QStringLiteral("COM5"),
+        QStringLiteral("COM6"),
+        QStringLiteral("COM7"),
+        QStringLiteral("COM8"),
+        QStringLiteral("COM9"),
+        QStringLiteral("LPT1"),
+        QStringLiteral("LPT2"),
+        QStringLiteral("LPT3"),
+        QStringLiteral("LPT4"),
+        QStringLiteral("LPT5"),
+        QStringLiteral("LPT6"),
+        QStringLiteral("LPT7"),
+        QStringLiteral("LPT8"),
+        QStringLiteral("LPT9"),
     };
     if (reserved.contains(stem))
         out.prepend(QLatin1Char('_'));
@@ -145,12 +161,12 @@ ExtractionResult extractBytes(const ByteSource &source, uint64_t offset, uint64_
     }
     if (!source.inRange(offset, length)) {
         result.error = tr("Source range starting at %1 with length %2 lies outside the available data.")
-                           .arg(formatOffset(offset)).arg(length);
+                           .arg(formatOffset(offset))
+                           .arg(length);
         return result;
     }
     const QString safeName = sanitizeFileName(suggestedName, QStringLiteral("extracted.bin"));
-    if (safeName.isEmpty() || safeName.contains(QLatin1Char('/')) || safeName.contains(QLatin1Char('\\'))
-        || safeName == QStringLiteral(".") || safeName == QStringLiteral("..")) {
+    if (safeName.isEmpty() || safeName.contains(QLatin1Char('/')) || safeName.contains(QLatin1Char('\\')) || safeName == QStringLiteral(".") || safeName == QStringLiteral("..")) {
         result.error = tr("The extraction filename could not be sanitized safely.");
         return result;
     }

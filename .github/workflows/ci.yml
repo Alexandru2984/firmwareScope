@@ -30,6 +30,12 @@ jobs:
           if grep -RPn '\t' --include='*.cpp' --include='*.h' src tests; then
             echo "Tab character found in C++ source"; exit 1
           fi
+      - name: C++ formatting check (clang-format)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-format
+          clang-format --version
+          clang-format --dry-run --Werror $(find src tests tools -name '*.cpp' -o -name '*.h')
 
   linux-debug:
     runs-on: ubuntu-24.04
@@ -101,6 +107,16 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: ctest --test-dir build/ci-release --output-on-failure
+      - name: Reproducible synthetic workloads (32/64/128 MiB)
+        run: |
+          python3 tools/run_workloads.py --binary build/ci-release/firmware_workload --sizes 32,64,128 --work-dir /tmp/ci-workloads --output /tmp/ci-workload-results.json
+          cat /tmp/ci-workload-results.json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['schema']=='firmwarescope.workload-results.v1' and len(d['results'])==3; assert all(r['fdBefore']==r['fdAfter'] and r['database']['growthBytes']>0 for r in d['results'])"
+      - name: Verify reproducible Release build
+        env:
+          FIRMWARESCOPE_REPRO_DIR: /tmp/ci-reproducible
+          FIRMWARESCOPE_REPRO_GUI: "OFF"
+          FIRMWARESCOPE_REPRO_TARGETS: "firmwareScope firmware_workload"
+        run: tools/check_reproducible_builds.sh
 
   sanitizers:
     runs-on: ubuntu-24.04
@@ -121,6 +137,24 @@ jobs:
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: ctest --test-dir build/ci-san --output-on-failure
 
+  tsan:
+    runs-on: ubuntu-24.04
+    needs: linux-debug
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install core dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ pkg-config qt6-base-dev libcapstone-dev liblzma-dev catch2 libqt6sql6-sqlite
+      - name: Configure ThreadSanitizer core build
+        run: cmake -S . -B build/ci-tsan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=ON -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer -g" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
+      - name: Build ThreadSanitizer core build
+        run: cmake --build build/ci-tsan --parallel 4
+      - name: Run ThreadSanitizer tests (network test excluded: GLib eventfd race)
+        env:
+          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+        run: ctest --test-dir build/ci-tsan -E 'integration:tst_ai' --output-on-failure
+
   fuzz-smoke:
     runs-on: ubuntu-24.04
     needs: linux-debug
@@ -134,7 +168,7 @@ jobs:
         run: cmake -S . -B build/ci-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=clang++ -DFIRMWARESCOPE_BUILD_GUI=OFF -DFIRMWARESCOPE_BUILD_TESTS=OFF -DFIRMWARESCOPE_BUILD_FUZZERS=ON
       - name: Build fuzz_firmware
         run: cmake --build build/ci-fuzz --target fuzz_firmware --parallel 4
-      - name: Bounded libFuzzer smoke run (20 seconds)
+      - name: Bounded libFuzzer smoke run with deterministic corpus (20 seconds)
         run: |
-          mkdir -p /tmp/fuzz-corpus
+          python3 tools/make_fuzz_corpus.py /tmp/fuzz-corpus
           ./build/ci-fuzz/fuzz_firmware -max_total_time=20 -max_len=4096 -timeout=3 -rss_limit_mb=2048 /tmp/fuzz-corpus

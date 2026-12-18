@@ -420,7 +420,7 @@ TEST_CASE("UEFI standard and Tiano decompression known-answer and strict limits"
 
     // Parser-level malformed and budget cases must keep raw bytes available but not claim decoded data.
     QByteArray mismatchFv = makeFirmwareVolume({makeFfsFile("7A000000-1111-2222-3333-444444444444", 0x02, 0x00,
-                                                          makeStandardCompressionSection(knownUefiCompressedStream(), 999))});
+                                                            makeStandardCompressionSection(knownUefiCompressedStream(), 999))});
     auto mismatchImg = parseFirmware(std::make_shared<VectorByteSource>(mismatchFv));
     const FirmwareNode *mismatchSec = findSection(findFile(*mismatchImg, "7A000000-1111-2222-3333-444444444444"), NodeType::CompressedSection, 0);
     REQUIRE(mismatchSec != nullptr);
@@ -433,7 +433,7 @@ TEST_CASE("UEFI standard and Tiano decompression known-answer and strict limits"
     REQUIRE(mismatchWarned);
 
     const QByteArray shortTianoFv = makeFirmwareVolume({makeFfsFile("7B000000-1111-2222-3333-444444444444", 0x02, 0x00,
-                                                                  makeTianoGuidSection(QByteArray("short")))});
+                                                                    makeTianoGuidSection(QByteArray("short")))});
     auto shortTianoImg = parseFirmware(std::make_shared<VectorByteSource>(shortTianoFv));
     const FirmwareNode *shortTiano = findSection(findFile(*shortTianoImg, "7B000000-1111-2222-3333-444444444444"), NodeType::GuidDefinedSection, 0);
     REQUIRE(shortTiano != nullptr);
@@ -445,8 +445,9 @@ TEST_CASE("UEFI standard and Tiano decompression known-answer and strict limits"
     ParseOptions limited;
     limited.maxDecompressedPerStream = 100;
     auto limitedImg = parseFirmware(std::make_shared<VectorByteSource>(
-        makeFirmwareVolume({makeFfsFile("7C000000-1111-2222-3333-444444444444", 0x02, 0x00,
-                                        makeStandardCompressionSection(knownUefiCompressedStream(), 568))})), limited);
+                                        makeFirmwareVolume({makeFfsFile("7C000000-1111-2222-3333-444444444444", 0x02, 0x00,
+                                                                        makeStandardCompressionSection(knownUefiCompressedStream(), 568))})),
+                                    limited);
     const FirmwareNode *limitedSec = findSection(findFile(*limitedImg, "7C000000-1111-2222-3333-444444444444"), NodeType::CompressedSection, 0);
     REQUIRE(limitedSec != nullptr);
     REQUIRE_FALSE(limitedSec->supported);
@@ -554,14 +555,18 @@ TEST_CASE("dependency expression parser builds bounded static trees", "[firmware
     const QByteArray g3 = guidBytes("99999999-8888-7777-6666-555555555555");
     const QByteArray g4 = guidBytes("12345678-1234-5678-1234-567812345678");
     QByteArray payload;
-    payload.append('\x00'); payload.append(g1); // BEFORE
-    payload.append('\x01'); payload.append(g2); // AFTER
-    payload.append('\x02'); payload.append(g3); // PUSH
-    payload.append('\x02'); payload.append(g4); // PUSH
-    payload.append('\x03');                     // AND
-    payload.append('\x05');                     // NOT
-    payload.append('\x08');                     // END
-    payload.append(QByteArray(8, '\0'));        // tolerated padding
+    payload.append('\x00');
+    payload.append(g1); // BEFORE
+    payload.append('\x01');
+    payload.append(g2); // AFTER
+    payload.append('\x02');
+    payload.append(g3); // PUSH
+    payload.append('\x02');
+    payload.append(g4); // PUSH
+    payload.append('\x03'); // AND
+    payload.append('\x05'); // NOT
+    payload.append('\x08'); // END
+    payload.append(QByteArray(8, '\0')); // tolerated padding
 
     const DepexParseResult r = parseDepex(payload);
     REQUIRE(r.ok);
@@ -714,28 +719,31 @@ TEST_CASE("structural firmware comparison classifies differences", "[comparison]
         return makeFfsFile(guid, 0x07, 0x00, makeSection(0x19, payload));
     };
     const QByteArray oldFv1 = makeFirmwareVolume({
-        driverFile(guidA, "AAAA"),
-        rawFile(guidB, "MOVE ME"),
-        rawFile(guidC, "REMOVED"),
-        rawFile(guidD, "GONE"),
-        rawFile(guidDup, "DUP-ONE"),
-        rawFile(guidDup, "DUP-TWO"),
-    }, fv1Guid, true, 0x1000, nullptr, 0x100);
+                                                     driverFile(guidA, "AAAA"),
+                                                     rawFile(guidB, "MOVE ME"),
+                                                     rawFile(guidC, "REMOVED"),
+                                                     rawFile(guidD, "GONE"),
+                                                     rawFile(guidDup, "DUP-ONE"),
+                                                     rawFile(guidDup, "DUP-TWO"),
+                                                 },
+                                                 fv1Guid, true, 0x1000, nullptr, 0x100);
     const QByteArray oldFv2 = makeFirmwareVolume({rawFile(guidX, "CONSTANT")}, fv2Guid, true, 0x1000, nullptr, 0x100);
     QByteArray oldRaw(0x100, '\0');
     oldRaw.append(oldFv1);
     oldRaw.append(oldFv2);
 
     const QByteArray newFv1 = makeFirmwareVolume({
-        driverFile(guidA, "AAAA-CHANGED"),
-        rawFile(guidE, "NEW FILE"),
-        rawFile(guidDup, "DUP-ONE"),
-        rawFile(guidDup, "DUP-TWO-CHANGED"),
-    }, fv1Guid, true, 0x1000, nullptr, 0x100);
+                                                     driverFile(guidA, "AAAA-CHANGED"),
+                                                     rawFile(guidE, "NEW FILE"),
+                                                     rawFile(guidDup, "DUP-ONE"),
+                                                     rawFile(guidDup, "DUP-TWO-CHANGED"),
+                                                 },
+                                                 fv1Guid, true, 0x1000, nullptr, 0x100);
     const QByteArray newFv2 = makeFirmwareVolume({
-        rawFile(guidB, "MOVE ME"),
-        rawFile(guidX, "CONSTANT"),
-    }, fv2Guid, true, 0x1000, nullptr, 0x100);
+                                                     rawFile(guidB, "MOVE ME"),
+                                                     rawFile(guidX, "CONSTANT"),
+                                                 },
+                                                 fv2Guid, true, 0x1000, nullptr, 0x100);
     QByteArray newRaw(0x200, '\0');
     newRaw.append(newFv2);
     newRaw.append(newFv1);

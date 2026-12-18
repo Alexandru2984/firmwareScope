@@ -43,8 +43,26 @@ QString asciiField(Bytes data, uint64_t off, uint64_t len)
 bool isKnownSignature(const char *sig)
 {
     static constexpr std::array<const char *, 20> sigs = {
-        "FACP", "APIC", "MCFG", "SRAT", "SLIT", "DSDT", "SSDT", "RSDT", "XSDT", "HPET",
-        "DMAR", "BERT", "BGRT", "FPDT", "TPM2", "SPCR", "EINJ", "ERST", "HEST", "SRAT",
+        "FACP",
+        "APIC",
+        "MCFG",
+        "SRAT",
+        "SLIT",
+        "DSDT",
+        "SSDT",
+        "RSDT",
+        "XSDT",
+        "HPET",
+        "DMAR",
+        "BERT",
+        "BGRT",
+        "FPDT",
+        "TPM2",
+        "SPCR",
+        "EINJ",
+        "ERST",
+        "HEST",
+        "SRAT",
     };
     for (const char *s : sigs) {
         if (std::memcmp(sig, s, 4) == 0)
@@ -185,7 +203,9 @@ std::optional<AcpiTable> parseTableAt(const ByteSource &src, uint64_t off, bool 
                     break;
                 case 1: ++ioApics; break;
                 case 2: ++overrides; break;
-                case 4: case 5: case 10: ++nmis; break;
+                case 4:
+                case 5:
+                case 10: ++nmis; break;
                 case 9: ++x2Apics; break;
                 default: break;
                 }

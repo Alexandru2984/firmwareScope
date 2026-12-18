@@ -137,7 +137,7 @@ private:
 
 /// Build a bounded, JSON-encoded evidence bundle. Every section is untrusted data and is JSON-escaped.
 [[nodiscard]] AiContextBundle buildAssistantContext(const QString &scope, const QString &imageLabel, const QString &imageSha256,
-                                                   const QList<AiContextSection> &sections, int budgetTokens);
+                                                    const QList<AiContextSection> &sections, int budgetTokens);
 
 /// Extract [ev:id] citations and validate them against the bundle's evidence IDs.
 [[nodiscard]] QStringList validateEvidenceReferences(const QString &responseText, const AiContextBundle &bundle,

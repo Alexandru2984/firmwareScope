@@ -35,32 +35,74 @@ QString hexOpt(const std::optional<uint64_t> &value)
 }
 
 const QStringList kAcpiRoles = {
-    QStringLiteral("index"), QStringLiteral("signature"), QStringLiteral("summary"), QStringLiteral("offset"),
-    QStringLiteral("length"), QStringLiteral("revision"), QStringLiteral("checksum"), QStringLiteral("oemId"), QStringLiteral("warnings"),
+    QStringLiteral("index"),
+    QStringLiteral("signature"),
+    QStringLiteral("summary"),
+    QStringLiteral("offset"),
+    QStringLiteral("length"),
+    QStringLiteral("revision"),
+    QStringLiteral("checksum"),
+    QStringLiteral("oemId"),
+    QStringLiteral("warnings"),
 };
 const QStringList kExecutableRoles = {
-    QStringLiteral("index"), QStringLiteral("name"), QStringLiteral("format"), QStringLiteral("arch"),
-    QStringLiteral("entryPoint"), QStringLiteral("offset"), QStringLiteral("size"), QStringLiteral("sections"),
-    QStringLiteral("imports"), QStringLiteral("exports"), QStringLiteral("warnings"), QStringLiteral("detail"),
+    QStringLiteral("index"),
+    QStringLiteral("name"),
+    QStringLiteral("format"),
+    QStringLiteral("arch"),
+    QStringLiteral("entryPoint"),
+    QStringLiteral("offset"),
+    QStringLiteral("size"),
+    QStringLiteral("sections"),
+    QStringLiteral("imports"),
+    QStringLiteral("exports"),
+    QStringLiteral("warnings"),
+    QStringLiteral("detail"),
 };
 const QStringList kFindingRoles = {
-    QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("severity"), QStringLiteral("confidence"),
-    QStringLiteral("category"), QStringLiteral("title"), QStringLiteral("description"), QStringLiteral("evidence"),
-    QStringLiteral("specRef"), QStringLiteral("recommendation"), QStringLiteral("source"), QStringLiteral("offset"), QStringLiteral("length"),
+    QStringLiteral("index"),
+    QStringLiteral("id"),
+    QStringLiteral("severity"),
+    QStringLiteral("confidence"),
+    QStringLiteral("category"),
+    QStringLiteral("title"),
+    QStringLiteral("description"),
+    QStringLiteral("evidence"),
+    QStringLiteral("specRef"),
+    QStringLiteral("recommendation"),
+    QStringLiteral("source"),
+    QStringLiteral("offset"),
+    QStringLiteral("length"),
 };
 const QStringList kStringRoles = {QStringLiteral("index"), QStringLiteral("offset"), QStringLiteral("encoding"), QStringLiteral("length"), QStringLiteral("text")};
 const QStringList kSignatureRoles = {QStringLiteral("index"), QStringLiteral("offset"), QStringLiteral("name"), QStringLiteral("category"), QStringLiteral("confidence"), QStringLiteral("detail")};
 const QStringList kStatRoles = {QStringLiteral("key"), QStringLiteral("value"), QStringLiteral("detail")};
 const QStringList kGhidraFunctionRoles = {
-    QStringLiteral("index"), QStringLiteral("name"), QStringLiteral("entry"), QStringLiteral("fileOffset"), QStringLiteral("signature"),
-    QStringLiteral("size"), QStringLiteral("hasDecompiled"), QStringLiteral("instructionCount"),
+    QStringLiteral("index"),
+    QStringLiteral("name"),
+    QStringLiteral("entry"),
+    QStringLiteral("fileOffset"),
+    QStringLiteral("signature"),
+    QStringLiteral("size"),
+    QStringLiteral("hasDecompiled"),
+    QStringLiteral("instructionCount"),
 };
 const QStringList kGhidraAnalysisRoles = {
-    QStringLiteral("index"), QStringLiteral("executable"), QStringLiteral("project"), QStringLiteral("functionCount"),
-    QStringLiteral("status"), QStringLiteral("detail"), QStringLiteral("logPath"),
+    QStringLiteral("index"),
+    QStringLiteral("executable"),
+    QStringLiteral("project"),
+    QStringLiteral("functionCount"),
+    QStringLiteral("status"),
+    QStringLiteral("detail"),
+    QStringLiteral("logPath"),
 };
 const QStringList kGhidraInstructionRoles = {
-    QStringLiteral("address"), QStringLiteral("bytes"), QStringLiteral("mnemonic"), QStringLiteral("operands"), QStringLiteral("fileOffset"), QStringLiteral("index"),
+    QStringLiteral("address"),
+    QStringLiteral("bytes"),
+    QStringLiteral("mnemonic"),
+    QStringLiteral("operands"),
+    QStringLiteral("fileOffset"),
+    QStringLiteral("index"),
 };
 
 QString nodeDisplay(const FirmwareNode *n)
@@ -139,10 +181,14 @@ void ImageDocument::buildSummary()
     s.insert(QStringLiteral("findingCount"), static_cast<int>(findings_.size()));
     int high = 0, medium = 0, low = 0, info = 0;
     for (const Finding &f : findings_) {
-        if (f.severity == QStringLiteral("high")) ++high;
-        else if (f.severity == QStringLiteral("medium")) ++medium;
-        else if (f.severity == QStringLiteral("low")) ++low;
-        else ++info;
+        if (f.severity == QStringLiteral("high"))
+            ++high;
+        else if (f.severity == QStringLiteral("medium"))
+            ++medium;
+        else if (f.severity == QStringLiteral("low"))
+            ++low;
+        else
+            ++info;
     }
     s.insert(QStringLiteral("findingsHigh"), high);
     s.insert(QStringLiteral("findingsMedium"), medium);
@@ -189,7 +235,7 @@ void ImageDocument::requestHexJump(uint64_t offset, uint64_t length)
 }
 
 void ImageDocument::replaceBaseline(AcpiScanResult acpi, std::vector<ExecutableInfo> infos, std::vector<ExecutableRecord> records,
-                                     std::vector<Finding> findings)
+                                    std::vector<Finding> findings)
 {
     Q_UNUSED(infos);
     acpi_ = std::move(acpi);
@@ -308,10 +354,14 @@ void ImageDocument::applyFindingsResult(std::vector<Finding> findings)
         m.insert(QStringLiteral("offset"), formatOffset(f.offset));
         m.insert(QStringLiteral("length"), static_cast<double>(f.length));
         rows.append(m);
-        if (f.severity == QStringLiteral("high")) ++high;
-        else if (f.severity == QStringLiteral("medium")) ++medium;
-        else if (f.severity == QStringLiteral("low")) ++low;
-        else ++info;
+        if (f.severity == QStringLiteral("high"))
+            ++high;
+        else if (f.severity == QStringLiteral("medium"))
+            ++medium;
+        else if (f.severity == QStringLiteral("low"))
+            ++low;
+        else
+            ++info;
     }
     findingsModel_->setRecords(rows);
     findingsSummary_.clear();
@@ -444,17 +494,20 @@ void ImageDocument::applyStatisticsResult(StatisticsResult result)
     add(trDoc("Non-zero bytes by address modulo 8"), mods.join(QStringLiteral("  ")), trDoc("Alignment observation only; it does not prove a structure boundary."));
     int shown = 0;
     for (const ByteRun &r : statistics_.zeroRuns) {
-        if (shown++ >= 20) break;
+        if (shown++ >= 20)
+            break;
         add(trDoc("Zero run"), QStringLiteral("%1  (%2)").arg(formatOffset(r.offset), sizeLabel(r.length)));
     }
     shown = 0;
     for (const ByteRun &r : statistics_.erasedRuns) {
-        if (shown++ >= 20) break;
+        if (shown++ >= 20)
+            break;
         add(trDoc("Erased run"), QStringLiteral("%1  (%2)").arg(formatOffset(r.offset), sizeLabel(r.length)));
     }
     shown = 0;
     for (const DuplicateBlockGroup &g : statistics_.duplicates) {
-        if (shown++ >= 20) break;
+        if (shown++ >= 20)
+            break;
         QStringList offs;
         for (uint64_t off : g.offsets)
             offs << formatOffset(off);
@@ -509,9 +562,10 @@ void ImageDocument::selectExecutable(int modelRow)
     d.insert(QStringLiteral("debugEntries"), static_cast<int>(e.debugEntryCount));
     d.insert(QStringLiteral("certificatePresent"), e.hasCertificateTable);
     d.insert(QStringLiteral("certificateText"), e.hasCertificateTable
-                                                   ? trDoc("Certificate table present at file offset %1 (%2 bytes). Signature and trust chain NOT verified.")
-                                                         .arg(formatOffset(e.certificateOffset)).arg(e.certificateSize)
-                                                   : trDoc("No attribute certificate table is present in this image."));
+                                                    ? trDoc("Certificate table present at file offset %1 (%2 bytes). Signature and trust chain NOT verified.")
+                                                          .arg(formatOffset(e.certificateOffset))
+                                                          .arg(e.certificateSize)
+                                                    : trDoc("No attribute certificate table is present in this image."));
     d.insert(QStringLiteral("warnings"), e.warnings.join(QStringLiteral("; ")));
     d.insert(QStringLiteral("payloadBytes"), rec.node ? static_cast<double>(rec.node->payloadSize()) : static_cast<double>(e.size));
 
@@ -568,8 +622,11 @@ void ImageDocument::selectExecutable(int modelRow)
         QStringList segTexts;
         for (const auto &seg : e.segments)
             segTexts << trDoc("type %1 offset %2 vaddr %3 filesz %4 memsz %5 flags %6")
-                            .arg(seg.type).arg(formatOffset(seg.offset), formatOffset(seg.virtualAddress))
-                            .arg(seg.fileSize).arg(seg.memorySize).arg(formatOffset(seg.flags));
+                            .arg(seg.type)
+                            .arg(formatOffset(seg.offset), formatOffset(seg.virtualAddress))
+                            .arg(seg.fileSize)
+                            .arg(seg.memorySize)
+                            .arg(formatOffset(seg.flags));
         field(trDoc("Program segments"), segTexts.join(QLatin1Char('\n')));
     }
     field(trDoc("Entry point"), formatOffset(e.entryPoint));
@@ -606,8 +663,8 @@ void ImageDocument::selectExecutable(int modelRow)
     }
     field(trDoc("Debug entries"), QString::number(e.debugEntryCount));
     field(trDoc("Certificate table"), e.hasCertificateTable
-                                            ? trDoc("Present at %1 (%2 bytes) - NOT signature-verified").arg(formatOffset(e.certificateOffset)).arg(e.certificateSize)
-                                            : trDoc("Not present"));
+                                          ? trDoc("Present at %1 (%2 bytes) - NOT signature-verified").arg(formatOffset(e.certificateOffset)).arg(e.certificateSize)
+                                          : trDoc("Not present"));
     if (!e.warnings.isEmpty())
         field(trDoc("Warnings"), e.warnings.join(QStringLiteral(" | ")));
     d.insert(QStringLiteral("fields"), fields);
@@ -752,8 +809,7 @@ void ImageDocument::applyGhidraResult(GhidraAnalysisResult result)
 
 void ImageDocument::selectGhidraFunction(int row)
 {
-    if (ghidraCurrentAnalysis_ < 0 || ghidraCurrentAnalysis_ >= static_cast<int>(ghidraAnalyses_.size())
-        || row < 0 || row >= static_cast<int>(ghidraAnalyses_[static_cast<size_t>(ghidraCurrentAnalysis_)].functions.size())) {
+    if (ghidraCurrentAnalysis_ < 0 || ghidraCurrentAnalysis_ >= static_cast<int>(ghidraAnalyses_.size()) || row < 0 || row >= static_cast<int>(ghidraAnalyses_[static_cast<size_t>(ghidraCurrentAnalysis_)].functions.size())) {
         selectedGhidraFunction_ = -1;
         ghidraFunctionDetail_.clear();
         ghidraInstructionsModel_->clear();
@@ -843,7 +899,10 @@ void ImageDocument::buildDependencyGraph()
     std::map<QString, std::set<QString>> edgeKinds; // "from\nto" -> kinds
     std::set<std::pair<QString, QString>> edgeSet;
     std::set<QString> ownerGuids;
-    struct RawEdge { QString from; QString to; };
+    struct RawEdge {
+        QString from;
+        QString to;
+    };
     std::vector<RawEdge> rawEdges;
     for (FirmwareNode *n : allNodes) {
         if (n->type != NodeType::Section || (n->sectionType != 0x13 && n->sectionType != 0x1C))
@@ -909,11 +968,15 @@ void ImageDocument::buildDependencyGraph()
             keep.resize(500);
         std::set<QString> keepSet(keep.begin(), keep.end());
         for (auto it = nodeMap.begin(); it != nodeMap.end();) {
-            if (!keepSet.count(it->first)) it = nodeMap.erase(it); else ++it;
+            if (!keepSet.count(it->first))
+                it = nodeMap.erase(it);
+            else
+                ++it;
         }
         rawEdges.erase(std::remove_if(rawEdges.begin(), rawEdges.end(), [&](const RawEdge &e) {
-            return !keepSet.count(e.from) || !keepSet.count(e.to);
-        }), rawEdges.end());
+                           return !keepSet.count(e.from) || !keepSet.count(e.to);
+                       }),
+                       rawEdges.end());
     }
     // Tarjan SCC for cycles.
     std::vector<QString> ids;
@@ -954,11 +1017,13 @@ void ImageDocument::buildDependencyGraph()
                 stack.pop_back();
                 onStack[static_cast<size_t>(v)] = false;
                 comp.push_back(v);
-                if (v == u) break;
+                if (v == u)
+                    break;
             }
             const bool selfLoop = comp.size() == 1 && std::find(adj[static_cast<size_t>(u)].begin(), adj[static_cast<size_t>(u)].end(), u) != adj[static_cast<size_t>(u)].end();
             if (comp.size() > 1 || selfLoop) {
-                for (int v : comp) cycleNodes.insert(v);
+                for (int v : comp)
+                    cycleNodes.insert(v);
             }
         }
     };
@@ -1012,8 +1077,10 @@ void ImageDocument::buildDependencyGraph()
             m.insert(QStringLiteral("cycle"), info.cycle);
             m.insert(QStringLiteral("fileCount"), info.fileCount);
             nodesList.append(m);
-            if (info.unresolved) ++unresolvedCount;
-            if (info.cycle) ++cycleCount;
+            if (info.unresolved)
+                ++unresolvedCount;
+            if (info.cycle)
+                ++cycleCount;
             ++row;
         }
     }

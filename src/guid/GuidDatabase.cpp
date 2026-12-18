@@ -64,8 +64,7 @@ std::vector<GuidEntry> GuidDatabase::search(const QString &query) const
         return entries_;
     std::vector<GuidEntry> out;
     for (const GuidEntry &e : entries_) {
-        const QString haystack = QString::fromStdString(e.guid.toString()) + QLatin1Char(' ') + e.name + QLatin1Char(' ')
-                                 + e.category + QLatin1Char(' ') + e.description + QLatin1Char(' ') + e.source;
+        const QString haystack = QString::fromStdString(e.guid.toString()) + QLatin1Char(' ') + e.name + QLatin1Char(' ') + e.category + QLatin1Char(' ') + e.description + QLatin1Char(' ') + e.source;
         if (haystack.contains(q, Qt::CaseInsensitive))
             out.push_back(e);
     }

@@ -11,7 +11,10 @@
 namespace fs {
 namespace {
 
-bool isPowerOfTwo(uint32_t v) { return v != 0 && (v & (v - 1)) == 0; }
+bool isPowerOfTwo(uint32_t v)
+{
+    return v != 0 && (v & (v - 1)) == 0;
+}
 
 bool isAsciiId(Bytes b)
 {
@@ -132,7 +135,9 @@ bool validPe(const Bytes &b, uint64_t totalSize, bool &strong)
 bool validElf(const Bytes &b, uint64_t sourceSize, bool &strong)
 {
     strong = false;
-    if (b.size() < 52 || std::memcmp(b.data(), "\x7F" "ELF", 4) != 0)
+    if (b.size() < 52 || std::memcmp(b.data(), "\x7F"
+                                               "ELF",
+                                     4) != 0)
         return false;
     const uint8_t cls = b[4];
     const uint8_t data = b[5];
@@ -152,8 +157,7 @@ bool validElf(const Bytes &b, uint64_t sourceSize, bool &strong)
         const uint32_t shoff = loadU32(b.data() + 32, e);
         const uint16_t shentsize = loadU16(b.data() + 46, e);
         const uint16_t shnum = loadU16(b.data() + 48, e);
-        if (shnum > 0 && shoff > 0 && shentsize >= 40
-            && checkedRange(shoff, uint64_t(shentsize) * shnum, sourceSize))
+        if (shnum > 0 && shoff > 0 && shentsize >= 40 && checkedRange(shoff, uint64_t(shentsize) * shnum, sourceSize))
             strong = true;
     } else {
         if (b.size() < 64)
@@ -161,8 +165,7 @@ bool validElf(const Bytes &b, uint64_t sourceSize, bool &strong)
         const uint64_t shoff = loadU64(b.data() + 40, e);
         const uint16_t shentsize = loadU16(b.data() + 58, e);
         const uint16_t shnum = loadU16(b.data() + 60, e);
-        if (shnum > 0 && shoff > 0 && shentsize >= 64
-            && checkedRange(shoff, uint64_t(shentsize) * shnum, sourceSize))
+        if (shnum > 0 && shoff > 0 && shentsize >= 64 && checkedRange(shoff, uint64_t(shentsize) * shnum, sourceSize))
             strong = true;
     }
     return true;
@@ -286,8 +289,8 @@ FormatDetection detectFormat(const ByteSource &src, const CancellationToken &tok
             result.id = QStringLiteral("uefi.fv");
             result.description = QCoreApplication::translate("Format", "UEFI firmware volume");
             result.evidence = c.checksumValid
-                ? QCoreApplication::translate("Format", "Valid _FVH signature, firmware volume header checksum, block map and file-system GUID.")
-                : QCoreApplication::translate("Format", "Valid _FVH signature, block map and file-system GUID; header checksum is not valid.");
+                                  ? QCoreApplication::translate("Format", "Valid _FVH signature, firmware volume header checksum, block map and file-system GUID.")
+                                  : QCoreApplication::translate("Format", "Valid _FVH signature, block map and file-system GUID; header checksum is not valid.");
             result.embeddedFvOffset = 0;
             result.embeddedFvLength = c.volumeLength;
             return result;
@@ -323,8 +326,8 @@ FormatDetection detectFormat(const ByteSource &src, const CancellationToken &tok
             result.id = QStringLiteral("acpi.rsdp");
             result.description = QCoreApplication::translate("Format", "ACPI Root System Description Pointer");
             result.evidence = sumOk
-                ? QCoreApplication::translate("Format", "RSD PTR signature with valid checksum(s).")
-                : QCoreApplication::translate("Format", "RSD PTR signature; checksum validation failed.");
+                                  ? QCoreApplication::translate("Format", "RSD PTR signature with valid checksum(s).")
+                                  : QCoreApplication::translate("Format", "RSD PTR signature; checksum validation failed.");
             return result;
         }
     }
@@ -389,10 +392,7 @@ FormatDetection detectFormat(const ByteSource &src, const CancellationToken &tok
         const uint32_t flags = loadU32(head.data() + 20, Endian::Little);
         const uint32_t imageSize = loadU32(head.data() + 24, Endian::Little);
         uint64_t end = 0;
-        const bool structural = (headerSize >= 28) && (headerSize % 4 == 0)
-                                && (headerSize <= src.size()) && (imageSize > 0)
-                                && checkedAdd(headerSize, uint64_t(imageSize), end) && end <= src.size()
-                                && !capsuleGuid.isNil() && !capsuleGuid.isErased();
+        const bool structural = (headerSize >= 28) && (headerSize % 4 == 0) && (headerSize <= src.size()) && (imageSize > 0) && checkedAdd(headerSize, uint64_t(imageSize), end) && end <= src.size() && !capsuleGuid.isNil() && !capsuleGuid.isErased();
         if (structural) {
             const bool fmp = capsuleGuid == fmpCapsuleGuid();
             const bool flagsKnown = (flags & ~0x00070000u) == 0;
@@ -434,8 +434,7 @@ FormatDetection detectFormat(const ByteSource &src, const CancellationToken &tok
     // LZMA-alone stream header candidate (never treated as trusted decoded data).
     if (src.size() >= 13 && head[0] == 0x5D) {
         const uint32_t dict = loadU32(head.data() + 1, Endian::Little);
-        if (dict == 0x00800000u || dict == 0x01000000u || dict == 0x00400000u
-            || dict == 0x00010000u || dict == 0x00008000u || dict == 0x00004000u) {
+        if (dict == 0x00800000u || dict == 0x01000000u || dict == 0x00400000u || dict == 0x00010000u || dict == 0x00008000u || dict == 0x00004000u) {
             result.kind = FormatKind::CompressedCandidate;
             result.confidence = Confidence::Heuristic;
             result.id = QStringLiteral("compressed.lzma-candidate");

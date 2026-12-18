@@ -37,12 +37,12 @@ struct FirmwareNode {
     QString name;
     std::optional<Guid> guid;
     uint64_t physicalOffset = 0; // physical location in the original image (anchor for derived data)
-    uint64_t logicalOffset = 0;  // offset within this node's byte stream (decoded offset for derived data)
-    uint64_t sourceOffset = 0;   // offset of this node in `source`
+    uint64_t logicalOffset = 0; // offset within this node's byte stream (decoded offset for derived data)
+    uint64_t sourceOffset = 0; // offset of this node in `source`
     uint64_t size = 0;
     uint64_t headerSize = 0;
     uint64_t attributes = 0;
-    uint32_t fileType = 0;    // EFI_FV_FILETYPE for File nodes
+    uint32_t fileType = 0; // EFI_FV_FILETYPE for File nodes
     uint32_t sectionType = 0; // EFI_SECTION_TYPE for section nodes
     QString attributesText;
     QString integrity = QStringLiteral("unverified"); // valid | invalid | unverified | unsupported | not-applicable
@@ -50,7 +50,7 @@ struct FirmwareNode {
     bool derived = false;
     bool supported = true;
     QString provenance; // e.g. "original image" or "LZMA-decoded stream from GUID-defined section at 0x..."
-    QString detail;     // additional structural metadata (section type, compression, etc.)
+    QString detail; // additional structural metadata (section type, compression, etc.)
 
     std::shared_ptr<const ByteSource> source;
     std::shared_ptr<const ByteSource> decodedSource; // decoded bytes for compressed/GUID-defined nodes
@@ -111,8 +111,8 @@ struct FirmwareImage {
 /// Parse a firmware image defensively. Never throws for malformed input; only for cancellation
 /// or unrecoverable allocation/OS errors.
 [[nodiscard]] std::unique_ptr<FirmwareImage> parseFirmware(std::shared_ptr<const ByteSource> source,
-                                                          const ParseOptions &options = {},
-                                                          const CancellationToken &token = {},
-                                                          const ProgressFn &progress = {});
+                                                           const ParseOptions &options = {},
+                                                           const CancellationToken &token = {},
+                                                           const ProgressFn &progress = {});
 
 } // namespace fs

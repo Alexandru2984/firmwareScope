@@ -1,5 +1,27 @@
 # Performance Measurements
 
+## Automated repeatable synthetic workload harness (single run, Release)
+
+`tools/WorkloadBenchmark.cpp` (built as headless target `firmware_workload`) generates deterministic valid firmware volumes with 8,192 RAW FFS files in a caller-supplied scratch directory, then performs in-process parse, wildcard byte search, bounded raw comparison, structural comparison, and SQLite project growth measurements. `tools/run_workloads.py` runs it for each requested size, validates the JSON result and emits `firmwarescope.workload-results.v1`:
+
+```sh
+python3 tools/run_workloads.py --binary build/release/firmware_workload --sizes 32,64,128 --work-dir /tmp/opencode/workloads --output /tmp/opencode/workload-results.json
+```
+
+Measured 2026-12-18, GCC 15.2 Release, Qt 6.10.2, single run per size:
+
+| Size | Parse | Raw compare (1 byte changed) | Structural compare (8,192 files) | Byte search | Peak RSS | Open FDs | SQLite growth |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 MiB | 7 ms | 2 ms | 446 ms | 14 ms | 120.1 MiB | 5 -> 5 | 143,360 B |
+| 64 MiB | 7 ms | 6 ms | 857 ms | 28 ms | 216.1 MiB | 5 -> 5 | 143,360 B |
+| 128 MiB | 10 ms | 11 ms | 1,693 ms | 57 ms | 408.1 MiB | 5 -> 5 | 143,360 B |
+
+Notes: parse timing covers metadata/tree parsing (payloads are not hashed during parse); structural comparison hashes/compares all files. Peak RSS includes both mapped input files and parsed nodes; SQLite growth was identical across sizes for a temporary project seeded with 200 bookmarks, notes, GUID labels, saved searches and export records (4,096 B before -> 147,456 B after; 200 records in each table). No open descriptor growth occurred.
+
+GUI event-loop responsiveness measured in `tst_gui::concurrentWorkloadAndResponsiveness` (offscreen, 32 MiB deterministic raw image, 5 ms QTimer ticker): Debug build load 314 ms with max event-loop gap 9 ms; four concurrent background jobs (strings, entropy, signatures, statistics) 529 ms with max event-loop gap 91 ms. This is a regression signal, not frame-time instrumentation on a physical display.
+
+## Earlier process-level measurements (indicative, 16–256 MiB)
+
 ## Method
 
 Single-run wall-clock and maximum resident set size measured with `/usr/bin/time -f '%e s %M KB'` using the local **Release** binary (`build/release/firmwareScope`, built with `-O3`/LTO defaults of CMake Release, GCC 15.2, Qt 6.10.2) on the development machine (32 logical CPUs, 30 GiB RAM, NVMe filesystem). Outputs were redirected to `/dev/null`; timings include process startup, file mapping, analysis and JSON serialization. RSS includes memory-mapped file pages touched during hashing/scanning, so it is not purely heap usage. These are indicative measurements, not a controlled benchmark suite.
@@ -27,14 +49,14 @@ Synthetic inputs `/tmp/opencode/perf{16,64,256}.bin` are synthetic UEFI firmware
 
 ## Not measured / limitations
 
-- 32 MiB and 128 MiB synthetic sizes, GUI interaction latency, cold vs warm page cache, concurrent workloads, SQLite growth and descriptor counts were not benchmarked with a repeatable harness.
-- UI thread responsiveness is architectural (mapping + background `QtConcurrent` jobs, virtualized models/painted items) and covered functionally by the offscreen GUI tests, not by frame-time instrumentation.
+- Cold vs warm page cache, multiple filesystems and physical-display frame timing were not measured; the automated harness covers 32/64/128 MiB on the local filesystem with one deterministic volume shape.
 - Large complete decompression streams and malicious ratio attacks are covered by unit tests and limits, not throughput benchmarks.
 - Real vendor firmware revision 303/317 (ASUS ROG Strix G16 G614FM) comparisons were not available and were not performed.
 
-Reproduce with any firmware/binary file:
+Reproduce with any firmware/binary file or the workload harness:
 
 ```sh
+python3 tools/run_workloads.py --binary build/release/firmware_workload --sizes 32,64,128
 /usr/bin/time -f '%e s %M KB' ./build/release/firmwareScope inspect FILE --json > /dev/null
 /usr/bin/time -f '%e s %M KB' ./build/release/firmwareScope validate FILE --json > /dev/null
 ```

@@ -229,7 +229,8 @@ bool ProjectStore::applyMigrations(QString *error, int targetVersion)
                                      "image_sha TEXT NOT NULL DEFAULT '', "
                                      "format TEXT NOT NULL, "
                                      "path TEXT NOT NULL, "
-                                     "exported_at TEXT NOT NULL)"), &err)) {
+                                     "exported_at TEXT NOT NULL)"),
+                      &err)) {
                 ok = false;
             }
         }
@@ -859,8 +860,7 @@ bool ProjectStore::addAiMessage(const QString &imageSha, const QString &role, co
         setError(error, tr("No project is open."));
         return false;
     }
-    if ((role != QStringLiteral("user") && role != QStringLiteral("assistant")) || content.isEmpty()
-        || content.size() > 512 * 1024 || model.size() > 200 || imageSha.size() > 128) {
+    if ((role != QStringLiteral("user") && role != QStringLiteral("assistant")) || content.isEmpty() || content.size() > 512 * 1024 || model.size() > 200 || imageSha.size() > 128) {
         setError(error, tr("AI message role, size or image identifier is invalid."));
         return false;
     }
@@ -1070,8 +1070,7 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         return false;
     }
     const QJsonObject root = doc.object();
-    if (root.value(QStringLiteral("format")).toString() != QStringLiteral("firmwarescope-project")
-        || root.value(QStringLiteral("manifestVersion")).toInt(-1) != 1) {
+    if (root.value(QStringLiteral("format")).toString() != QStringLiteral("firmwarescope-project") || root.value(QStringLiteral("manifestVersion")).toInt(-1) != 1) {
         setError(error, tr("Unsupported or unrecognized project manifest format/version."));
         return false;
     }
@@ -1107,14 +1106,12 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         return true;
     };
 
-    struct ImportImage { ProjectImage image; };
+    struct ImportImage {
+        ProjectImage image;
+    };
     std::vector<ImportImage> images;
     QJsonArray imagesArr, bookmarksArr, notesArr, labelsArr, searchesArr;
-    if (!getArray(QStringLiteral("images"), 10000, imagesArr)
-        || !getArray(QStringLiteral("bookmarks"), 100000, bookmarksArr)
-        || !getArray(QStringLiteral("notes"), 50000, notesArr)
-        || !getArray(QStringLiteral("guidLabels"), 50000, labelsArr)
-        || !getArray(QStringLiteral("savedSearches"), 10000, searchesArr))
+    if (!getArray(QStringLiteral("images"), 10000, imagesArr) || !getArray(QStringLiteral("bookmarks"), 100000, bookmarksArr) || !getArray(QStringLiteral("notes"), 50000, notesArr) || !getArray(QStringLiteral("guidLabels"), 50000, labelsArr) || !getArray(QStringLiteral("savedSearches"), 10000, searchesArr))
         return false;
 
     QSet<QString> seenSha;
@@ -1125,11 +1122,7 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         }
         const QJsonObject o = v.toObject();
         ProjectImage img;
-        if (!getString(o, QStringLiteral("sha256"), 64, true, img.sha256)
-            || !getString(o, QStringLiteral("pathHint"), 4096, false, img.path)
-            || !getString(o, QStringLiteral("label"), 512, false, img.label)
-            || !getString(o, QStringLiteral("status"), 32, false, img.status)
-            || !getString(o, QStringLiteral("addedAt"), 64, false, img.addedAt))
+        if (!getString(o, QStringLiteral("sha256"), 64, true, img.sha256) || !getString(o, QStringLiteral("pathHint"), 4096, false, img.path) || !getString(o, QStringLiteral("label"), 512, false, img.label) || !getString(o, QStringLiteral("status"), 32, false, img.status) || !getString(o, QStringLiteral("addedAt"), 64, false, img.addedAt))
             return false;
         img.sha256 = img.sha256.toLower();
         if (!validSha(img.sha256)) {
@@ -1156,10 +1149,18 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
     }
 
     // Validate all arrays completely before creating any project file.
-    struct PendingBookmark { QString sha, nodeKey, label, createdAt; };
-    struct PendingNote { QString sha, nodeKey, text, createdAt; };
-    struct PendingLabel { QString guid, label, source, createdAt; };
-    struct PendingSearch { QString name, query, mode, createdAt; };
+    struct PendingBookmark {
+        QString sha, nodeKey, label, createdAt;
+    };
+    struct PendingNote {
+        QString sha, nodeKey, text, createdAt;
+    };
+    struct PendingLabel {
+        QString guid, label, source, createdAt;
+    };
+    struct PendingSearch {
+        QString name, query, mode, createdAt;
+    };
     std::vector<PendingBookmark> bookmarks;
     std::vector<PendingNote> notes;
     std::vector<PendingLabel> labels;
@@ -1172,10 +1173,7 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         }
         const QJsonObject o = v.toObject();
         PendingBookmark b;
-        if (!getString(o, QStringLiteral("imageSha256"), 64, true, b.sha)
-            || !getString(o, QStringLiteral("nodeKey"), 1024, true, b.nodeKey)
-            || !getString(o, QStringLiteral("label"), 512, false, b.label)
-            || !getString(o, QStringLiteral("createdAt"), 64, false, b.createdAt))
+        if (!getString(o, QStringLiteral("imageSha256"), 64, true, b.sha) || !getString(o, QStringLiteral("nodeKey"), 1024, true, b.nodeKey) || !getString(o, QStringLiteral("label"), 512, false, b.label) || !getString(o, QStringLiteral("createdAt"), 64, false, b.createdAt))
             return false;
         if (b.nodeKey.isEmpty() || !seenSha.contains(b.sha.toLower())) {
             setError(error, tr("Manifest bookmark references an empty key or an image not present in the manifest."));
@@ -1193,10 +1191,7 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         }
         const QJsonObject o = v.toObject();
         PendingNote n;
-        if (!getString(o, QStringLiteral("imageSha256"), 64, true, n.sha)
-            || !getString(o, QStringLiteral("nodeKey"), 1024, false, n.nodeKey)
-            || !getString(o, QStringLiteral("text"), 65536, true, n.text)
-            || !getString(o, QStringLiteral("createdAt"), 64, false, n.createdAt))
+        if (!getString(o, QStringLiteral("imageSha256"), 64, true, n.sha) || !getString(o, QStringLiteral("nodeKey"), 1024, false, n.nodeKey) || !getString(o, QStringLiteral("text"), 65536, true, n.text) || !getString(o, QStringLiteral("createdAt"), 64, false, n.createdAt))
             return false;
         if (n.text.trimmed().isEmpty() || !seenSha.contains(n.sha.toLower())) {
             setError(error, tr("Manifest note is empty or references an image not present in the manifest."));
@@ -1214,10 +1209,7 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         }
         const QJsonObject o = v.toObject();
         PendingLabel l;
-        if (!getString(o, QStringLiteral("guid"), 64, true, l.guid)
-            || !getString(o, QStringLiteral("label"), 256, true, l.label)
-            || !getString(o, QStringLiteral("source"), 256, false, l.source)
-            || !getString(o, QStringLiteral("createdAt"), 64, false, l.createdAt))
+        if (!getString(o, QStringLiteral("guid"), 64, true, l.guid) || !getString(o, QStringLiteral("label"), 256, true, l.label) || !getString(o, QStringLiteral("source"), 256, false, l.source) || !getString(o, QStringLiteral("createdAt"), 64, false, l.createdAt))
             return false;
         const auto parsed = Guid::parse(l.guid.toStdString());
         if (!parsed || l.label.trimmed().isEmpty()) {
@@ -1236,10 +1228,7 @@ bool ProjectStore::importManifest(const QString &manifestPath, const QString &ne
         }
         const QJsonObject o = v.toObject();
         PendingSearch s;
-        if (!getString(o, QStringLiteral("name"), 200, true, s.name)
-            || !getString(o, QStringLiteral("query"), 2048, true, s.query)
-            || !getString(o, QStringLiteral("mode"), 32, false, s.mode)
-            || !getString(o, QStringLiteral("createdAt"), 64, false, s.createdAt))
+        if (!getString(o, QStringLiteral("name"), 200, true, s.name) || !getString(o, QStringLiteral("query"), 2048, true, s.query) || !getString(o, QStringLiteral("mode"), 32, false, s.mode) || !getString(o, QStringLiteral("createdAt"), 64, false, s.createdAt))
             return false;
         if (s.name.trimmed().isEmpty() || s.query.isEmpty()) {
             setError(error, tr("Manifest contains an incomplete saved search entry."));

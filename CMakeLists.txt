@@ -16,12 +16,24 @@ option(FIRMWARESCOPE_BUILD_GUI "Build the Qt Quick desktop application" ON)
 option(FIRMWARESCOPE_BUILD_TESTS "Build automated tests" ON)
 option(FIRMWARESCOPE_BUILD_FUZZERS "Build libFuzzer targets (requires Clang)" OFF)
 option(FIRMWARESCOPE_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(FIRMWARESCOPE_REPRODUCIBLE_BUILD "Normalize source/build path prefixes and link build-id for reproducible binaries" OFF)
 set(FIRMWARESCOPE_DEPENDENCY_PREFIX "" CACHE PATH "Optional project-local extracted dependency prefix (headers and libraries)")
 
 if(FIRMWARESCOPE_ENABLE_SANITIZERS)
     add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
     add_link_options(-fsanitize=address,undefined)
     add_compile_definitions(FIRMWARESCOPE_SANITIZERS=1)
+endif()
+if(FIRMWARESCOPE_REPRODUCIBLE_BUILD)
+    add_compile_options(
+        "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=."
+        "-ffile-prefix-map=${CMAKE_BINARY_DIR}=."
+        "-fdebug-prefix-map=${CMAKE_SOURCE_DIR}=."
+        "-fdebug-prefix-map=${CMAKE_BINARY_DIR}=."
+        "-fmacro-prefix-map=${CMAKE_SOURCE_DIR}=."
+        "-fmacro-prefix-map=${CMAKE_BINARY_DIR}=."
+    )
+    add_link_options(-Wl,--build-id=sha1)
 endif()
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Sql Network)
@@ -132,6 +144,12 @@ if(FIRMWARESCOPE_BUILD_FUZZERS)
     target_link_libraries(fuzz_firmware PRIVATE firmware_core)
     target_compile_options(fuzz_firmware PRIVATE -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer -g -O1)
     target_link_options(fuzz_firmware PRIVATE -fsanitize=fuzzer,address,undefined)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/WorkloadBenchmark.cpp")
+    add_executable(firmware_workload tools/WorkloadBenchmark.cpp)
+    target_link_libraries(firmware_workload PRIVATE firmware_core)
+    target_compile_options(firmware_workload PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 endif()
 
 if(FIRMWARESCOPE_BUILD_TESTS)

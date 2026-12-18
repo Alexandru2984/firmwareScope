@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Create deterministic small seed files for the libFuzzer harness."""
+
+import pathlib
+import struct
+import sys
+import uuid
+
+
+def put16(b, off, v):
+    b[off:off + 2] = struct.pack("<H", v)
+
+
+def put32(b, off, v):
+    b[off:off + 4] = struct.pack("<I", v)
+
+
+def put64(b, off, v):
+    b[off:off + 8] = struct.pack("<Q", v)
+
+
+def guid_bytes(text):
+    return uuid.UUID(text).bytes_le
+
+
+def section(kind, payload):
+    body = bytes([(4 + len(payload)) & 0xFF, ((4 + len(payload)) >> 8) & 0xFF,
+                  ((4 + len(payload)) >> 16) & 0xFF, kind]) + payload
+    return body + b"\x00" * ((4 - len(body) % 4) % 4)
+
+
+def ffs_file(guid, kind, payload):
+    header = bytearray(24)
+    header[0:16] = guid_bytes(guid)
+    header[18] = kind
+    header[19] = 0
+    size = 24 + len(payload)
+    header[20:23] = bytes([size & 0xFF, (size >> 8) & 0xFF, (size >> 16) & 0xFF])
+    header[23] = 0x07
+    hsum = sum(header[i] for i in range(24) if i not in (16, 17, 23)) & 0xFF
+    header[16] = (256 - hsum) & 0xFF
+    header[17] = (256 - (sum(payload) & 0xFF)) & 0xFF
+    return bytes(header) + payload
+
+
+def firmware_volume(files):
+    header_len = 0x48
+    cursor = header_len
+    content = bytearray()
+    for f in files:
+        while (cursor + len(content)) % 8 != 0:
+            content.append(0)
+        content += f
+        while len(content) % 8 != 0:
+            content.append(0)
+    block = 0x1000
+    total = ((header_len + len(content) + block - 1) // block) * block
+    image = bytearray(total)
+    image[:header_len + len(content)] = bytes(header_len) + content
+    image[0x10:0x20] = guid_bytes("8C8CE578-8A3D-4F1C-9935-896185C32DD3")
+    put64(image, 0x20, total)
+    image[0x28:0x2C] = b"_FVH"
+    put32(image, 0x2C, 0x0004FEFF)
+    put16(image, 0x30, header_len)
+    put16(image, 0x34, 0)
+    image[0x37] = 2
+    put32(image, 0x38, total // block)
+    put32(image, 0x3C, block)
+    put32(image, 0x40, 0)
+    put32(image, 0x44, 0)
+    total16 = sum(image[i] | (image[i + 1] << 8) for i in range(0, header_len - 1, 2)) & 0xFFFF
+    put16(image, 0x32, (0x10000 - total16) & 0xFFFF)
+    return bytes(image)
+
+
+def main():
+    out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/fuzz-corpus")
+    out.mkdir(parents=True, exist_ok=True)
+    seeds = {}
+    seeds["empty"] = b""
+    seeds["known_marker"] = b"FSCOPE-SEARCH-MARK" + bytes(range(64))
+
+    # UEFI volume with an empty section-bearing file and a malformed section.
+    seeds["fv_minimal"] = firmware_volume([
+        ffs_file("AA000000-1111-2222-3333-444444444444", 0x07, section(0x19, b"FUZZ RAW") + section(0x15, "UZ".encode("utf-16le") + b"\x00\x00")),
+        ffs_file("BB000000-1111-2222-3333-444444444444", 0x02, b"\x00\x00\x00\x19"),
+    ])
+
+    # Known UEFI standard and Tiano compressed streams produced by EDK2 compressors.
+    efi_stream = bytes.fromhex(
+        "780000003802000000745272b5b5fef08c263b0187a4fc172aab12b77a858175c5fff0c64161a282"
+        "2f1dabca27860c30080d5a06715d88220222c0a3d8e83c0eb53eaa6c121e6afe0ee3b7dea19720d1"
+        "08d25cdd428af9e0531308a3e72c28554dc8a5ed19de8c559307331a5e9a755baf66dddbf8717727"
+        "dc619bfc27e84000")
+    tiano_stream = bytes.fromhex(
+        "780000003802000000745272b5b5fef08c263b0187a4fc172aab12b77a858175c5fff0c64161a282"
+        "2f1dabca27860a180406ad0338aec41101116051ec741e075a9f5536090f357f0771dbef50cb9068"
+        "84692e6ea1457cf029898451f396142aa6e452f68cef462ac983998d2f4d3aadd7b36eedfc38bb93"
+        "ee30cdfe13f42000")
+    std_payload = struct.pack("<IB", 568, 1) + efi_stream
+    tiano_payload = guid_bytes("A31280AD-481E-41B6-95E8-127F4C984779") + struct.pack("<HH", 24, 1) + tiano_stream
+    seeds["fv_uefi_compressed"] = firmware_volume([
+        ffs_file("CC000000-1111-2222-3333-444444444444", 0x02, section(0x01, std_payload)),
+        ffs_file("DD000000-1111-2222-3333-444444444444", 0x02, section(0x02, tiano_payload)),
+    ])
+
+    # Capsule-like header followed by bytes.
+    cap = bytearray(guid_bytes("6DCBD5ED-E82D-4C44-BDA1-7194199AD92A") + bytes(12))
+    put32(cap, 16, 28)
+    put32(cap, 20, 0x00010000)
+    put32(cap, 24, 36)
+    cap += bytes(36)
+    seeds["capsule_minimal"] = bytes(cap)
+
+    # ACPI RSDP and MADT-like records.
+    rsdp = bytearray(36)
+    rsdp[0:8] = b"RSD PTR "
+    rsdp[9:15] = b"FSTEST"
+    rsdp[15] = 2
+    put32(rsdp, 20, 36)
+    rsdp[35] = (-sum(rsdp[:20])) & 0xFF
+    madt = bytearray(44)
+    madt[0:4] = b"APIC"
+    put32(madt, 4, len(madt))
+    madt[8] = 4
+    madt[10:16] = b"FSTEST"
+    madt[16:24] = b"FSTEST01"
+    put32(madt, 36, 0)
+    put32(madt, 40, 0)
+    madt[9] = (-sum(madt)) & 0xFF
+    seeds["acpi_rsdp_madt"] = bytes(rsdp) + bytes(madt)
+
+    # Minimal executable headers for parser fuzzing.
+    pe = bytearray(0x200)
+    pe[0:2] = b"MZ"
+    put32(pe, 0x3C, 0x40)
+    pe[0x40:0x44] = b"PE\x00\x00"
+    put16(pe, 0x44, 0x8664)
+    put16(pe, 0x46, 0)
+    put16(pe, 0x44 + 16, 240)
+    put16(pe, 0x44 + 18, 0x22)
+    put16(pe, 0x58, 0x20B)
+    seeds["pe32plus_header"] = bytes(pe)
+    elf = bytearray(0x80)
+    elf[0:4] = b"\x7fELF"
+    elf[4] = 2
+    elf[5] = 1
+    elf[6] = 1
+    put16(elf, 16, 2)
+    put16(elf, 18, 62)
+    put32(elf, 20, 1)
+    put64(elf, 24, 0x401000)
+    put64(elf, 40, 0)
+    put16(elf, 52, 64)
+    put16(elf, 54, 56)
+    put16(elf, 58, 64)
+    seeds["elf64_header"] = bytes(elf)
+    te = bytearray(0x60)
+    te[0:2] = b"VZ"
+    put16(te, 2, 0x8664)
+    te[4] = 0
+    te[5] = 10
+    put16(te, 6, 0x1F0)
+    put32(te, 8, 0xE38)
+    put32(te, 12, 0x1000)
+    put64(te, 16, 0x140000000)
+    seeds["te_header"] = bytes(te)
+
+    for name, data in seeds.items():
+        (out / name).write_bytes(data)
+    print(f"wrote {len(seeds)} fuzz seeds to {out}")
+
+
+if __name__ == "__main__":
+    main()

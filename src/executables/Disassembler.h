@@ -12,8 +12,8 @@ namespace fs {
 
 struct DisasmOptions {
     QString arch = QStringLiteral("auto"); // x86-16, x86-32, x64, arm, thumb, arm64
-    uint64_t offset = 0;                   // offset into the supplied byte span
-    uint64_t length = 0;                   // 0 = to end of span
+    uint64_t offset = 0; // offset into the supplied byte span
+    uint64_t length = 0; // 0 = to end of span
     uint64_t baseAddress = 0;
     uint64_t maxInstructions = 2048;
 };

@@ -48,7 +48,9 @@
 - No clang-format enforcement; formatting is style-reviewed and CI checks whitespace/tabs/conflict markers.
 - ThreadSanitizer was not run. Fuzz smoke was not run locally (no Clang compiler-rt); it is configured in CI. Real CI status is reported only after GitHub execution.
 - No real vendor firmware validation was possible (no ASUS ROG Strix G16 G614FM 303/317 images were available). All fixtures are synthetic.
-- No project license has been chosen; do not redistribute until the user selects one and third-party notices are finalized.
+- No release signing/publishing pipeline; reproducible Release binaries are verified across build directories with `SOURCE_DATE_EPOCH=0` and path prefix maps. Real vendor firmware validation remains unavailable.
+- ThreadSanitizer covers the 33-test headless subset excluding `tst_ai` (whose Qt/GLib networking path triggers an external `libglib-2.0` eventfd TSan report); normal Debug/Release jobs run `tst_ai` without TSan.
+- Physical-display frame timing, cold/warm cache and multiple filesystems are not benchmarked; offscreen GUI event-loop gaps and 32/64/128 MiB synthetic workloads are measured by automated tools.
 
 ## Safety and reporting boundaries (by design, not bugs)
 

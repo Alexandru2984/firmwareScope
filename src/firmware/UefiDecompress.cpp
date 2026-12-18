@@ -39,7 +39,7 @@ constexpr uint32_t kCbit = 9;
 constexpr uint32_t kMaxPBit = 5;
 constexpr uint32_t kTbit = 5;
 constexpr uint32_t kMaxNP = (1U << kMaxPBit) - 1; // 31
-constexpr uint32_t kNT = kCodeBit + 3;            // 19
+constexpr uint32_t kNT = kCodeBit + 3; // 19
 constexpr uint32_t kNPT = kNT > kMaxNP ? kNT : kMaxNP;
 constexpr uint32_t kTreeNodes = 2 * kNC - 1; // 1019
 

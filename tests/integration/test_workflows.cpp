@@ -52,10 +52,10 @@ QString fakeGhidraBody(const QByteArray &json)
                           "  prev=\"$a\"\n"
                           "done\n"
                           "if [ -z \"$out\" ]; then echo 'missing output path' >&2; exit 9; fi\n"
-                          "cat > \"$out\" <<'FSEXPORT_JSON'\n")
-           + jsonText + QStringLiteral("\nFSEXPORT_JSON\n"
-                                       "echo 'fake headless analysis complete'\n"
-                                       "exit 0\n");
+                          "cat > \"$out\" <<'FSEXPORT_JSON'\n") +
+           jsonText + QStringLiteral("\nFSEXPORT_JSON\n"
+                                     "echo 'fake headless analysis complete'\n"
+                                     "exit 0\n");
 }
 
 bool makeFakeGhidra(const QString &dirPath, const QString &scriptBody, QString *error = nullptr)
@@ -161,8 +161,7 @@ TEST_CASE("complete offline analysis workflow on a synthetic firmware image", "[
 
     const QByteArray nested = makeUiSection("Compressed Module") + makeSection(0x19, QByteArray("NESTED DATA"));
     const QByteArray fileA = makeFfsFile("AA000000-1111-2222-3333-444444444444", 0x07, 0x00,
-                                         makeUiSection("Workflow Driver") + makeSection(0x19, QByteArray("HELLO WORLD"))
-                                             + makeSection(0x10, makePe64()));
+                                         makeUiSection("Workflow Driver") + makeSection(0x19, QByteArray("HELLO WORLD")) + makeSection(0x10, makePe64()));
     const QByteArray fileB = makeFfsFile("BB000000-1111-2222-3333-444444444444", 0x02, 0x00, makeLzmaGuidSection(nested));
     const QByteArray fv = makeFirmwareVolume({fileA, fileB});
     const QString imagePath = temp.filePath(QStringLiteral("synthetic-firmware.bin"));
@@ -351,6 +350,34 @@ TEST_CASE("project persistence, migrations, relinking and manifest import", "[in
         REQUIRE(legacy.exportHistory(&err).size() == 1);
     }
 
+    SECTION("malformed project files fail safely")
+    {
+        QString err;
+        const QString garbagePath = temp.filePath(QStringLiteral("garbage.fsproj"));
+        REQUIRE(writeFile(garbagePath, QByteArray("this is not a SQLite project database\n")));
+        ProjectStore garbageStore;
+        REQUIRE_FALSE(garbageStore.open(garbagePath, &err));
+        REQUIRE_FALSE(garbageStore.isOpen());
+        REQUIRE_FALSE(err.isEmpty());
+
+        const QString truncatedPath = temp.filePath(QStringLiteral("truncated.fsproj"));
+        ProjectStore validStore;
+        REQUIRE(validStore.createNew(truncatedPath, &err));
+        validStore.close();
+        QFile truncatedFile(truncatedPath);
+        REQUIRE(truncatedFile.open(QIODevice::ReadWrite));
+        REQUIRE(truncatedFile.resize(96));
+        truncatedFile.close();
+        ProjectStore truncatedStore;
+        REQUIRE_FALSE(truncatedStore.open(truncatedPath, &err));
+        REQUIRE_FALSE(truncatedStore.isOpen());
+        REQUIRE_FALSE(err.isEmpty());
+
+        ProjectStore directoryStore;
+        REQUIRE_FALSE(directoryStore.open(temp.path(), &err));
+        REQUIRE_FALSE(directoryStore.isOpen());
+    }
+
     SECTION("full project lifecycle")
     {
         QString err;
@@ -399,6 +426,8 @@ TEST_CASE("project persistence, migrations, relinking and manifest import", "[in
         const QString manifestPath = temp.filePath(QStringLiteral("project-manifest.json"));
         REQUIRE(store.exportManifest(manifestPath, &err));
         REQUIRE_FALSE(store.exportManifest(manifestPath, &err)); // no overwrite
+        REQUIRE(store.addExportRecord(QStringLiteral(""), QStringLiteral("manifest"), manifestPath, &err));
+        REQUIRE(store.exportHistory(&err).size() == 2);
         QFile mf(manifestPath);
         REQUIRE(mf.open(QIODevice::ReadOnly));
         const QByteArray manifestBytes = mf.readAll();

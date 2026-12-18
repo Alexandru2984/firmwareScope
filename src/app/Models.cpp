@@ -30,7 +30,8 @@ QString stableHash(const QString &input)
 
 } // namespace
 
-RecordListModel::RecordListModel(const QStringList &roles, QObject *parent) : QAbstractListModel(parent), roleNamesList_(roles)
+RecordListModel::RecordListModel(const QStringList &roles, QObject *parent)
+    : QAbstractListModel(parent), roleNamesList_(roles)
 {
     for (int i = 0; i < roles.size(); ++i) {
         roleKeys_.append(roles[i].toUtf8());
@@ -99,7 +100,8 @@ QVariantMap RecordListModel::recordAt(int row) const
     return (row >= 0 && row < records_.size()) ? records_[row] : QVariantMap{};
 }
 
-SearchFilterProxy::SearchFilterProxy(QObject *parent) : QSortFilterProxyModel(parent)
+SearchFilterProxy::SearchFilterProxy(QObject *parent)
+    : QSortFilterProxyModel(parent)
 {
     setDynamicSortFilter(true);
     connect(this, &QAbstractItemModel::rowsInserted, this, &SearchFilterProxy::countChanged);
@@ -214,8 +216,8 @@ void FirmwareTreeModel::addEntry(FirmwareNode *node, int parentId, int depth, co
                                       QString::number(node->sourceOffset), QString::number(node->size));
     e.stableKey = stableHash(identity);
     e.displayName = !node->name.isEmpty() ? node->name
-                    : node->guid     ? nodeTypeLabel(node->type) + QStringLiteral(" ") + QString::fromStdString(node->guid->toString())
-                                     : nodeTypeLabel(node->type);
+                    : node->guid          ? nodeTypeLabel(node->type) + QStringLiteral(" ") + QString::fromStdString(node->guid->toString())
+                                          : nodeTypeLabel(node->type);
     const bool container = node->type == NodeType::FirmwareVolume || node->type == NodeType::Capsule || node->type == NodeType::FmpImage;
     e.expanded = depth == 0 || (container && depth <= 3);
     entries_.push_back(std::move(e));
@@ -261,10 +263,7 @@ bool FirmwareTreeModel::nodeMatchesFilter(const Entry &e) const
     if (needle.isEmpty())
         return true;
     const QString guid = n->guid ? QString::fromStdString(n->guid->toString()).toLower() : QString();
-    const QString haystack = (e.displayName + QLatin1Char(' ') + nodeTypeLabel(n->type) + QLatin1Char(' ') + typeKey + QLatin1Char(' ')
-                              + guid + QLatin1Char(' ') + formatOffset(n->physicalOffset) + QLatin1Char(' ')
-                              + QString::number(n->physicalOffset) + QLatin1Char(' ') + QString::number(n->size) + QLatin1Char(' ')
-                              + n->attributesText + QLatin1Char(' ') + n->detail + QLatin1Char(' ') + n->integrity).toLower();
+    const QString haystack = (e.displayName + QLatin1Char(' ') + nodeTypeLabel(n->type) + QLatin1Char(' ') + typeKey + QLatin1Char(' ') + guid + QLatin1Char(' ') + formatOffset(n->physicalOffset) + QLatin1Char(' ') + QString::number(n->physicalOffset) + QLatin1Char(' ') + QString::number(n->size) + QLatin1Char(' ') + n->attributesText + QLatin1Char(' ') + n->detail + QLatin1Char(' ') + n->integrity).toLower();
     return haystack.contains(needle);
 }
 
@@ -373,13 +372,30 @@ QVariant FirmwareTreeModel::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> FirmwareTreeModel::roleNames() const
 {
     return {
-        {NodeIdRole, "nodeId"}, {ParentIdRole, "parentId"}, {DepthRole, "depth"}, {HasChildrenRole, "hasChildren"},
-        {ExpandedRole, "expanded"}, {TypeKeyRole, "typeKey"}, {TypeLabelRole, "type"}, {NameRole, "name"},
-        {GuidRole, "guid"}, {OffsetHexRole, "offsetHex"}, {LogicalOffsetHexRole, "logicalOffsetHex"},
-        {SizeRole, "size"}, {SizeTextRole, "sizeText"}, {HeaderSizeRole, "headerSize"}, {IntegrityRole, "integrity"},
-        {SupportedRole, "supported"}, {DerivedRole, "derived"}, {ProvenanceRole, "provenance"},
-        {WarningsRole, "warnings"}, {AttributesRole, "attributes"}, {BookmarkRole, "bookmark"},
-        {NotedRole, "noted"}, {StableKeyRole, "stableKey"}, {DetailRole, "detail"},
+        {NodeIdRole, "nodeId"},
+        {ParentIdRole, "parentId"},
+        {DepthRole, "depth"},
+        {HasChildrenRole, "hasChildren"},
+        {ExpandedRole, "expanded"},
+        {TypeKeyRole, "typeKey"},
+        {TypeLabelRole, "type"},
+        {NameRole, "name"},
+        {GuidRole, "guid"},
+        {OffsetHexRole, "offsetHex"},
+        {LogicalOffsetHexRole, "logicalOffsetHex"},
+        {SizeRole, "size"},
+        {SizeTextRole, "sizeText"},
+        {HeaderSizeRole, "headerSize"},
+        {IntegrityRole, "integrity"},
+        {SupportedRole, "supported"},
+        {DerivedRole, "derived"},
+        {ProvenanceRole, "provenance"},
+        {WarningsRole, "warnings"},
+        {AttributesRole, "attributes"},
+        {BookmarkRole, "bookmark"},
+        {NotedRole, "noted"},
+        {StableKeyRole, "stableKey"},
+        {DetailRole, "detail"},
     };
 }
 

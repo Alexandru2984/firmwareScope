@@ -206,10 +206,10 @@ TEST_CASE("signature scan validates structures and labels candidates", "[analysi
 TEST_CASE("statistics identify runs, frequency and duplicate blocks", "[analysis][statistics]")
 {
     QByteArray data;
-    data.append(QByteArray(4096, '\0'));                   // block 0: all zeros
-    data.append(QByteArray("ABCD").repeated(1024));        // block 1: 4096 bytes
+    data.append(QByteArray(4096, '\0')); // block 0: all zeros
+    data.append(QByteArray("ABCD").repeated(1024)); // block 1: 4096 bytes
     data.append(QByteArray(4096, static_cast<char>(0xFF))); // block 2: erased
-    data.append(QByteArray("ABCD").repeated(1024));        // block 3: duplicate of block 1
+    data.append(QByteArray("ABCD").repeated(1024)); // block 3: duplicate of block 1
     data.append(QByteArray(24, static_cast<char>(0xFF)));
     StatisticsResult s = computeStatistics(*vs(data));
     REQUIRE(s.totalBytes == static_cast<uint64_t>(data.size()));
@@ -317,9 +317,24 @@ TEST_CASE("wildcard byte search is bounded and reports overlapping hits", "[anal
     REQUIRE_FALSE(parseBytePattern("?? ?? ??").valid);
 
     QByteArray data(2000, '\0');
-    data[100] = 'M'; data[101] = 'Z'; data[102] = 1; data[103] = 2; data[104] = 'P'; data[105] = 'E';
-    data[500] = 'M'; data[501] = 'Z'; data[502] = 9; data[503] = 9; data[504] = 'P'; data[505] = 'E';
-    data[900] = 'M'; data[901] = 'Z'; data[902] = 1; data[903] = 2; data[904] = 'P'; data[905] = 'X'; // no match
+    data[100] = 'M';
+    data[101] = 'Z';
+    data[102] = 1;
+    data[103] = 2;
+    data[104] = 'P';
+    data[105] = 'E';
+    data[500] = 'M';
+    data[501] = 'Z';
+    data[502] = 9;
+    data[503] = 9;
+    data[504] = 'P';
+    data[505] = 'E';
+    data[900] = 'M';
+    data[901] = 'Z';
+    data[902] = 1;
+    data[903] = 2;
+    data[904] = 'P';
+    data[905] = 'X'; // no match
 
     auto r = searchBytes(*vs(data), p, 0, 100);
     REQUIRE(r.ok);
@@ -505,7 +520,8 @@ TEST_CASE("PE32+, TE and ELF static executable inspection", "[executables]")
 
     // Plain MZ garbage is not a recognized executable.
     QByteArray mz(100, '\0');
-    mz[0] = 'M'; mz[1] = 'Z';
+    mz[0] = 'M';
+    mz[1] = 'Z';
     const ExecutableInfo notPe = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(mz.constData()), static_cast<size_t>(mz.size())));
     REQUIRE_FALSE(notPe.valid);
     REQUIRE_FALSE(notPe.recognizedMagic);
@@ -616,7 +632,10 @@ TEST_CASE("ACPI discovery validates checksums and parses documented tables", "[a
     blob.append(badTable);
     QByteArray slitPayload(8 + 4, '\0'); // localities = 2, matrix 2x2 = 4
     slitPayload[0] = 2;
-    slitPayload[8] = 10; slitPayload[9] = 20; slitPayload[10] = 20; slitPayload[11] = 10;
+    slitPayload[8] = 10;
+    slitPayload[9] = 20;
+    slitPayload[10] = 20;
+    slitPayload[11] = 10;
     const QByteArray slit = makeAcpiTable("SLIT", 1, slitPayload, true, "FSTEST", "SLIT0001");
     blob.append(slit);
     const QByteArray dsdt = makeAcpiTable("DSDT", 2, QByteArray(20, '\0'), true, "FSTEST", "DSDT0001");
@@ -792,7 +811,9 @@ TEST_CASE("integrity and security review is evidence based and honest", "[analys
     REQUIRE(foundWx);
 
     // Findings are sorted with higher severity first.
-    auto rank = [](const QString &s) { return s == "high" ? 0 : s == "medium" ? 1 : s == "low" ? 2 : 3; };
+    auto rank = [](const QString &s) { return s == "high" ? 0 : s == "medium" ? 1
+                                                            : s == "low"      ? 2
+                                                                              : 3; };
     for (size_t i = 1; i < findings.size(); ++i)
         REQUIRE(rank(findings[i - 1].severity) <= rank(findings[i].severity));
 }

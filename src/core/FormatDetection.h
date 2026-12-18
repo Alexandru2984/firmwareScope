@@ -38,8 +38,7 @@ struct FormatDetection {
 
     [[nodiscard]] bool isUefiContainer() const
     {
-        return kind == FormatKind::RawFirmware || kind == FormatKind::FirmwareVolume
-               || kind == FormatKind::Capsule || kind == FormatKind::FmpCapsule;
+        return kind == FormatKind::RawFirmware || kind == FormatKind::FirmwareVolume || kind == FormatKind::Capsule || kind == FormatKind::FmpCapsule;
     }
 };
 

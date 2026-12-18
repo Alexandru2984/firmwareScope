@@ -139,7 +139,8 @@ DepexParseResult parseDepex(Bytes payload)
             } else if (op == kAnd || op == kOr || op == kSor) {
                 if (stack.size() < 2) {
                     addWarning(result, tr("Depex stack underflow for binary operator 0x%1 at byte offset %2.")
-                                           .arg(op, 2, 16, QLatin1Char('0')).arg(pos - 1));
+                                           .arg(op, 2, 16, QLatin1Char('0'))
+                                           .arg(pos - 1));
                     exprError = true;
                     anyFatal = true;
                     break;
@@ -172,7 +173,8 @@ DepexParseResult parseDepex(Bytes payload)
                 break;
             } else {
                 addWarning(result, tr("Unknown dependency opcode 0x%1 at byte offset %2; expression parsing stopped.")
-                                       .arg(op, 2, 16, QLatin1Char('0')).arg(pos - 1));
+                                       .arg(op, 2, 16, QLatin1Char('0'))
+                                       .arg(pos - 1));
                 exprError = true;
                 anyFatal = true;
                 break;

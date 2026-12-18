@@ -173,7 +173,7 @@ struct HexInspection {
 struct Finding {
     QString id;
     QString category;
-    QString severity;   // high | medium | low | info
+    QString severity; // high | medium | low | info
     QString confidence; // confirmed | heuristic | parser-limitation
     QString title;
     QString description;

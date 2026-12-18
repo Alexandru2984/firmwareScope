@@ -19,7 +19,9 @@
 #include <QJsonObject>
 #include <QTemporaryDir>
 
+#include <chrono>
 #include <cstring>
+#include <thread>
 
 #include <sys/stat.h>
 #include <unistd.h>
@@ -34,6 +36,25 @@ std::shared_ptr<VectorByteSource> src(const QByteArray &b)
 {
     return std::make_shared<VectorByteSource>(b);
 }
+
+class SlowByteSource final : public ByteSource {
+public:
+    SlowByteSource(QByteArray data, std::chrono::milliseconds delay)
+        : data_(std::move(data)), delay_(delay) {}
+    [[nodiscard]] uint64_t size() const noexcept override { return static_cast<uint64_t>(data_.size()); }
+    [[nodiscard]] std::string name() const override { return "slow-source"; }
+    [[nodiscard]] Bytes read(uint64_t offset, uint64_t length) const override
+    {
+        if (!inRange(offset, length))
+            throw BinaryError("SlowByteSource out-of-range read");
+        std::this_thread::sleep_for(delay_);
+        return Bytes(reinterpret_cast<const uint8_t *>(data_.constData() + offset), static_cast<size_t>(length));
+    }
+
+private:
+    QByteArray data_;
+    std::chrono::milliseconds delay_;
+};
 
 } // namespace
 
@@ -186,7 +207,9 @@ TEST_CASE("format detection is evidence based", "[core][detect]")
     mz[1] = 'Z';
     REQUIRE(detectFormat(*src(mz)).kind == FormatKind::Unknown);
     QByteArray elf(64, '\0');
-    std::memcpy(elf.data(), "\x7F" "ELF", 4);
+    std::memcpy(elf.data(), "\x7F"
+                            "ELF",
+                4);
     REQUIRE(detectFormat(*src(elf)).kind == FormatKind::Unknown);
 
     // FMP capsule.
@@ -329,6 +352,24 @@ TEST_CASE("safe extraction filenames and publication", "[core][extraction]")
 
     auto missingDir = extractBytes(source, 0, static_cast<uint64_t>(data.size()), temp.filePath("nope"), "x.bin", {}, token);
     REQUIRE_FALSE(missingDir.ok);
+
+    // Mid-write cancellation through a slow source must remove the temporary partial file.
+    QTemporaryDir slowTemp;
+    REQUIRE(slowTemp.isValid());
+    QByteArray slowData(8 * 1024 * 1024, 'Z');
+    SlowByteSource slowSource(slowData, std::chrono::milliseconds(8));
+    CancellationToken midCancel;
+    std::thread canceller([&midCancel]() {
+        std::this_thread::sleep_for(std::chrono::milliseconds(18));
+        midCancel.cancel();
+    });
+    const ExtractionResult midResult = extractBytes(slowSource, 0, static_cast<uint64_t>(slowData.size()), slowTemp.path(),
+                                                    "mid-cancel.bin", {}, midCancel);
+    canceller.join();
+    REQUIRE_FALSE(midResult.ok);
+    REQUIRE_THAT(midResult.error.toStdString(), ContainsSubstring("cancelled"));
+    REQUIRE_FALSE(QFile::exists(slowTemp.filePath("mid-cancel.bin")));
+    REQUIRE(QDir(slowTemp.path()).entryList(QStringList() << "*.part" << ".firmwareScope-*", QDir::Files | QDir::Hidden).isEmpty());
 }
 
 TEST_CASE("CSV injection protection and report formats", "[core][report]")
@@ -415,4 +456,15 @@ TEST_CASE("CSV injection protection and report formats", "[core][report]")
     QFile f2(outPath);
     REQUIRE(f2.open(QIODevice::ReadOnly));
     REQUIRE(f2.readAll() == "second");
+    f2.close();
+
+    // Failed publication (target is a directory) leaves no temp file and does not disturb other files.
+    const QString dirTarget = temp.filePath("report-dir");
+    REQUIRE(QDir().mkdir(dirTarget));
+    REQUIRE_FALSE(writeReportFile(dirTarget, QByteArray("cannot replace directory"), true, &err));
+    REQUIRE_FALSE(err.isEmpty());
+    REQUIRE(QDir(temp.path()).entryList(QStringList() << ".firmwareScope-report-*.part", QDir::Files | QDir::Hidden).isEmpty());
+    REQUIRE(QDir(dirTarget).exists());
+    REQUIRE_FALSE(writeReportFile(temp.filePath("missing-dir/out.txt"), QByteArray("x"), false, &err));
+    REQUIRE_FALSE(err.isEmpty());
 }

@@ -188,11 +188,26 @@ QVariantMap actionMap(const QString &id, const QString &label, bool primary = fa
 
 QString execDisasmArch(const QString &archKey, QString &label)
 {
-    if (archKey == QStringLiteral("x64")) { label = QStringLiteral("x64"); return QStringLiteral("x64"); }
-    if (archKey == QStringLiteral("x86")) { label = QStringLiteral("x86-32"); return QStringLiteral("x86-32"); }
-    if (archKey == QStringLiteral("arm")) { label = QStringLiteral("arm"); return QStringLiteral("arm"); }
-    if (archKey == QStringLiteral("thumb")) { label = QStringLiteral("thumb"); return QStringLiteral("thumb"); }
-    if (archKey == QStringLiteral("arm64")) { label = QStringLiteral("arm64"); return QStringLiteral("arm64"); }
+    if (archKey == QStringLiteral("x64")) {
+        label = QStringLiteral("x64");
+        return QStringLiteral("x64");
+    }
+    if (archKey == QStringLiteral("x86")) {
+        label = QStringLiteral("x86-32");
+        return QStringLiteral("x86-32");
+    }
+    if (archKey == QStringLiteral("arm")) {
+        label = QStringLiteral("arm");
+        return QStringLiteral("arm");
+    }
+    if (archKey == QStringLiteral("thumb")) {
+        label = QStringLiteral("thumb");
+        return QStringLiteral("thumb");
+    }
+    if (archKey == QStringLiteral("arm64")) {
+        label = QStringLiteral("arm64");
+        return QStringLiteral("arm64");
+    }
     label.clear();
     return {};
 }
@@ -230,8 +245,7 @@ std::vector<ExecutableRecord> collectExecutableRecords(const FirmwareImage &imag
         if (!n->source->inRange(n->payloadOffset(), n->payloadSize()))
             continue;
         const Bytes head = n->source->read(n->payloadOffset(), 4);
-        const bool magic = (head[0] == 'M' && head[1] == 'Z') || (head[0] == 'V' && head[1] == 'Z')
-                           || (head[0] == 0x7F && head[1] == 'E' && head[2] == 'L' && head[3] == 'F');
+        const bool magic = (head[0] == 'M' && head[1] == 'Z') || (head[0] == 'V' && head[1] == 'Z') || (head[0] == 0x7F && head[1] == 'E' && head[2] == 'L' && head[3] == 'F');
         if (!magic)
             continue;
         ExecutableInfo e = inspectExecutable(n->source->read(n->payloadOffset(), n->payloadSize()), token);
@@ -297,7 +311,12 @@ QString excerptHtml(const std::shared_ptr<const ByteSource> &source, uint64_t ch
 
 QString dependencyGraphSvg(const QVariantMap &graph)
 {
-    struct N { QString id, name, guid; double x = 0, y = 0, w = 230, h = 62; bool unresolved = false, cycle = false; int files = 0; };
+    struct N {
+        QString id, name, guid;
+        double x = 0, y = 0, w = 230, h = 62;
+        bool unresolved = false, cycle = false;
+        int files = 0;
+    };
     std::vector<N> nodes;
     for (const QVariant &v : graph.value(QStringLiteral("nodes")).toList()) {
         const QVariantMap m = v.toMap();
@@ -322,7 +341,9 @@ QString dependencyGraphSvg(const QVariantMap &graph)
     const int width = static_cast<int>(std::max(320.0, maxX + 40.0));
     const int height = static_cast<int>(std::max(160.0, maxY + 50.0));
     auto findNode = [&](const QString &id) -> const N * {
-        for (const N &n : nodes) if (n.id == id) return &n;
+        for (const N &n : nodes)
+            if (n.id == id)
+                return &n;
         return nullptr;
     };
     QString svg = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%1\" height=\"%2\" viewBox=\"0 0 %1 %2\">\n").arg(width).arg(height);
@@ -340,13 +361,25 @@ QString dependencyGraphSvg(const QVariantMap &graph)
         const double x1 = a->x + a->w, y1 = a->y + a->h / 2.0, x2 = b->x, y2 = b->y + b->h / 2.0;
         const double dx = std::max(30.0, std::abs(x2 - x1) * 0.45);
         svg += QStringLiteral("<path d=\"M %1 %2 C %3 %2, %4 %5, %6 %5\" fill=\"none\" stroke=\"%7\" stroke-width=\"1.6\" marker-end=\"url(#arrow)\"/>\n")
-                   .arg(x1, 0, 'f', 1).arg(y1, 0, 'f', 1).arg(x1 + dx, 0, 'f', 1).arg(x2 - dx, 0, 'f', 1).arg(y2, 0, 'f', 1).arg(x2, 0, 'f', 1).arg(color);
+                   .arg(x1, 0, 'f', 1)
+                   .arg(y1, 0, 'f', 1)
+                   .arg(x1 + dx, 0, 'f', 1)
+                   .arg(x2 - dx, 0, 'f', 1)
+                   .arg(y2, 0, 'f', 1)
+                   .arg(x2, 0, 'f', 1)
+                   .arg(color);
     }
     for (const N &n : nodes) {
-        const QString border = n.unresolved ? QStringLiteral("#f0a63a") : n.cycle ? QStringLiteral("#ff6b6b") : QStringLiteral("#335a66");
-        const QString fill = n.unresolved ? QStringLiteral("#3a2a16") : n.cycle ? QStringLiteral("#3a1d20") : QStringLiteral("#14222c");
+        const QString border = n.unresolved ? QStringLiteral("#f0a63a") : n.cycle ? QStringLiteral("#ff6b6b")
+                                                                                  : QStringLiteral("#335a66");
+        const QString fill = n.unresolved ? QStringLiteral("#3a2a16") : n.cycle ? QStringLiteral("#3a1d20")
+                                                                                : QStringLiteral("#14222c");
         svg += QStringLiteral("<rect x=\"%1\" y=\"%2\" width=\"%3\" height=\"%4\" rx=\"6\" fill=\"%5\" stroke=\"%6\" stroke-width=\"1.2\"/>\n")
-                   .arg(n.x, 0, 'f', 1).arg(n.y, 0, 'f', 1).arg(n.w, 0, 'f', 1).arg(n.h, 0, 'f', 1).arg(fill, border);
+                   .arg(n.x, 0, 'f', 1)
+                   .arg(n.y, 0, 'f', 1)
+                   .arg(n.w, 0, 'f', 1)
+                   .arg(n.h, 0, 'f', 1)
+                   .arg(fill, border);
         const QString title = htmlEscape(n.name.isEmpty() ? n.guid : n.name).left(40);
         const QString sub = n.unresolved ? QStringLiteral("Unresolved reference") : n.guid;
         const QString meta = QStringLiteral("%1 file(s)%2%3").arg(std::max(1, n.files)).arg(n.cycle ? QStringLiteral(" | cycle") : QString()).arg(n.unresolved ? QStringLiteral(" | no matching file") : QString());
@@ -377,7 +410,8 @@ QVariantMap makeReportResult(const std::shared_ptr<const ByteSource> &source, co
     ri.image = image.get();
     ri.acpi = &acpi;
     ri.executables = &exes;
-    if (entropy.ok) ri.entropy = &entropy;
+    if (entropy.ok)
+        ri.entropy = &entropy;
     std::vector<Finding> findings = buildSecurityReview(ri);
     ReportInput in;
     in.imageLabel = name;
@@ -394,7 +428,8 @@ QVariantMap makeReportResult(const std::shared_ptr<const ByteSource> &source, co
     QString err;
     const QByteArray bytes = renderReport(in, format, {}, &err);
     if (!err.isEmpty()) {
-        if (error) *error = err;
+        if (error)
+            *error = err;
         return out;
     }
     out.insert(QStringLiteral("bytes"), bytes);
@@ -403,34 +438,82 @@ QVariantMap makeReportResult(const std::shared_ptr<const ByteSource> &source, co
 }
 
 const QStringList kRawDiffRoles = {
-    QStringLiteral("index"), QStringLiteral("kind"), QStringLiteral("kindLabel"), QStringLiteral("offsetA"), QStringLiteral("offsetB"),
-    QStringLiteral("lengthA"), QStringLiteral("lengthB"), QStringLiteral("summary"),
+    QStringLiteral("index"),
+    QStringLiteral("kind"),
+    QStringLiteral("kindLabel"),
+    QStringLiteral("offsetA"),
+    QStringLiteral("offsetB"),
+    QStringLiteral("lengthA"),
+    QStringLiteral("lengthB"),
+    QStringLiteral("summary"),
 };
 const QStringList kStructDiffRoles = {
-    QStringLiteral("index"), QStringLiteral("kind"), QStringLiteral("kindLabel"), QStringLiteral("category"),
-    QStringLiteral("nodeType"), QStringLiteral("name"), QStringLiteral("guid"), QStringLiteral("details"),
-    QStringLiteral("oldOffset"), QStringLiteral("newOffset"), QStringLiteral("oldSize"),
-    QStringLiteral("newSize"), QStringLiteral("confidence"), QStringLiteral("depth"),
+    QStringLiteral("index"),
+    QStringLiteral("kind"),
+    QStringLiteral("kindLabel"),
+    QStringLiteral("category"),
+    QStringLiteral("nodeType"),
+    QStringLiteral("name"),
+    QStringLiteral("guid"),
+    QStringLiteral("details"),
+    QStringLiteral("oldOffset"),
+    QStringLiteral("newOffset"),
+    QStringLiteral("oldSize"),
+    QStringLiteral("newSize"),
+    QStringLiteral("confidence"),
+    QStringLiteral("depth"),
 };
 const QStringList kDisasmRoles = {
-    QStringLiteral("index"), QStringLiteral("address"), QStringLiteral("bytes"), QStringLiteral("mnemonic"), QStringLiteral("operands"),
-    QStringLiteral("branch"), QStringLiteral("call"), QStringLiteral("indirect"), QStringLiteral("target"), QStringLiteral("offset"),
+    QStringLiteral("index"),
+    QStringLiteral("address"),
+    QStringLiteral("bytes"),
+    QStringLiteral("mnemonic"),
+    QStringLiteral("operands"),
+    QStringLiteral("branch"),
+    QStringLiteral("call"),
+    QStringLiteral("indirect"),
+    QStringLiteral("target"),
+    QStringLiteral("offset"),
     QStringLiteral("annotation"),
 };
 const QStringList kGhidraCompareRoles = {
-    QStringLiteral("index"), QStringLiteral("kind"), QStringLiteral("kindLabel"), QStringLiteral("oldName"), QStringLiteral("newName"),
-    QStringLiteral("oldEntry"), QStringLiteral("newEntry"), QStringLiteral("oldOffset"), QStringLiteral("newOffset"), QStringLiteral("confidence"),
-    QStringLiteral("details"), QStringLiteral("pseudocodeChanged"), QStringLiteral("instructionsChanged"),
+    QStringLiteral("index"),
+    QStringLiteral("kind"),
+    QStringLiteral("kindLabel"),
+    QStringLiteral("oldName"),
+    QStringLiteral("newName"),
+    QStringLiteral("oldEntry"),
+    QStringLiteral("newEntry"),
+    QStringLiteral("oldOffset"),
+    QStringLiteral("newOffset"),
+    QStringLiteral("confidence"),
+    QStringLiteral("details"),
+    QStringLiteral("pseudocodeChanged"),
+    QStringLiteral("instructionsChanged"),
 };
 const QStringList kAssistantMessageRoles = {
-    QStringLiteral("role"), QStringLiteral("text"), QStringLiteral("model"), QStringLiteral("status"), QStringLiteral("error"),
-    QStringLiteral("evidenceValid"), QStringLiteral("evidenceInvalid"), QStringLiteral("evidenceTitles"), QStringLiteral("durationText"),
+    QStringLiteral("role"),
+    QStringLiteral("text"),
+    QStringLiteral("model"),
+    QStringLiteral("status"),
+    QStringLiteral("error"),
+    QStringLiteral("evidenceValid"),
+    QStringLiteral("evidenceInvalid"),
+    QStringLiteral("evidenceTitles"),
+    QStringLiteral("durationText"),
     QStringLiteral("time"),
 };
 const QStringList kAssistantEvidenceRoles = {QStringLiteral("id"), QStringLiteral("title"), QStringLiteral("valid")};
 const QStringList kProjectImageRoles = {
-    QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("label"), QStringLiteral("path"), QStringLiteral("sha256"),
-    QStringLiteral("size"), QStringLiteral("status"), QStringLiteral("linked"), QStringLiteral("shortSha"),
+    QStringLiteral("index"),
+    QStringLiteral("id"),
+    QStringLiteral("label"),
+    QStringLiteral("path"),
+    QStringLiteral("sha256"),
+    QStringLiteral("size"),
+    QStringLiteral("status"),
+    QStringLiteral("linked"),
+    QStringLiteral("shortSha"),
 };
 const QStringList kProjectBookmarkRoles = {QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("imageSha"), QStringLiteral("imageLabel"), QStringLiteral("nodeKey"), QStringLiteral("label")};
 const QStringList kProjectNoteRoles = {QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("imageSha"), QStringLiteral("imageLabel"), QStringLiteral("nodeKey"), QStringLiteral("text")};
@@ -460,7 +543,8 @@ public:
         std::function<void(const QString &)> onError;
     };
 
-    explicit JobManager(QObject *parent = nullptr) : QObject(parent) {}
+    explicit JobManager(QObject *parent = nullptr)
+        : QObject(parent) {}
     ~JobManager() override { shutdown(); }
 
     int start(const QString &title, const QString &tag,
@@ -490,8 +574,7 @@ public:
                         job->progress = std::clamp(pct, 0, 100);
                         if (!msg.isEmpty())
                             job->message = msg;
-                        emit self->jobsChanged();
-                    }, Qt::QueuedConnection);
+                        emit self->jobsChanged(); }, Qt::QueuedConnection);
                 });
             } catch (const Cancelled &) {
                 cancelledFlag = true;
@@ -504,8 +587,7 @@ public:
                 return;
             QMetaObject::invokeMethod(self, [self, job, cancelledFlag, err]() {
                 if (self)
-                    self->complete(job, cancelledFlag, err);
-            }, Qt::QueuedConnection);
+                    self->complete(job, cancelledFlag, err); }, Qt::QueuedConnection);
         });
         emit busyChanged(activeCount());
         emit jobsChanged();
@@ -646,7 +728,8 @@ private:
 // AppController lifecycle and settings
 // ---------------------------------------------------------------------------
 
-AppController::AppController(QObject *parent) : QObject(parent)
+AppController::AppController(QObject *parent)
+    : QObject(parent)
 {
     jobs_ = std::make_unique<JobManager>(nullptr);
     connect(jobs_.get(), &JobManager::jobsChanged, this, &AppController::jobsChanged);
@@ -734,8 +817,7 @@ AppController::AppController(QObject *parent) : QObject(parent)
                 rec.insert(QStringLiteral("status"), state);
                 rec.insert(QStringLiteral("error"), response.error);
                 rec.insert(QStringLiteral("durationText"), trApp("%1 ms").arg(response.durationMs));
-                if (!response.content.isEmpty()
-                    && (rec.value(QStringLiteral("text")).toString().isEmpty() || response.content.size() > rec.value(QStringLiteral("text")).toString().size())) {
+                if (!response.content.isEmpty() && (rec.value(QStringLiteral("text")).toString().isEmpty() || response.content.size() > rec.value(QStringLiteral("text")).toString().size())) {
                     rec.insert(QStringLiteral("text"), response.content);
                     QStringList invalidList;
                     const QStringList valid = validateEvidenceReferences(response.content, pendingBundle_, &invalidList);
@@ -1029,7 +1111,7 @@ void AppController::setActiveIndexInternal(int index)
 void AppController::openImageDialog()
 {
     const QStringList files = chooseOpenFiles(trApp("Open firmware or binary image"), QString(),
-        trApp("Firmware and binary images (*.bin *.rom *.cap *.fd *.wph *.img *.efi *.exe *.dll *.elf *.so *.acpi *.dat);;All files (*)"));
+                                              trApp("Firmware and binary images (*.bin *.rom *.cap *.fd *.wph *.img *.efi *.exe *.dll *.elf *.so *.acpi *.dat);;All files (*)"));
     for (const QString &path : files)
         openImagePath(path);
 }
@@ -1058,8 +1140,7 @@ void AppController::startLoadJob(const QString &path)
     auto result = std::make_shared<LoadResult>();
     const QString fileName = QFileInfo(path).fileName();
     setStatusText(trApp("Opening %1...").arg(fileName));
-    startJob(trApp("Open image: %1").arg(fileName), QStringLiteral("load"),
-             [result, path, fileName](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Open image: %1").arg(fileName), QStringLiteral("load"), [result, path, fileName](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  report(2, trApp("Opening and hashing %1...").arg(fileName));
                  auto source = FileByteSource::open(path);
                  result->source = source;
@@ -1085,9 +1166,7 @@ void AppController::startLoadJob(const QString &path)
                  ri.acpi = &result->acpi;
                  ri.executables = &infos;
                  result->findings = buildSecurityReview(ri);
-                 report(100, trApp("Loaded"));
-             },
-             [this, result, path]() {
+                 report(100, trApp("Loaded")); }, [this, result, path]() {
                  if (!result->source || !result->image)
                      return;
                  auto *doc = new ImageDocument(nextDocId_++, path, result->source, result->image, result->sha, this);
@@ -1111,16 +1190,13 @@ void AppController::startLoadJob(const QString &path)
                  emit imagesChanged();
                  setStatusText(trApp("Opened %1 (%2)").arg(doc->name(), doc->detectionDescription()));
                  showMessage(QStringLiteral("info"), trApp("Opened %1: %2, %3 node(s), %4 finding(s).").arg(doc->name(), doc->detectionDescription())
-                                 .arg(doc->image_->stats.nodeCount).arg(doc->findings_.size()));
-             },
-             [this, fileName](const QString &error) {
+                                 .arg(doc->image_->stats.nodeCount).arg(doc->findings_.size())); }, [this, fileName](const QString &error) {
                  if (jobs_ && error == QStringLiteral("__fs_cancelled__")) {
                      setStatusText(trApp("Opening %1 cancelled.").arg(fileName));
                      return;
                  }
                  setStatusText(trApp("Failed to open %1.").arg(fileName));
-                 showMessage(QStringLiteral("error"), trApp("Failed to open %1: %2").arg(fileName, error));
-             });
+                 showMessage(QStringLiteral("error"), trApp("Failed to open %1: %2").arg(fileName, error)); });
 }
 
 void AppController::closeImage(int index)
@@ -1184,13 +1260,13 @@ void AppController::setStatusText(const QString &text)
 void AppController::showMessage(const QString &level, const QString &text)
 {
     messages_.append(QVariantMap{{QStringLiteral("time"), QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss"))},
-                                 {QStringLiteral("level"), level}, {QStringLiteral("text"), text}});
+                                 {QStringLiteral("level"), level},
+                                 {QStringLiteral("text"), text}});
     while (messages_.size() > 200)
         messages_.removeFirst();
     emit messagesChanged();
     setStatusText(text);
 }
-
 
 // ---------------------------------------------------------------------------
 // Background job wrappers
@@ -1276,16 +1352,13 @@ void AppController::runRawCompare()
     rawSummary_.clear();
     emit rawCompareChanged();
     auto result = std::make_shared<RawCompareResult>();
-    startJob(trApp("Raw binary comparison"), QStringLiteral("compare"),
-             [result, a = rawSourceA_, b = rawSourceB_](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Raw binary comparison"), QStringLiteral("compare"), [result, a = rawSourceA_, b = rawSourceB_](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  report(5, trApp("Comparing bytes..."));
                  *result = compareRaw(*a, *b, {}, token, [&](uint64_t done, uint64_t total) {
                      report(5 + static_cast<int>(90.0 * (total ? static_cast<double>(done) / static_cast<double>(total) : 1.0)), trApp("Comparing bytes..."));
                  });
                  if (!result->ok)
-                     throw std::runtime_error(result->error.toStdString());
-             },
-             [this, gen, result]() {
+                     throw std::runtime_error(result->error.toStdString()); }, [this, gen, result]() {
                  if (gen != compareGeneration_)
                      return;
                  rawResult_ = *result;
@@ -1333,9 +1406,7 @@ void AppController::runRawCompare()
                      }
                  }
                  showMessage(QStringLiteral("info"), trApp("Raw comparison completed: %1 equal, %2 changed (A), %3 only in A, %4 only in B.")
-                                 .arg(rawResult_.equalBytes).arg(rawResult_.changedBytesA).arg(rawResult_.removedBytes).arg(rawResult_.insertedBytes));
-             },
-             [this, gen](const QString &error) {
+                                 .arg(rawResult_.equalBytes).arg(rawResult_.changedBytesA).arg(rawResult_.removedBytes).arg(rawResult_.insertedBytes)); }, [this, gen](const QString &error) {
                  if (gen != compareGeneration_)
                      return;
                  if (error == QStringLiteral("__fs_cancelled__")) {
@@ -1347,8 +1418,7 @@ void AppController::runRawCompare()
                  }
                  rawSummary_.clear();
                  rawSummary_.insert(QStringLiteral("error"), rawCompareError_);
-                 emit rawCompareChanged();
-             });
+                 emit rawCompareChanged(); });
 }
 
 void AppController::runStructuralCompare()
@@ -1377,8 +1447,7 @@ void AppController::runStructuralCompare()
     structSummary_.clear();
     emit structCompareChanged();
     auto result = std::make_shared<StructuralCompareResult>();
-    startJob(trApp("Structural firmware comparison"), QStringLiteral("compare"),
-             [result, srcA, srcB](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Structural firmware comparison"), QStringLiteral("compare"), [result, srcA, srcB](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  report(5, trApp("Parsing image A..."));
                  auto a = parseFirmware(srcA, ParseOptions{}, token);
                  report(30, trApp("Parsing image B..."));
@@ -1387,9 +1456,7 @@ void AppController::runStructuralCompare()
                  *result = compareStructures(*a, *b, token);
                  if (!result->ok)
                      throw std::runtime_error(result->error.toStdString());
-                 report(100, trApp("Structural comparison complete"));
-             },
-             [this, gen, result]() {
+                 report(100, trApp("Structural comparison complete")); }, [this, gen, result]() {
                  if (gen != compareGeneration_)
                      return;
                  structResult_ = *result;
@@ -1441,17 +1508,14 @@ void AppController::runStructuralCompare()
                      selectStructDiffRow(0);
                  showMessage(QStringLiteral("info"), trApp("Structural comparison completed: %1 added, %2 removed, %3 content changed, %4 metadata changed, %5 moved.")
                                  .arg(structResult_.added).arg(structResult_.removed).arg(structResult_.contentChanged)
-                                 .arg(structResult_.metadataChanged).arg(structResult_.moved));
-             },
-             [this, gen](const QString &error) {
+                                 .arg(structResult_.metadataChanged).arg(structResult_.moved)); }, [this, gen](const QString &error) {
                  if (gen != compareGeneration_)
                      return;
                  structCompareState_ = QStringLiteral("failed");
                  structCompareError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Comparison cancelled.") : error;
                  structSummary_.clear();
                  structSummary_.insert(QStringLiteral("error"), structCompareError_);
-                 emit structCompareChanged();
-             });
+                 emit structCompareChanged(); });
 }
 
 void AppController::selectRawDiffRow(int row)
@@ -1516,26 +1580,26 @@ void AppController::selectStructDiffRow(int row)
     d.insert(QStringLiteral("newIntegrity"), e.newIntegrity);
     d.insert(QStringLiteral("summary"), trApp("%1: %2 (%3)").arg(structuralChangeLabel(e.kind), e.name.isEmpty() ? e.nodeType : e.name, e.confidence));
     d.insert(QStringLiteral("fields"), fieldList({
-        {trApp("Change"), structuralChangeLabel(e.kind)},
-        {trApp("Change category"), e.category},
-        {trApp("Node type"), e.nodeType},
-        {trApp("Name"), e.name},
-        {trApp("GUID"), e.guid.isEmpty() ? trApp("Not applicable") : e.guid},
-        {trApp("Identity key"), e.key},
-        {trApp("Depth"), QString::number(e.depth)},
-        {trApp("Compression-only"), e.compressionOnly ? trApp("yes (decoded content byte-identical)") : trApp("no")},
-        {trApp("Padding-only"), e.paddingOnly ? trApp("yes (parsed sections byte-identical)") : trApp("no")},
-        {trApp("Relocation metadata changed"), e.relocationMetadataChanged ? trApp("yes (relocation-only equivalence not claimed)") : trApp("no")},
-        {trApp("Old physical offset"), e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset)},
-        {trApp("New physical offset"), e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset)},
-        {trApp("Old / new size"), QStringLiteral("%1 / %2 bytes").arg(e.oldSize).arg(e.newSize)},
-        {trApp("Confidence"), e.confidence},
-        {trApp("Old integrity"), e.oldIntegrity.isEmpty() ? QStringLiteral("-") : e.oldIntegrity},
-        {trApp("New integrity"), e.newIntegrity.isEmpty() ? QStringLiteral("-") : e.newIntegrity},
-        {trApp("Old content SHA-256"), e.oldHash.isEmpty() ? QStringLiteral("-") : e.oldHash},
-        {trApp("New content SHA-256"), e.newHash.isEmpty() ? QStringLiteral("-") : e.newHash},
-        {trApp("Details"), e.details},
-    }));
+                                           {trApp("Change"), structuralChangeLabel(e.kind)},
+                                           {trApp("Change category"), e.category},
+                                           {trApp("Node type"), e.nodeType},
+                                           {trApp("Name"), e.name},
+                                           {trApp("GUID"), e.guid.isEmpty() ? trApp("Not applicable") : e.guid},
+                                           {trApp("Identity key"), e.key},
+                                           {trApp("Depth"), QString::number(e.depth)},
+                                           {trApp("Compression-only"), e.compressionOnly ? trApp("yes (decoded content byte-identical)") : trApp("no")},
+                                           {trApp("Padding-only"), e.paddingOnly ? trApp("yes (parsed sections byte-identical)") : trApp("no")},
+                                           {trApp("Relocation metadata changed"), e.relocationMetadataChanged ? trApp("yes (relocation-only equivalence not claimed)") : trApp("no")},
+                                           {trApp("Old physical offset"), e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset)},
+                                           {trApp("New physical offset"), e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset)},
+                                           {trApp("Old / new size"), QStringLiteral("%1 / %2 bytes").arg(e.oldSize).arg(e.newSize)},
+                                           {trApp("Confidence"), e.confidence},
+                                           {trApp("Old integrity"), e.oldIntegrity.isEmpty() ? QStringLiteral("-") : e.oldIntegrity},
+                                           {trApp("New integrity"), e.newIntegrity.isEmpty() ? QStringLiteral("-") : e.newIntegrity},
+                                           {trApp("Old content SHA-256"), e.oldHash.isEmpty() ? QStringLiteral("-") : e.oldHash},
+                                           {trApp("New content SHA-256"), e.newHash.isEmpty() ? QStringLiteral("-") : e.newHash},
+                                           {trApp("Details"), e.details},
+                                       }));
     compareDetail_ = d;
     emit compareDetailChanged();
     updateInspector();
@@ -1552,7 +1616,8 @@ void AppController::exportStructuralComparison(const QString &format)
         showMessage(QStringLiteral("warning"), trApp("Structural comparison export supports JSON, CSV and HTML."));
         return;
     }
-    const QString filter = fmt == ReportFormat::Json ? trApp("JSON files (*.json)") : fmt == ReportFormat::Csv ? trApp("CSV files (*.csv)") : trApp("HTML reports (*.html)");
+    const QString filter = fmt == ReportFormat::Json ? trApp("JSON files (*.json)") : fmt == ReportFormat::Csv ? trApp("CSV files (*.csv)")
+                                                                                                               : trApp("HTML reports (*.html)");
     QString path = chooseSaveFile(trApp("Export structural comparison"), QDir::home().filePath(QStringLiteral("firmware-comparison.") + reportFormatKey(fmt)), filter);
     if (path.isEmpty())
         return;
@@ -1976,8 +2041,10 @@ void AppController::compareGhidraAcrossImages()
         emit ghidraCompareDetailChanged();
     }
     showMessage(QStringLiteral("info"), trApp("Ghidra analysis comparison completed: %1 symbol, %2 normalized-sequence, %3 approximate and %4 ambiguous matches.")
-                    .arg(ghidraComparison_.symbolMatches).arg(ghidraComparison_.normalizedMatches)
-                    .arg(ghidraComparison_.structuralMatches).arg(ghidraComparison_.ambiguousMatches));
+                                            .arg(ghidraComparison_.symbolMatches)
+                                            .arg(ghidraComparison_.normalizedMatches)
+                                            .arg(ghidraComparison_.structuralMatches)
+                                            .arg(ghidraComparison_.ambiguousMatches));
 }
 
 void AppController::selectGhidraCompareRow(int row)
@@ -2040,21 +2107,21 @@ QVariantMap AppController::makeNodeInspector(ImageDocument *doc, FirmwareNode *n
     m.insert(QStringLiteral("badge"), info.value(QStringLiteral("integrity")).toString());
     m.insert(QStringLiteral("sourceIndex"), nodeId);
     m.insert(QStringLiteral("fields"), fieldList({
-        {trApp("Type"), info.value(QStringLiteral("type")).toString()},
-        {trApp("GUID"), info.value(QStringLiteral("guid")).toString().isEmpty() ? trApp("Not applicable") : info.value(QStringLiteral("guid")).toString()},
-        {trApp("Physical offset"), info.value(QStringLiteral("physicalOffset")).toString()},
-        {trApp("Logical offset"), info.value(QStringLiteral("logicalOffset")).toString()},
-        {trApp("Source stream"), info.value(QStringLiteral("derived")).toBool() ? trApp("Derived / decoded byte stream (not an original physical offset)") : trApp("Original image bytes (physical offsets)")},
-        {trApp("Provenance"), info.value(QStringLiteral("provenance")).toString()},
-        {trApp("Size"), trApp("%1 bytes (%2)").arg(info.value(QStringLiteral("sizeText")).toString(), QString::number(static_cast<qulonglong>(info.value(QStringLiteral("size")).toDouble())))},
-        {trApp("Header / payload"), trApp("%1 / %2 bytes").arg(static_cast<qulonglong>(info.value(QStringLiteral("headerSize")).toDouble())).arg(static_cast<qulonglong>(info.value(QStringLiteral("payloadSize")).toDouble()))},
-        {trApp("Integrity"), info.value(QStringLiteral("integrity")).toString()},
-        {trApp("Supported"), info.value(QStringLiteral("supported")).toBool() ? trApp("yes") : trApp("no (raw bytes remain available)")},
-        {trApp("Attributes"), info.value(QStringLiteral("attributes")).toString()},
-        {trApp("Warnings"), info.value(QStringLiteral("warnings")).toStringList().join(QStringLiteral(" | "))},
-        {trApp("Detail"), info.value(QStringLiteral("detail")).toString()},
-        {trApp("Stable node key"), info.value(QStringLiteral("stableKey")).toString()},
-    }));
+                                           {trApp("Type"), info.value(QStringLiteral("type")).toString()},
+                                           {trApp("GUID"), info.value(QStringLiteral("guid")).toString().isEmpty() ? trApp("Not applicable") : info.value(QStringLiteral("guid")).toString()},
+                                           {trApp("Physical offset"), info.value(QStringLiteral("physicalOffset")).toString()},
+                                           {trApp("Logical offset"), info.value(QStringLiteral("logicalOffset")).toString()},
+                                           {trApp("Source stream"), info.value(QStringLiteral("derived")).toBool() ? trApp("Derived / decoded byte stream (not an original physical offset)") : trApp("Original image bytes (physical offsets)")},
+                                           {trApp("Provenance"), info.value(QStringLiteral("provenance")).toString()},
+                                           {trApp("Size"), trApp("%1 bytes (%2)").arg(info.value(QStringLiteral("sizeText")).toString(), QString::number(static_cast<qulonglong>(info.value(QStringLiteral("size")).toDouble())))},
+                                           {trApp("Header / payload"), trApp("%1 / %2 bytes").arg(static_cast<qulonglong>(info.value(QStringLiteral("headerSize")).toDouble())).arg(static_cast<qulonglong>(info.value(QStringLiteral("payloadSize")).toDouble()))},
+                                           {trApp("Integrity"), info.value(QStringLiteral("integrity")).toString()},
+                                           {trApp("Supported"), info.value(QStringLiteral("supported")).toBool() ? trApp("yes") : trApp("no (raw bytes remain available)")},
+                                           {trApp("Attributes"), info.value(QStringLiteral("attributes")).toString()},
+                                           {trApp("Warnings"), info.value(QStringLiteral("warnings")).toStringList().join(QStringLiteral(" | "))},
+                                           {trApp("Detail"), info.value(QStringLiteral("detail")).toString()},
+                                           {trApp("Stable node key"), info.value(QStringLiteral("stableKey")).toString()},
+                                       }));
     QVariantList actions;
     actions.append(actionMap(QStringLiteral("view_hex"), trApp("View in Hex"), true));
     actions.append(actionMap(QStringLiteral("extract_full"), trApp("Extract full node")));
@@ -2072,7 +2139,7 @@ QVariantMap AppController::makeNodeInspector(ImageDocument *doc, FirmwareNode *n
     m.insert(QStringLiteral("noteEditor"), noteAllowed);
     m.insert(QStringLiteral("noteKey"), inspectorKey_);
     m.insert(QStringLiteral("noteHint"), noteAllowed ? trApp("Project-local note for this node. Notes are stored in the project database, never in the firmware file.")
-                                                       : trApp("Open a project and add this image to the project to persist bookmarks and notes."));
+                                                     : trApp("Open a project and add this image to the project to persist bookmarks and notes."));
     if (noteAllowed) {
         QString noteText;
         QString err;
@@ -2196,8 +2263,8 @@ void AppController::updateInspector()
             m.insert(QStringLiteral("actions"), actions);
         } else {
             m.insert(QStringLiteral("fields"), fieldList({{trApp("Raw comparison"), trApp("Select images A and B and run a raw comparison.")},
-                                                         {trApp("Structural comparison"), trApp("Select images A and B and run a structural comparison.")},
-                                                         {trApp("Limits"), trApp("Raw comparison resynchronizes within a bounded lookahead. Structural comparison covers parsed UEFI volumes, files and sections and labels duplicate-GUID pairings and moves conservatively.")}}));
+                                                          {trApp("Structural comparison"), trApp("Select images A and B and run a structural comparison.")},
+                                                          {trApp("Limits"), trApp("Raw comparison resynchronizes within a bounded lookahead. Structural comparison covers parsed UEFI volumes, files and sections and labels duplicate-GUID pairings and moves conservatively.")}}));
         }
     } else if (currentPage_ == QStringLiteral("executables")) {
         if (doc && doc->selectedExecutableIndex_ >= 0 && !doc->executableDetail_.isEmpty()) {
@@ -2207,14 +2274,14 @@ void AppController::updateInspector()
             m.insert(QStringLiteral("badge"), doc->executableDetail_.value(QStringLiteral("format")).toString());
             m.insert(QStringLiteral("fields"), doc->executableDetail_.value(QStringLiteral("fields")).toList());
             m.insert(QStringLiteral("actions"), QVariantList{
-                actionMap(QStringLiteral("disasm_exec"), trApp("Open static disassembly"), true),
-                actionMap(QStringLiteral("ghidra_exec"), trApp("Analyze with Ghidra (headless)")),
-                actionMap(QStringLiteral("ask"), trApp("Explain executable with Assistant")),
-            });
+                                                    actionMap(QStringLiteral("disasm_exec"), trApp("Open static disassembly"), true),
+                                                    actionMap(QStringLiteral("ghidra_exec"), trApp("Analyze with Ghidra (headless)")),
+                                                    actionMap(QStringLiteral("ask"), trApp("Explain executable with Assistant")),
+                                                });
         } else {
             m = baseInspector(trApp("Executables"), trApp("Static executable inspection"));
             m.insert(QStringLiteral("fields"), fieldList({{trApp("Status"), trApp("No executable is selected. Validated PE32/PE32+, UEFI TE and ELF images are listed in the workspace.")},
-                                                         {trApp("Limits"), trApp("Firmware executables are not assumed to behave like operating-system executables. Signatures and certificate trust chains are not verified.")}}));
+                                                          {trApp("Limits"), trApp("Firmware executables are not assumed to behave like operating-system executables. Signatures and certificate trust chains are not verified.")}}));
         }
     } else if (currentPage_ == QStringLiteral("disassembly")) {
         m = baseInspector(trApp("Disassembly"), trApp("Capstone static linear disassembly"));
@@ -2224,19 +2291,19 @@ void AppController::updateInspector()
             m.insert(QStringLiteral("title"), selectedDisasmInstruction_.value(QStringLiteral("mnemonic")).toString() + QStringLiteral(" ") + selectedDisasmInstruction_.value(QStringLiteral("operands")).toString());
             m.insert(QStringLiteral("subtitle"), selectedDisasmInstruction_.value(QStringLiteral("address")).toString());
             m.insert(QStringLiteral("fields"), fieldList({
-                {trApp("Virtual address"), selectedDisasmInstruction_.value(QStringLiteral("address")).toString()},
-                {trApp("Bytes"), selectedDisasmInstruction_.value(QStringLiteral("bytes")).toString()},
-                {trApp("Mnemonic"), selectedDisasmInstruction_.value(QStringLiteral("mnemonic")).toString()},
-                {trApp("Operands"), selectedDisasmInstruction_.value(QStringLiteral("operands")).toString()},
-                {trApp("Offset in payload"), selectedDisasmInstruction_.value(QStringLiteral("offset")).toString()},
-                {trApp("Control flow"), selectedDisasmInstruction_.value(QStringLiteral("target")).toString().isEmpty() ? selectedDisasmInstruction_.value(QStringLiteral("annotation")).toString() : selectedDisasmInstruction_.value(QStringLiteral("target")).toString()},
-                {trApp("Note"), trApp("Linear static disassembly only. No decompilation, function-boundary inference or execution is performed.")},
-            }));
+                                                   {trApp("Virtual address"), selectedDisasmInstruction_.value(QStringLiteral("address")).toString()},
+                                                   {trApp("Bytes"), selectedDisasmInstruction_.value(QStringLiteral("bytes")).toString()},
+                                                   {trApp("Mnemonic"), selectedDisasmInstruction_.value(QStringLiteral("mnemonic")).toString()},
+                                                   {trApp("Operands"), selectedDisasmInstruction_.value(QStringLiteral("operands")).toString()},
+                                                   {trApp("Offset in payload"), selectedDisasmInstruction_.value(QStringLiteral("offset")).toString()},
+                                                   {trApp("Control flow"), selectedDisasmInstruction_.value(QStringLiteral("target")).toString().isEmpty() ? selectedDisasmInstruction_.value(QStringLiteral("annotation")).toString() : selectedDisasmInstruction_.value(QStringLiteral("target")).toString()},
+                                                   {trApp("Note"), trApp("Linear static disassembly only. No decompilation, function-boundary inference or execution is performed.")},
+                                               }));
             m.insert(QStringLiteral("actions"), QVariantList{
-                actionMap(QStringLiteral("show_in_hex"), trApp("Show instruction bytes in Hex"), true),
-                actionMap(QStringLiteral("copy_bytes"), trApp("Copy instruction bytes")),
-                actionMap(QStringLiteral("ask"), trApp("Explain disassembly with Assistant")),
-            });
+                                                    actionMap(QStringLiteral("show_in_hex"), trApp("Show instruction bytes in Hex"), true),
+                                                    actionMap(QStringLiteral("copy_bytes"), trApp("Copy instruction bytes")),
+                                                    actionMap(QStringLiteral("ask"), trApp("Explain disassembly with Assistant")),
+                                                });
         } else {
             QVariantList fields;
             auto add = [&](const QString &k, const QString &v) { fields.append(QVariantMap{{QStringLiteral("name"), k}, {QStringLiteral("value"), v}}); };
@@ -2275,7 +2342,7 @@ void AppController::updateInspector()
         } else {
             m = baseInspector(trApp("ACPI Explorer"), trApp("Detected and validated tables"));
             m.insert(QStringLiteral("fields"), fieldList({{trApp("Status"), doc ? trApp("Select a detected ACPI table to inspect its fields.") : trApp("No image is open.")},
-                                                         {trApp("Detection policy"), trApp("Embedded tables are reported only when a recognized signature, in-bounds length and valid checksum are present. AML is never executed.")}}));
+                                                          {trApp("Detection policy"), trApp("Embedded tables are reported only when a recognized signature, in-bounds length and valid checksum are present. AML is never executed.")}}));
         }
     } else if (currentPage_ == QStringLiteral("graph")) {
         if (doc && !selectedGraphGuid_.isEmpty()) {
@@ -2306,15 +2373,16 @@ void AppController::updateInspector()
             }
             m.insert(QStringLiteral("title"), name.isEmpty() ? selectedGraphGuid_ : name);
             m.insert(QStringLiteral("subtitle"), trApp("Dependency expression GUID reference"));
-            m.insert(QStringLiteral("badge"), unresolved ? trApp("unresolved") : cycle ? trApp("cycle") : trApp("resolved"));
+            m.insert(QStringLiteral("badge"), unresolved ? trApp("unresolved") : cycle ? trApp("cycle")
+                                                                                       : trApp("resolved"));
             m.insert(QStringLiteral("fields"), fieldList({
-                {trApp("GUID"), selectedGraphGuid_},
-                {trApp("Matching firmware files"), unresolved ? trApp("None - unresolved reference") : QString::number(fileCount)},
-                {trApp("Cycle membership"), cycle ? trApp("Part of a referenced-GUID cycle") : trApp("No cycle detected")},
-                {trApp("References (outgoing)"), outgoing.isEmpty() ? trApp("None") : outgoing.join(QLatin1Char('\n'))},
-                {trApp("Referenced by (incoming)"), incoming.isEmpty() ? trApp("None") : incoming.join(QLatin1Char('\n'))},
-                {trApp("Evidence"), trApp("Edges come from parsed PUSH/BEFORE/AFTER GUIDs in statically decoded DXE/MM dependency expressions. File order does not establish execution order.")},
-            }));
+                                                   {trApp("GUID"), selectedGraphGuid_},
+                                                   {trApp("Matching firmware files"), unresolved ? trApp("None - unresolved reference") : QString::number(fileCount)},
+                                                   {trApp("Cycle membership"), cycle ? trApp("Part of a referenced-GUID cycle") : trApp("No cycle detected")},
+                                                   {trApp("References (outgoing)"), outgoing.isEmpty() ? trApp("None") : outgoing.join(QLatin1Char('\n'))},
+                                                   {trApp("Referenced by (incoming)"), incoming.isEmpty() ? trApp("None") : incoming.join(QLatin1Char('\n'))},
+                                                   {trApp("Evidence"), trApp("Edges come from parsed PUSH/BEFORE/AFTER GUIDs in statically decoded DXE/MM dependency expressions. File order does not establish execution order.")},
+                                               }));
             QVariantList actions;
             if (doc->treeModel_->nodeIdForGuid(selectedGraphGuid_) >= 0)
                 actions.append(actionMap(QStringLiteral("goto_node"), trApp("Locate file in Firmware Explorer"), true));
@@ -2323,7 +2391,7 @@ void AppController::updateInspector()
         } else {
             m = baseInspector(trApp("Dependency Graph"), trApp("Static GUID relationship view"));
             m.insert(QStringLiteral("fields"), fieldList({{trApp("Status"), trApp("Select a node in the graph or run analysis after opening an image with DXE/MM dependency expressions.")},
-                                                         {trApp("Evidence policy"), trApp("Only GUIDs parsed from valid dependency expressions are shown. Confirmed edges reference file GUIDs present in the image; unresolved references are marked explicitly.")}}));
+                                                          {trApp("Evidence policy"), trApp("Only GUIDs parsed from valid dependency expressions are shown. Confirmed edges reference file GUIDs present in the image; unresolved references are marked explicitly.")}}));
         }
     } else if (currentPage_ == QStringLiteral("ghidra")) {
         if (doc && doc->selectedGhidraFunction_ >= 0 && !doc->ghidraFunctionDetail_.isEmpty()) {
@@ -2333,24 +2401,24 @@ void AppController::updateInspector()
             m.insert(QStringLiteral("scope"), QStringLiteral("ghidra"));
             m.insert(QStringLiteral("badge"), d.value(QStringLiteral("decompilationAvailable")).toBool() ? trApp("decompiled") : trApp("no pseudocode"));
             m.insert(QStringLiteral("fields"), fieldList({
-                {trApp("Function"), d.value(QStringLiteral("name")).toString()},
-                {trApp("Ghidra entry address"), d.value(QStringLiteral("entry")).toString()},
-                {trApp("RVA (derived)"), d.value(QStringLiteral("rva")).toString()},
-                {trApp("File offset (mapped)"), d.value(QStringLiteral("fileOffset")).toString()},
-                {trApp("Signature"), d.value(QStringLiteral("signature")).toString()},
-                {trApp("Parameters"), d.value(QStringLiteral("parameters")).toString()},
-                {trApp("Body size"), trApp("%1 bytes").arg(static_cast<qulonglong>(d.value(QStringLiteral("bodySize")).toDouble()))},
-                {trApp("Instructions / basic blocks"), QStringLiteral("%1 / %2").arg(d.value(QStringLiteral("instructionCount")).toInt()).arg(d.value(QStringLiteral("blockCount")).toInt())},
-                {trApp("Constants"), d.value(QStringLiteral("constants")).toString()},
-                {trApp("Callers"), d.value(QStringLiteral("callers")).toString()},
-                {trApp("Callees"), d.value(QStringLiteral("callees")).toString()},
-                {trApp("Note"), trApp("Ghidra function names, boundaries and decompiled pseudocode are tool results and may be heuristic. File offsets are shown only when the validated executable section table maps the virtual address reliably.")},
-            }));
+                                                   {trApp("Function"), d.value(QStringLiteral("name")).toString()},
+                                                   {trApp("Ghidra entry address"), d.value(QStringLiteral("entry")).toString()},
+                                                   {trApp("RVA (derived)"), d.value(QStringLiteral("rva")).toString()},
+                                                   {trApp("File offset (mapped)"), d.value(QStringLiteral("fileOffset")).toString()},
+                                                   {trApp("Signature"), d.value(QStringLiteral("signature")).toString()},
+                                                   {trApp("Parameters"), d.value(QStringLiteral("parameters")).toString()},
+                                                   {trApp("Body size"), trApp("%1 bytes").arg(static_cast<qulonglong>(d.value(QStringLiteral("bodySize")).toDouble()))},
+                                                   {trApp("Instructions / basic blocks"), QStringLiteral("%1 / %2").arg(d.value(QStringLiteral("instructionCount")).toInt()).arg(d.value(QStringLiteral("blockCount")).toInt())},
+                                                   {trApp("Constants"), d.value(QStringLiteral("constants")).toString()},
+                                                   {trApp("Callers"), d.value(QStringLiteral("callers")).toString()},
+                                                   {trApp("Callees"), d.value(QStringLiteral("callees")).toString()},
+                                                   {trApp("Note"), trApp("Ghidra function names, boundaries and decompiled pseudocode are tool results and may be heuristic. File offsets are shown only when the validated executable section table maps the virtual address reliably.")},
+                                               }));
             m.insert(QStringLiteral("actions"), QVariantList{
-                actionMap(QStringLiteral("ask"), trApp("Explain function with Assistant"), true),
-                actionMap(QStringLiteral("copy_pseudocode"), trApp("Copy decompiled pseudocode")),
-                actionMap(QStringLiteral("launch_ghidra"), trApp("Open isolated project in Ghidra GUI")),
-            });
+                                                    actionMap(QStringLiteral("ask"), trApp("Explain function with Assistant"), true),
+                                                    actionMap(QStringLiteral("copy_pseudocode"), trApp("Copy decompiled pseudocode")),
+                                                    actionMap(QStringLiteral("launch_ghidra"), trApp("Open isolated project in Ghidra GUI")),
+                                                });
         } else {
             m = baseInspector(trApp("Ghidra integration"), trApp("Optional headless analysis"));
             QVariantList fields;
@@ -2363,8 +2431,8 @@ void AppController::updateInspector()
                 add(trApp("Program entry point"), doc->ghidraInfo_.value(QStringLiteral("programEntryPoint")).toString());
                 add(trApp("Sections exported"), QString::number(doc->ghidraInfo_.value(QStringLiteral("sectionCount")).toInt()));
                 add(trApp("Source hash provenance"), doc->ghidraInfo_.value(QStringLiteral("sourceHashVerified")).toBool()
-                                                          ? trApp("Export SHA-256 matches selected payload")
-                                                          : trApp("Not embedded in export; payload identity from adapter context"));
+                                                         ? trApp("Export SHA-256 matches selected payload")
+                                                         : trApp("Not embedded in export; payload identity from adapter context"));
                 add(trApp("Project"), doc->ghidraInfo_.value(QStringLiteral("projectDir")).toString());
                 add(trApp("Export JSON"), doc->ghidraInfo_.value(QStringLiteral("exportJsonPath")).toString());
                 add(trApp("Log"), doc->ghidraInfo_.value(QStringLiteral("logPath")).toString());
@@ -2381,12 +2449,12 @@ void AppController::updateInspector()
             m.insert(QStringLiteral("kind"), QStringLiteral("string"));
             m.insert(QStringLiteral("scope"), QStringLiteral("string"));
             m.insert(QStringLiteral("fields"), fieldList({
-                {trApp("Offset"), r.value(QStringLiteral("offset")).toString()},
-                {trApp("Encoding (heuristic)"), r.value(QStringLiteral("encoding")).toString()},
-                {trApp("Byte length"), QString::number(r.value(QStringLiteral("length")).toInt())},
-                {trApp("Text"), r.value(QStringLiteral("text")).toString()},
-                {trApp("Note"), trApp("Strings are untrusted data extracted from the image. Encoding classification is heuristic and text is never executed.")},
-            }));
+                                                   {trApp("Offset"), r.value(QStringLiteral("offset")).toString()},
+                                                   {trApp("Encoding (heuristic)"), r.value(QStringLiteral("encoding")).toString()},
+                                                   {trApp("Byte length"), QString::number(r.value(QStringLiteral("length")).toInt())},
+                                                   {trApp("Text"), r.value(QStringLiteral("text")).toString()},
+                                                   {trApp("Note"), trApp("Strings are untrusted data extracted from the image. Encoding classification is heuristic and text is never executed.")},
+                                               }));
             m.insert(QStringLiteral("actions"), QVariantList{actionMap(QStringLiteral("copy_text"), trApp("Copy string")), actionMap(QStringLiteral("ask"), trApp("Explain string with Assistant"))});
         } else {
             m = baseInspector(trApp("Strings"), trApp("Extracted text candidates"));
@@ -2401,23 +2469,23 @@ void AppController::updateInspector()
             m.insert(QStringLiteral("badge"), f.severity);
             m.insert(QStringLiteral("sourceIndex"), selectedFindingIndex_);
             m.insert(QStringLiteral("fields"), fieldList({
-                {trApp("Finding ID"), f.id},
-                {trApp("Severity"), f.severity},
-                {trApp("Confidence"), f.confidence},
-                {trApp("Category"), f.category},
-                {trApp("Description"), f.description},
-                {trApp("Evidence"), f.evidence},
-                {trApp("Source region"), f.source},
-                {trApp("Offset / length"), QStringLiteral("%1 / %2 bytes").arg(formatOffset(f.offset)).arg(f.length)},
-                {trApp("Specification reference"), f.specRef.isEmpty() ? trApp("Not applicable") : f.specRef},
-                {trApp("Recommended investigation"), f.recommendation},
-                {trApp("Scope note"), trApp("Findings are evidence-based offline observations, not exploit reports or security certifications. Signature verification is not performed.")},
-            }));
+                                                   {trApp("Finding ID"), f.id},
+                                                   {trApp("Severity"), f.severity},
+                                                   {trApp("Confidence"), f.confidence},
+                                                   {trApp("Category"), f.category},
+                                                   {trApp("Description"), f.description},
+                                                   {trApp("Evidence"), f.evidence},
+                                                   {trApp("Source region"), f.source},
+                                                   {trApp("Offset / length"), QStringLiteral("%1 / %2 bytes").arg(formatOffset(f.offset)).arg(f.length)},
+                                                   {trApp("Specification reference"), f.specRef.isEmpty() ? trApp("Not applicable") : f.specRef},
+                                                   {trApp("Recommended investigation"), f.recommendation},
+                                                   {trApp("Scope note"), trApp("Findings are evidence-based offline observations, not exploit reports or security certifications. Signature verification is not performed.")},
+                                               }));
             m.insert(QStringLiteral("actions"), QVariantList{actionMap(QStringLiteral("ask"), trApp("Explain finding with Assistant"))});
         } else {
             m = baseInspector(trApp("Security Review"), trApp("Evidence-based integrity and security observations"));
             m.insert(QStringLiteral("fields"), fieldList({{trApp("Status"), doc ? trApp("Select a finding to inspect its evidence and guidance.") : trApp("Open an image to run the review.")},
-                                                         {trApp("Interpretation"), trApp("Confirmed structural integrity errors, parser limitations, heuristic observations and signature-status notes are kept distinct. High entropy alone is never reported as encryption or malicious behavior.")}}));
+                                                          {trApp("Interpretation"), trApp("Confirmed structural integrity errors, parser limitations, heuristic observations and signature-status notes are kept distinct. High entropy alone is never reported as encryption or malicious behavior.")}}));
         }
     } else if (currentPage_ == QStringLiteral("assistant")) {
         m = baseInspector(trApp("Local AI Assistant"), trApp("Privacy-first, loopback-only explanation"));
@@ -2439,19 +2507,19 @@ void AppController::updateInspector()
     } else if (currentPage_ == QStringLiteral("reports")) {
         m = baseInspector(trApp("Reports"), trApp("Structured, reproducible exports"));
         m.insert(QStringLiteral("fields"), fieldList({
-            {trApp("Formats"), trApp("JSON, CSV, self-contained HTML, plain text and PDF through native Qt/FirmwareScope rendering.")},
-            {trApp("Contents"), trApp("Exports recompute the analysis from the read-only source in the background and include image SHA-256, parser version, findings, parameters and explicit limitations.")},
-            {trApp("Overwrite policy"), trApp("The native save dialog asks before an existing report is replaced. Extraction operations never overwrite existing files.")},
-            {trApp("PDF limitation"), trApp("PDF reports use built-in Helvetica/Courier fonts with Latin-1 text; non-Latin glyphs are transliterated or replaced.")},
-        }));
+                                               {trApp("Formats"), trApp("JSON, CSV, self-contained HTML, plain text and PDF through native Qt/FirmwareScope rendering.")},
+                                               {trApp("Contents"), trApp("Exports recompute the analysis from the read-only source in the background and include image SHA-256, parser version, findings, parameters and explicit limitations.")},
+                                               {trApp("Overwrite policy"), trApp("The native save dialog asks before an existing report is replaced. Extraction operations never overwrite existing files.")},
+                                               {trApp("PDF limitation"), trApp("PDF reports use built-in Helvetica/Courier fonts with Latin-1 text; non-Latin glyphs are transliterated or replaced.")},
+                                           }));
     } else if (currentPage_ == QStringLiteral("settings")) {
         m = baseInspector(trApp("Settings"), trApp("Application, analysis and integration preferences"));
         m.insert(QStringLiteral("fields"), fieldList({
-            {trApp("Persistence"), trApp("Preferences are stored locally with QSettings. FirmwareScope never contacts remote services.")},
-            {trApp("Languages"), trApp("English and Romanian. Changing the language reloads the QML presentation and keeps the open documents.")},
-            {trApp("Ghidra"), trApp("Optional. Configure an existing installation directory; FirmwareScope validates analyzeHeadless and Java and never downloads or installs Ghidra or Java.")},
-            {trApp("AI Assistant"), trApp("Optional and disabled until a local model is selected. Only loopback endpoints are accepted.")},
-        }));
+                                               {trApp("Persistence"), trApp("Preferences are stored locally with QSettings. FirmwareScope never contacts remote services.")},
+                                               {trApp("Languages"), trApp("English and Romanian. Changing the language reloads the QML presentation and keeps the open documents.")},
+                                               {trApp("Ghidra"), trApp("Optional. Configure an existing installation directory; FirmwareScope validates analyzeHeadless and Java and never downloads or installs Ghidra or Java.")},
+                                               {trApp("AI Assistant"), trApp("Optional and disabled until a local model is selected. Only loopback endpoints are accepted.")},
+                                           }));
     }
 
     inspector_ = m;
@@ -2635,16 +2703,19 @@ void AppController::inspectorAction(const QString &actionId)
         return;
     }
     if (actionId == QStringLiteral("view_hex")) {
-        if (!doc) return;
+        if (!doc)
+            return;
         const int nodeId = doc->treeModel_->currentNodeId();
         attachHexSourceFromNode(doc, nodeId, true);
         setCurrentPage(QStringLiteral("hex"));
         return;
     }
     if (actionId == QStringLiteral("extract_full") || actionId == QStringLiteral("extract_payload") || actionId == QStringLiteral("extract_decoded")) {
-        if (!doc) return;
+        if (!doc)
+            return;
         FirmwareNode *node = doc->treeModel_->node(inspectorNodeId_);
-        if (!node) return;
+        if (!node)
+            return;
         std::shared_ptr<const ByteSource> src;
         uint64_t offset = 0, length = 0;
         QString suggested;
@@ -2676,22 +2747,15 @@ void AppController::inspectorAction(const QString &actionId)
         if (dir.isEmpty())
             return;
         const QString docTag = QStringLiteral("extract:%1").arg(doc->docId);
-        startJob(trApp("Extract %1").arg(kindLabel), docTag,
-                 [src, offset, length, dir, suggested](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+        startJob(trApp("Extract %1").arg(kindLabel), docTag, [src, offset, length, dir, suggested](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                      report(20, trApp("Writing extracted bytes..."));
                      const ExtractionResult r = extractBytes(*src, offset, length, dir, suggested, ExtractionOptions{}, token);
                      if (!r.ok)
-                         throw std::runtime_error(r.error.toStdString());
-                 },
-                 [this, kindLabel]() {
-                     showMessage(QStringLiteral("info"), trApp("Extracted %1 to the selected destination directory.").arg(kindLabel));
-                 },
-                 [this](const QString &error) {
+                         throw std::runtime_error(r.error.toStdString()); }, [this, kindLabel]() { showMessage(QStringLiteral("info"), trApp("Extracted %1 to the selected destination directory.").arg(kindLabel)); }, [this](const QString &error) {
                      if (error == QStringLiteral("__fs_cancelled__"))
                          showMessage(QStringLiteral("warning"), trApp("Extraction cancelled."));
                      else
-                         showMessage(QStringLiteral("error"), trApp("Extraction failed: %1").arg(error));
-                 });
+                         showMessage(QStringLiteral("error"), trApp("Extraction failed: %1").arg(error)); });
         return;
     }
     if (actionId == QStringLiteral("toggle_bookmark")) {
@@ -2724,7 +2788,8 @@ void AppController::inspectorAction(const QString &actionId)
         return;
     }
     if (actionId == QStringLiteral("goto_parent")) {
-        if (!doc) return;
+        if (!doc)
+            return;
         const QVariantMap info = doc->treeModel_->nodeInfo(inspectorNodeId_);
         const int parentId = info.value(QStringLiteral("parentId")).toInt();
         if (parentId >= 0) {
@@ -2744,11 +2809,13 @@ void AppController::inspectorAction(const QString &actionId)
             copyText(bytesToHex(data, true, true));
         } else if (actionId == QStringLiteral("copy_ascii")) {
             QString a;
-            for (uint8_t b : data) a.append((b >= 0x20 && b <= 0x7E) ? QChar(b) : QChar('.'));
+            for (uint8_t b : data)
+                a.append((b >= 0x20 && b <= 0x7E) ? QChar(b) : QChar('.'));
             copyText(a);
         } else {
             QStringList parts;
-            for (uint8_t b : data) parts << QStringLiteral("0x%1").arg(b, 2, 16, QLatin1Char('0'));
+            for (uint8_t b : data)
+                parts << QStringLiteral("0x%1").arg(b, 2, 16, QLatin1Char('0'));
             copyText(QStringLiteral("{ ") + parts.join(QStringLiteral(", ")) + QStringLiteral(" }"));
         }
         return;
@@ -2974,17 +3041,14 @@ void AppController::searchHex(const QString &query, const QString &mode)
     cancelJobsByTag(QStringLiteral("hexsearch"));
     setHexSearchState({}, -1, trApp("Searching byte stream..."));
     auto hits = std::make_shared<QVector<QPair<uint64_t, uint64_t>>>();
-    startJob(trApp("Hex search"), QStringLiteral("hexsearch"),
-             [hits, source, pattern, plen](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Hex search"), QStringLiteral("hexsearch"), [hits, source, pattern, plen](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  const SearchResult r = searchBytes(*source, pattern, 0, 2000, token, [&](uint64_t done, uint64_t total) {
                      report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 100, trApp("Searching byte stream..."));
                  });
                  if (!r.ok)
                      throw std::runtime_error(r.error.toStdString());
                  for (uint64_t hit : r.hits)
-                     hits->append({hit, plen});
-             },
-             [this, hits, docPtr]() {
+                     hits->append({hit, plen}); }, [this, hits, docPtr]() {
                  if (!docPtr || docPtr->closed || activeDocument() != docPtr.data())
                      return;
                  if (hits->isEmpty()) {
@@ -2992,16 +3056,13 @@ void AppController::searchHex(const QString &query, const QString &mode)
                      return;
                  }
                  setHexSearchState(*hits, 0, trApp("Hit 1 of %1 at %2").arg(hits->size()).arg(formatOffset(hits->first().first)));
-                 docPtr->requestHexJump(hits->first().first, hits->first().second);
-             },
-             [this, docPtr](const QString &error) {
+                 docPtr->requestHexJump(hits->first().first, hits->first().second); }, [this, docPtr](const QString &error) {
                  if (!docPtr || docPtr->closed || activeDocument() != docPtr.data())
                      return;
                  if (error == QStringLiteral("__fs_cancelled__"))
                      setHexSearchState({}, -1, trApp("Search cancelled."));
                  else
-                     setHexSearchState({}, -1, trApp("Search failed: %1").arg(error));
-             });
+                     setHexSearchState({}, -1, trApp("Search failed: %1").arg(error)); });
     Q_UNUSED(gen);
 }
 
@@ -3064,22 +3125,15 @@ void AppController::runStrings()
     doc->setStringsState(QStringLiteral("running"));
     doc->setStringsError(QString());
     auto result = std::make_shared<StringScanResult>();
-    startJob(trApp("Extract strings"), tag,
-             [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
-                 *result = extractStrings(*source, StringOptions{4, 1024, 20000, true, true, true, true}, token, [&](uint64_t done, uint64_t total) {
-                     report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 100, trApp("Scanning strings..."));
-                 });
-             },
-             [this, ptr, result]() {
+    startJob(trApp("Extract strings"), tag, [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) { *result = extractStrings(*source, StringOptions{4, 1024, 20000, true, true, true, true}, token, [&](uint64_t done, uint64_t total) {
+                                                                                                                                                            report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 100, trApp("Scanning strings..."));
+                                                                                                                                                        }); }, [this, ptr, result]() {
                  if (!ptr || ptr->closed) return;
                  ptr->applyStringsResult(*result);
-                 showMessage(QStringLiteral("info"), trApp("String extraction completed: %1 candidate(s).").arg(ptr->strings_.totalFound));
-             },
-             [ptr](const QString &error) {
+                 showMessage(QStringLiteral("info"), trApp("String extraction completed: %1 candidate(s).").arg(ptr->strings_.totalFound)); }, [ptr](const QString &error) {
                  if (!ptr || ptr->closed) return;
                  ptr->setStringsState(QStringLiteral("failed"));
-                 ptr->setStringsError(error == QStringLiteral("__fs_cancelled__") ? trApp("Cancelled.") : error);
-             });
+                 ptr->setStringsError(error == QStringLiteral("__fs_cancelled__") ? trApp("Cancelled.") : error); });
 }
 
 void AppController::runEntropy()
@@ -3093,13 +3147,9 @@ void AppController::runEntropy()
     doc->setEntropyState(QStringLiteral("running"));
     doc->setEntropyError(QString());
     auto result = std::make_shared<EntropyResult>();
-    startJob(trApp("Entropy analysis"), tag,
-             [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
-                 *result = computeEntropy(*source, EntropyOptions{4096}, token, [&](uint64_t done, uint64_t total) {
-                     report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 100, trApp("Computing window entropy..."));
-                 });
-             },
-             [this, ptr, result]() {
+    startJob(trApp("Entropy analysis"), tag, [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) { *result = computeEntropy(*source, EntropyOptions{4096}, token, [&](uint64_t done, uint64_t total) {
+                                                                                                                                                             report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 100, trApp("Computing window entropy..."));
+                                                                                                                                                         }); }, [this, ptr, result]() {
                  if (!ptr || ptr->closed) return;
                  ptr->applyEntropyResult(*result, 4096);
                  rebuildDocFindings(ptr.data());
@@ -3107,13 +3157,10 @@ void AppController::runEntropy()
                      showMessage(QStringLiteral("info"), trApp("Entropy analysis completed: mean %1, max %2 bits/byte over %3 windows.")
                                      .arg(ptr->entropy_.meanEntropy, 0, 'f', 3).arg(ptr->entropy_.maxEntropy, 0, 'f', 3).arg(ptr->entropy_.points.size()));
                  else
-                     showMessage(QStringLiteral("error"), ptr->entropy_.error);
-             },
-             [ptr](const QString &error) {
+                     showMessage(QStringLiteral("error"), ptr->entropy_.error); }, [ptr](const QString &error) {
                  if (!ptr || ptr->closed) return;
                  ptr->setEntropyState(QStringLiteral("failed"));
-                 ptr->setEntropyError(error == QStringLiteral("__fs_cancelled__") ? trApp("Cancelled.") : error);
-             });
+                 ptr->setEntropyError(error == QStringLiteral("__fs_cancelled__") ? trApp("Cancelled.") : error); });
 }
 
 void AppController::runSignatures()
@@ -3126,22 +3173,15 @@ void AppController::runSignatures()
     auto source = doc->fileSource_;
     doc->setSignaturesState(QStringLiteral("running"));
     auto result = std::make_shared<SignatureScanResult>();
-    startJob(trApp("Signature scan"), tag,
-             [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
-                 *result = scanSignatures(*source, SignatureOptions{5000}, token, [&](uint64_t done, uint64_t total) {
-                     report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 100, trApp("Scanning signatures..."));
-                 });
-             },
-             [this, ptr, result]() {
+    startJob(trApp("Signature scan"), tag, [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) { *result = scanSignatures(*source, SignatureOptions{5000}, token, [&](uint64_t done, uint64_t total) {
+                                                                                                                                                           report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 100, trApp("Scanning signatures..."));
+                                                                                                                                                       }); }, [this, ptr, result]() {
                  if (!ptr || ptr->closed) return;
                  ptr->applySignaturesResult(*result);
-                 showMessage(QStringLiteral("info"), trApp("Signature scan completed: %1 hit(s).").arg(ptr->signatures_.hits.size()));
-             },
-             [ptr](const QString &error) {
+                 showMessage(QStringLiteral("info"), trApp("Signature scan completed: %1 hit(s).").arg(ptr->signatures_.hits.size())); }, [ptr](const QString &error) {
                  if (!ptr || ptr->closed) return;
                  ptr->setSignaturesState(QStringLiteral("failed"));
-                 ptr->setAnalysisError(error == QStringLiteral("__fs_cancelled__") ? trApp("Cancelled.") : error);
-             });
+                 ptr->setAnalysisError(error == QStringLiteral("__fs_cancelled__") ? trApp("Cancelled.") : error); });
 }
 
 void AppController::runStatistics()
@@ -3154,22 +3194,15 @@ void AppController::runStatistics()
     auto source = doc->fileSource_;
     doc->setStatsState(QStringLiteral("running"));
     auto result = std::make_shared<StatisticsResult>();
-    startJob(trApp("Byte statistics"), tag,
-             [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
-                 *result = computeStatistics(*source, StatisticsOptions{}, token, [&](uint64_t done, uint64_t total) {
-                     report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 100, trApp("Computing byte statistics..."));
-                 });
-             },
-             [this, ptr, result]() {
+    startJob(trApp("Byte statistics"), tag, [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) { *result = computeStatistics(*source, StatisticsOptions{}, token, [&](uint64_t done, uint64_t total) {
+                                                                                                                                                            report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 100, trApp("Computing byte statistics..."));
+                                                                                                                                                        }); }, [this, ptr, result]() {
                  if (!ptr || ptr->closed) return;
                  ptr->applyStatisticsResult(*result);
-                 showMessage(QStringLiteral("info"), trApp("Byte statistics completed: %1 duplicate block group(s).").arg(ptr->statistics_.duplicateGroups));
-             },
-             [ptr](const QString &error) {
+                 showMessage(QStringLiteral("info"), trApp("Byte statistics completed: %1 duplicate block group(s).").arg(ptr->statistics_.duplicateGroups)); }, [ptr](const QString &error) {
                  if (!ptr || ptr->closed) return;
                  ptr->setStatsState(QStringLiteral("failed"));
-                 ptr->setAnalysisError(error == QStringLiteral("__fs_cancelled__") ? trApp("Cancelled.") : error);
-             });
+                 ptr->setAnalysisError(error == QStringLiteral("__fs_cancelled__") ? trApp("Cancelled.") : error); });
 }
 
 void AppController::refreshBaseline()
@@ -3186,32 +3219,26 @@ void AppController::refreshBaseline()
     doc->setAnalysisError(QString());
     auto acpi = std::make_shared<AcpiScanResult>();
     auto records = std::make_shared<std::vector<ExecutableRecord>>();
-    startJob(trApp("Refresh baseline review"), tag,
-             [acpi, records, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Refresh baseline review"), tag, [acpi, records, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  report(10, trApp("Scanning ACPI tables..."));
                  *acpi = scanAcpi(*source, token, [&](uint64_t done, uint64_t total) {
                      report(10 + static_cast<int>(45.0 * (total ? static_cast<double>(done) / static_cast<double>(total) : 1.0)), trApp("Scanning ACPI tables..."));
                  });
                  report(60, trApp("Discovering executables..."));
                  auto image = parseFirmware(source, ParseOptions{}, token);
-                 *records = collectExecutableRecords(*image, token);
-             },
-             [this, ptr, acpi, records]() {
+                 *records = collectExecutableRecords(*image, token); }, [this, ptr, acpi, records]() {
                  if (!ptr || ptr->closed) return;
                  ptr->applyAcpiResult(*acpi);
                  ptr->applyExecutablesResult(*records);
                  rebuildDocFindings(ptr.data());
                  showMessage(QStringLiteral("info"), trApp("Baseline review refreshed: %1 ACPI table(s), %2 executable(s), %3 finding(s).")
-                                 .arg(ptr->acpi_.tables.size()).arg(ptr->execRecords_.size()).arg(ptr->findings_.size()));
-             },
-             [ptr](const QString &error) {
+                                 .arg(ptr->acpi_.tables.size()).arg(ptr->execRecords_.size()).arg(ptr->findings_.size())); }, [ptr](const QString &error) {
                  if (!ptr || ptr->closed) return;
                  const QString text = error == QStringLiteral("__fs_cancelled__") ? trApp("Cancelled.") : error;
                  ptr->setAcpiState(QStringLiteral("failed"));
                  ptr->setExecutablesState(QStringLiteral("failed"));
                  ptr->setFindingsState(QStringLiteral("failed"));
-                 ptr->setAnalysisError(text);
-             });
+                 ptr->setAnalysisError(text); });
 }
 
 // ---------------------------------------------------------------------------
@@ -3301,13 +3328,9 @@ void AppController::runGhidraOnSelectedExecutable()
     doc->setGhidraState(QStringLiteral("running"), QString());
     updateInspector();
     auto result = std::make_shared<GhidraAnalysisResult>();
-    startJob(trApp("Ghidra headless analysis: %1").arg(request.executableName), tag,
-             [result, request](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
-                 *result = runGhidraHeadless(request, token, [&](uint64_t done, uint64_t total) {
-                     report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 0, trApp("Running Ghidra headless analyzer in an isolated project..."));
-                 });
-             },
-             [this, ptr, result]() {
+    startJob(trApp("Ghidra headless analysis: %1").arg(request.executableName), tag, [result, request](const CancellationToken &token, const std::function<void(int, const QString &)> &report) { *result = runGhidraHeadless(request, token, [&](uint64_t done, uint64_t total) {
+                                                                                                                                                                                                      report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 0, trApp("Running Ghidra headless analyzer in an isolated project..."));
+                                                                                                                                                                                                  }); }, [this, ptr, result]() {
                  if (!ptr || ptr->closed) return;
                  ptr->applyGhidraResult(*result);
                  if (result->ok) {
@@ -3315,14 +3338,11 @@ void AppController::runGhidraOnSelectedExecutable()
                  } else {
                      showMessage(QStringLiteral("error"), trApp("Ghidra analysis failed: %1").arg(result->error));
                  }
-                 updateInspector();
-             },
-             [this, ptr](const QString &error) {
+                 updateInspector(); }, [this, ptr](const QString &error) {
                  if (!ptr || ptr->closed) return;
                  ptr->setGhidraState(QStringLiteral("failed"), error == QStringLiteral("__fs_cancelled__") ? trApp("Ghidra analysis cancelled.") : error);
                  showMessage(QStringLiteral("warning"), trApp("Ghidra analysis did not complete: %1").arg(ptr->ghidraInfo_.value(QStringLiteral("error")).toString()));
-                 updateInspector();
-             });
+                 updateInspector(); });
 }
 
 void AppController::launchGhidraGui()
@@ -3527,17 +3547,28 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
     if (scope.isEmpty() || scope == QStringLiteral("inspector") || scope == QStringLiteral("auto")) {
         if (currentPage_ == QStringLiteral("overview") || currentPage_ == QStringLiteral("reports") || currentPage_ == QStringLiteral("settings") || currentPage_ == QStringLiteral("assistant"))
             scope = QStringLiteral("summary");
-        else if (currentPage_ == QStringLiteral("explorer")) scope = QStringLiteral("node");
-        else if (currentPage_ == QStringLiteral("hex")) scope = QStringLiteral("hex");
-        else if (currentPage_ == QStringLiteral("compare")) scope = QStringLiteral("comparison");
-        else if (currentPage_ == QStringLiteral("executables")) scope = QStringLiteral("executable");
-        else if (currentPage_ == QStringLiteral("disassembly")) scope = QStringLiteral("disassembly");
-        else if (currentPage_ == QStringLiteral("acpi")) scope = QStringLiteral("acpi");
-        else if (currentPage_ == QStringLiteral("graph")) scope = QStringLiteral("graph");
-        else if (currentPage_ == QStringLiteral("ghidra")) scope = QStringLiteral("ghidra");
-        else if (currentPage_ == QStringLiteral("strings")) scope = QStringLiteral("string");
-        else if (currentPage_ == QStringLiteral("security")) scope = QStringLiteral("finding");
-        else scope = QStringLiteral("summary");
+        else if (currentPage_ == QStringLiteral("explorer"))
+            scope = QStringLiteral("node");
+        else if (currentPage_ == QStringLiteral("hex"))
+            scope = QStringLiteral("hex");
+        else if (currentPage_ == QStringLiteral("compare"))
+            scope = QStringLiteral("comparison");
+        else if (currentPage_ == QStringLiteral("executables"))
+            scope = QStringLiteral("executable");
+        else if (currentPage_ == QStringLiteral("disassembly"))
+            scope = QStringLiteral("disassembly");
+        else if (currentPage_ == QStringLiteral("acpi"))
+            scope = QStringLiteral("acpi");
+        else if (currentPage_ == QStringLiteral("graph"))
+            scope = QStringLiteral("graph");
+        else if (currentPage_ == QStringLiteral("ghidra"))
+            scope = QStringLiteral("ghidra");
+        else if (currentPage_ == QStringLiteral("strings"))
+            scope = QStringLiteral("string");
+        else if (currentPage_ == QStringLiteral("security"))
+            scope = QStringLiteral("finding");
+        else
+            scope = QStringLiteral("summary");
     }
     auto add = [&](const QString &id, const QString &title, const QString &content, int priority = 50) {
         if (!content.trimmed().isEmpty())
@@ -3553,18 +3584,27 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
               << trApp("Detection evidence: %1").arg(doc->detectionEvidence())
               << trApp("Parser version: %1").arg(doc->parserVersion())
               << trApp("Firmware volumes: %1; FFS files: %2; sections: %3; decoded sections: %4; unsupported sections: %5")
-                     .arg(static_cast<qint64>(s.value(QStringLiteral("firmwareVolumeCount")).toDouble())).arg(static_cast<qint64>(s.value(QStringLiteral("fileCount")).toDouble()))
-                     .arg(static_cast<qint64>(s.value(QStringLiteral("sectionCount")).toDouble())).arg(static_cast<qint64>(s.value(QStringLiteral("decodedSectionCount")).toDouble()))
+                     .arg(static_cast<qint64>(s.value(QStringLiteral("firmwareVolumeCount")).toDouble()))
+                     .arg(static_cast<qint64>(s.value(QStringLiteral("fileCount")).toDouble()))
+                     .arg(static_cast<qint64>(s.value(QStringLiteral("sectionCount")).toDouble()))
+                     .arg(static_cast<qint64>(s.value(QStringLiteral("decodedSectionCount")).toDouble()))
                      .arg(static_cast<qint64>(s.value(QStringLiteral("unsupportedSectionCount")).toDouble()))
               << trApp("ACPI tables detected: %1; validated executables: %2; findings: %3")
-                     .arg(static_cast<int>(doc->acpi_.tables.size())).arg(static_cast<int>(doc->execRecords_.size())).arg(static_cast<int>(doc->findings_.size()));
+                     .arg(static_cast<int>(doc->acpi_.tables.size()))
+                     .arg(static_cast<int>(doc->execRecords_.size()))
+                     .arg(static_cast<int>(doc->findings_.size()));
         if (!doc->image_->warnings.isEmpty())
             lines << trApp("Image-level parser notices: %1").arg(doc->image_->warnings.join(QStringLiteral(" | ")));
         add(QStringLiteral("image:summary"), trApp("Firmware image summary"), lines.join(QLatin1Char('\n')), 10);
         if (doc->entropyReady && doc->entropy_.ok)
             add(QStringLiteral("entropy:summary"), trApp("Entropy summary"),
                 trApp("Window size %1 bytes; mean %2, min %3, max %4 bits/byte; %5 windows at or above 7.5 bits/byte. High entropy is not proof of encryption.")
-                    .arg(doc->entropy_.windowSize).arg(doc->entropy_.meanEntropy, 0, 'f', 3).arg(doc->entropy_.minEntropy, 0, 'f', 3).arg(doc->entropy_.maxEntropy, 0, 'f', 3).arg(doc->entropy_.highEntropyWindows), 30);
+                    .arg(doc->entropy_.windowSize)
+                    .arg(doc->entropy_.meanEntropy, 0, 'f', 3)
+                    .arg(doc->entropy_.minEntropy, 0, 'f', 3)
+                    .arg(doc->entropy_.maxEntropy, 0, 'f', 3)
+                    .arg(doc->entropy_.highEntropyWindows),
+                30);
     } else if (scope == QStringLiteral("node")) {
         const int nodeId = doc->treeModel_->currentNodeId();
         FirmwareNode *node = doc->treeModel_->node(nodeId);
@@ -3658,12 +3698,12 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
               << trApp("Ghidra project: %1; exported by trusted FirmwareScopeExport.java; Ghidra version: %2").arg(res.projectDir, res.ghidraVersion)
               << trApp("Payload SHA-256: %1; executable format: %2; language: %3; compiler: %4").arg(res.payloadSha256, res.executableFormat, res.languageId, res.compilerSpec)
               << trApp("Export SHA-256 provenance: %1; program SHA-256: %2; program MD5: %3; image base: %4; entry point: %5; sections: %6")
-                    .arg(res.sourceHashVerified ? trApp("matches selected payload") : trApp("absent from export (context only)"),
-                         res.programSha256.isEmpty() ? trApp("not exported") : res.programSha256,
-                         res.programMd5.isEmpty() ? trApp("not exported") : res.programMd5,
-                         formatOffset(res.imageBase),
-                         res.programEntryPoint ? formatOffset(*res.programEntryPoint) : trApp("not exported"))
-                    .arg(res.sections.size())
+                     .arg(res.sourceHashVerified ? trApp("matches selected payload") : trApp("absent from export (context only)"),
+                          res.programSha256.isEmpty() ? trApp("not exported") : res.programSha256,
+                          res.programMd5.isEmpty() ? trApp("not exported") : res.programMd5,
+                          formatOffset(res.imageBase),
+                          res.programEntryPoint ? formatOffset(*res.programEntryPoint) : trApp("not exported"))
+                     .arg(res.sections.size())
               << trApp("Original node physical/logical offset: %1 / %2; node size: %3 bytes").arg(formatOffset(res.nodePhysicalOffset), formatOffset(res.nodeLogicalOffset)).arg(res.nodeSize)
               << trApp("Function: %1; entry address: %2; RVA: %3; file offset mapping: %4").arg(d.value(QStringLiteral("name")).toString(), d.value(QStringLiteral("entry")).toString(), d.value(QStringLiteral("rva")).toString(), d.value(QStringLiteral("fileOffset")).toString())
               << trApp("Signature: %1; parameters: %2").arg(d.value(QStringLiteral("signature")).toString(), d.value(QStringLiteral("parameters")).toString())
@@ -3694,7 +3734,11 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             lines << trApp("Raw comparison: %1 vs %2").arg(rawNameA_, rawNameB_)
                   << trApp("SHA-256 A: %1; SHA-256 B: %2").arg(rawShaA_, rawShaB_)
                   << trApp("Equal bytes: %1; changed in A: %2; changed in B: %3; only in A: %4; only in B: %5")
-                         .arg(rawResult_.equalBytes).arg(rawResult_.changedBytesA).arg(rawResult_.changedBytesB).arg(rawResult_.removedBytes).arg(rawResult_.insertedBytes)
+                         .arg(rawResult_.equalBytes)
+                         .arg(rawResult_.changedBytesA)
+                         .arg(rawResult_.changedBytesB)
+                         .arg(rawResult_.removedBytes)
+                         .arg(rawResult_.insertedBytes)
                   << trApp("Algorithm note: %1").arg(rawResult_.algorithmNote);
             if (!compareDetail_.isEmpty() && compareDetail_.value(QStringLiteral("mode")).toString() == QStringLiteral("raw")) {
                 lines << trApp("Selected segment: %1").arg(compareDetail_.value(QStringLiteral("summary")).toString());
@@ -3708,9 +3752,15 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             lines << trApp("Structural comparison: %1 vs %2").arg(structNameA_, structNameB_)
                   << trApp("SHA-256 A: %1; SHA-256 B: %2").arg(structShaA_, structShaB_)
                   << trApp("Firmware volumes compared: %1; files compared: %2; unchanged matched files: %3")
-                         .arg(structResult_.firmwareVolumesCompared).arg(structResult_.filesCompared).arg(structResult_.unchangedCount)
+                         .arg(structResult_.firmwareVolumesCompared)
+                         .arg(structResult_.filesCompared)
+                         .arg(structResult_.unchangedCount)
                   << trApp("Added: %1; removed: %2; content changed: %3; metadata changed: %4; moved/relocated: %5")
-                         .arg(structResult_.added).arg(structResult_.removed).arg(structResult_.contentChanged).arg(structResult_.metadataChanged).arg(structResult_.moved);
+                         .arg(structResult_.added)
+                         .arg(structResult_.removed)
+                         .arg(structResult_.contentChanged)
+                         .arg(structResult_.metadataChanged)
+                         .arg(structResult_.moved);
             if (!structResult_.warnings.isEmpty())
                 lines << trApp("Warnings: %1").arg(structResult_.warnings.join(QStringLiteral(" | ")));
             int count = 0;
@@ -3774,7 +3824,9 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         add(QStringLiteral("string:%1").arg(r.value(QStringLiteral("offset")).toString()), trApp("Extracted string"),
             trApp("Offset: %1\nEncoding (heuristic): %2\nByte length: %3\nText (untrusted data from the image): %4")
                 .arg(r.value(QStringLiteral("offset")).toString(), r.value(QStringLiteral("encoding")).toString())
-                .arg(r.value(QStringLiteral("length")).toInt()).arg(r.value(QStringLiteral("text")).toString()), 10);
+                .arg(r.value(QStringLiteral("length")).toInt())
+                .arg(r.value(QStringLiteral("text")).toString()),
+            10);
     } else if (scope == QStringLiteral("signature")) {
         if (selectedSignatureIndex_ < 0 || selectedSignatureIndex_ >= doc->signaturesModel_->count()) {
             error = trApp("Select a signature hit first.");
@@ -3785,7 +3837,8 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         add(QStringLiteral("signature:%1").arg(r.value(QStringLiteral("offset")).toString()), trApp("Signature candidate"),
             trApp("Offset: %1\nCandidate: %2\nCategory: %3\nConfidence: %4\nDetail: %5")
                 .arg(r.value(QStringLiteral("offset")).toString(), r.value(QStringLiteral("name")).toString(), r.value(QStringLiteral("category")).toString(),
-                     r.value(QStringLiteral("confidence")).toString(), r.value(QStringLiteral("detail")).toString()), 10);
+                     r.value(QStringLiteral("confidence")).toString(), r.value(QStringLiteral("detail")).toString()),
+            10);
     } else if (scope == QStringLiteral("graph")) {
         if (selectedGraphGuid_.isEmpty()) {
             error = trApp("Select a node in the Dependency Graph first.");
@@ -3798,8 +3851,10 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             const QVariantMap nm = v.toMap();
             if (nm.value(QStringLiteral("id")).toString() == selectedGraphGuid_) {
                 lines << trApp("Name: %1; matching files: %2; unresolved: %3; cycle membership: %4")
-                             .arg(nm.value(QStringLiteral("name")).toString()).arg(nm.value(QStringLiteral("fileCount")).toInt())
-                             .arg(nm.value(QStringLiteral("unresolved")).toBool() ? trApp("yes") : trApp("no")).arg(nm.value(QStringLiteral("cycle")).toBool() ? trApp("yes") : trApp("no"));
+                             .arg(nm.value(QStringLiteral("name")).toString())
+                             .arg(nm.value(QStringLiteral("fileCount")).toInt())
+                             .arg(nm.value(QStringLiteral("unresolved")).toBool() ? trApp("yes") : trApp("no"))
+                             .arg(nm.value(QStringLiteral("cycle")).toBool() ? trApp("yes") : trApp("no"));
                 break;
             }
         }
@@ -4158,9 +4213,15 @@ void AppController::refreshProjectModels()
         labelsById.insert(pi.id, pi.label.isEmpty() ? QFileInfo(pi.path).fileName() : pi.label);
         labelsBySha.insert(pi.sha256, labelsById.value(pi.id));
         imageRows.append(QVariantMap{
-            {QStringLiteral("index"), idx++}, {QStringLiteral("id"), pi.id}, {QStringLiteral("label"), labelsById.value(pi.id)},
-            {QStringLiteral("path"), pi.path}, {QStringLiteral("sha256"), pi.sha256}, {QStringLiteral("size"), static_cast<double>(pi.size)},
-            {QStringLiteral("status"), pi.status}, {QStringLiteral("shortSha"), pi.sha256.left(16)}, {QStringLiteral("linked"), false},
+            {QStringLiteral("index"), idx++},
+            {QStringLiteral("id"), pi.id},
+            {QStringLiteral("label"), labelsById.value(pi.id)},
+            {QStringLiteral("path"), pi.path},
+            {QStringLiteral("sha256"), pi.sha256},
+            {QStringLiteral("size"), static_cast<double>(pi.size)},
+            {QStringLiteral("status"), pi.status},
+            {QStringLiteral("shortSha"), pi.sha256.left(16)},
+            {QStringLiteral("linked"), false},
         });
     }
     projectImagesModel_->setRecords(imageRows);
@@ -4484,8 +4545,7 @@ void AppController::exportReportToPath(const QString &format, const QString &pat
     const QString name = doc->name_;
     const QString formatKey = reportFormatKey(fmt);
     setStatusText(trApp("Generating %1 report...").arg(formatKey));
-    startJob(trApp("Export %1 report: %2").arg(formatKey, name), QStringLiteral("export"),
-             [source, imagePath, sha, name, fmt, path](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Export %1 report: %2").arg(formatKey, name), QStringLiteral("export"), [source, imagePath, sha, name, fmt, path](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  report(10, trApp("Recomputing analysis from the read-only source..."));
                  token.throwIfCancelled();
                  QString err;
@@ -4496,19 +4556,13 @@ void AppController::exportReportToPath(const QString &format, const QString &pat
                  report(80, trApp("Writing report file..."));
                  if (!writeReportFile(path, rendered.value(QStringLiteral("bytes")).toByteArray(), true, &err))
                      throw std::runtime_error(err.toStdString());
-                 report(100, trApp("Report exported"));
-             },
-             [this, sha, formatKey, path]() {
+                 report(100, trApp("Report exported")); }, [this, sha, formatKey, path]() {
                  if (project_.isOpen()) {
                      QString dbErr;
                      project_.addExportRecord(sha, formatKey, path, &dbErr);
                      refreshProjectModels();
                  }
-                 showMessage(QStringLiteral("info"), trApp("Exported %1 report to %2").arg(formatKey, path));
-             },
-             [this](const QString &error) {
-                 showMessage(QStringLiteral("error"), error == QStringLiteral("__fs_cancelled__") ? trApp("Report export cancelled.") : trApp("Report export failed: %1").arg(error));
-             });
+                 showMessage(QStringLiteral("info"), trApp("Exported %1 report to %2").arg(formatKey, path)); }, [this](const QString &error) { showMessage(QStringLiteral("error"), error == QStringLiteral("__fs_cancelled__") ? trApp("Report export cancelled.") : trApp("Report export failed: %1").arg(error)); });
 }
 
 void AppController::exportManifestDialog()
@@ -4526,7 +4580,7 @@ void AppController::exportManifestDialog()
         return;
     }
     QString dbErr;
-    if (!project_.addExportRecord(QString(), QStringLiteral("manifest"), path, &dbErr))
+    if (!project_.addExportRecord(QStringLiteral(""), QStringLiteral("manifest"), path, &dbErr))
         showMessage(QStringLiteral("warning"), trApp("Manifest exported, but export history could not be recorded: %1").arg(dbErr));
     refreshProjectModels();
     showMessage(QStringLiteral("info"), trApp("Exported project manifest (no firmware bytes, no AI conversation history) to %1").arg(path));
@@ -4577,7 +4631,7 @@ void AppController::exportDependencyGraph(const QString &format)
         return;
     }
     const QString path = chooseSaveFile(trApp("Export dependency graph"), QDir::home().filePath(doc->name_ + QStringLiteral("_dependencies.") + fmt),
-                                                        fmt == QStringLiteral("svg") ? trApp("SVG vector graphics (*.svg)") : trApp("JSON files (*.json)"));
+                                        fmt == QStringLiteral("svg") ? trApp("SVG vector graphics (*.svg)") : trApp("JSON files (*.json)"));
     if (path.isEmpty())
         return;
     QByteArray bytes;
@@ -4603,7 +4657,6 @@ void AppController::exportDependencyGraph(const QString &format)
     }
     showMessage(QStringLiteral("info"), trApp("Exported dependency graph as %1 to %2").arg(fmt.toUpper(), path));
 }
-
 
 void AppController::cancelJob(int id)
 {

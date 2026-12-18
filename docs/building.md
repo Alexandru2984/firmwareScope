@@ -63,4 +63,6 @@ The GUI links Qt Widgets only for native static `QFileDialog` dialogs; the inter
 
 ## Formatting and linting
 
+`.clang-format` defines the repository style (4-space indentation, 4-space access offset, custom brace wrapping: new line for function definitions, attached for control/class blocks, right-aligned pointers/references, no automatic include sorting, no string-literal splitting, unlimited column limit to match existing code). Format C++ sources with `clang-format -i $(find src tests tools -name '*.cpp' -o -name '*.h')`. CI's hygiene job installs Ubuntu's `clang-format` (18.1) and runs `clang-format --dry-run --Werror`; the repository was formatted with clang-format 18 and verified locally with 18 and 21. QML files are reviewed manually and checked by the GUI QML warning gate.
+
 C++ follows Qt-style 4-space indentation, braces on the same line for functions/control blocks, English identifiers/comments and explicit ownership. CI enforces patch whitespace hygiene, absence of conflict markers and no tab characters in C++ sources. A clang-format configuration is not enforced because formatting tools were not installed in the development environment; this is noted as technical debt.

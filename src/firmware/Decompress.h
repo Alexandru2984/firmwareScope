@@ -28,6 +28,6 @@ struct DecompressResult {
 /// Decode an LZMA-alone (or .xz) stream with strict input/output/ratio limits.
 /// Never throws for malformed streams; throws Cancelled only when cancellation is requested.
 [[nodiscard]] DecompressResult decompressLzma(Bytes input, const DecompressLimits &limits,
-                                             const CancellationToken &token = {});
+                                              const CancellationToken &token = {});
 
 } // namespace fs

@@ -70,13 +70,25 @@ QString subsystemLabel(uint16_t subsystem)
 
 QStringList coffCharacteristicLabels(uint32_t chars)
 {
-    struct Flag { uint32_t bit; const char *label; };
+    struct Flag {
+        uint32_t bit;
+        const char *label;
+    };
     static constexpr Flag flags[] = {
-        {0x0001, "relocs stripped"}, {0x0002, "executable image"}, {0x0004, "line numbers stripped"},
-        {0x0008, "local symbols stripped"}, {0x0010, "aggressive trim"}, {0x0020, "large address aware"},
-        {0x0100, "32-bit machine"}, {0x0200, "debug stripped"}, {0x0400, "removable run from swap"},
-        {0x0800, "net run from swap"}, {0x1000, "system"}, {0x2000, "DLL"},
-        {0x4000, "up-system-only"}, {0x8000, "bytes reversed"},
+        {0x0001, "relocs stripped"},
+        {0x0002, "executable image"},
+        {0x0004, "line numbers stripped"},
+        {0x0008, "local symbols stripped"},
+        {0x0010, "aggressive trim"},
+        {0x0020, "large address aware"},
+        {0x0100, "32-bit machine"},
+        {0x0200, "debug stripped"},
+        {0x0400, "removable run from swap"},
+        {0x0800, "net run from swap"},
+        {0x1000, "system"},
+        {0x2000, "DLL"},
+        {0x4000, "up-system-only"},
+        {0x8000, "bytes reversed"},
     };
     QStringList out;
     for (const Flag &f : flags) {
@@ -88,12 +100,22 @@ QStringList coffCharacteristicLabels(uint32_t chars)
 
 QStringList dllCharacteristicLabels(uint16_t chars)
 {
-    struct Flag { uint16_t bit; const char *label; };
+    struct Flag {
+        uint16_t bit;
+        const char *label;
+    };
     static constexpr Flag flags[] = {
-        {0x0020, "high entropy VA"}, {0x0040, "dynamic base / ASLR"}, {0x0080, "force integrity"},
-        {0x0100, "NX compatible"}, {0x0200, "no isolation"}, {0x0400, "no SEH"},
-        {0x0800, "no bind"}, {0x1000, "app container"}, {0x2000, "WDM driver"},
-        {0x4000, "guard CF"}, {0x8000, "terminal server aware"},
+        {0x0020, "high entropy VA"},
+        {0x0040, "dynamic base / ASLR"},
+        {0x0080, "force integrity"},
+        {0x0100, "NX compatible"},
+        {0x0200, "no isolation"},
+        {0x0400, "no SEH"},
+        {0x0800, "no bind"},
+        {0x1000, "app container"},
+        {0x2000, "WDM driver"},
+        {0x4000, "guard CF"},
+        {0x8000, "terminal server aware"},
     };
     QStringList out;
     for (const Flag &f : flags) {
@@ -331,11 +353,8 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     info.subsystem = subsystemLabel(static_cast<uint16_t>(info.subsystemRaw));
 
     // Cross-field consistency observations (warnings, not vulnerability claims).
-    const bool isKnown32Machine = info.machine == 0x014C || info.machine == 0x01C0 || info.machine == 0x01C2
-                                  || info.machine == 0x01C4 || info.machine == 0x0162 || info.machine == 0x0166
-                                  || info.machine == 0x0168 || info.machine == 0x0169 || info.machine == 0x5032;
-    const bool isKnown64Machine = info.machine == 0x8664 || info.machine == 0xAA64 || info.machine == 0x0200
-                                  || info.machine == 0x5064;
+    const bool isKnown32Machine = info.machine == 0x014C || info.machine == 0x01C0 || info.machine == 0x01C2 || info.machine == 0x01C4 || info.machine == 0x0162 || info.machine == 0x0166 || info.machine == 0x0168 || info.machine == 0x0169 || info.machine == 0x5032;
+    const bool isKnown64Machine = info.machine == 0x8664 || info.machine == 0xAA64 || info.machine == 0x0200 || info.machine == 0x5064;
     if (pe32plus && isKnown32Machine)
         addWarningOnce(info, tr("PE32+ optional header is paired with a 32-bit COFF machine value."));
     if (!pe32plus && isKnown64Machine)
@@ -350,7 +369,10 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     const uint64_t dirBase = optOff + minOpt;
     const uint64_t maxDirsBySize = (optSize - minOpt) / 8;
     const uint64_t dirCount = std::min<uint64_t>({uint64_t(rvaCountField), maxDirsBySize, 16});
-    struct Dir { uint32_t rva = 0; uint32_t size = 0; };
+    struct Dir {
+        uint32_t rva = 0;
+        uint32_t size = 0;
+    };
     std::array<Dir, 16> dirs{};
     for (uint64_t i = 0; i < dirCount; ++i) {
         dirs[static_cast<size_t>(i)].rva = loadU32(data.data() + dirBase + i * 8, Endian::Little);
@@ -409,7 +431,10 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
             const uint64_t cappedNames = std::min<uint64_t>(nameCount, 2048);
             if (nameCount > 2048)
                 addWarningOnce(info, tr("Export name count %1 exceeds the inspection limit; only 2048 names were inspected.").arg(nameCount));
-            struct NameRec { uint32_t ordinalIndex; QString name; };
+            struct NameRec {
+                uint32_t ordinalIndex;
+                QString name;
+            };
             std::vector<NameRec> names;
             names.reserve(static_cast<size_t>(cappedNames));
             for (uint64_t i = 0; i < cappedNames; ++i) {
@@ -677,7 +702,9 @@ struct ElfSectionRaw {
 
 bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
 {
-    if (data.size() < 4 || std::memcmp(data.data(), "\x7F" "ELF", 4) != 0)
+    if (data.size() < 4 || std::memcmp(data.data(), "\x7F"
+                                                    "ELF",
+                                       4) != 0)
         return false;
     info.recognizedMagic = true;
     info.parseStatus = QStringLiteral("malformed");
@@ -738,17 +765,42 @@ bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     info.arch = tr("ELF machine %1").arg(info.machine);
     info.archKey = QStringLiteral("unknown");
     switch (info.machine) {
-    case 3: info.arch = QStringLiteral("x86"); info.archKey = QStringLiteral("x86"); break;
-    case 62: info.arch = QStringLiteral("x86-64"); info.archKey = QStringLiteral("x64"); break;
-    case 40: info.arch = QStringLiteral("ARM"); info.archKey = QStringLiteral("arm"); break;
-    case 183: info.arch = QStringLiteral("AArch64"); info.archKey = QStringLiteral("arm64"); break;
-    case 243: info.arch = is64 ? QStringLiteral("RISC-V 64") : QStringLiteral("RISC-V 32"); info.archKey = is64 ? QStringLiteral("riscv64") : QStringLiteral("riscv32"); break;
-    case 8: info.arch = QStringLiteral("MIPS"); info.archKey = QStringLiteral("mips"); break;
-    case 20: info.arch = QStringLiteral("PowerPC"); info.archKey = QStringLiteral("ppc"); break;
-    case 21: info.arch = QStringLiteral("PowerPC64"); info.archKey = QStringLiteral("ppc64"); break;
+    case 3:
+        info.arch = QStringLiteral("x86");
+        info.archKey = QStringLiteral("x86");
+        break;
+    case 62:
+        info.arch = QStringLiteral("x86-64");
+        info.archKey = QStringLiteral("x64");
+        break;
+    case 40:
+        info.arch = QStringLiteral("ARM");
+        info.archKey = QStringLiteral("arm");
+        break;
+    case 183:
+        info.arch = QStringLiteral("AArch64");
+        info.archKey = QStringLiteral("arm64");
+        break;
+    case 243:
+        info.arch = is64 ? QStringLiteral("RISC-V 64") : QStringLiteral("RISC-V 32");
+        info.archKey = is64 ? QStringLiteral("riscv64") : QStringLiteral("riscv32");
+        break;
+    case 8:
+        info.arch = QStringLiteral("MIPS");
+        info.archKey = QStringLiteral("mips");
+        break;
+    case 20:
+        info.arch = QStringLiteral("PowerPC");
+        info.archKey = QStringLiteral("ppc");
+        break;
+    case 21:
+        info.arch = QStringLiteral("PowerPC64");
+        info.archKey = QStringLiteral("ppc64");
+        break;
     }
     info.subsystem = type == 2 ? QStringLiteral("ELF executable") : type == 3 ? QStringLiteral("ELF shared object / PIE")
-                       : type == 1 ? QStringLiteral("ELF relocatable object") : tr("ELF type %1").arg(type);
+                                                                : type == 1   ? QStringLiteral("ELF relocatable object")
+                                                                              : tr("ELF type %1").arg(type);
     info.headerSize = ehsizeNeeded;
     info.size = data.size();
 
@@ -835,8 +887,8 @@ bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
         const uint64_t fl = rs.flags;
         s.characteristics = fl;
         s.executable = (fl & 0x4u) != 0; // SHF_EXECINSTR
-        s.readable = (fl & 0x2u) != 0;   // SHF_ALLOC
-        s.writable = (fl & 0x1u) != 0;   // SHF_WRITE
+        s.readable = (fl & 0x2u) != 0; // SHF_ALLOC
+        s.writable = (fl & 0x1u) != 0; // SHF_WRITE
         QStringList parts;
         if (s.executable)
             parts << tr("execute");
@@ -881,8 +933,8 @@ bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
                 seg.flags = u32(base + 24);
                 seg.alignment = u32(base + 28);
             }
-            seg.readable = (seg.flags & 0x4u) != 0;   // PF_R
-            seg.writable = (seg.flags & 0x2u) != 0;   // PF_W
+            seg.readable = (seg.flags & 0x4u) != 0; // PF_R
+            seg.writable = (seg.flags & 0x2u) != 0; // PF_W
             seg.executable = (seg.flags & 0x1u) != 0; // PF_X
             if (seg.fileSize > 0 && !rangeOk(seg.offset, seg.fileSize, data.size())) {
                 addWarningOnce(info, tr("ELF segment %1 file range extends beyond the image.").arg(i));
@@ -1031,11 +1083,15 @@ QString executableArchLabel(uint16_t machine)
     switch (machine) {
     case 0x0000: return QStringLiteral("Unknown");
     case 0x014C: return QStringLiteral("x86");
-    case 0x0162: case 0x0166: case 0x0168: case 0x0169: return QStringLiteral("MIPS");
+    case 0x0162:
+    case 0x0166:
+    case 0x0168:
+    case 0x0169: return QStringLiteral("MIPS");
     case 0x01C0: return QStringLiteral("ARM");
     case 0x01C2: return QStringLiteral("Thumb");
     case 0x01C4: return QStringLiteral("ARM Thumb-2");
-    case 0x01F0: case 0x01F1: return QStringLiteral("PowerPC");
+    case 0x01F0:
+    case 0x01F1: return QStringLiteral("PowerPC");
     case 0x0200: return QStringLiteral("IA-64");
     case 0x0284: return QStringLiteral("Alpha64");
     case 0x5032: return QStringLiteral("RISC-V 32");
@@ -1051,10 +1107,15 @@ QString executableArchKey(uint16_t machine)
 {
     switch (machine) {
     case 0x014C: return QStringLiteral("x86");
-    case 0x0162: case 0x0166: case 0x0168: case 0x0169: return QStringLiteral("mips");
+    case 0x0162:
+    case 0x0166:
+    case 0x0168:
+    case 0x0169: return QStringLiteral("mips");
     case 0x01C0: return QStringLiteral("arm");
-    case 0x01C2: case 0x01C4: return QStringLiteral("thumb");
-    case 0x01F0: case 0x01F1: return QStringLiteral("ppc");
+    case 0x01C2:
+    case 0x01C4: return QStringLiteral("thumb");
+    case 0x01F0:
+    case 0x01F1: return QStringLiteral("ppc");
     case 0x0200: return QStringLiteral("ia64");
     case 0x5032: return QStringLiteral("riscv32");
     case 0x5064: return QStringLiteral("riscv64");
@@ -1079,7 +1140,9 @@ ExecutableInfo inspectExecutable(Bytes data, const CancellationToken &token)
             finalizeExecutable(info);
             return info;
         }
-    } else if (data.size() >= 4 && std::memcmp(data.data(), "\x7F" "ELF", 4) == 0) {
+    } else if (data.size() >= 4 && std::memcmp(data.data(), "\x7F"
+                                                            "ELF",
+                                               4) == 0) {
         if (parseElf(data, info, token)) {
             finalizeExecutable(info);
             return info;
@@ -1094,8 +1157,7 @@ void collectExecutableNodes(const FirmwareNode *node, std::vector<const Firmware
 {
     if (!node)
         return;
-    if ((node->type == NodeType::Section || node->type == NodeType::CompressedSection || node->type == NodeType::GuidDefinedSection)
-        && node->source && node->payloadSize() >= 4 && node->source->inRange(node->payloadOffset(), node->payloadSize())) {
+    if ((node->type == NodeType::Section || node->type == NodeType::CompressedSection || node->type == NodeType::GuidDefinedSection) && node->source && node->payloadSize() >= 4 && node->source->inRange(node->payloadOffset(), node->payloadSize())) {
         out.push_back(node);
     }
     for (const auto &child : node->children)
@@ -1132,8 +1194,7 @@ std::vector<ExecutableInfo> discoverFirmwareExecutables(const FirmwareImage &ima
         const Bytes payload = node->source->read(node->payloadOffset(), payloadSize);
         if (payload.size() < 4)
             continue;
-        const bool magic = (payload[0] == 'M' && payload[1] == 'Z') || (payload[0] == 'V' && payload[1] == 'Z')
-                           || (payload[0] == 0x7F && payload[1] == 'E' && payload[2] == 'L' && payload[3] == 'F');
+        const bool magic = (payload[0] == 'M' && payload[1] == 'Z') || (payload[0] == 'V' && payload[1] == 'Z') || (payload[0] == 0x7F && payload[1] == 'E' && payload[2] == 'L' && payload[3] == 'F');
         if (!magic)
             continue;
         ExecutableInfo e = inspectExecutable(payload, token);

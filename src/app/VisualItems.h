@@ -48,7 +48,11 @@ protected:
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
 
 private:
-    struct Point { uint64_t offset = 0; uint64_t length = 0; double entropy = 0.0; };
+    struct Point {
+        uint64_t offset = 0;
+        uint64_t length = 0;
+        double entropy = 0.0;
+    };
     QRectF plotRect() const;
     int pointNear(const QPointF &pos) const;
     void clampZoom();
@@ -107,8 +111,23 @@ protected:
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
 
 private:
-    struct Node { QString id; QString name; QString guid; double x = 0; double y = 0; double w = 200; double h = 56; bool unresolved = false; bool cycle = false; int fileCount = 0; };
-    struct Edge { QString from; QString to; QString kind; };
+    struct Node {
+        QString id;
+        QString name;
+        QString guid;
+        double x = 0;
+        double y = 0;
+        double w = 200;
+        double h = 56;
+        bool unresolved = false;
+        bool cycle = false;
+        int fileCount = 0;
+    };
+    struct Edge {
+        QString from;
+        QString to;
+        QString kind;
+    };
     void rebuildFromMap();
     void fitInternal();
     QPointF toScene(const QPointF &viewPos) const;

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Build two Release trees from the same source with path normalization and compare binaries.
+set -euo pipefail
+
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="${FIRMWARESCOPE_REPRO_DIR:-/tmp/opencode/reproducible-builds}"
+GUI="${FIRMWARESCOPE_REPRO_GUI:-ON}"
+TARGETS="${FIRMWARESCOPE_REPRO_TARGETS:-firmwareScope firmware_workload}"
+
+export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-0}"
+export TZ=UTC
+export LC_ALL=C
+
+rm -rf "$ROOT/a" "$ROOT/b"
+mkdir -p "$ROOT"
+
+CMAKE_ARGS=(
+  -G Ninja
+  -DCMAKE_BUILD_TYPE=Release
+  "-DFIRMWARESCOPE_BUILD_GUI=$GUI"
+  -DFIRMWARESCOPE_BUILD_TESTS=OFF
+  -DFIRMWARESCOPE_REPRODUCIBLE_BUILD=ON
+)
+if [[ -n "${FIRMWARESCOPE_DEPENDENCY_PREFIX:-}" ]]; then
+  CMAKE_ARGS+=(
+    "-DFIRMWARESCOPE_DEPENDENCY_PREFIX=${FIRMWARESCOPE_DEPENDENCY_PREFIX}"
+    "-DCMAKE_PREFIX_PATH=${FIRMWARESCOPE_DEPENDENCY_PREFIX}"
+    "-DQT_ADDITIONAL_PACKAGES_PREFIX_PATH=${FIRMWARESCOPE_DEPENDENCY_PREFIX}"
+  )
+fi
+
+for tree in a b; do
+  cmake -S "$SRC" -B "$ROOT/$tree" "${CMAKE_ARGS[@]}" >/dev/null
+  cmake --build "$ROOT/$tree" --target $TARGETS -j "${FIRMWARESCOPE_JOBS:-8}" >/dev/null
+done
+
+for target in $TARGETS; do
+  if [[ ! -f "$ROOT/a/$target" || ! -f "$ROOT/b/$target" ]]; then
+    echo "missing reproducible target: $target" >&2
+    exit 1
+  fi
+  hash_a="$(sha256sum "$ROOT/a/$target" | awk '{print $1}')"
+  hash_b="$(sha256sum "$ROOT/b/$target" | awk '{print $1}')"
+  echo "$target $hash_a $hash_b"
+  if ! cmp -s "$ROOT/a/$target" "$ROOT/b/$target"; then
+    echo "reproducible build mismatch for $target" >&2
+    exit 1
+  fi
+done
+echo "reproducible builds verified"

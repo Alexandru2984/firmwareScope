@@ -494,8 +494,8 @@ QByteArray makePe64()
     putU16(pe, 0x58C, 0x320A);
     putU16(pe, 0x58E, 0x3304);
     // Debug directory at RVA 0x21A0 / file 0x5A0 with one CodeView entry.
-    putU32(pe, 0x5A0 + 12, 2);   // IMAGE_DEBUG_TYPE_CODEVIEW
-    putU32(pe, 0x5A0 + 16, 16);  // SizeOfData
+    putU32(pe, 0x5A0 + 12, 2); // IMAGE_DEBUG_TYPE_CODEVIEW
+    putU32(pe, 0x5A0 + 16, 16); // SizeOfData
     putU32(pe, 0x5A0 + 24, 0x5C0); // PointerToRawData
     std::memcpy(pe.data() + 0x5C0, "RSDS1234567890AB", 16);
 
@@ -513,8 +513,8 @@ QByteArray makeElf64()
     elf[4] = 2; // 64-bit
     elf[5] = 1; // little endian
     elf[6] = 1;
-    putU16(elf, 16, 2);     // ET_EXEC
-    putU16(elf, 18, 62);    // EM_X86_64
+    putU16(elf, 16, 2); // ET_EXEC
+    putU16(elf, 18, 62); // EM_X86_64
     putU32(elf, 20, 1);
     putU64(elf, 24, 0x401000);
     putU64(elf, 32, 0x80); // program header table at 0x80
@@ -599,9 +599,9 @@ QByteArray makeTeImage()
     const qsizetype sec = 40;
     std::memcpy(te.data() + sec, ".text\0\0\0", 8);
     putU32(te, sec + 8, sizeof(code));
-    putU32(te, sec + 12, 0x1000);  // original VA; parser subtracts (StrippedSize - 40) = 0x1C8 -> 0xE38
+    putU32(te, sec + 12, 0x1000); // original VA; parser subtracts (StrippedSize - 40) = 0x1C8 -> 0xE38
     putU32(te, sec + 16, sizeof(code));
-    putU32(te, sec + 20, 0x218);   // original raw pointer; parser subtracts 0x1C8 -> 0x50
+    putU32(te, sec + 20, 0x218); // original raw pointer; parser subtracts 0x1C8 -> 0x50
     putU32(te, sec + 36, 0x60000020);
     std::memcpy(te.data() + 0x50, code, sizeof(code));
     return te;

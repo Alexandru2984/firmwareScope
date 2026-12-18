@@ -125,7 +125,8 @@ VectorByteSource::VectorByteSource(std::vector<uint8_t> data, std::string name)
 {
 }
 
-VectorByteSource::VectorByteSource(const QByteArray &data, std::string name) : name_(std::move(name))
+VectorByteSource::VectorByteSource(const QByteArray &data, std::string name)
+    : name_(std::move(name))
 {
     data_.reserve(static_cast<size_t>(data.size()));
     const auto *p = reinterpret_cast<const uint8_t *>(data.constData());

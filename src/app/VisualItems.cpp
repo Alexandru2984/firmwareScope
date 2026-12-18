@@ -24,7 +24,8 @@ QColor withAlpha(QColor c, int alpha)
 // EntropyChart
 // ---------------------------------------------------------------------------
 
-EntropyChart::EntropyChart(QQuickItem *parent) : QQuickPaintedItem(parent)
+EntropyChart::EntropyChart(QQuickItem *parent)
+    : QQuickPaintedItem(parent)
 {
     setAcceptedMouseButtons(Qt::LeftButton);
     setAntialiasing(true);
@@ -159,7 +160,9 @@ void EntropyChart::paint(QPainter *painter)
         painter->setBrush(high_);
         painter->drawEllipse(QPointF(x, y), 3.5, 3.5);
         const QString text = tr("Offset 0x%1 | length %2 | entropy %3 bits/byte%4")
-                                 .arg(p.offset, 0, 16).arg(p.length).arg(p.entropy, 0, 'f', 3)
+                                 .arg(p.offset, 0, 16)
+                                 .arg(p.length)
+                                 .arg(p.entropy, 0, 'f', 3)
                                  .arg(p.entropy >= 7.5 ? tr(" (high)") : QString());
         painter->setFont(ui);
         const double tw = QFontMetricsF(ui).horizontalAdvance(text) + 16.0;
@@ -283,7 +286,8 @@ void EntropyChart::geometryChange(const QRectF &newGeometry, const QRectF &oldGe
 // DependencyGraphView
 // ---------------------------------------------------------------------------
 
-DependencyGraphView::DependencyGraphView(QQuickItem *parent) : QQuickPaintedItem(parent)
+DependencyGraphView::DependencyGraphView(QQuickItem *parent)
+    : QQuickPaintedItem(parent)
 {
     setAcceptedMouseButtons(Qt::LeftButton);
     setAntialiasing(true);
@@ -446,7 +450,7 @@ void DependencyGraphView::paint(QPainter *painter)
         if (!a || !b)
             continue;
         const bool dim = !nodeVisible(*a) || !nodeVisible(*b);
-        QColor color = (e.kind == QStringLiteral("cycle")) ? QColor(0xFF, 0x6B, 0x6B, 0xCC)
+        QColor color = (e.kind == QStringLiteral("cycle"))        ? QColor(0xFF, 0x6B, 0x6B, 0xCC)
                        : (e.kind == QStringLiteral("unresolved")) ? QColor(0xF0, 0xA6, 0x3A, 0xAA)
                                                                   : QColor(0x54, 0x9A, 0xA8, 0xD0);
         if (dim)
@@ -487,12 +491,12 @@ void DependencyGraphView::paint(QPainter *painter)
     for (const Node &n : nodes_) {
         const QRectF r(n.x, n.y, n.w, n.h);
         const bool visible = nodeVisible(n);
-        const bool searched = highlightText_.trimmed().isEmpty()
-                              || n.name.contains(highlightText_.trimmed(), Qt::CaseInsensitive)
-                              || n.guid.contains(highlightText_.trimmed(), Qt::CaseInsensitive);
+        const bool searched = highlightText_.trimmed().isEmpty() || n.name.contains(highlightText_.trimmed(), Qt::CaseInsensitive) || n.guid.contains(highlightText_.trimmed(), Qt::CaseInsensitive);
         const bool selected = n.id == selectedGuid_;
-        QColor fill = n.unresolved ? QColor(0x3A, 0x2A, 0x16) : n.cycle ? QColor(0x3A, 0x1D, 0x20) : QColor(0x14, 0x22, 0x2C);
-        QColor border = n.unresolved ? QColor(0xF0, 0xA6, 0x3A) : n.cycle ? QColor(0xFF, 0x6B, 0x6B) : QColor(0x33, 0x5A, 0x66);
+        QColor fill = n.unresolved ? QColor(0x3A, 0x2A, 0x16) : n.cycle ? QColor(0x3A, 0x1D, 0x20)
+                                                                        : QColor(0x14, 0x22, 0x2C);
+        QColor border = n.unresolved ? QColor(0xF0, 0xA6, 0x3A) : n.cycle ? QColor(0xFF, 0x6B, 0x6B)
+                                                                          : QColor(0x33, 0x5A, 0x66);
         if (selected)
             border = QColor(0x3C, 0xC8, 0xB4);
         painter->setOpacity(visible && searched ? 1.0 : 0.22);

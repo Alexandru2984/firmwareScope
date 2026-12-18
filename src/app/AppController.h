@@ -89,6 +89,7 @@ class ImageDocument : public QObject {
     Q_PROPERTY(int ghidraCurrentAnalysis READ ghidraCurrentAnalysis NOTIFY ghidraChanged)
 
     friend class AppController;
+
 public:
     ImageDocument(quint64 docId, const QString &path, std::shared_ptr<FileByteSource> fileSource,
                   std::shared_ptr<FirmwareImage> image, QString sha256, QObject *parent = nullptr);
@@ -205,16 +206,56 @@ public:
                          std::vector<Finding> findings);
 
     // Setters for controller.
-    void setAcpiState(const QString &s) { acpiState_ = s; emit analysisStateChanged(); }
-    void setExecutablesState(const QString &s) { executablesState_ = s; emit analysisStateChanged(); }
-    void setFindingsState(const QString &s) { findingsState_ = s; emit analysisStateChanged(); }
-    void setStringsState(const QString &s) { stringsState_ = s; emit analysisStateChanged(); }
-    void setEntropyState(const QString &s) { entropyState_ = s; emit analysisStateChanged(); }
-    void setSignaturesState(const QString &s) { signaturesState_ = s; emit analysisStateChanged(); }
-    void setStatsState(const QString &s) { statsState_ = s; emit analysisStateChanged(); }
-    void setAnalysisError(const QString &s) { analysisError_ = s; emit analysisStateChanged(); }
-    void setStringsError(const QString &s) { stringsError_ = s; emit analysisStateChanged(); }
-    void setEntropyError(const QString &s) { entropyError_ = s; emit analysisStateChanged(); }
+    void setAcpiState(const QString &s)
+    {
+        acpiState_ = s;
+        emit analysisStateChanged();
+    }
+    void setExecutablesState(const QString &s)
+    {
+        executablesState_ = s;
+        emit analysisStateChanged();
+    }
+    void setFindingsState(const QString &s)
+    {
+        findingsState_ = s;
+        emit analysisStateChanged();
+    }
+    void setStringsState(const QString &s)
+    {
+        stringsState_ = s;
+        emit analysisStateChanged();
+    }
+    void setEntropyState(const QString &s)
+    {
+        entropyState_ = s;
+        emit analysisStateChanged();
+    }
+    void setSignaturesState(const QString &s)
+    {
+        signaturesState_ = s;
+        emit analysisStateChanged();
+    }
+    void setStatsState(const QString &s)
+    {
+        statsState_ = s;
+        emit analysisStateChanged();
+    }
+    void setAnalysisError(const QString &s)
+    {
+        analysisError_ = s;
+        emit analysisStateChanged();
+    }
+    void setStringsError(const QString &s)
+    {
+        stringsError_ = s;
+        emit analysisStateChanged();
+    }
+    void setEntropyError(const QString &s)
+    {
+        entropyError_ = s;
+        emit analysisStateChanged();
+    }
 
     void applyAcpiResult(AcpiScanResult result);
     void applyExecutablesResult(std::vector<ExecutableRecord> records);

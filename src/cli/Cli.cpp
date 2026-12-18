@@ -283,8 +283,7 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
             nodes.append(o);
         } else {
             QString line = QString(depth * 2, QLatin1Char(' '));
-            line += QStringLiteral("%1  phys=%2 log=%3 size=%4").arg(nodeTypeLabel(node->type), formatOffset(node->physicalOffset),
-                                                                     formatOffset(node->logicalOffset)).arg(node->size);
+            line += QStringLiteral("%1  phys=%2 log=%3 size=%4").arg(nodeTypeLabel(node->type), formatOffset(node->physicalOffset), formatOffset(node->logicalOffset)).arg(node->size);
             if (node->guid)
                 line += QStringLiteral("  guid=%1").arg(QString::fromStdString(node->guid->toString()));
             if (!node->name.isEmpty())
@@ -313,9 +312,9 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
         root.insert(QStringLiteral("nodes"), nodes);
         root.insert(QStringLiteral("nodesTruncated"), image->stats.nodeCount > static_cast<uint64_t>(nodes.size()));
         root.insert(QStringLiteral("limitations"), stringArray({
-            QCoreApplication::translate("Cli", "Read-only structural inspection; no code from the image is executed."),
-            QCoreApplication::translate("Cli", "UEFI standard and Tiano decompression are bounded and enabled; LZMA-F86, unsupported compression types and unknown GUID-defined processing are not decoded."),
-        }));
+                                                       QCoreApplication::translate("Cli", "Read-only structural inspection; no code from the image is executed."),
+                                                       QCoreApplication::translate("Cli", "UEFI standard and Tiano decompression are bounded and enabled; LZMA-F86, unsupported compression types and unknown GUID-defined processing are not decoded."),
+                                                   }));
         printOut(jsonText(root));
     } else {
         printOut(QStringLiteral("Image: %1").arg(QFileInfo(path).absoluteFilePath()));
@@ -466,7 +465,9 @@ int cmdEntropy(OptionReader r, const QString &path, uint32_t windowSize)
         printOut(QStringLiteral("Window size: %1 bytes").arg(result.windowSize));
         printOut(QStringLiteral("Windows: %1").arg(result.points.size()));
         printOut(QStringLiteral("Entropy: mean %1, min %2, max %3 bits/byte")
-                     .arg(result.meanEntropy, 0, 'f', 4).arg(result.minEntropy, 0, 'f', 4).arg(result.maxEntropy, 0, 'f', 4));
+                     .arg(result.meanEntropy, 0, 'f', 4)
+                     .arg(result.minEntropy, 0, 'f', 4)
+                     .arg(result.maxEntropy, 0, 'f', 4));
         printOut(QStringLiteral("Windows >= 7.5 bits/byte: %1 (high entropy is not proof of encryption)").arg(result.highEntropyWindows));
     }
     return kExitOk;
@@ -581,8 +582,10 @@ int cmdValidate(OptionReader r, const QString &path)
         printOut(QStringLiteral("SHA-256: %1").arg(analysis.sha256));
         printOut(QStringLiteral("Detected: %1 [%2]").arg(analysis.image->detection.description, QString::fromLatin1(confidenceKey(analysis.image->detection.confidence))));
         printOut(QStringLiteral("Parsed: %1 nodes, %2 firmware volumes, %3 files, %4 sections")
-                     .arg(analysis.image->stats.nodeCount).arg(analysis.image->stats.firmwareVolumeCount)
-                     .arg(analysis.image->stats.fileCount).arg(analysis.image->stats.sectionCount));
+                     .arg(analysis.image->stats.nodeCount)
+                     .arg(analysis.image->stats.firmwareVolumeCount)
+                     .arg(analysis.image->stats.fileCount)
+                     .arg(analysis.image->stats.sectionCount));
         printOut(QStringLiteral("ACPI: %1 table(s), RSDP present: %2").arg(analysis.acpi.tables.size()).arg(analysis.acpi.rsdpPresent ? "yes" : "no"));
         printOut(QStringLiteral("Executables: %1 validated image(s)").arg(analysis.executables.size()));
         printOut(QStringLiteral("Findings: %1").arg(analysis.findings.size()));
@@ -711,7 +714,11 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
         printOut(QStringLiteral("A: %1 bytes, SHA-256 %2").arg(raw.sizeA).arg(shaA));
         printOut(QStringLiteral("B: %1 bytes, SHA-256 %2").arg(raw.sizeB).arg(shaB));
         printOut(QStringLiteral("Equal: %1 bytes; changed in A/B: %2/%3; only in A: %4; only in B: %5")
-                     .arg(raw.equalBytes).arg(raw.changedBytesA).arg(raw.changedBytesB).arg(raw.removedBytes).arg(raw.insertedBytes));
+                     .arg(raw.equalBytes)
+                     .arg(raw.changedBytesA)
+                     .arg(raw.changedBytesB)
+                     .arg(raw.removedBytes)
+                     .arg(raw.insertedBytes));
         int shown = 0;
         for (const auto &s : raw.segments) {
             if (s.kind == RawChangeKind::Equal)
@@ -720,8 +727,7 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
                 printOut(QStringLiteral("... further difference segments omitted from text output."));
                 break;
             }
-            printOut(QStringLiteral("%1  A[%2 +%3]  B[%4 +%5]").arg(rawChangeLabel(s.kind), formatOffset(s.offsetA)).arg(s.lengthA)
-                         .arg(formatOffset(s.offsetB)).arg(s.lengthB));
+            printOut(QStringLiteral("%1  A[%2 +%3]  B[%4 +%5]").arg(rawChangeLabel(s.kind), formatOffset(s.offsetA)).arg(s.lengthA).arg(formatOffset(s.offsetB)).arg(s.lengthB));
         }
         printOut(raw.algorithmNote);
         if (!outputPath.isEmpty()) {
@@ -738,7 +744,8 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
                 in.comparisonShaB = shaB;
                 // Raw comparison export uses the report JSON renderer for consistency.
                 return in;
-            }(), ReportFormat::Json, {}, &writeErr);
+            }(),
+                                                  ReportFormat::Json, {}, &writeErr);
             if (!writeReportFile(outputPath, bytes, force, &writeErr)) {
                 printErr(writeErr, false);
                 return kExitExport;

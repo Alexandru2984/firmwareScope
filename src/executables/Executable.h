@@ -62,10 +62,10 @@ struct ExecutableInfo {
     bool valid = false;
     bool recognizedMagic = false;
     QString parseStatus = QStringLiteral("unrecognized"); // unrecognized | malformed | unsupported | valid
-    QString format;    // human-readable: PE32+, PE32, TE, ELF64, ELF32
+    QString format; // human-readable: PE32+, PE32, TE, ELF64, ELF32
     QString formatKey; // pe32plus, pe32, te, elf64, elf32
-    QString arch;      // x86, x86-64, arm, aarch64, ...
-    QString archKey;   // capstone-friendly id
+    QString arch; // x86, x86-64, arm, aarch64, ...
+    QString archKey; // capstone-friendly id
     QString endianness = QStringLiteral("little");
     int bits = 0;
     uint64_t entryPoint = 0;
@@ -130,6 +130,6 @@ struct ExecutableInfo {
 
 /// Discover validated executable images in a parsed firmware tree (section payloads and executable root).
 [[nodiscard]] std::vector<ExecutableInfo> discoverFirmwareExecutables(const FirmwareImage &image,
-                                                                       const CancellationToken &token = {});
+                                                                      const CancellationToken &token = {});
 
 } // namespace fs

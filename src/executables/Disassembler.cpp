@@ -221,7 +221,9 @@ DisasmResult disassemble(Bytes data, const DisasmOptions &options, const Cancell
             result.error = tr("Instruction limit (%1) reached with %2 byte(s) left undecoded.").arg(maxInstructions).arg(remaining);
         else
             result.error = tr("Decoding stopped after %1 byte(s): the remaining %2 byte(s) could not be decoded as %3 instructions.")
-                               .arg(result.bytesConsumed).arg(remaining).arg(arch.label);
+                               .arg(result.bytesConsumed)
+                               .arg(remaining)
+                               .arg(arch.label);
     }
     result.ok = true;
     return result;

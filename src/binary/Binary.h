@@ -27,7 +27,8 @@ private:
     uint64_t offset_ = 0;
 };
 
-enum class Endian { Little, Big };
+enum class Endian { Little,
+                    Big };
 
 constexpr uint64_t kInvalidOffset = std::numeric_limits<uint64_t>::max();
 
@@ -107,7 +108,8 @@ private:
 /// Checked random access over a contiguous in-memory byte span.
 class ByteReader {
 public:
-    explicit ByteReader(Bytes data) : data_(data) {}
+    explicit ByteReader(Bytes data)
+        : data_(data) {}
     [[nodiscard]] uint64_t size() const noexcept { return data_.size(); }
     [[nodiscard]] Bytes bytes() const noexcept { return data_; }
     [[nodiscard]] uint8_t u8(uint64_t offset) const;

@@ -26,7 +26,8 @@ QString hexByte(uint8_t b)
 
 } // namespace
 
-HexView::HexView(QQuickItem *parent) : QQuickPaintedItem(parent)
+HexView::HexView(QQuickItem *parent)
+    : QQuickPaintedItem(parent)
 {
     setAcceptedMouseButtons(Qt::LeftButton);
     setActiveFocusOnTab(true);
@@ -395,8 +396,7 @@ void HexView::paint(QPainter *painter)
 
         for (uint64_t k = 0; k < rowBytes; ++k) {
             const uint64_t offset = lineOffset + k;
-            const double cellX = xHex + static_cast<double>(k) * 2.0 * charWidth_
-                                 + static_cast<double>(k / static_cast<uint64_t>(groupBytes)) * groupGap;
+            const double cellX = xHex + static_cast<double>(k) * 2.0 * charWidth_ + static_cast<double>(k / static_cast<uint64_t>(groupBytes)) * groupGap;
             const double asciiX = xAscii + static_cast<double>(k) * charWidth_;
             QColor bg;
             if (document_ && document_->hexActiveHit_ >= 0 && document_->hexActiveHit_ < document_->hexSearchHits_.size()) {

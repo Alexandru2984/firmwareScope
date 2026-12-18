@@ -17,6 +17,7 @@
 #include "core/Version.h"
 #include "fixtures/Fixtures.h"
 
+#include <cstdio>
 #include <filesystem>
 
 using namespace fs;
@@ -26,9 +27,7 @@ static QStringList gQmlWarnings;
 static void qmlMessageHandler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg)
 {
     Q_UNUSED(ctx);
-    if (msg.contains(QStringLiteral("qrc:/qml")) || msg.contains(QStringLiteral("TypeError"))
-        || msg.contains(QStringLiteral("ReferenceError")) || msg.contains(QStringLiteral("Unable to assign"))
-        || msg.contains(QStringLiteral("Cannot assign")) || msg.contains(QStringLiteral("is not a type"))) {
+    if (msg.contains(QStringLiteral("qrc:/qml")) || msg.contains(QStringLiteral("TypeError")) || msg.contains(QStringLiteral("ReferenceError")) || msg.contains(QStringLiteral("Unable to assign")) || msg.contains(QStringLiteral("Cannot assign")) || msg.contains(QStringLiteral("is not a type"))) {
         gQmlWarnings.append(QStringLiteral("[%1] %2").arg(int(type)).arg(msg));
     }
 }
@@ -46,8 +45,7 @@ QByteArray buildImage(const QByteArray &rawPayload)
     depex.append(guidBytes(guidB));
     depex.append('\x08');
     const QByteArray file1 = makeFfsFile(guidA, 0x07, 0x00,
-                                         makeUiSection("GUI Driver") + makeSection(0x19, rawPayload)
-                                             + makeSection(0x10, makePe64()) + makeSection(0x13, depex));
+                                         makeUiSection("GUI Driver") + makeSection(0x19, rawPayload) + makeSection(0x10, makePe64()) + makeSection(0x13, depex));
     const QByteArray nested = makeSection(0x19, QByteArray("DECODED PAYLOAD"));
     const QByteArray file2 = makeFfsFile(guidB, 0x02, 0x00, makeLzmaGuidSection(nested));
     const QByteArray file3 = makeFfsFile(guidC, 0x01, 0x00, makeMadt());
@@ -161,7 +159,8 @@ private slots:
         HexView *hex = nullptr;
         for (QObject *root : engine_->rootObjects()) {
             hex = root->findChild<HexView *>();
-            if (hex) break;
+            if (hex)
+                break;
         }
         QVERIFY(hex != nullptr);
         QCOMPARE(hex->documentObject(), static_cast<QObject *>(doc));
@@ -471,6 +470,96 @@ private slots:
         checkQml("all images closed");
         app_->setCurrentPage(QStringLiteral("overview"));
         checkQml("empty overview after close");
+    }
+
+    void concurrentWorkloadAndResponsiveness()
+    {
+        const int imagesBefore = app_->imageCount();
+        const qsizetype size = 32 * 1024 * 1024;
+        QByteArray payload(size, '\0');
+        quint32 state = 0x12345678u;
+        for (qsizetype i = 0; i + 4 <= size; i += 4) {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            payload[i] = static_cast<char>(state & 0xFF);
+            payload[i + 1] = static_cast<char>((state >> 8) & 0xFF);
+            payload[i + 2] = static_cast<char>((state >> 16) & 0xFF);
+            payload[i + 3] = static_cast<char>((state >> 24) & 0xFF);
+        }
+        const QString path = temp_->filePath(QStringLiteral("gui-workload-32m.bin"));
+        QVERIFY(test::writeFile(path, payload));
+        payload.clear();
+
+        QElapsedTimer tickerTimer;
+        qint64 lastTick = 0;
+        int loadTicks = 0;
+        qint64 maxLoadGap = 0;
+        QTimer ticker;
+        ticker.setInterval(5);
+        connect(&ticker, &QTimer::timeout, this, [&]() {
+            const qint64 now = tickerTimer.elapsed();
+            if (lastTick >= 0)
+                maxLoadGap = std::max(maxLoadGap, now - lastTick);
+            lastTick = now;
+            ++loadTicks;
+        });
+        tickerTimer.start();
+        lastTick = 0;
+        ticker.start();
+        const QElapsedTimer loadTimer;
+        QElapsedTimer loadElapsed;
+        loadElapsed.start();
+        QVERIFY(app_->openImagePath(path));
+        while (app_->imageCount() != imagesBefore + 1 && loadElapsed.elapsed() < 15000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+        ticker.stop();
+        QCOMPARE(app_->imageCount(), imagesBefore + 1);
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc != nullptr);
+        QVERIFY(loadTicks > 0);
+        QVERIFY2(maxLoadGap < 1500, qPrintable(QStringLiteral("max GUI event-loop gap during 32 MiB load: %1 ms").arg(maxLoadGap)));
+        std::fprintf(stderr, "GUILoad32MiB ticks=%d maxGapMs=%lld totalMs=%lld\n", loadTicks, static_cast<long long>(maxLoadGap), static_cast<long long>(loadElapsed.elapsed()));
+        qInfo() << "32 MiB GUI load responsiveness: ticks" << loadTicks << "max gap ms" << maxLoadGap << "total ms" << loadElapsed.elapsed();
+
+        // Trigger four different analysis jobs concurrently; the event loop must stay responsive.
+        tickerTimer.restart();
+        lastTick = 0;
+        int workTicks = 0;
+        qint64 maxWorkGap = 0;
+        QTimer workTicker;
+        workTicker.setInterval(5);
+        connect(&workTicker, &QTimer::timeout, this, [&]() {
+            const qint64 now = tickerTimer.elapsed();
+            if (lastTick >= 0)
+                maxWorkGap = std::max(maxWorkGap, now - lastTick);
+            lastTick = now;
+            ++workTicks;
+        });
+        workTicker.start();
+        app_->runStrings();
+        app_->runEntropy();
+        app_->runSignatures();
+        app_->runStatistics();
+        QElapsedTimer workElapsed;
+        workElapsed.start();
+        while (workElapsed.elapsed() < 20000 && !(doc->stringsState() == QStringLiteral("done") && doc->entropyState() == QStringLiteral("done") && doc->signaturesState() == QStringLiteral("done") && doc->statsState() == QStringLiteral("done"))) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+        }
+        workTicker.stop();
+        QCOMPARE(doc->stringsState(), QStringLiteral("done"));
+        QCOMPARE(doc->entropyState(), QStringLiteral("done"));
+        QCOMPARE(doc->signaturesState(), QStringLiteral("done"));
+        QCOMPARE(doc->statsState(), QStringLiteral("done"));
+        QVERIFY(workTicks > 0);
+        QVERIFY2(maxWorkGap < 1500, qPrintable(QStringLiteral("max GUI event-loop gap during concurrent analyses: %1 ms").arg(maxWorkGap)));
+        std::fprintf(stderr, "GUIWork32MiB ticks=%d maxGapMs=%lld totalMs=%lld\n", workTicks, static_cast<long long>(maxWorkGap), static_cast<long long>(workElapsed.elapsed()));
+        qInfo() << "32 MiB concurrent analyses responsiveness: ticks" << workTicks << "max gap ms" << maxWorkGap << "total ms" << workElapsed.elapsed();
+        checkQml("concurrent workload analyses");
+
+        app_->closeImage(imagesBefore);
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == imagesBefore, 5000);
+        checkQml("workload image closed");
     }
 
     void cleanupTestCase()
