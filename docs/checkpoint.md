@@ -28,7 +28,7 @@ Ollama `gemma3:4b`; `llama-server` absent; no system packages installed, no sudo
 - Reproducibility: `FIRMWARESCOPE_DEPENDENCY_PREFIX=/tmp/opencode/qt-dev/usr tools/check_reproducible_builds.sh` → identical A/B `firmwareScope 51bf36a0a0d0a352c9ca7fa989a7c1db95c6e9f82f81c24c87dfcee601e48ab2` and `firmware_workload 377d940b9cc254164a117486ba2471e05593a8f4008b4a30f068bd299b767983`.
 - Workloads: warm results `/tmp/opencode/workload-results-03-warm.json`, cold results `/tmp/opencode/workload-results-03-cold.json`; details in `docs/performance.md`.
 - Real ASUS/tool validation artifacts/cross-check reports: `/tmp/opencode/asus-validation/` (outside repository; no vendor content committed).
-- CI: run `50332249032` on code commit `838419e` was triggered; final docs commit CI result recorded below when available.
+- CI: run [50334024958](https://github.com/Alexandru2984/firmwareScope/actions/runs/50334024958) on code commit `63fc857` completed **success** on all six jobs (`hygiene`, `linux-debug` build + CTest + CLI smoke, `linux-release` build + CTest + 32/64/128/256/512 MiB workloads + reproducible check, `sanitizers`, `tsan`, `fuzz-smoke`). Earlier 0.3 runs exposed two environment issues that were fixed honestly: Catch2 3.4/Ubuntu CTest treated Catch2 `SKIP` exit code as failure, so the opt-in real-Ghidra test now emits an explicit warning and passes without env (fails if `FS_REAL_GHIDRA_DIR` is set but unusable); CLI smoke asserted schema version 3 and was updated to 4. Only annotation was Node.js 20 deprecation for `actions/checkout@v4`.
 
 ## Honest blockers / remaining limitations
 

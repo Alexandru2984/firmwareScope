@@ -123,7 +123,7 @@ See [docs/architecture.md](docs/architecture.md).
 - **Performance**: mapped-page release cut 512 MiB workload peak RSS from **1,052.4 MiB → ~31.5 MiB** (warm and cold; 32–512 MiB all ~31 MiB), structural time ~6.6 s at 512 MiB. See [docs/performance.md](docs/performance.md).
 - **Real ASUS 303/317**: official ASUS downloads with matched SHA-256 (local only, never committed); 8 FVs/809 vs 812 files/2,688 vs 2,698 sections; exact UEFITool NE parity for volumes/files/sections/file GUIDs/section types; 599/602 validated executables; LIEF 1.0.0 cross-check 393 PE files; structural compare 14 added/11 removed/1,152 content-changed; deterministic local reports. See [docs/firmware-formats.md](docs/firmware-formats.md).
 - **Packaging**: CPack archive + SHA-256, relocatable install, desktop/icon validation and optional AppStream generator self-test remain green in CTest; no publication/signing.
-- **CI**: code commit `838419e` push triggered CI run `50332249032`; final docs commit result recorded in [docs/checkpoint.md](docs/checkpoint.md) / [docs/testing.md](docs/testing.md).
+- **CI**: code commit `63fc857` passed all six jobs in run [50334024958](https://github.com/Alexandru2984/firmwareScope/actions/runs/50334024958) (hygiene/formatting, debug CTest+CLI doctor smoke, release CTest+32–512 MiB workloads+reproducibility, sanitizers, TSan, fuzz smoke). Earlier 0.3 failures were environment issues fixed in repo: old Catch2/CMake `SKIP` exit behavior in the opt-in real-Ghidra test and CI doctor schema assertion 3→4. Final docs-only commit follows the verified code commit.
 
 ## Known limitations and blockers
 
