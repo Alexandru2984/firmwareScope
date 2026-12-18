@@ -1,5 +1,14 @@
 # Roadmap
 
+## 0.7.0 delivered / follow-ups
+
+Delivered in 0.7.0: persistent metadata-only corpus (`corpus.sqlite`, schema v1) with bounded content-addressed artifact indexing, components/packages/symbols/strings/sources and integrity/verify/rebuild/query commands; executable similarity evidence levels and function-level comparison with normalized Capstone features; component lineage with explicit vs heuristic relations; filesystem/SBOM evolution; source-to-binary provenance classes; research queries and typed knowledge graph; reproducible investigation dossiers; new QML Research workspace; `corpus-v1` AI evaluation/audit; 4,761-message Romanian catalog; real ASUS 303/317, RAX40 and OpenWrt local corpus validation. See `docs/research-workbench.md` and `docs/checkpoint.md`.
+
+Follow-ups not claimed: native-speaker Romanian review, physical desktop/screen-reader/HiDPI testing, real `llama-server` live validation/download, vendor firmware authenticity/capsule signature verification, PE Authenticode content-binding verification, BZip2/LZ4/UBIFS full decoding, Ghidra 10.4/11.x real execution and interactive GUI verification, external SPDX/CycloneDX schema validator certification, upstream source downloading/builds, real-storage cold I/O on tmpfs vendor inputs, and remote CI final result until push.
+
+## Historical 0.6.0 delivered / follow-ups
+
+
 ## 0.6.0 delivered / follow-ups
 
 Delivered in 0.6.0: multi-format embedded detection and lazy parsing (TRX/uImage/FIT/FDT/SquashFS/CramFS/CPIO/ext/UBI/compressed wrappers), safe no-mount extraction with metadata-only links/devices and sidecar, embedded Linux ELF/package/config/certificate analysis, embedded component provenance/conflicts/cross-version diff and SBOM properties, OpenSSL explicit-anchor X.509/PKCS#7 verification with eight states (Authenticode content binding explicitly unsupported), normalized executable comparison, UEFI dependency/boot-stage/cycle projection into relationship graph, real multi-module Ghidra 12.2/JDK 25 batch verification, investigation bundle export/inspection, expanded 23-case `benign-v4` AI evaluation with live Ollama measurement, Embedded & Filesystems GUI workspace plus Security/Graph/Reports controls, 3,949-message Romanian catalog, sanitizer/TSan/fuzz/repro/packaging verification.

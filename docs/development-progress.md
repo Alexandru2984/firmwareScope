@@ -1,4 +1,33 @@
-# Development Progress — FirmwareScope 0.6.0
+# Development Progress — FirmwareScope 0.7.0
+
+## Current milestone
+FirmwareScope 0.7.0: offline, read-only persistent multi-firmware corpus and comparative forensics platform built on the verified 0.6.0 baseline (`7cb456f`). Implementation, local verification, real-input validation, release documentation and packaging are complete locally; remote CI verification and final package evidence are recorded after push.
+
+## 0.7.0 implemented scope
+1. **Persistent research corpus (`src/research/CorpusIndex*`)**: separate `corpus.sqlite` (`firmwarescope.research-corpus.v1`, schema v1) with content-addressed artifact metadata/occurrences, components, packages, symbols, strings, certificates and explicit metadata; bounded cancellable indexing, verify/rebuild/remove(`--yes`)/integrity, orphan cleanup and structured queries; metadata/evidence only, never firmware bytes; source images never modified/deleted; project schema v4 unchanged.
+2. **Executable/function similarity**: inverted-index candidate retrieval with explicit evidence levels; bounded ELF/PE/TE symbol/export parsing, Capstone normalized instruction/structure features, exact/normalized/plausible/ambiguous/only-old/only-new function classes including imported Ghidra results; cross-architecture metadata-only and non-equivalence limits.
+3. **Lineage/evolution/provenance**: component lineage with release-date or observed-import-order trade basis, explicit user parent vs heuristic shared-content relations; filesystem evolution path/content/metadata/links/permissions/library/package/repackaging/text-diff analysis; SBOM component/package/version/evidence/conflict/declared-dependency evolution; source-to-binary provenance seven-class evidence over explicit local authorized references.
+4. **Queries/graph/dossiers**: named query dispatcher, deterministic typed knowledge graph with provenance/evidence classes/focus/filters/truncation, metadata-only reproducible dossiers in the investigation-bundle envelope with validation/tamper/limitation checks, Markdown rendering and safe no-clobber write.
+5. **Interfaces**: CLI `corpus|research query|similar|function-compare|lineage|fs-diff|sbom-diff|source-match|graph|dossier export|inspect`; new QML Research page and `ResearchController` background jobs; offscreen `researchCorpusWorkflow` GUI test.
+6. **AI/localization**: `corpus-v1` 12-case dataset and negation-aware answer audit alongside `benign-v4`; exact citation/limitation/conflict/abstention EN/RO prompts; live Ollama metrics recorded honestly with misses; Romanian catalog 4,761 messages complete (machine-assisted, native review pending).
+
+## 0.7.0 local verification
+- Debug/Release CTest: **109 passed + 1 skipped of 110** each (skip = opt-in real-Ghidra CTest wrapper without env); standalone Catch2 **104 cases / 7,607 assertions**; Qt GUI offscreen 12 test functions passed.
+- ASan/UBSan: **107 passed + 1 skipped of 108**; TSan excluding documented `integration:tst_ai`: **106 passed + 1 skipped of 107**; fuzz **47,256 runs / 21.12 s** (15 seeds) no findings; clang-format 18 clean 146 files; localization gate passes.
+- Real inputs (untracked, never committed): 4-firmware metadata-only corpus (11,437 occurrences/7,946 unique/1,270 shared/18,652 symbols/72,673 strings/81,584,128-byte DB); similarity/lineage/fs-diff/sbom-diff/source-match/graph/dossier results in `docs/research-workbench.md`; no vendor bytes stored.
+- AI (local loopback Ollama `gemma3:4b`): `benign-v4` 23 cases — 23/23 citation, 19/23 factual, 0 unsupported, median 1,668 ms; `corpus-v1` 12 cases — 12/12 citation, 8/12 factual, 0 unsupported, 0/2 abstention rubric matches, median 1,466 ms; `llama-server` absent/mock-only.
+- Real Ghidra 12.2/JDK 25: `[real]` 2 cases / 153 assertions; two-module batch 6,497 ms; ACPICA iasl 74/74 ASUS 303 tables and UEFITool parity re-checked.
+- Performance/packaging: synthetic 32/64/128 MiB peak RSS 32.6/32.7/32.5 MiB, parse 29/28/28 ms, structural 492/969/1,872 ms; CPack archive 5,453,722 bytes SHA-256 `996b34ea173f4a4121b66e408e0280b40f132396f312d686cba5b64076592ce6`; extracted app/parser 0.7.0/schema 4/desktop valid. Reproducible A/B hashes and remote CI run recorded in `docs/checkpoint.md`.
+
+## Honest blockers / unresolved follow-ups (0.7.0)
+- `llama-server` live path unverified; AI rubric is deterministic phrase/citation checking with known abstention misses, not semantic entailment.
+- Research evidence is static/heuristic; no behavioral equivalence/source/ancestry/vulnerability claims; real RAX40/OpenWrt corpus indexes were partial/truncated by analysis caps; provenance test used locally authored synthetic references.
+- Romanian machine-assisted translations need native-speaker review; physical desktop/screen-reader/HiDPI testing manual; Ghidra 10.4/11.x and interactive GUI unverified; vendor inputs remain on `/tmp` tmpfs and untracked. Remote CI status pending actual push completion.
+
+---
+
+# Historical Development Progress — FirmwareScope 0.6.0 (superseded by 0.7.0)
+
 
 ## Current milestone
 FirmwareScope 0.6.0: multi-format offline firmware reverse-engineering and forensic analysis studio built on the verified 0.5.0 baseline. Implementation, local verification, release documentation and remote CI verification for the code commit are complete; final docs/package evidence commit is a documentation-only update.

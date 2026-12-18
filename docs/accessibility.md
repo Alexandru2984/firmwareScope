@@ -1,5 +1,10 @@
 # Accessibility, High-DPI and Manual Desktop Checklist
 
+## 0.7.0 accessibility notes (Research workspace)
+
+- The Research page uses native controls for corpus selection/creation, queries, evidence lists, filters, dossier authoring/export/inspection and textual node/result lists; the knowledge graph reuses the native `RelationshipGraphView` and its accessible node-list pattern. Offscreen QML warning tests exercise the page/workflow; physical desktop, screen-reader and HiDPI checks remain manual with no automated certification.
+
+
 ## 0.6.0 accessibility notes (new workspaces)
 
 - Embedded & Filesystems page uses native Qt Quick text/list controls, explicit focusable buttons and a filterable node/content list; evidence detail and extraction/sidecar status use plain text wrapping. Graph/Relationship and Security Inventory additions expose textual summaries alongside visual controls. Reports bundle controls are standard keyboard-focusable TechButtons.

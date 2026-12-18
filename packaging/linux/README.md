@@ -1,4 +1,4 @@
-# Linux Packaging Metadata and Manual Acceptance (0.6.0)
+# Linux Packaging Metadata and Manual Acceptance (0.7.0)
 
 This directory contains original Linux desktop metadata:
 
@@ -23,9 +23,9 @@ cmake --preset release
 cmake --build --preset release
 rm -rf /tmp/opencode/pkg-artifacts /tmp/opencode/pkg-stage
 tools/package_linux.sh build/release /tmp/opencode/pkg-artifacts
-(cd /tmp/opencode/pkg-artifacts && sha256sum -c FirmwareScope-0.6.0-Linux-x86_64.tar.gz.sha256)
+(cd /tmp/opencode/pkg-artifacts && sha256sum -c FirmwareScope-0.7.0-Linux-x86_64.tar.gz.sha256)
 mkdir -p /tmp/opencode/pkg-stage
-tar -xzf /tmp/opencode/pkg-artifacts/FirmwareScope-0.6.0-Linux-x86_64.tar.gz -C /tmp/opencode/pkg-stage --strip-components=1
+tar -xzf /tmp/opencode/pkg-artifacts/FirmwareScope-0.7.0-Linux-x86_64.tar.gz -C /tmp/opencode/pkg-stage --strip-components=1
 /tmp/opencode/pkg-stage/usr/bin/firmwareScope --version
 /tmp/opencode/pkg-stage/usr/bin/firmwareScope doctor --json
 desktop-file-validate /tmp/opencode/pkg-stage/usr/share/applications/org.firmwarescope.FirmwareScope.desktop
@@ -44,7 +44,7 @@ Optional AppStream generation only after user licensing decisions:
 ```sh
 python3 tools/generate_appstream_metainfo.py \
   --project-license "<SPDX project license>" --metadata-license "<SPDX metadata license>" \
-  --version 0.6.0 --output build/org.firmwarescope.FirmwareScope.metainfo.xml
+  --version 0.7.0 --output build/org.firmwarescope.FirmwareScope.metainfo.xml
 # appstreamcli validate --no-net build/org.firmwarescope.FirmwareScope.metainfo.xml
 ```
 
@@ -58,7 +58,7 @@ python3 tools/generate_appstream_metainfo.py \
 
 Run on a real desktop only when the user chooses. No vendor firmware required; use a synthetic fixture or benign local file.
 
-1. Verify package checksum, `firmwareScope --version` → `FirmwareScope 0.6.0`, and `firmwareScope doctor --json` required checks ok; ensure extraction/install paths match intended prefix.
+1. Verify package checksum, `firmwareScope --version` → `FirmwareScope 0.7.0`, and `firmwareScope doctor --json` required checks ok; ensure extraction/install paths match intended prefix.
 2. Launch from desktop menu or `firmwareScope`; confirm window opens with no console/QML errors and installed SVG icon is used.
 3. Keyboard only: Tab focus buttons/fields, Enter/Space activate controls, arrow keys navigate workspace list and Explorer tree with selected row scrolling into view; verify focus visible in dark/light themes. Test shortcuts (Ctrl+O/W/E/H/K/B/R, Ctrl+Tab, F5/F1, Alt+Left/Right).
 4. Drag sidebar, inspector and dock handles; restart and confirm widths persist and remain usable at minimum 1024×680.
@@ -76,6 +76,10 @@ Run on a real desktop only when the user chooses. No vendor firmware required; u
 - Offscreen launch (`QT_QPA_PLATFORM=offscreen`, 3 s timeout) exited 124 (expected timeout) with 0 bytes stderr/stdout.
 - CTest `packaging:relocatable` passed; `packaging:appstream-generator` self-test passed; `packaging:ghidra-portable-installer` offline safety self-test passed. Temporary user-supplied-license AppStream output validated with `appstreamcli validate --no-net` (not shipped).
 - Physical desktop dialogs/scaling/shortcut conflicts/screen-reader behavior were not automated or physically verified; see `docs/limitations.md`.
+
+## 0.7.0 local package verification
+
+- CPack TGZ produced locally: `FirmwareScope-0.7.0-Linux-x86_64.tar.gz` (**5,453,722 bytes**), SHA-256 `996b34ea173f4a4121b66e408e0280b40f132396f312d686cba5b64076592ce6`; checksum verification passed; extracted binary reports `FirmwareScope 0.7.0`; `doctor --json` reports `ok=true`, project schema 4, application/parser 0.7.0; desktop entry validated. Reproducible Release A/B hashes and final GitHub Actions six-job result are recorded in `docs/checkpoint.md`. The archive adds no new third-party dependency (research corpus uses the existing Qt SQL SQLite driver).
 
 ## 0.6.0 local package verification
 

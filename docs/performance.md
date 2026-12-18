@@ -1,6 +1,20 @@
 # Performance Measurements
 
-## 0.6.0 measurements (local, Release)
+## 0.7.0 measurements (local, Release)
+
+- Synthetic warm adaptive workload (`tools/run_workloads.py --sizes 32,64,128 --repeat 1 --warmup 0`, `/tmp/opencode/07-workload-results.json`): peak RSS **32.6/32.7/32.5 MiB**; snapshot+parse **29/28/28 ms**; search **16/35/66 ms**; raw compare **5/14/27 ms**; structural compare **492/969/1,872 ms**; CPU total 669.4/1,252.5/2,330.8 ms; FDs **5→5**; SQLite growth **225,280 B**. Memory remains size-independent near the prior ~32 MiB baseline.
+- Real corpus indexing (local untracked inputs under `/tmp/opencode/vendor`, `/usr/bin/time` wall/max RSS including snapshot/hash/parse/index):
+  - ASUS G614FM 303: **3.76 s / 216,392 KiB**; 3,581 artifacts, 809 files, 599 executables, 675 symbols.
+  - ASUS G614FM 317: **3.89 s / 218,404 KiB**; 3,595 artifacts, 812 files, 602 executables, 700 symbols.
+  - NETGEAR RAX40: **4.83 s / 203,128 KiB**; 4,185 artifacts, 3,738 files, 2 filesystems, 727 executables, 13,480 symbols, `partial`/truncated (analysis caps).
+  - OpenWrt 23.05.5 rootfs: **1.08 s / 184,696 KiB**; 1,296 artifacts, 1,069 files, 1 filesystem, 161 executables, 3,797 symbols, `partial`/truncated.
+  - Resulting corpus DB **81,584,128 bytes** with 5,491,438 bytes of artifact metadata for 4 firmwares / 11,437 occurrences / 7,946 unique artifacts (no firmware bytes stored).
+- Research operations (Debug CLI, local wall/RSS examples; these are query/report timings, not release benchmark claims): similarity pairs 50 results **0.73 s / ~94 MiB RSS**; RAX40→OpenWrt filesystem evolution **4.05 s / 359,696 KiB** RSS; SBOM evolution ~**0.04 s**; focused ASUS 303 graph depth 1 **0.09 s / ~57 MiB RSS** (default limit 10 nodes/9 edges; limit 100 returned 100 nodes/99 edges truncated); dossier export ASUS 303+317 (lineage+similarity, 1,687,558 bytes) produced locally. Full details in `docs/research-workbench.md`.
+- Packaging/reproducibility: see `docs/checkpoint.md` (CPack `FirmwareScope-0.7.0-Linux-x86_64.tar.gz` **5,453,722 bytes**, SHA-256 `996b34ea173f4a4121b66e408e0280b40f132396f312d686cba5b64076592ce6`; A/B reproducible hashes recorded there).
+- Single-run load/include overhead varies by host and Debug/Release build; vendor inputs reside on `/tmp` tmpfs so no block-device cold-I/O claim is made. No cache clearing, raw devices, sudo or thermal/CPU changes were used.
+
+
+## Historical 0.6.0 measurements (superseded by 0.7.0)
 
 - Synthetic warm adaptive campaign (`tools/run_workloads.py --sizes 32,64,128 --repeat 1 --warmup 0`, result `/tmp/opencode/06-workload-results.json`): peak RSS **32.5/32.4/32.4 MiB**; parse **24/26/25 ms**; search **16/32/59 ms**; raw compare **4/10/20 ms**; structural compare **470/936/1,765 ms**; FDs **5→5**; SQLite growth **225,280 B**. No memory regression beyond prior ~32 MiB size-independent residency.
 - Real ASUS 303 read-only workload (`/tmp/opencode/06-workload-real.json`): hash 114 ms, parse 212 ms, ACPI 67 ms, executable inspection 1 ms, total **410 ms**, peak RSS **97.5 MiB** (`99,800 KiB`), 809 files, 74 ACPI tables, 599 executables, FDs 5→5; vendor input remains on `/tmp` tmpfs (no storage cold-I/O claim).

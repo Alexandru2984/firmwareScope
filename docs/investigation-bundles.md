@@ -1,5 +1,14 @@
 # Investigation Bundles
 
+## 0.7.0 extension: research dossiers
+
+Research dossiers use the existing `firmwarescope.investigation-bundle.v1` envelope with `bundleKind: research-dossier` and a `researchDossier` object (`firmwarescope.research-dossier.v1`). The dossier carries firmware metadata references, evidence references with classification/source/limitations, classified findings and contradictions, comparison payloads (executable/function similarity, lineage, filesystem/SBOM evolution, source provenance, research graph), notes, unresolved questions, tool versions, limitations and warnings. It never embeds firmware bytes or extracted content.
+
+- Validation on build and read enforces a 32 MiB file bound, schema/version, bounded section counts/strings and consistency checks; mismatches/tampering/contradictions are rejected or flagged explicitly, and reads reject non-regular/symlink paths.
+- `writeResearchDossierFile` uses the shared safe no-clobber/atomic report writer; CLI `dossier export` refuses existing paths unless `--force` (explicit CLI overwrite flag) and supports JSON or deterministic Markdown output (`--format markdown`); `dossier inspect` reports validation/inspection details, and `bundle inspect` recognizes `formatKey: research-dossier` with a bounded `sectionSummary`.
+- Structural validation proves consistency only, not authenticity; omitted/truncated content is flagged and original firmware must be reopened for byte-level work. See `docs/research-workbench.md` for schemas, CLI and local measurements.
+
+
 ## Schema and content
 
 `firmwarescope.investigation-bundle.v1` is a bounded, self-contained JSON bundle built by

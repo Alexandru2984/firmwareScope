@@ -1,4 +1,19 @@
-# Implementation Report — FirmwareScope 0.3.0
+# Implementation Report — FirmwareScope 0.7.0
+
+## 0.7.0 implementation summary
+
+FirmwareScope 0.7.0 adds an offline, read-only research workbench on the verified 0.6.0 baseline:
+
+- **Persistent corpus** (`src/research/CorpusIndex*`): separate `corpus.sqlite` (`firmwarescope.research-corpus.v1`, schema v1) with content-addressed artifact metadata/occurrences, symbols/strings/components/packages/certificates, bounded indexing, integrity/verify/rebuild/remove and structured queries; metadata/evidence only, never firmware bytes. Project schema v4 is unchanged.
+- **Similarity/function comparison** (`ExecutableSimilarity`, `FunctionCompare`): bounded inverted-index candidate retrieval, explicit evidence levels, ELF/PE/TE symbol/export parsing, Capstone normalized instruction/structure features and function match classes including imported Ghidra results.
+- **Evolution/lineage/provenance**: `ComponentLineage` (timeline/chronology, explicit parent vs heuristic shared-content relation), `FilesystemEvolution`, `SbomEvolution`, `SourceProvenance` (authorized local reference metadata, seven evidence classes).
+- **Query/graph/dossier** (`ResearchQueries`, `ResearchGraph`, `ResearchDossier`): typed deterministic graph, named research queries, metadata-only dossiers in the existing bundle envelope with validation/tamper/limitation checks, Markdown rendering and safe no-clobber write.
+- **Interfaces**: CLI `corpus`, `research query`, `similar`, `function-compare`, `lineage`, `fs-diff`, `sbom-diff`, `source-match`, `graph`, `dossier export|inspect`; QML Research page and `ResearchController` background jobs.
+- **AI/localization**: `corpus-v1` dataset/audit and evidence citation prompts alongside `benign-v4`; Romanian catalog 4,761 messages complete with generic helper extraction.
+- **Verification and limitations**: local real-input corpus/validation measurements and limitations are recorded in `docs/research-workbench.md`, `docs/testing.md`, `docs/performance.md`, `docs/limitations.md` and `docs/checkpoint.md`; final local gates and remote CI status are recorded there honestly after verification.
+
+# Historical Implementation Report — FirmwareScope 0.3.0
+
 
 ## 0.6.0 implementation summary
 

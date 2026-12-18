@@ -1,5 +1,18 @@
 # Architecture
 
+## 0.7.0 additions
+
+- `src/research/CorpusIndex.{h,cpp}`, `CorpusIndexIndex.cpp`: persistent corpus directory (`corpus.sqlite`, `firmwarescope.research-corpus.v1`, schema v1) separate from project schema v4; content-addressed artifacts, occurrences, symbols, strings, components, packages, certificates, provenance links and explicit metadata; bounded/indexed firmware analysis capture; verify/rebuild/remove/orphan cleanup/integrity and structured queries. Metadata/evidence only — firmware bytes are never stored.
+- `src/research/ExecutableSimilarity`, `FunctionCompare`: inverted-index candidate retrieval and explicit executable similarity evidence levels; bounded ELF/PE/TE symbol/export parsing, Capstone normalized instruction/structure features and exact/normalized/plausible/ambiguous/only-old/only-new function matching including imported Ghidra results.
+- `src/research/ComponentLineage`, `FilesystemEvolution`, `SbomEvolution`: timeline/chronology with explicit-parent vs heuristic shared-content relations; filesystem path/content/metadata/library/package evolution and bounded text diffs; SBOM component/package/version/evidence/conflict/dependency-metadata evolution.
+- `src/research/SourceProvenance`: bounded authorized local reference metadata loader and seven-class source-association evidence model; exact reproducible binary hash matching separate from metadata/name/heuristic evidence.
+- `src/research/ResearchGraph`, `ResearchQueries`, `ResearchDossier`: deterministic typed corpus knowledge graph with evidence classes/filters; structured query dispatcher; metadata-only research dossiers embedded in `firmwarescope.investigation-bundle.v1` (`bundleKind: research-dossier`) with validation, tamper/limitation reporting, Markdown rendering and safe no-clobber publication.
+- `src/cli/ResearchCli`: `corpus`, `research query`, `similar`, `function-compare`, `lineage`, `fs-diff`, `sbom-diff`, `source-match`, `graph`, `dossier export|inspect`.
+- `src/app/ResearchController` + `qml/pages/ResearchPage.qml`: Research workspace (Search, Similarity, Lineage, Files & SBOM, Provenance, Knowledge Graph reusing native `RelationshipGraphView`, Dossier) with background `research` jobs, cancellation and stale-result rejection.
+- `src/ai/Evaluation`: `corpus-v1` evaluation dataset, corpus-level/abstention fields and deterministic answer audit alongside preserved `benign-v4`; prompts add explicit citation-limitation and corpus-evidence rules.
+- Existing 0.6.0 modules, project schema v4, CLI exit codes and offline/read-only boundaries are preserved. See `docs/research-workbench.md`.
+
+
 ## 0.6.0 additions
 
 - `src/formats`: independent unified embedded-format layer (`FormatProbe`, `EmbeddedParser`, `FilesystemParsers`, `EmbeddedExtract`, `EmbeddedAnalysis`) with shared bounded limits, lazy content readers, compressed wrappers, CPIO/CramFS/SquashFS/ext parsing, safe extraction and Linux content analysis; UEFI/ACPI/PE/TE/ELF core detection is delegated and preserved.

@@ -1,5 +1,17 @@
 # Building and Development
 
+## 0.7.0 dependencies and localization/catalog note
+
+Required system development libraries are unchanged from 0.6.0 (Qt 6.4+, Capstone, liblzma, zlib, zstd, OpenSSL 3 `libcrypto`). Research/corpus storage uses the existing Qt SQL SQLite driver; no new third-party dependency was added. Current Romanian catalog: **4,761 messages** (all finished, 0 unfinished); `tools/check_localization.py` now recognizes generic Qt translation helpers matching `tr[A-Z][A-Za-z0-9_]*` as well as `tr(...)`, and scans QML `qsTr`/`translate` calls and all new research helper contexts (`trResearch`, `trCorpus`, `trSim`, `trLineage`, `trFsEvo`, `trProv`, `trDossier`, etc.). Placeholder/newline and untranslated-source gates pass. Translations are machine-assisted/drafted and require native-speaker review. Regenerate with:
+
+```sh
+/usr/lib/qt6/bin/lupdate -locations none -no-obsolete src qml -ts translations/firmwareScope_ro.ts
+/usr/lib/qt6/bin/lrelease translations/firmwareScope_ro.ts -qm translations/firmwareScope_ro.qm
+```
+
+Note: `lupdate` does not extract helper-function calls; merge helper-context entries and verify with `tools/check_localization.py` before compiling the `.qm` into the application.
+
+
 ## 0.6.0 dependencies and localization/catalog note
 
 Required system development libraries include OpenSSL 3 `libcrypto` (`libssl-dev` on Ubuntu, `find_package(OpenSSL)`) and Zstandard (`libzstd-dev`, `FirmwareScope::Zstd`) in addition to Qt 6, Capstone, liblzma and zlib. Current Romanian catalog: **3,949 messages** (all finished, 0 unfinished), regenerated after extending `tools/check_localization.py` to cover `trEmbedded/trFs/trExtract/trElf/trEmb/trCrypto/trExec/trDeps/trBundle` plus existing helpers and QML `qsTr`/translate calls. Translations are machine-assisted/drafted and require native-speaker review.
