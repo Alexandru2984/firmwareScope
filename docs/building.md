@@ -59,7 +59,7 @@ The Romanian catalog covers all 1,471 extracted messages (0 unfinished, placehol
 QT_QPA_PLATFORM=offscreen ./build/debug/firmwareScope   # headless launch smoke test
 ```
 
-The GUI links Qt Widgets only for native static `QFileDialog` dialogs; the interface itself is Qt Quick/QML. CLI commands use `QCoreApplication` and never load QML or Qt Quick.
+The GUI links Qt Widgets only for parented native `QFileDialog` instances (transient parent set from the active QML window when available); the interface itself is Qt Quick/QML. CLI commands use `QCoreApplication` and never load QML or Qt Quick.
 
 ## Formatting and linting
 

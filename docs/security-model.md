@@ -45,7 +45,7 @@ SQLite uses foreign keys, WAL, `synchronous=NORMAL`, busy timeout 5000 ms and tr
 - Evidence is serialized as JSON with `trust:"untrusted_data"`, explicit handling instructions, JSON escaping against delimiter breakout, bounded content and a token budget. Firmware bytes are not sent wholesale; only the selected evidence sections/previews are included.
 - AI output is rendered as plain text. `[ev:<id>]` citations are validated against the supplied evidence; citations not in the context are flagged and not navigable. Model identity, duration and token counts are shown.
 - Persistence happens only when the user opts in and a project is open; export manifests never include AI history. JSON exports/imports do not include AI messages.
-- A bounded live check against local Ollama (`gemma3:4b`, 24-token cap) succeeded in the development environment (8 completion tokens, ~71 s). It is an optional manual test, not a CI requirement.
+- A bounded live check against local Ollama (`gemma3:4b`, 24-token cap) succeeded in the development environment (latest run: 8 completion tokens in ~6.3 s; earlier cold run ~71 s). It is an optional manual test, not a CI requirement.
 
 ## Honest reporting boundaries
 

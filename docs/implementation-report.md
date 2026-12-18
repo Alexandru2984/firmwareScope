@@ -6,19 +6,19 @@ Baseline: `5c1d1804c45f6853d0d9059cfaa266ecdd042903`. Follow-up engineering mile
 
 ## Current verification status
 
-- **Local final verified code**: working tree on `main` containing the eight follow-up milestones below
-  (commits through the packaging/creation commit; see `git log`).
+- **Verified code commit**: `b092a7d21e44d681a61062d0f4702ded1ba3263b` on `main` (the documentation-only follow-up commit updates CI references/checkpoint).
 - **CI workflow**: six jobs — `hygiene` (whitespace/conflict markers/no tabs/clang-format 18),
   `linux-debug` (Ubuntu 24.04 Qt 6.4.2 build, CTest 36 tests, CLI smoke, report no-overwrite),
   `linux-release` (build, CTest, 32/64/128 MiB workloads, reproducible Release comparison),
   `sanitizers` (ASan+UBSan headless tests), `tsan` (headless subset excluding networking and Ghidra
   fork/QProcess tests), `fuzz-smoke` (Clang libFuzzer build + 20 s smoke with 9-seed generated corpus).
-- **Actual CI runs**: the first expanded run (`50301992243`) failed before jobs due to a workflow file YAML
-  colon in a step name; the corrected run (`50302155590` on `3c21675`) passed five jobs
-  (`linux-debug`, `hygiene`, `fuzz-smoke`, `sanitizers`, `linux-release`) and failed only `tsan` on the
-  Ghidra feature-test fork/QProcess TSan runtime CHECK. The workflow was corrected to exclude that test
-  alongside `tst_ai`; the final CI result is recorded by the follow-up commit/push after this report is
-  finalized (see `docs/checkpoint.md` and GitHub Actions history).
+- **Actual CI result**: [run 50303461592](https://github.com/Alexandru2984/firmwareScope/actions/runs/50303461592)
+  completed **success** — all six jobs passed (hygiene 29 s, linux-debug 1 m 45 s, sanitizers 1 m 33 s,
+  linux-release 3 m 9 s including workloads and reproducible-build check, fuzz-smoke 1 m 11 s, tsan 1 m 2 s);
+  only annotation is GitHub's Node.js 20 deprecation notice for `actions/checkout@v4`. Earlier expanded run
+  `50302155590` passed five jobs and exposed the Ghidra feature-test fork/QProcess TSan runtime CHECK; the
+  workflow exclusion was corrected and verified by the successful run above. A prior YAML quoting error in
+  run `50301992243` was also corrected.
 - **Real Ghidra unavailable**: no compatible Ghidra installation exists on this host; only fake headless
   lifecycle/provenance contract tests pass. Real script compilation/API compatibility remains unverified.
 - **Real vendor firmware unavailable**: no legally supplied ASUS ROG Strix G16 G614FM BIOS 303/317 images

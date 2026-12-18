@@ -49,6 +49,7 @@ All notable changes to FirmwareScope. Dates are UTC. Versions are pre-1.0 engine
 - Reliability: repeatable `firmware_workload` + `run_workloads.py` harness for 32/64/128 MiB workloads (parse/search/raw/structural/RSS/FD/SQLite growth), 32 MiB GUI responsiveness test, malformed-project and interrupted-write/cancellation tests, ASan/UBSan 35/35, TSan 33/33 subset, 60,124-run local fuzz smoke with 9-seed corpus generator, clang-format 18 enforcement, reproducible Release binaries.
 - Linux distribution metadata: desktop entry, original SVG icon, CPack TGZ archive + SHA-256 checksum, install rules/docs/EDK2 notice, dependency/optional-tool/manual-acceptance guide in `packaging/linux/`. No publication, signing, license decision or AppStream metadata.
 - CI expanded with clang-format, workloads, reproducible build comparison, TSan and corpus fuzz steps.
+- GitHub Actions run 50303461592 succeeded on all six jobs for code commit b092a7d.
 
 ### Not implemented / not verified
 - Real Ghidra execution and script compilation against Ghidra APIs (Ghidra not installed locally).

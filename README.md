@@ -156,7 +156,8 @@ See [docs/limitations.md](docs/limitations.md) and [docs/implementation-report.m
 - Fuzzing: Clang 21 + local extracted compiler-rt built `fuzz_firmware`; a bounded run with 9 generated seeds completed **60,124 executions in 16 s** with no findings. CI configures Clang's own libFuzzer smoke with the same corpus generator.
 - Formatting/reproducibility: all C++/headers are clang-format 18-clean; two Release build directories produced byte-identical `firmwareScope` and `firmware_workload` binaries with normalized path prefixes and `SOURCE_DATE_EPOCH=0`.
 - Automated performance/reliability harness: 32/64/128 MiB synthetic FV workloads measure parse/search/raw+structural compare time, RSS, SQLite growth and descriptor counts; see [docs/performance.md](docs/performance.md).
-- CI results and caveats: [docs/testing.md](docs/testing.md). No real Ghidra or real vendor firmware validation is implied.
+- GitHub Actions: **[run 50303461592](https://github.com/Alexandru2984/firmwareScope/actions/runs/50303461592) succeeded** on commit `b092a7d` across all six jobs: hygiene with clang-format, Qt 6.4.2 debug tests/CLI smoke, release tests/workloads/reproducible-build check, ASan/UBSan sanitizers, TSan subset and Clang libFuzzer corpus smoke. No real Ghidra or real vendor firmware validation is implied.
+- CI results and caveats: [docs/testing.md](docs/testing.md).
 
 ## Contributions and third-party provenance
 
