@@ -525,8 +525,8 @@ TEST_CASE("FMP capsule structure and nested firmware volume", "[firmware][capsul
     capsule.resize(28);
     putU32(capsule, 16, 28);
     putU32(capsule, 20, 0x00010000);
-    putU32(capsule, 24, static_cast<quint32>(fmp.size()));
     capsule.append(fmp);
+    putU32(capsule, 24, static_cast<quint32>(capsule.size())); // CapsuleImageSize includes the header
 
     auto img = parseFirmware(std::make_shared<VectorByteSource>(capsule));
     REQUIRE(img->detection.kind == FormatKind::FmpCapsule);
@@ -546,6 +546,73 @@ TEST_CASE("FMP capsule structure and nested firmware volume", "[firmware][capsul
     QByteArray bad = capsule;
     putU32(bad, 28 + 12 + 24, 0xFFFFFFF0u);
     REQUIRE_NOTHROW(parseFirmware(std::make_shared<VectorByteSource>(bad)));
+}
+
+TEST_CASE("vendor capsule payload scans validated embedded firmware volumes", "[firmware][capsule]")
+{
+    const QByteArray innerFv = makeFirmwareVolume({makeFfsFile("82000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("EMBEDDED CAPSULE FILE"))});
+    const uint32_t headerSize = 0x200;
+    const uint32_t payloadOffset = 0x200;
+    const uint32_t payloadSize = payloadOffset + static_cast<uint32_t>(innerFv.size()) + 0x100;
+    const uint32_t imageSize = headerSize + payloadSize;
+    QByteArray capsule(imageSize, static_cast<char>(0xFF));
+    const Guid vg = *Guid::parse("4A3CA68B-7723-48FB-803D-578CC1FEC44D");
+    std::memcpy(capsule.data(), vg.bytes().data(), 16);
+    putU32(capsule, 16, headerSize);
+    putU32(capsule, 20, 0x00010000);
+    putU32(capsule, 24, imageSize);
+    capsule.replace(static_cast<qsizetype>(headerSize + payloadOffset), innerFv.size(), innerFv);
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(capsule));
+    REQUIRE(img->detection.kind == FormatKind::Capsule);
+    REQUIRE(img->detection.id == QStringLiteral("uefi.capsule"));
+    REQUIRE(img->detection.confidence == Confidence::Probable);
+    const FirmwareNode *cap = img->root->children.front().get();
+    REQUIRE(cap->type == NodeType::Capsule);
+    REQUIRE(cap->guid.has_value());
+    REQUIRE(cap->guid->toString() == "4A3CA68B-7723-48FB-803D-578CC1FEC44D");
+    REQUIRE(cap->headerSize == headerSize);
+    REQUIRE(cap->size == imageSize);
+    REQUIRE(cap->detail.contains(QStringLiteral("imageSizeIncludesHeader=yes")));
+    REQUIRE_FALSE(cap->children.empty());
+    REQUIRE(cap->children.front()->type == NodeType::FirmwareVolume);
+    REQUIRE(cap->children.front()->physicalOffset == headerSize + payloadOffset);
+    REQUIRE(img->stats.fileCount == 1);
+
+    // imageSize smaller than headerSize is not a valid capsule.
+    QByteArray invalid = capsule;
+    putU32(invalid, 24, 8);
+    REQUIRE(detectFormat(*std::make_shared<VectorByteSource>(invalid)).kind != FormatKind::Capsule);
+    REQUIRE(parseFirmware(std::make_shared<VectorByteSource>(invalid))->root->type == NodeType::Image);
+}
+
+TEST_CASE("FREEFORM files with raw non-section payloads remain valid", "[firmware][freeform]")
+{
+    QByteArray wav(512, '\0');
+    std::memcpy(wav.data(), "RIFF", 4);
+    wav[8] = 'W';
+    wav[9] = 'A';
+    wav[10] = 'V';
+    wav[11] = 'E';
+    const QByteArray rawFreeform = makeFfsFile("83000000-1111-2222-3333-444444444444", 0x02, 0x00, wav);
+    const QByteArray sectionFreeform = makeFfsFile("84000000-1111-2222-3333-444444444444", 0x02, 0x00,
+                                                   makeUiSection("Section Freeform") + makeSection(0x19, QByteArray("SECTION BODY")));
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(makeFirmwareVolume({rawFreeform, sectionFreeform})));
+    REQUIRE(img->stats.fileCount == 2);
+    const FirmwareNode *fvNode = img->root->children.front().get();
+    REQUIRE(fvNode->children.size() >= 2);
+    const FirmwareNode *raw = fvNode->children[0].get();
+    REQUIRE(raw->type == NodeType::File);
+    REQUIRE(raw->integrity == QStringLiteral("valid"));
+    REQUIRE(raw->warnings.isEmpty());
+    REQUIRE(raw->children.empty());
+    REQUIRE(raw->detail.contains(QStringLiteral("rawFreeformPayload=512")));
+    REQUIRE(raw->attributesText.contains(QStringLiteral("raw freeform payload")));
+    REQUIRE(raw->payloadSize() == 512);
+    const FirmwareNode *sections = fvNode->children[1].get();
+    REQUIRE(sections->type == NodeType::File);
+    REQUIRE(sections->integrity == QStringLiteral("valid"));
+    REQUIRE(sections->children.size() == 2);
+    REQUIRE_FALSE(sections->detail.contains(QStringLiteral("rawFreeformPayload")));
 }
 
 TEST_CASE("dependency expression parser builds bounded static trees", "[firmware][depex]")

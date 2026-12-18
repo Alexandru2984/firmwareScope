@@ -391,8 +391,8 @@ FormatDetection detectFormat(const ByteSource &src, const CancellationToken &tok
         const uint32_t headerSize = loadU32(head.data() + 16, Endian::Little);
         const uint32_t flags = loadU32(head.data() + 20, Endian::Little);
         const uint32_t imageSize = loadU32(head.data() + 24, Endian::Little);
-        uint64_t end = 0;
-        const bool structural = (headerSize >= 28) && (headerSize % 4 == 0) && (headerSize <= src.size()) && (imageSize > 0) && checkedAdd(headerSize, uint64_t(imageSize), end) && end <= src.size() && !capsuleGuid.isNil() && !capsuleGuid.isErased();
+        // CapsuleImageSize includes the capsule header (UEFI EFI_CAPSULE_HEADER semantics).
+        const bool structural = (headerSize >= 28) && (headerSize % 4 == 0) && (imageSize >= headerSize) && (imageSize > 0) && (imageSize <= src.size()) && !capsuleGuid.isNil() && !capsuleGuid.isErased();
         if (structural) {
             const bool fmp = capsuleGuid == fmpCapsuleGuid();
             const bool flagsKnown = (flags & ~0x00070000u) == 0;
@@ -401,7 +401,7 @@ FormatDetection detectFormat(const ByteSource &src, const CancellationToken &tok
                 result.confidence = flagsKnown ? Confidence::Confirmed : Confidence::Probable;
                 result.id = QStringLiteral("uefi.fmp-capsule");
                 result.description = QCoreApplication::translate("Format", "UEFI Firmware Management Protocol capsule");
-                result.evidence = QCoreApplication::translate("Format", "FMP capsule GUID, bounded header/image sizes and documented flags.");
+                result.evidence = QCoreApplication::translate("Format", "FMP capsule GUID, bounded header/image sizes (image size includes header) and documented flags.");
                 return result;
             }
             if (flagsKnown) {
@@ -409,7 +409,7 @@ FormatDetection detectFormat(const ByteSource &src, const CancellationToken &tok
                 result.confidence = Confidence::Probable;
                 result.id = QStringLiteral("uefi.capsule");
                 result.description = QCoreApplication::translate("Format", "UEFI capsule (format-validated, vendor GUID)");
-                result.evidence = QCoreApplication::translate("Format", "Capsule header sizes and documented flag bits are consistent; GUID is not otherwise identified.");
+                result.evidence = QCoreApplication::translate("Format", "Capsule header sizes (image size includes header) and documented flag bits are consistent; GUID is not otherwise identified.");
                 return result;
             }
         }

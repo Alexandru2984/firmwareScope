@@ -638,7 +638,39 @@ private:
 
             const uint64_t payloadSize = effectiveSize > headerSize ? effectiveSize - headerSize : 0;
             if (payloadSize > 0 && fileMayContainSections(fileType)) {
-                parseSections(file, fvAbs + rel + headerSize, payloadSize, depth + 1, ctx, true, file);
+                const uint64_t payloadAbs = fvAbs + rel + headerSize;
+                bool parseAsSections = true;
+                if (fileType == 0x02) {
+                    // FREEFORM files may legally hold raw non-section payloads (for example
+                    // vendor audio/data blobs). Only parse as sections when the first header is
+                    // structurally plausible and uses a known section-type range.
+                    const Bytes head = ctx.source->read(payloadAbs, std::min<uint64_t>(payloadSize, 8));
+                    bool plausible = head.size() >= 4;
+                    uint64_t sectionHeader = 4;
+                    uint64_t sectionSize = 0;
+                    if (plausible) {
+                        const uint32_t size24 = uint32_t(head[0]) | (uint32_t(head[1]) << 8) | (uint32_t(head[2]) << 16);
+                        const uint8_t sectionType = head[3];
+                        sectionSize = size24;
+                        if (size24 == 0xFFFFFFu) {
+                            if (head.size() < 8) {
+                                plausible = false;
+                            } else {
+                                sectionHeader = 8;
+                                sectionSize = loadU32(head.data() + 4, Endian::Little);
+                            }
+                        }
+                        if (sectionType == 0 || sectionType > 0x1C || sectionSize < sectionHeader || sectionSize > payloadSize)
+                            plausible = false;
+                    }
+                    if (!plausible) {
+                        parseAsSections = false;
+                        file->detail += QStringLiteral("; rawFreeformPayload=%1").arg(payloadSize);
+                        file->attributesText += tr("; raw freeform payload (not a section stream)");
+                    }
+                }
+                if (parseAsSections)
+                    parseSections(file, payloadAbs, payloadSize, depth + 1, ctx, true, file);
             } else if (fileType == kFileRaw && payloadSize > 0 && file->warnings.isEmpty()) {
                 file->detail += QStringLiteral("; rawPayload=%1").arg(payloadSize);
             }
@@ -1019,10 +1051,12 @@ private:
         const uint32_t headerSize = loadU32(head.data() + 16, Endian::Little);
         const uint32_t flags = loadU32(head.data() + 20, Endian::Little);
         const uint32_t imageSize = loadU32(head.data() + 24, Endian::Little);
-        if (headerSize < 28 || headerSize > available || uint64_t(headerSize) + imageSize > available || imageSize == 0)
+        // UEFI CapsuleImageSize includes the capsule header and bounds the complete capsule.
+        if (headerSize < 28 || imageSize < headerSize || imageSize > available || imageSize == 0)
             return;
+        const uint64_t payloadLength = uint64_t(imageSize) - headerSize;
 
-        FirmwareNode *capsule = addNode(root, NodeType::Capsule, ctx, absOff, headerSize + uint64_t(imageSize), headerSize, depth);
+        FirmwareNode *capsule = addNode(root, NodeType::Capsule, ctx, absOff, imageSize, headerSize, depth);
         if (!capsule)
             return;
         capsule->guid = capsuleGuid;
@@ -1033,22 +1067,61 @@ private:
                                       .arg(headerSize)
                                       .arg(flags, 8, 16, QLatin1Char('0'))
                                       .arg(imageSize);
-        capsule->detail = QStringLiteral("capsuleGuid=%1; headerSize=%2; flags=0x%3")
+        capsule->detail = QStringLiteral("capsuleGuid=%1; headerSize=%2; flags=0x%3; imageSizeIncludesHeader=yes")
                               .arg(QString::fromStdString(capsuleGuid.toString()))
                               .arg(headerSize)
                               .arg(flags, 0, 16);
         if (fmp) {
-            parseFmpCapsule(capsule, absOff + headerSize, imageSize, depth + 1, ctx);
+            parseFmpCapsule(capsule, absOff + headerSize, payloadLength, depth + 1, ctx);
         } else {
-            // Vendor capsule layout is not interpreted. If a firmware volume is present at the payload start, expose it.
-            if (imageSize >= 0x38) {
-                const Bytes payloadHead = ctx.source->read(absOff + headerSize, std::min<uint64_t>(imageSize, 0x38));
-                if (std::memcmp(payloadHead.data() + 0x28, "_FVH", 4) == 0)
-                    parseFv(capsule, absOff + headerSize, imageSize, depth + 1, ctx, true);
-                else
-                    warn(capsule, tr("Vendor capsule layout is not interpreted; only the documented capsule header was validated."));
-            }
+            // Vendor capsule layout is not interpreted. Scan the bounded payload for validated
+            // embedded firmware volumes so standard UEFI structures inside vendor capsules are
+            // still exposed without guessing vendor-specific container semantics.
+            parseEmbeddedFvsInRange(capsule, absOff + headerSize, payloadLength, depth + 1, ctx);
         }
+    }
+
+    void parseEmbeddedFvsInRange(FirmwareNode *parent, uint64_t rangeAbs, uint64_t rangeLength, int depth,
+                                 const StreamCtx &ctx)
+    {
+        if (rangeLength < 0x38)
+            return;
+        const uint64_t rangeEnd = rangeAbs + rangeLength;
+        std::vector<uint64_t> offsets;
+        const int cap = int(options_.maxFirmwareVolumes);
+        for (uint64_t off = rangeAbs; off + 0x38 <= rangeEnd && offsets.size() < static_cast<size_t>(cap); off += 8) {
+            token_.throwIfCancelled();
+            if (ctx.source->read(off + 0x28, 4)[0] != '_')
+                continue;
+            const Bytes sig = ctx.source->read(off + 0x28, 4);
+            if (std::memcmp(sig.data(), "_FVH", 4) != 0)
+                continue;
+            const uint64_t remaining = rangeEnd - off;
+            const Bytes head = ctx.source->read(off, std::min<uint64_t>(remaining, 0x100));
+            const uint64_t fvLength = loadU64(head.data() + 0x20, Endian::Little);
+            const uint64_t headerLength = loadU16(head.data() + 0x30, Endian::Little);
+            if (headerLength < 0x38 || headerLength > 0x10000 || fvLength < headerLength || fvLength > remaining)
+                continue;
+            offsets.push_back(off);
+        }
+        std::sort(offsets.begin(), offsets.end());
+        offsets.erase(std::unique(offsets.begin(), offsets.end()), offsets.end());
+        uint64_t lastEnd = 0;
+        int parsed = 0;
+        for (uint64_t off : offsets) {
+            if (off < lastEnd)
+                continue;
+            FirmwareNode *fv = parseFv(parent, off, rangeEnd - off, depth, ctx, false);
+            if (!fv)
+                continue;
+            lastEnd = off + fv->size;
+            ++parsed;
+        }
+        if (parsed == 0) {
+            warn(parent, tr("Vendor capsule layout was not interpreted; no validated embedded firmware volume was found in its payload."));
+        }
+        if (offsets.size() >= static_cast<size_t>(cap))
+            warn(parent, tr("Embedded firmware volume scan in capsule stopped at the configured limit (%1).").arg(cap));
     }
 
     void parseFmpCapsule(FirmwareNode *capsule, uint64_t base, uint64_t length, int depth, const StreamCtx &ctx)

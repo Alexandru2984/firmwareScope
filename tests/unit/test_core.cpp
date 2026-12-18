@@ -218,8 +218,8 @@ TEST_CASE("format detection is evidence based", "[core][detect]")
     fmp.resize(16 + 12);
     putU32(fmp, 16, 28);
     putU32(fmp, 20, 0x00010000);
-    putU32(fmp, 24, 4);
     fmp.append("DATA");
+    putU32(fmp, 24, static_cast<quint32>(fmp.size())); // CapsuleImageSize includes the header
     const auto capDet = detectFormat(*src(fmp));
     REQUIRE(capDet.kind == FormatKind::FmpCapsule);
     REQUIRE(capDet.confidence == Confidence::Confirmed);
@@ -290,6 +290,27 @@ TEST_CASE("LZMA decompression limits and failure modes", "[core][decompress]")
     CancellationToken cancelled;
     cancelled.cancel();
     REQUIRE_THROWS_AS(decompressLzma(compBytes, limits, cancelled), Cancelled);
+
+    // Ratio protection must use the complete compressed input budget rather than rejecting
+    // valid output produced from liblzma's internal buffer after only a few input bytes.
+    QByteArray structured(2 * 1024 * 1024, '\0');
+    uint32_t lcg = 0x12345678u;
+    for (qsizetype i = 1024 * 1024; i < structured.size(); ++i) {
+        lcg = lcg * 1664525u + 1013904223u;
+        structured[i] = static_cast<char>(lcg >> 24);
+    }
+    const QByteArray compressedStructured = lzmaAloneCompress(structured, 0);
+    REQUIRE_FALSE(compressedStructured.isEmpty());
+    const Bytes structuredBytes(reinterpret_cast<const uint8_t *>(compressedStructured.constData()), static_cast<size_t>(compressedStructured.size()));
+    DecompressLimits ratioLimits;
+    ratioLimits.maxInput = 8 * 1024 * 1024;
+    ratioLimits.maxOutput = 8 * 1024 * 1024;
+    ratioLimits.maxRatio = 512;
+    const DecompressResult structuredResult = decompressLzma(structuredBytes, ratioLimits);
+    INFO(structuredResult.error.toStdString());
+    REQUIRE(structuredResult.ok);
+    REQUIRE(structuredResult.data.size() == static_cast<size_t>(structured.size()));
+    REQUIRE(std::memcmp(structuredResult.data.data(), structured.constData(), static_cast<size_t>(structured.size())) == 0);
 }
 
 TEST_CASE("safe extraction filenames and publication", "[core][extraction]")

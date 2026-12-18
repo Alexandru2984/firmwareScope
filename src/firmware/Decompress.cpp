@@ -32,6 +32,16 @@ DecompressResult decompressLzma(Bytes input, const DecompressLimits &limits, con
 
     stream.next_in = input.data();
     stream.avail_in = input.size();
+    // Ratio bound applies to the complete compressed input. Checking against only the bytes
+    // liblzma has pulled so far falsely rejects valid streams that produce output from an
+    // internal buffer before consuming more input.
+    uint64_t ratioPart = 0;
+    uint64_t totalRatioBudget = std::numeric_limits<uint64_t>::max();
+    if (checkedMul(input.size(), limits.maxRatio, ratioPart)) {
+        uint64_t budget = 0;
+        if (checkedAdd(ratioPart, 1024, budget))
+            totalRatioBudget = budget;
+    }
     std::array<uint8_t, 64 * 1024> out{};
     const auto started = std::chrono::steady_clock::now();
     try {
@@ -55,17 +65,8 @@ DecompressResult decompressLzma(Bytes input, const DecompressLimits &limits, con
 
             const size_t produced = out.size() - stream.avail_out;
             if (produced > 0) {
-                // Ratio protection: output may not exceed maxRatio * consumedInput + a small header allowance.
-                const uint64_t consumed = input.size() - stream.avail_in;
-                uint64_t ratioPart = 0;
-                uint64_t budgetByRatio = std::numeric_limits<uint64_t>::max();
-                if (checkedMul(consumed, limits.maxRatio, ratioPart) && checkedAdd(ratioPart, 1024, budgetByRatio)) {
-                    // use computed bound
-                } else {
-                    budgetByRatio = std::numeric_limits<uint64_t>::max();
-                }
                 const uint64_t newSize = static_cast<uint64_t>(result.data.size()) + produced;
-                if (newSize > limits.maxOutput || newSize > budgetByRatio) {
+                if (newSize > limits.maxOutput || newSize > totalRatioBudget) {
                     result.limitExceeded = true;
                     result.error = QCoreApplication::translate("Decompress", "Decompressed output exceeds the configured size or ratio limit.");
                     lzma_end(&stream);
