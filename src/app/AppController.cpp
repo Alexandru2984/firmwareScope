@@ -21,6 +21,7 @@
 #include <QFileInfo>
 #include <QFuture>
 #include <QGuiApplication>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPalette>
@@ -418,6 +419,14 @@ QVariantMap makeReportResult(const std::shared_ptr<const ByteSource> &source, co
     if (entropy.ok)
         ri.entropy = &entropy;
     std::vector<Finding> findings = buildSecurityReview(ri);
+    // Deterministic offline 0.5 evidence: internal AML heuristic only, never an external tool,
+    // so report bytes remain reproducible across machines with different installed toolchains.
+    AmlAnalysisOptions amlOpts;
+    amlOpts.useExternal = false;
+    const AmlAnalysisResult aml = analyzeAml(acpi, amlOpts);
+    const SecurityInventoryResult securityInventory = buildSecurityInventory(*image, acpi, &exes, &aml);
+    ComponentInventoryOptions componentOpts;
+    const ComponentInventoryResult components = analyzeComponents(*image, &acpi, &exes, &aml, &strings, componentOpts);
     ReportInput in;
     in.imageLabel = name;
     in.imagePath = path;
@@ -430,6 +439,9 @@ QVariantMap makeReportResult(const std::shared_ptr<const ByteSource> &source, co
     in.signatures = &signatures;
     in.statistics = &stats;
     in.findings = &findings;
+    in.aml = &aml;
+    in.securityInventory = &securityInventory;
+    in.components = &components;
     QString err;
     const QByteArray bytes = renderReport(in, format, {}, &err);
     if (!err.isEmpty()) {
@@ -526,6 +538,129 @@ const QStringList kProjectNoteRoles = {QStringLiteral("index"), QStringLiteral("
 const QStringList kProjectGuidRoles = {QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("guid"), QStringLiteral("label"), QStringLiteral("source")};
 const QStringList kProjectSearchRoles = {QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("name"), QStringLiteral("query"), QStringLiteral("mode")};
 const QStringList kExportHistoryRoles = {QStringLiteral("index"), QStringLiteral("id"), QStringLiteral("imageSha"), QStringLiteral("format"), QStringLiteral("path"), QStringLiteral("exportedAt")};
+const QStringList kAmlObjectRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("kind"),
+    QStringLiteral("name"),
+    QStringLiteral("simpleName"),
+    QStringLiteral("tableSignature"),
+    QStringLiteral("tableIndex"),
+    QStringLiteral("offset"),
+    QStringLiteral("offsetApproximate"),
+    QStringLiteral("detail"),
+    QStringLiteral("sourceLine"),
+    QStringLiteral("references"),
+    QStringLiteral("powerRelated"),
+    QStringLiteral("securityRelated"),
+    QStringLiteral("external"),
+    QStringLiteral("fromExternalTool"),
+    QStringLiteral("confidence"),
+};
+const QStringList kAmlReferenceRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("from"),
+    QStringLiteral("to"),
+    QStringLiteral("fromTable"),
+    QStringLiteral("toTable"),
+    QStringLiteral("kind"),
+    QStringLiteral("resolved"),
+};
+const QStringList kSecurityInventoryRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("id"),
+    QStringLiteral("category"),
+    QStringLiteral("label"),
+    QStringLiteral("detail"),
+    QStringLiteral("parseState"),
+    QStringLiteral("confidence"),
+    QStringLiteral("fileGuid"),
+    QStringLiteral("fileName"),
+    QStringLiteral("provenance"),
+    QStringLiteral("offset"),
+    QStringLiteral("sourceOffset"),
+    QStringLiteral("length"),
+    QStringLiteral("derived"),
+    QStringLiteral("fields"),
+    QStringLiteral("search"),
+};
+const QStringList kComponentInventoryRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("id"),
+    QStringLiteral("name"),
+    QStringLiteral("vendor"),
+    QStringLiteral("componentType"),
+    QStringLiteral("version"),
+    QStringLiteral("versionConfidence"),
+    QStringLiteral("identificationState"),
+    QStringLiteral("confidence"),
+    QStringLiteral("source"),
+    QStringLiteral("evidence"),
+    QStringLiteral("licenseNotice"),
+    QStringLiteral("advisoryIds"),
+    QStringLiteral("search"),
+};
+const QStringList kSemanticRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("componentId"),
+    QStringLiteral("layer"),
+    QStringLiteral("nodeType"),
+    QStringLiteral("name"),
+    QStringLiteral("guid"),
+    QStringLiteral("changeClass"),
+    QStringLiteral("confidence"),
+    QStringLiteral("potentialFunctional"),
+    QStringLiteral("requiresInvestigation"),
+    QStringLiteral("oldOffset"),
+    QStringLiteral("newOffset"),
+    QStringLiteral("oldSize"),
+    QStringLiteral("newSize"),
+    QStringLiteral("oldStableKey"),
+    QStringLiteral("newStableKey"),
+    QStringLiteral("details"),
+    QStringLiteral("search"),
+};
+const QStringList kGhidraBatchRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("name"),
+    QStringLiteral("guid"),
+    QStringLiteral("format"),
+    QStringLiteral("arch"),
+    QStringLiteral("size"),
+    QStringLiteral("selected"),
+    QStringLiteral("state"),
+    QStringLiteral("stateDetail"),
+    QStringLiteral("functionCount"),
+    QStringLiteral("cacheHit"),
+    QStringLiteral("offset"),
+};
+const QStringList kGhidraBatchHistoryRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("time"),
+    QStringLiteral("imageLabel"),
+    QStringLiteral("profileName"),
+    QStringLiteral("summary"),
+    QStringLiteral("succeeded"),
+    QStringLiteral("cached"),
+    QStringLiteral("failed"),
+    QStringLiteral("unsupported"),
+    QStringLiteral("cancelled"),
+    QStringLiteral("durationMs"),
+    QStringLiteral("state"),
+    QStringLiteral("detail"),
+};
+const QStringList kCrossProjectSearchRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("projectId"),
+    QStringLiteral("projectName"),
+    QStringLiteral("projectPath"),
+    QStringLiteral("imageSha"),
+    QStringLiteral("shortSha"),
+    QStringLiteral("kind"),
+    QStringLiteral("name"),
+    QStringLiteral("stableKey"),
+    QStringLiteral("navTarget"),
+    QStringLiteral("preview"),
+};
 const QStringList kKnowledgeRoles = {
     QStringLiteral("index"),
     QStringLiteral("id"),
@@ -778,6 +913,9 @@ AppController::AppController(QObject *parent)
     structDiffModel_ = new RecordListModel(kStructDiffRoles, this);
     structDiffProxy_ = new SearchFilterProxy(this);
     structDiffProxy_->setSource(structDiffModel_);
+    semanticModel_ = new RecordListModel(kSemanticRoles, this);
+    semanticProxy_ = new SearchFilterProxy(this);
+    semanticProxy_->setSource(semanticModel_);
     disasmModel_ = new RecordListModel(kDisasmRoles, this);
     ghidraCompareModel_ = new RecordListModel(kGhidraCompareRoles, this);
     ghidraCompareProxy_ = new SearchFilterProxy(this);
@@ -792,6 +930,21 @@ AppController::AppController(QObject *parent)
     projectSearchesModel_ = new RecordListModel(kProjectSearchRoles, this);
     exportHistoryModel_ = new RecordListModel(kExportHistoryRoles, this);
     knowledgeModel_ = new RecordListModel(kKnowledgeRoles, this);
+    crossProjectSearchModel_ = new RecordListModel(kCrossProjectSearchRoles, this);
+    ghidraBatchModel_ = new RecordListModel(kGhidraBatchRoles, this);
+    ghidraBatchHistoryModel_ = new RecordListModel(kGhidraBatchHistoryRoles, this);
+    ghidraBatchProfiles_ = ghidraBatchProfilesFromSettings();
+    refreshGhidraBatchModels();
+    amlObjectsModel_ = new RecordListModel(kAmlObjectRoles, this);
+    amlReferencesModel_ = new RecordListModel(kAmlReferenceRoles, this);
+    amlObjectsProxy_ = new SearchFilterProxy(this);
+    amlObjectsProxy_->setSource(amlObjectsModel_);
+    securityInventoryModel_ = new RecordListModel(kSecurityInventoryRoles, this);
+    securityInventoryProxy_ = new SearchFilterProxy(this);
+    securityInventoryProxy_->setSource(securityInventoryModel_);
+    componentInventoryModel_ = new RecordListModel(kComponentInventoryRoles, this);
+    componentInventoryProxy_ = new SearchFilterProxy(this);
+    componentInventoryProxy_->setSource(componentInventoryModel_);
 
     loadSettings();
     refreshTheme();
@@ -859,10 +1012,11 @@ AppController::AppController(QObject *parent)
                     });
                 }
                 assistantEvidenceModel_->setRecords(evidenceRows);
-                if (doc && aiSaveToProject_ && project_.isOpen() && doc->projectImageId > 0) {
-                    QString err;
-                    if (!project_.addAiMessage(doc->sha256_, QStringLiteral("assistant"), response.content, response.model, &err)) {
-                        showMessage(QStringLiteral("warning"), err);
+                if (doc && aiSaveToProject_) {
+                    if (ProjectStore *docStore = storeForDocument(doc)) {
+                        QString err;
+                        if (!docStore->addAiMessage(doc->sha256_, QStringLiteral("assistant"), response.content, response.model, &err))
+                            showMessage(QStringLiteral("warning"), err);
                     }
                 }
             } else {
@@ -917,6 +1071,9 @@ AppController::AppController(QObject *parent)
     });
 
     refreshProjectModels();
+    refreshAmlModels();
+    refreshSecurityInventoryModels();
+    refreshComponentInventoryModels();
     updateAssistantStatus();
     updateInspector();
     checkGhidraInstallation();
@@ -1228,6 +1385,8 @@ void AppController::activateDocument(int index, bool force)
     activeIndex_ = index;
     ImageDocument *doc = activeDocument();
     selectedAcpiIndex_ = selectedFindingIndex_ = selectedStringIndex_ = selectedSignatureIndex_ = -1;
+    selectedAmlTableIndex_ = -1;
+    acpiAslText_.clear();
     selectedGraphGuid_.clear();
     Q_UNUSED(oldIndex);
     if (doc) {
@@ -1239,14 +1398,19 @@ void AppController::activateDocument(int index, bool force)
         hexSelStart_ = 0;
         hexSelLength_ = doc->fileSource_->size() > 0 ? 1 : 0;
         refreshHexInspection();
-        if (doc->projectImageId > 0 || project_.isOpen())
-            refreshDocMarks(doc);
+        refreshDocMarks(doc);
     } else {
         hexSelStart_ = hexSelLength_ = 0;
         hexInspection_.clear();
         emit hexInspectionChanged();
     }
     setHexSearchState({}, -1, QString());
+    refreshAmlModels();
+    refreshSecurityInventoryModels();
+    refreshComponentInventoryModels();
+    refreshGhidraBatchModels();
+    updateAcpiAslText();
+    emit acpiAslChanged();
     emit activeImageChanged();
     updateInspector();
     Q_UNUSED(force);
@@ -1341,17 +1505,19 @@ void AppController::startLoadJob(const QString &path)
                      infos.push_back(rec.info);
                  doc->replaceBaseline(result->acpi, infos, result->records, result->findings);
                  documents_.push_back(doc);
-                 // Link to an open project image with the same verified hash, if present.
-                 if (project_.isOpen()) {
+                 // Link to the active project image with the same verified hash, if present.
+                 if (ProjectSession *activeSession = activeProjectSession(); activeSession && activeSession->store && activeSession->store->isOpen()) {
                      for (const ProjectImage &pi : cachedProjectImages_) {
                          if (pi.sha256.compare(doc->sha256_, Qt::CaseInsensitive) == 0) {
                              doc->projectImageId = pi.id;
+                             doc->projectSessionId = activeSession->id;
                              break;
                          }
                      }
                      refreshDocMarks(doc);
                      if (doc->projectImageId > 0)
                          indexDocumentKnowledge(doc, false);
+                     refreshProjectTabs();
                  }
                  emit imagesChanged();
                  activateDocument(static_cast<int>(documents_.size()) - 1, true);
@@ -1620,7 +1786,7 @@ void AppController::runRawCompare()
                          break;
                      }
                  }
-                 if (project_.isOpen()) {
+                 if (projectStore().isOpen()) {
                      QJsonObject summary;
                      summary.insert(QStringLiteral("mode"), QStringLiteral("raw"));
                      summary.insert(QStringLiteral("segmentCount"), static_cast<double>(rawResult_.segmentCount));
@@ -1630,7 +1796,7 @@ void AppController::runRawCompare()
                      summary.insert(QStringLiteral("insertedBytes"), static_cast<double>(rawResult_.insertedBytes));
                      summary.insert(QStringLiteral("truncated"), rawResult_.truncated);
                      QString historyErr;
-                     project_.addComparisonRecord(rawShaA_, rawShaB_, QStringLiteral("raw"),
+                     projectStore().addComparisonRecord(rawShaA_, rawShaB_, QStringLiteral("raw"),
                                                   QString::fromUtf8(QJsonDocument(summary).toJson(QJsonDocument::Compact)), &historyErr);
                      if (!historyErr.isEmpty())
                          showMessage(QStringLiteral("warning"), trApp("Comparison history could not be stored: %1").arg(historyErr));
@@ -1681,10 +1847,15 @@ void AppController::runStructuralCompare()
     auto stringsB = docB->stringsReady ? std::make_shared<StringScanResult>(docB->strings_) : nullptr;
     auto ghidraA = !docA->ghidraAnalyses_.empty() ? std::make_shared<GhidraAnalysisResult>(docA->ghidraAnalyses_.back()) : nullptr;
     auto ghidraB = !docB->ghidraAnalyses_.empty() ? std::make_shared<GhidraAnalysisResult>(docB->ghidraAnalyses_.back()) : nullptr;
+    auto amlA = docA->amlState_ == QStringLiteral("done") ? std::make_shared<AmlAnalysisResult>(docA->aml_) : nullptr;
+    auto amlB = docB->amlState_ == QStringLiteral("done") ? std::make_shared<AmlAnalysisResult>(docB->aml_) : nullptr;
+    auto structuresA = docA->structuresState_ == QStringLiteral("done") ? std::make_shared<StructureScanResult>(docA->structures_) : nullptr;
+    auto structuresB = docB->structuresState_ == QStringLiteral("done") ? std::make_shared<StructureScanResult>(docB->structures_) : nullptr;
+    auto semantic = std::make_shared<SemanticComparisonResult>();
     const QString labelA = docA->name();
     const QString labelB = docB->name();
     emit structCompareChanged();
-    startJob(trApp("Structural firmware comparison"), QStringLiteral("compare"), [result, srcA, srcB, stringsA, stringsB, ghidraA, ghidraB, labelA, labelB](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Structural firmware comparison"), QStringLiteral("compare"), [result, semantic, srcA, srcB, stringsA, stringsB, ghidraA, ghidraB, amlA, amlB, structuresA, structuresB, labelA, labelB](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  report(5, trApp("Parsing image A..."));
                  auto a = parseFirmware(srcA, ParseOptions{}, token);
                  report(25, trApp("Parsing image B..."));
@@ -1719,10 +1890,52 @@ void AppController::runStructuralCompare()
                  *result = compareRevisions(input, token);
                  if (!result->ok)
                      throw std::runtime_error(result->error.toStdString());
-                 report(100, trApp("Revision comparison complete")); }, [this, gen, result]() {
+                 report(85, trApp("Classifying semantic changes, ACPI tables/methods, dependency expressions and AMD directories..."));
+                 AcpiScanResult acpiA = scanAcpiInFirmware(*a, token);
+                 AcpiScanResult acpiB = scanAcpiInFirmware(*b, token);
+                 AmlAnalysisOptions fallbackOpts;
+                 fallbackOpts.useExternal = false;
+                 AmlAnalysisResult localAmlA, localAmlB;
+                 const AmlAnalysisResult *useAmlA = amlA.get();
+                 const AmlAnalysisResult *useAmlB = amlB.get();
+                 if (!useAmlA) {
+                     localAmlA = analyzeAml(acpiA, fallbackOpts, token);
+                     useAmlA = &localAmlA;
+                 }
+                 if (!useAmlB) {
+                     localAmlB = analyzeAml(acpiB, fallbackOpts, token);
+                     useAmlB = &localAmlB;
+                 }
+                 StructureScanResult localStructA, localStructB;
+                 const StructureScanResult *useStructA = structuresA.get();
+                 const StructureScanResult *useStructB = structuresB.get();
+                 if (!useStructA) {
+                     localStructA = scanFirmwareStructures(*srcA, {}, token);
+                     useStructA = &localStructA;
+                 }
+                 if (!useStructB) {
+                     localStructB = scanFirmwareStructures(*srcB, {}, token);
+                     useStructB = &localStructB;
+                 }
+                 SemanticComparisonInputs semIn;
+                 semIn.oldImage = a.get();
+                 semIn.newImage = b.get();
+                 semIn.structural = &result->structural;
+                 semIn.oldAcpi = &acpiA;
+                 semIn.newAcpi = &acpiB;
+                 semIn.oldAml = useAmlA;
+                 semIn.newAml = useAmlB;
+                 semIn.oldStructures = useStructA;
+                 semIn.newStructures = useStructB;
+                 *semantic = compareSemantic(semIn, token);
+                 if (!semantic->ok)
+                     throw std::runtime_error(semantic->error.toStdString());
+                 report(100, trApp("Revision and semantic comparison complete")); }, [this, gen, result, semantic]() {
                  if (gen != compareGeneration_)
                      return;
                  revisionResult_ = *result;
+                 semanticResult_ = *semantic;
+                 refreshSemanticModels();
                  structResult_ = revisionResult_.structural;
                  structResult_.comparable = structResult_.firmwareVolumesCompared > 0;
                  structReady_ = true;
@@ -1781,6 +1994,9 @@ void AppController::runStructuralCompare()
                  structSummary_.insert(QStringLiteral("paddingOnlyChanges"), static_cast<double>(revisionResult_.paddingOnlyChanges));
                  structSummary_.insert(QStringLiteral("compressionOnlyChanges"), static_cast<double>(revisionResult_.compressionOnlyChanges));
                  structSummary_.insert(QStringLiteral("methodology"), revisionResult_.methodology);
+                 structSummary_.insert(QStringLiteral("semanticSummary"), semanticResult_.summary);
+                 structSummary_.insert(QStringLiteral("semanticPotentialFunctionalChanges"), semanticResult_.potentialFunctionalChanges);
+                 structSummary_.insert(QStringLiteral("semanticAcpiModified"), semanticResult_.acpiTablesModified);
                  structSummary_.insert(QStringLiteral("nameA"), structNameA_);
                  structSummary_.insert(QStringLiteral("nameB"), structNameB_);
                  structSummary_.insert(QStringLiteral("shaA"), structShaA_);
@@ -1789,7 +2005,7 @@ void AppController::runStructuralCompare()
                  selectedStructRow_ = structResult_.entries.empty() ? -1 : 0;
                  if (selectedStructRow_ >= 0)
                      selectStructDiffRow(0);
-                 if (project_.isOpen()) {
+                 if (projectStore().isOpen()) {
                      QJsonObject summary;
                      summary.insert(QStringLiteral("mode"), QStringLiteral("structural"));
                      summary.insert(QStringLiteral("filesCompared"), static_cast<double>(structResult_.filesCompared));
@@ -1801,7 +2017,7 @@ void AppController::runStructuralCompare()
                      summary.insert(QStringLiteral("moved"), static_cast<double>(structResult_.moved));
                      summary.insert(QStringLiteral("methodology"), revisionResult_.methodology);
                      QString historyErr;
-                     project_.addComparisonRecord(structShaA_, structShaB_, QStringLiteral("structural"),
+                     projectStore().addComparisonRecord(structShaA_, structShaB_, QStringLiteral("structural"),
                                                   QString::fromUtf8(QJsonDocument(summary).toJson(QJsonDocument::Compact)), &historyErr);
                      if (!historyErr.isEmpty())
                          showMessage(QStringLiteral("warning"), trApp("Comparison history could not be stored: %1").arg(historyErr));
@@ -1813,9 +2029,148 @@ void AppController::runStructuralCompare()
                      return;
                  structCompareState_ = QStringLiteral("failed");
                  structCompareError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Comparison cancelled.") : error;
+                 semanticResult_ = SemanticComparisonResult{};
+                 refreshSemanticModels();
                  structSummary_.clear();
                  structSummary_.insert(QStringLiteral("error"), structCompareError_);
                  emit structCompareChanged(); });
+}
+
+void AppController::refreshSemanticModels()
+{
+    QList<QVariantMap> rows;
+    int idx = 0;
+    for (const SemanticComponentEntry &e : semanticResult_.entries) {
+        if (rows.size() >= 30000)
+            break;
+        const QString oldOff = e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset);
+        const QString newOff = e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset);
+        rows.append(QVariantMap{
+            {QStringLiteral("index"), idx++},
+            {QStringLiteral("componentId"), e.componentId},
+            {QStringLiteral("layer"), e.layer},
+            {QStringLiteral("nodeType"), e.nodeType},
+            {QStringLiteral("name"), e.name},
+            {QStringLiteral("guid"), e.guid},
+            {QStringLiteral("changeClass"), e.changeClass},
+            {QStringLiteral("confidence"), e.confidence},
+            {QStringLiteral("potentialFunctional"), e.potentialFunctionalChange},
+            {QStringLiteral("requiresInvestigation"), e.requiresFurtherInvestigation},
+            {QStringLiteral("oldOffset"), oldOff},
+            {QStringLiteral("newOffset"), newOff},
+            {QStringLiteral("oldSize"), static_cast<double>(e.oldSize)},
+            {QStringLiteral("newSize"), static_cast<double>(e.newSize)},
+            {QStringLiteral("oldStableKey"), e.oldStableKey},
+            {QStringLiteral("newStableKey"), e.newStableKey},
+            {QStringLiteral("details"), e.details},
+            {QStringLiteral("search"), e.layer + QLatin1Char(' ') + e.nodeType + QLatin1Char(' ') + e.name + QLatin1Char(' ') + e.guid + QLatin1Char(' ') + e.changeClass + QLatin1Char(' ') + e.confidence + QLatin1Char(' ') + e.details},
+        });
+    }
+    semanticModel_->setRecords(rows);
+    semanticProxy_->setFilterText(semanticFilter_);
+    semanticSummary_.clear();
+    semanticSummary_.insert(QStringLiteral("ok"), semanticResult_.ok);
+    semanticSummary_.insert(QStringLiteral("error"), semanticResult_.error);
+    semanticSummary_.insert(QStringLiteral("summary"), semanticResult_.summary);
+    semanticSummary_.insert(QStringLiteral("methodology"), semanticResult_.methodology);
+    semanticSummary_.insert(QStringLiteral("truncated"), semanticResult_.truncated);
+    semanticSummary_.insert(QStringLiteral("warnings"), semanticResult_.warnings);
+    semanticSummary_.insert(QStringLiteral("entryCount"), static_cast<int>(semanticResult_.entries.size()));
+    semanticSummary_.insert(QStringLiteral("acpiTableComparisonCount"), static_cast<int>(semanticResult_.acpiTables.size()));
+    semanticSummary_.insert(QStringLiteral("potentialFunctionalChanges"), semanticResult_.potentialFunctionalChanges);
+    semanticSummary_.insert(QStringLiteral("metadataOnly"), semanticResult_.metadataOnly);
+    semanticSummary_.insert(QStringLiteral("recompressedEquivalent"), semanticResult_.recompressedEquivalent);
+    semanticSummary_.insert(QStringLiteral("structuralChanges"), semanticResult_.structuralChanges);
+    semanticSummary_.insert(QStringLiteral("acpiTablesModified"), semanticResult_.acpiTablesModified);
+    semanticSummary_.insert(QStringLiteral("acpiMethodsAdded"), semanticResult_.acpiMethodsAdded);
+    semanticSummary_.insert(QStringLiteral("acpiMethodsRemoved"), semanticResult_.acpiMethodsRemoved);
+    semanticSummary_.insert(QStringLiteral("depexChanges"), semanticResult_.depexChanges);
+    semanticSummary_.insert(QStringLiteral("amdDirectoryChanges"), semanticResult_.amdDirectoryChanges);
+    semanticSummary_.insert(QStringLiteral("countsByLayer"), QVariantMap([&]() {
+                                QVariantMap m;
+                                for (auto it = semanticResult_.countsByLayer.constBegin(); it != semanticResult_.countsByLayer.constEnd(); ++it)
+                                    m.insert(it.key(), it.value());
+                                return m;
+                            }()));
+    emit semanticFilterChanged();
+}
+
+void AppController::setSemanticFilter(const QString &text)
+{
+    const QString bounded = text.left(160);
+    if (semanticFilter_ == bounded)
+        return;
+    semanticFilter_ = bounded;
+    if (semanticProxy_)
+        semanticProxy_->setFilterText(semanticFilter_);
+    emit semanticFilterChanged();
+}
+
+void AppController::exportSemanticComparisonDialog(const QString &format)
+{
+    if (!semanticResult_.ok) {
+        showMessage(QStringLiteral("info"), trApp("Run a structural comparison first."));
+        return;
+    }
+    const QString fmt = format.trimmed().toLower();
+    if (fmt != QStringLiteral("json") && fmt != QStringLiteral("html")) {
+        showMessage(QStringLiteral("warning"), trApp("Semantic comparison export supports JSON and HTML."));
+        return;
+    }
+    const QString suggested = QFileInfo(structNameA_).completeBaseName() + QStringLiteral("_semantic_") + QFileInfo(structNameB_).completeBaseName() + QLatin1Char('.') + fmt;
+    const QString path = chooseSaveFile(trApp("Export semantic comparison"), QDir::home().filePath(suggested), trApp("Comparison reports (*.json *.html)"));
+    if (path.isEmpty())
+        return;
+    QByteArray bytes;
+    if (fmt == QStringLiteral("json")) {
+        QJsonObject root = semanticComparisonToJson(semanticResult_);
+        bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    } else {
+        bytes = renderSemanticComparisonHtml(semanticResult_, structNameA_, structNameB_);
+    }
+    QString err;
+    if (!writeReportFile(path, bytes, true, &err)) {
+        showMessage(QStringLiteral("error"), trApp("Semantic comparison export failed: %1").arg(err));
+        return;
+    }
+    if (projectStore().isOpen()) {
+        QString dbErr;
+        projectStore().addExportRecord(structShaA_, QStringLiteral("semantic-comparison-") + fmt, path, &dbErr);
+        projectStore().addComparisonRecord(structShaA_, structShaB_, QStringLiteral("semantic"), QString::fromUtf8(QJsonDocument(semanticComparisonToJson(semanticResult_)).toJson(QJsonDocument::Compact)), &dbErr);
+        refreshProjectModels();
+    }
+    recordTimeline(QStringLiteral("compare"), trApp("Exported semantic comparison (%1)").arg(fmt), path);
+    showMessage(QStringLiteral("info"), trApp("Exported semantic comparison (%1 bytes) to %2").arg(bytes.size()).arg(path));
+}
+
+void AppController::navigateSemanticEntry(int row, const QString &side)
+{
+    if (!semanticModel_ || row < 0 || row >= semanticModel_->count())
+        return;
+    const QVariantMap rec = semanticModel_->recordAt(row);
+    const bool oldSide = side.compare(QStringLiteral("A"), Qt::CaseInsensitive) == 0;
+    const QString stableKey = oldSide ? rec.value(QStringLiteral("oldStableKey")).toString() : rec.value(QStringLiteral("newStableKey")).toString();
+    if (stableKey.isEmpty()) {
+        showMessage(QStringLiteral("info"), trApp("This semantic entry has no direct tree evidence target on side %1.").arg(oldSide ? QStringLiteral("A") : QStringLiteral("B")));
+        return;
+    }
+    const int docIndex = oldSide ? compareAIndex_ : compareBIndex_;
+    ImageDocument *doc = documentAt(docIndex);
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("The referenced comparison image is no longer open."));
+        return;
+    }
+    if (docIndex != activeIndex_)
+        setActiveImageIndex(docIndex);
+    const int nodeId = doc->treeModel_->nodeIdForStableKey(stableKey);
+    if (nodeId < 0) {
+        showMessage(QStringLiteral("warning"), trApp("The referenced semantic evidence node is not present in the image tree."));
+        return;
+    }
+    doc->treeModel_->revealNode(nodeId);
+    doc->treeModel_->selectStableKey(stableKey);
+    setCurrentPage(QStringLiteral("explorer"));
+    selectTreeNode(nodeId);
 }
 
 void AppController::selectRawDiffRow(int row)
@@ -1951,9 +2306,9 @@ void AppController::exportStructuralComparison(const QString &format)
         showMessage(QStringLiteral("error"), trApp("Could not export comparison: %1").arg(err));
         return;
     }
-    if (project_.isOpen()) {
+    if (projectStore().isOpen()) {
         QString dbErr;
-        project_.addExportRecord(structShaA_, reportFormatKey(fmt), path, &dbErr);
+        projectStore().addExportRecord(structShaA_, reportFormatKey(fmt), path, &dbErr);
         refreshProjectModels();
     }
     showMessage(QStringLiteral("info"), trApp("Exported structural comparison to %1").arg(path));
@@ -2459,7 +2814,8 @@ QVariantMap AppController::makeNodeInspector(ImageDocument *doc, FirmwareNode *n
         actions.append(actionMap(QStringLiteral("goto_parent"), trApp("Select parent")));
     actions.append(actionMap(QStringLiteral("ask"), trApp("Explain with Assistant")));
     m.insert(QStringLiteral("actions"), actions);
-    const bool noteAllowed = project_.isOpen() && doc->projectImageId > 0;
+    ProjectStore *noteStore = storeForDocument(doc);
+    const bool noteAllowed = noteStore != nullptr;
     m.insert(QStringLiteral("noteEditor"), noteAllowed);
     m.insert(QStringLiteral("noteKey"), inspectorKey_);
     m.insert(QStringLiteral("noteHint"), noteAllowed ? trApp("Project-local note for this node. Notes are stored in the project database, never in the firmware file.")
@@ -2467,7 +2823,7 @@ QVariantMap AppController::makeNodeInspector(ImageDocument *doc, FirmwareNode *n
     if (noteAllowed) {
         QString noteText;
         QString err;
-        const auto notes = project_.notes(doc->projectImageId, &err);
+        const auto notes = noteStore->notes(doc->projectImageId, &err);
         for (auto it = notes.rbegin(); it != notes.rend(); ++it) {
             if (it->nodeKey == inspectorKey_) {
                 noteText = it->text;
@@ -2872,6 +3228,18 @@ void AppController::setCurrentPage(const QString &page)
         updateAssistantStatus();
     if (page == QStringLiteral("relationships"))
         refreshRelationshipGraph();
+    if (page == QStringLiteral("securityinventory")) {
+        if (ImageDocument *doc = activeDocument(); doc && doc->securityInventoryState_ == QStringLiteral("idle"))
+            runSecurityInventory();
+    }
+    if (page == QStringLiteral("components")) {
+        if (ImageDocument *doc = activeDocument(); doc && doc->componentInventoryState_ == QStringLiteral("idle"))
+            runComponentInventory();
+    }
+    if (page == QStringLiteral("ghidra")) {
+        refreshGhidraBatchModels();
+        refreshGhidraProjects();
+    }
     updateInspector();
 }
 
@@ -2893,7 +3261,508 @@ void AppController::selectAcpiRow(int row)
     if (!doc || row < 0 || row >= static_cast<int>(doc->acpi_.tables.size()))
         return;
     selectedAcpiIndex_ = row;
+    selectedAmlTableIndex_ = row;
+    updateAcpiAslText();
+    emit acpiAslChanged();
     updateInspector();
+}
+
+void AppController::selectAmlTable(int tableIndex)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || tableIndex < 0 || tableIndex >= static_cast<int>(doc->acpi_.tables.size()))
+        return;
+    selectedAmlTableIndex_ = tableIndex;
+    selectedAcpiIndex_ = tableIndex;
+    updateAcpiAslText();
+    emit acpiAslChanged();
+    updateInspector();
+}
+
+void AppController::setAmlQuery(const QString &text)
+{
+    const QString bounded = text.left(160);
+    if (amlQuery_ == bounded)
+        return;
+    amlQuery_ = bounded;
+    if (amlObjectsProxy_)
+        amlObjectsProxy_->setFilterText(amlQuery_);
+    emit amlChanged();
+}
+
+void AppController::refreshAmlModels()
+{
+    ImageDocument *doc = activeDocument();
+    amlInfo_.clear();
+    amlInfo_.insert(QStringLiteral("state"), doc ? doc->amlState_ : QStringLiteral("idle"));
+    amlInfo_.insert(QStringLiteral("error"), doc ? doc->amlError_ : QString());
+    if (doc) {
+        for (auto it = doc->amlSummary_.constBegin(); it != doc->amlSummary_.constEnd(); ++it)
+            amlInfo_.insert(it.key(), it.value());
+    }
+    QList<QVariantMap> objectRows;
+    QList<QVariantMap> referenceRows;
+    if (doc) {
+        int idx = 0;
+        for (const AmlObject &o : doc->aml_.objects) {
+            if (objectRows.size() >= 12000)
+                break;
+            objectRows.append(QVariantMap{
+                {QStringLiteral("index"), idx++},
+                {QStringLiteral("kind"), o.kind},
+                {QStringLiteral("name"), o.name},
+                {QStringLiteral("simpleName"), o.simpleName},
+                {QStringLiteral("tableSignature"), o.tableSignature},
+                {QStringLiteral("tableIndex"), o.tableIndex},
+                {QStringLiteral("offset"), formatOffset(o.amlOffset)},
+                {QStringLiteral("offsetApproximate"), o.offsetApproximate},
+                {QStringLiteral("detail"), o.detail},
+                {QStringLiteral("sourceLine"), o.sourceLine},
+                {QStringLiteral("references"), o.references.join(QStringLiteral(", "))},
+                {QStringLiteral("powerRelated"), o.powerRelated},
+                {QStringLiteral("securityRelated"), o.securityRelated},
+                {QStringLiteral("external"), o.external},
+                {QStringLiteral("fromExternalTool"), o.fromExternalTool},
+                {QStringLiteral("confidence"), o.confidence},
+            });
+        }
+        idx = 0;
+        for (const AmlCrossReference &ref : doc->aml_.crossReferences) {
+            if (referenceRows.size() >= 5000)
+                break;
+            referenceRows.append(QVariantMap{
+                {QStringLiteral("index"), idx++},
+                {QStringLiteral("from"), ref.fromName},
+                {QStringLiteral("to"), ref.toName},
+                {QStringLiteral("fromTable"), ref.fromTable},
+                {QStringLiteral("toTable"), ref.toTable},
+                {QStringLiteral("kind"), ref.kind},
+                {QStringLiteral("resolved"), ref.resolved},
+            });
+        }
+    }
+    amlObjectsModel_->setRecords(objectRows);
+    amlReferencesModel_->setRecords(referenceRows);
+    amlObjectsProxy_->setFilterText(amlQuery_);
+    emit amlChanged();
+}
+
+void AppController::updateAcpiAslText()
+{
+    ImageDocument *doc = activeDocument();
+    QString text;
+    int tableIndex = selectedAmlTableIndex_ >= 0 ? selectedAmlTableIndex_ : selectedAcpiIndex_;
+    if (doc && tableIndex >= 0 && tableIndex < static_cast<int>(doc->acpi_.tables.size())) {
+        const AcpiTable &table = doc->acpi_.tables[static_cast<size_t>(tableIndex)];
+        const AcpiTableDisassembly *found = nullptr;
+        for (const AcpiTableDisassembly &d : doc->aml_.disassemblies) {
+            if (d.tableIndex == tableIndex) {
+                found = &d;
+                break;
+            }
+        }
+        if (found && found->status == QStringLiteral("ok") && !found->aslText.isEmpty()) {
+            text = found->aslText;
+            if (found->truncated)
+                text += QStringLiteral("\n") + trApp("... ASL preview truncated at the configured byte bound; backend %1.").arg(found->backend);
+        } else if (found) {
+            text = trApp("Table %1 (%2, OEM table id %3): status %4 · backend %5 · %6 object(s)%7")
+                       .arg(table.signature, table.oemTableId, found->status, found->backend)
+                       .arg(found->objectCount)
+                       .arg(found->error.isEmpty() ? QString() : QStringLiteral(" · ") + found->error);
+        } else {
+            text = trApp("ACPICA/AML analysis has not been run for %1 (%2). Select “Analyze ACPICA/AML” or internal heuristic fallback.").arg(table.signature, table.oemTableId);
+        }
+    }
+    if (text == acpiAslText_)
+        return;
+    acpiAslText_ = text;
+    emit acpiAslChanged();
+}
+
+void AppController::analyzeAcpiAml(bool useExternal)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("Open a firmware image before running ACPICA/AML analysis."));
+        return;
+    }
+    if (doc->amlState_ == QStringLiteral("running")) {
+        showMessage(QStringLiteral("info"), trApp("ACPICA/AML analysis is already running for this image."));
+        return;
+    }
+    if (doc->acpi_.tables.empty()) {
+        showMessage(QStringLiteral("info"), trApp("No ACPI tables are available on the active image for AML analysis."));
+        return;
+    }
+    auto acpi = std::make_shared<AcpiScanResult>(doc->acpi_);
+    AmlAnalysisOptions options;
+    options.useExternal = useExternal;
+    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (!appData.isEmpty()) {
+        const QString runtimeRoot = QDir(appData).absoluteFilePath(QStringLiteral("acpi-runtime"));
+        QDir().mkpath(runtimeRoot);
+        options.tempDir = runtimeRoot;
+    }
+    const QString tag = QStringLiteral("aml:%1").arg(doc->docId);
+    const QPointer<ImageDocument> ptr(doc);
+    doc->amlError_.clear();
+    doc->setAmlState(QStringLiteral("running"), QString());
+    refreshAmlModels();
+    updateInspector();
+    auto result = std::make_shared<AmlAnalysisResult>();
+    startJob(trApp("ACPICA/AML analysis"), tag, [result, acpi, options](const CancellationToken &token, const std::function<void(int, const QString &)> &report) { *result = analyzeAml(*acpi, options, token, [&](uint64_t done, uint64_t total) {
+                                                                                                                                                                       report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 0,
+                                                                                                                                                                              trApp("Analyzing ACPI tables %1/%2...").arg(done).arg(total));
+                                                                                                                                                                   }); }, [this, ptr, result]() {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->applyAmlResult(*result);
+                 if (activeDocument() == ptr.data()) {
+                     refreshAmlModels();
+                     updateAcpiAslText();
+                     emit acpiAslChanged();
+                     if (currentPage_ == QStringLiteral("relationships"))
+                         refreshRelationshipGraph();
+                 }
+                 recordTimeline(QStringLiteral("acpi"), trApp("ACPICA/AML analysis completed"),
+                                QStringLiteral("%1 · %2 object(s) · %3").arg(result->backend).arg(result->objects.size()).arg(result->summary.left(180)));
+                 if (result->ok)
+                     showMessage(QStringLiteral("info"), trApp("ACPI/AML analysis finished: %1").arg(result->summary));
+                 else
+                     showMessage(QStringLiteral("warning"), trApp("ACPI/AML analysis incomplete: %1").arg(result->error));
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->setAmlState(QStringLiteral("failed"), error == QStringLiteral("__fs_cancelled__") ? trApp("ACPICA/AML analysis cancelled.") : error);
+                 if (activeDocument() == ptr.data())
+                     refreshAmlModels();
+                 updateInspector(); });
+}
+
+void AppController::cancelAcpiAmlAnalysis()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc)
+        return;
+    cancelJobsByTag(QStringLiteral("aml:%1").arg(doc->docId));
+}
+
+void AppController::refreshSecurityInventoryModels()
+{
+    ImageDocument *doc = activeDocument();
+    securityInventoryInfo_.clear();
+    securityInventoryInfo_.insert(QStringLiteral("state"), doc ? doc->securityInventoryState_ : QStringLiteral("idle"));
+    securityInventoryInfo_.insert(QStringLiteral("error"), doc ? doc->securityInventoryError_ : QString());
+    QList<QVariantMap> rows;
+    if (doc) {
+        const SecurityInventoryResult &inv = doc->securityInventory_;
+        securityInventoryInfo_.insert(QStringLiteral("summary"), inv.summary);
+        securityInventoryInfo_.insert(QStringLiteral("itemCount"), static_cast<int>(inv.items.size()));
+        securityInventoryInfo_.insert(QStringLiteral("signatureListCount"), inv.signatureListCount);
+        securityInventoryInfo_.insert(QStringLiteral("certificateCount"), inv.certificateCount);
+        securityInventoryInfo_.insert(QStringLiteral("parsedCertificateCount"), inv.parsedCertificateCount);
+        securityInventoryInfo_.insert(QStringLiteral("secureBootReferenceCount"), inv.secureBootReferenceCount);
+        securityInventoryInfo_.insert(QStringLiteral("tpmReferenceCount"), inv.tpmReferenceCount);
+        securityInventoryInfo_.insert(QStringLiteral("firmwareUpdateReferenceCount"), inv.firmwareUpdateReferenceCount);
+        securityInventoryInfo_.insert(QStringLiteral("rollbackReferenceCount"), inv.rollbackReferenceCount);
+        securityInventoryInfo_.insert(QStringLiteral("executableSignatureMetadataCount"), inv.executableSignatureMetadataCount);
+        securityInventoryInfo_.insert(QStringLiteral("securityModuleCount"), inv.securityModuleCount);
+        securityInventoryInfo_.insert(QStringLiteral("acpiReferenceCount"), inv.acpiReferenceCount);
+        securityInventoryInfo_.insert(QStringLiteral("warnings"), inv.warnings);
+        securityInventoryInfo_.insert(QStringLiteral("cryptographicallyVerifiedCount"), 0);
+        securityInventoryInfo_.insert(QStringLiteral("trustEstablishedCount"), 0);
+        securityInventoryInfo_.insert(QStringLiteral("runtimeConfigurationVerifiedCount"), 0);
+        int idx = 0;
+        for (const SecurityInventoryItem &i : inv.items) {
+            if (rows.size() >= 1000)
+                break;
+            const QString fields = i.fields.join(QStringLiteral(" · "));
+            const QString search = i.category + QLatin1Char(' ') + i.label + QLatin1Char(' ') + i.detail + QLatin1Char(' ') + i.parseState + QLatin1Char(' ') + i.confidence + QLatin1Char(' ') + fields + QLatin1Char(' ') + i.provenance + QLatin1Char(' ') + i.fileGuid + QLatin1Char(' ') + i.fileName;
+            rows.append(QVariantMap{
+                {QStringLiteral("index"), idx++},
+                {QStringLiteral("id"), i.id},
+                {QStringLiteral("category"), i.category},
+                {QStringLiteral("label"), i.label},
+                {QStringLiteral("detail"), i.detail},
+                {QStringLiteral("parseState"), i.parseState},
+                {QStringLiteral("confidence"), i.confidence},
+                {QStringLiteral("fileGuid"), i.fileGuid},
+                {QStringLiteral("fileName"), i.fileName},
+                {QStringLiteral("provenance"), i.provenance},
+                {QStringLiteral("offset"), formatOffset(i.offset)},
+                {QStringLiteral("sourceOffset"), formatOffset(i.sourceOffset)},
+                {QStringLiteral("length"), static_cast<double>(i.length)},
+                {QStringLiteral("derived"), i.derived},
+                {QStringLiteral("fields"), fields},
+                {QStringLiteral("search"), search},
+            });
+        }
+    }
+    securityInventoryModel_->setRecords(rows);
+    securityInventoryProxy_->setFilterText(securityInventoryFilter_);
+    emit securityInventoryChanged();
+}
+
+void AppController::setSecurityInventoryFilter(const QString &text)
+{
+    const QString bounded = text.left(160);
+    if (securityInventoryFilter_ == bounded)
+        return;
+    securityInventoryFilter_ = bounded;
+    if (securityInventoryProxy_)
+        securityInventoryProxy_->setFilterText(securityInventoryFilter_);
+    emit securityInventoryChanged();
+}
+
+void AppController::refreshComponentInventoryModels()
+{
+    ImageDocument *doc = activeDocument();
+    componentInventoryInfo_.clear();
+    componentInventoryInfo_.insert(QStringLiteral("state"), doc ? doc->componentInventoryState_ : QStringLiteral("idle"));
+    componentInventoryInfo_.insert(QStringLiteral("error"), doc ? doc->componentInventoryError_ : QString());
+    QList<QVariantMap> rows;
+    if (doc) {
+        const ComponentInventoryResult &inv = doc->componentInventory_;
+        componentInventoryInfo_.insert(QStringLiteral("summary"), inv.summary);
+        componentInventoryInfo_.insert(QStringLiteral("componentCount"), static_cast<int>(inv.components.size()));
+        componentInventoryInfo_.insert(QStringLiteral("confirmedCount"), inv.confirmedCount);
+        componentInventoryInfo_.insert(QStringLiteral("probableCount"), inv.probableCount);
+        componentInventoryInfo_.insert(QStringLiteral("referencedCount"), inv.referencedCount);
+        componentInventoryInfo_.insert(QStringLiteral("unknownCount"), inv.unknownCount);
+        componentInventoryInfo_.insert(QStringLiteral("unknownVersionCount"), inv.unknownVersionCount);
+        componentInventoryInfo_.insert(QStringLiteral("advisoryCount"), static_cast<int>(inv.advisories.size()));
+        componentInventoryInfo_.insert(QStringLiteral("advisoryPotentialCount"), inv.advisoryPotentialCount);
+        componentInventoryInfo_.insert(QStringLiteral("advisoryConfirmedVersionCount"), inv.advisoryConfirmedVersionCount);
+        componentInventoryInfo_.insert(QStringLiteral("referenceDbVersion"), inv.referenceDbVersion);
+        componentInventoryInfo_.insert(QStringLiteral("warnings"), inv.warnings);
+        int idx = 0;
+        for (const ComponentFinding &c : inv.components) {
+            const QString evidence = c.evidence.join(QStringLiteral(" · "));
+            const QString notices = c.observedLicenseNotices.join(QStringLiteral(" · "));
+            const QString adv = c.advisoryIds.join(QStringLiteral(", "));
+            rows.append(QVariantMap{
+                {QStringLiteral("index"), idx++},
+                {QStringLiteral("id"), c.id},
+                {QStringLiteral("name"), c.name},
+                {QStringLiteral("vendor"), c.vendor},
+                {QStringLiteral("componentType"), c.componentType},
+                {QStringLiteral("version"), c.version},
+                {QStringLiteral("versionConfidence"), c.versionConfidence},
+                {QStringLiteral("identificationState"), c.identificationState},
+                {QStringLiteral("confidence"), c.confidence},
+                {QStringLiteral("source"), c.source},
+                {QStringLiteral("evidence"), evidence},
+                {QStringLiteral("licenseNotice"), notices},
+                {QStringLiteral("advisoryIds"), adv},
+                {QStringLiteral("search"), c.id + QLatin1Char(' ') + c.name + QLatin1Char(' ') + c.vendor + QLatin1Char(' ') + c.componentType + QLatin1Char(' ') + c.version + QLatin1Char(' ') + c.identificationState + QLatin1Char(' ') + evidence + QLatin1Char(' ') + notices + QLatin1Char(' ') + adv},
+            });
+        }
+    }
+    componentInventoryModel_->setRecords(rows);
+    componentInventoryProxy_->setFilterText(componentInventoryFilter_);
+    emit componentInventoryChanged();
+}
+
+void AppController::setComponentInventoryFilter(const QString &text)
+{
+    const QString bounded = text.left(160);
+    if (componentInventoryFilter_ == bounded)
+        return;
+    componentInventoryFilter_ = bounded;
+    if (componentInventoryProxy_)
+        componentInventoryProxy_->setFilterText(componentInventoryFilter_);
+    emit componentInventoryChanged();
+}
+
+void AppController::runSecurityInventory()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || !doc->image_) {
+        showMessage(QStringLiteral("warning"), trApp("Open a firmware image before running the security inventory."));
+        return;
+    }
+    if (doc->securityInventoryState_ == QStringLiteral("running")) {
+        showMessage(QStringLiteral("info"), trApp("Security inventory analysis is already running for this image."));
+        return;
+    }
+    auto image = doc->image_;
+    auto acpi = std::make_shared<AcpiScanResult>(doc->acpi_);
+    auto exes = std::make_shared<std::vector<ExecutableInfo>>();
+    for (const ExecutableRecord &r : doc->execRecords_)
+        exes->push_back(r.info);
+    auto aml = std::make_shared<AmlAnalysisResult>(doc->aml_);
+    const QString tag = QStringLiteral("security:%1").arg(doc->docId);
+    const QPointer<ImageDocument> ptr(doc);
+    doc->securityInventoryState_ = QStringLiteral("running");
+    doc->securityInventoryError_.clear();
+    refreshSecurityInventoryModels();
+    auto result = std::make_shared<SecurityInventoryResult>();
+    startJob(trApp("UEFI security inventory"), tag, [result, image, acpi, exes, aml](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(5, trApp("Scanning bounded firmware payloads for security metadata..."));
+                 *result = buildSecurityInventory(*image, *acpi, exes.get(), aml.get(), token, [&](uint64_t done, uint64_t total) {
+                     report(total ? static_cast<int>(10.0 + 85.0 * static_cast<double>(done) / static_cast<double>(total)) : 95, trApp("Scanning security payloads..."));
+                 });
+                 report(100, trApp("Security inventory complete")); }, [this, ptr, result]() {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->applySecurityInventoryResult(*result);
+                 if (activeDocument() == ptr.data()) {
+                     refreshSecurityInventoryModels();
+                     if (currentPage_ == QStringLiteral("relationships"))
+                         refreshRelationshipGraph();
+                 }
+                 recordTimeline(QStringLiteral("security"), trApp("UEFI security inventory completed"),
+                                trApp("%1 item(s) · %2 certificate(s) · 0 verified/trusted/runtime-verified").arg(result->items.size()).arg(result->certificateCount));
+                 showMessage(QStringLiteral("info"), trApp("Security inventory finished: %1 item(s), %2 signature list(s), %3 certificate(s); no signature/trust/runtime verification was performed.").arg(result->items.size()).arg(result->signatureListCount).arg(result->certificateCount));
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->securityInventoryState_ = QStringLiteral("failed");
+                 ptr->securityInventoryError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Security inventory cancelled.") : error;
+                 if (activeDocument() == ptr.data())
+                     refreshSecurityInventoryModels();
+                 updateInspector(); });
+}
+
+void AppController::cancelSecurityInventoryAnalysis()
+{
+    if (ImageDocument *doc = activeDocument())
+        cancelJobsByTag(QStringLiteral("security:%1").arg(doc->docId));
+}
+
+void AppController::runComponentInventory()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || !doc->image_) {
+        showMessage(QStringLiteral("warning"), trApp("Open a firmware image before running third-party component inventory."));
+        return;
+    }
+    if (doc->componentInventoryState_ == QStringLiteral("running")) {
+        showMessage(QStringLiteral("info"), trApp("Component inventory analysis is already running for this image."));
+        return;
+    }
+    auto image = doc->image_;
+    auto acpi = std::make_shared<AcpiScanResult>(doc->acpi_);
+    auto exes = std::make_shared<std::vector<ExecutableInfo>>();
+    for (const ExecutableRecord &r : doc->execRecords_)
+        exes->push_back(r.info);
+    auto aml = std::make_shared<AmlAnalysisResult>(doc->aml_);
+    const QString tag = QStringLiteral("components:%1").arg(doc->docId);
+    const QPointer<ImageDocument> ptr(doc);
+    doc->componentInventoryState_ = QStringLiteral("running");
+    doc->componentInventoryError_.clear();
+    refreshComponentInventoryModels();
+    auto result = std::make_shared<ComponentInventoryResult>();
+    startJob(trApp("Third-party component inventory"), tag, [result, image, acpi, exes, aml](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(5, trApp("Extracting bounded strings and matching local component reference database..."));
+                 ComponentInventoryOptions options;
+                 *result = analyzeComponents(*image, acpi.get(), exes.get(), aml.get(), nullptr, options, token,
+                                             [&](uint64_t done, uint64_t total) {
+                                                 report(total ? static_cast<int>(10.0 + 85.0 * static_cast<double>(done) / static_cast<double>(total)) : 95, trApp("Matching component evidence..."));
+                                             });
+                 report(100, trApp("Component inventory complete")); }, [this, ptr, result]() {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->applyComponentInventoryResult(*result);
+                 if (activeDocument() == ptr.data()) {
+                     refreshComponentInventoryModels();
+                     if (currentPage_ == QStringLiteral("relationships"))
+                         refreshRelationshipGraph();
+                 }
+                 recordTimeline(QStringLiteral("components"), trApp("Component inventory completed"),
+                                trApp("%1 finding(s) · %2 confirmed · %3 probable · %4 referenced").arg(result->components.size()).arg(result->confirmedCount).arg(result->probableCount).arg(result->referencedCount));
+                 showMessage(QStringLiteral("info"), trApp("Component inventory finished: %1").arg(result->summary));
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->componentInventoryState_ = QStringLiteral("failed");
+                 ptr->componentInventoryError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Component inventory cancelled.") : error;
+                 if (activeDocument() == ptr.data())
+                     refreshComponentInventoryModels();
+                 updateInspector(); });
+}
+
+void AppController::cancelComponentInventoryAnalysis()
+{
+    if (ImageDocument *doc = activeDocument())
+        cancelJobsByTag(QStringLiteral("components:%1").arg(doc->docId));
+}
+
+void AppController::exportSbomDialog(const QString &format)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("Open an image before exporting an SBOM."));
+        return;
+    }
+    if (doc->componentInventoryState_ != QStringLiteral("done")) {
+        showMessage(QStringLiteral("warning"), trApp("Run the component inventory before exporting an SBOM."));
+        return;
+    }
+    const QString fmt = format.trimmed().toLower();
+    QString ext = QStringLiteral("json");
+    QString tag = QStringLiteral("components");
+    if (fmt == QStringLiteral("spdx")) {
+        ext = QStringLiteral("spdx.json");
+        tag = QStringLiteral("spdx");
+    } else if (fmt == QStringLiteral("cyclonedx")) {
+        ext = QStringLiteral("cdx.json");
+        tag = QStringLiteral("cyclonedx");
+    } else if (fmt != QStringLiteral("json")) {
+        showMessage(QStringLiteral("warning"), trApp("Unsupported SBOM format '%1'. Use spdx, cyclonedx or json.").arg(format));
+        return;
+    }
+    const QString suggested = QFileInfo(doc->name_).completeBaseName() + QStringLiteral("_sbom.") + ext;
+    const QString path = chooseSaveFile(trApp("Export %1 SBOM").arg(tag), QDir::home().filePath(suggested), trApp("JSON SBOM documents (*.json)"));
+    if (path.isEmpty())
+        return;
+    exportSbomToPath(fmt, path);
+}
+
+void AppController::exportSbomToPath(const QString &format, const QString &path)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || doc->componentInventoryState_ != QStringLiteral("done")) {
+        showMessage(QStringLiteral("warning"), trApp("Run the component inventory before exporting an SBOM."));
+        return;
+    }
+    const QString fmt = format.trimmed().toLower();
+    QByteArray bytes;
+    QString err;
+    QString exportKey;
+    if (fmt == QStringLiteral("spdx")) {
+        exportKey = QStringLiteral("spdx");
+        bytes = exportSpdxSbom(doc->componentInventory_, doc->name_, doc->sha256_, SbomOptions{});
+        if (!validateSpdxSbom(bytes, &err)) {
+            showMessage(QStringLiteral("error"), trApp("Generated SPDX SBOM failed validation: %1").arg(err));
+            return;
+        }
+    } else if (fmt == QStringLiteral("cyclonedx")) {
+        exportKey = QStringLiteral("cyclonedx");
+        bytes = exportCycloneDxSbom(doc->componentInventory_, doc->name_, doc->sha256_, SbomOptions{});
+        if (!validateCycloneDxSbom(bytes, &err)) {
+            showMessage(QStringLiteral("error"), trApp("Generated CycloneDX SBOM failed validation: %1").arg(err));
+            return;
+        }
+    } else if (fmt == QStringLiteral("json")) {
+        exportKey = QStringLiteral("component-inventory");
+        bytes = QJsonDocument(componentInventoryToJson(doc->componentInventory_, doc->name_, doc->sha256_)).toJson(QJsonDocument::Indented);
+    } else {
+        showMessage(QStringLiteral("warning"), trApp("Unsupported SBOM format '%1'. Use spdx, cyclonedx or json.").arg(format));
+        return;
+    }
+    if (!writeReportFile(path, bytes, true, &err)) {
+        showMessage(QStringLiteral("error"), trApp("SBOM export failed: %1").arg(err));
+        return;
+    }
+    if (ProjectStore *docStore = storeForDocument(doc)) {
+        QString dbErr;
+        docStore->addExportRecord(doc->sha256_, exportKey, path, &dbErr);
+        refreshProjectModels();
+    }
+    recordTimeline(QStringLiteral("export"), trApp("Exported %1 SBOM").arg(exportKey), path);
+    showMessage(QStringLiteral("info"), trApp("Exported %1 SBOM (%2 bytes) to %3").arg(exportKey).arg(bytes.size()).arg(path));
 }
 
 void AppController::selectExecutableRow(int row)
@@ -3037,6 +3906,9 @@ void AppController::refreshRelationshipGraph()
     inputs.imageLabel = doc->name_;
     inputs.imageSha256 = doc->sha256_;
     inputs.acpi = &doc->acpi_;
+    inputs.aml = doc->amlState_ == QStringLiteral("done") ? &doc->aml_ : nullptr;
+    inputs.security = doc->securityInventoryState_ == QStringLiteral("done") ? &doc->securityInventory_ : nullptr;
+    inputs.components = doc->componentInventoryState_ == QStringLiteral("done") ? &doc->componentInventory_ : nullptr;
     inputs.ghidra = &doc->ghidraAnalyses_;
     if (structReady_) {
         ImageDocument *other = nullptr;
@@ -3051,13 +3923,13 @@ void AppController::refreshRelationshipGraph()
             inputs.comparison = &structResult_;
         }
     }
-    if (project_.isOpen() && doc->projectImageId > 0) {
+    if (ProjectStore *docStore = storeForDocument(doc)) {
         QString err;
-        for (const ProjectBookmark &b : project_.bookmarks(doc->projectImageId, &err)) {
+        for (const ProjectBookmark &b : docStore->bookmarks(doc->projectImageId, &err)) {
             if (!b.nodeKey.isEmpty())
                 inputs.annotations[b.nodeKey].append(b.label.isEmpty() ? trApp("Bookmark") : b.label);
         }
-        for (const ProjectNote &n : project_.notes(doc->projectImageId, &err)) {
+        for (const ProjectNote &n : docStore->notes(doc->projectImageId, &err)) {
             if (!n.nodeKey.isEmpty() && !n.text.trimmed().isEmpty())
                 inputs.annotations[n.nodeKey].append(n.text.trimmed());
         }
@@ -3477,7 +4349,8 @@ void AppController::saveInspectorNote(const QString &text)
         showMessage(QStringLiteral("warning"), trApp("Select a firmware tree node before saving a note."));
         return;
     }
-    if (!project_.isOpen() || doc->projectImageId <= 0) {
+    ProjectStore *docStore = storeForDocument(doc);
+    if (!docStore) {
         showMessage(QStringLiteral("warning"), trApp("Open a project and add this image to the project before saving notes."));
         return;
     }
@@ -3490,7 +4363,7 @@ void AppController::saveInspectorNote(const QString &text)
         return;
     }
     QString err;
-    if (!project_.addNote(doc->projectImageId, inspectorKey_, trimmed, &err)) {
+    if (!docStore->addNote(doc->projectImageId, inspectorKey_, trimmed, &err)) {
         showMessage(QStringLiteral("error"), err);
         return;
     }
@@ -3601,20 +4474,20 @@ void AppController::inspectorAction(const QString &actionId)
         QSet<QString> marks = doc->treeModel_->bookmarkedKeys();
         if (exists) {
             marks.remove(inspectorKey_);
-            if (project_.isOpen() && doc->projectImageId > 0) {
+            if (ProjectStore *docStore = storeForDocument(doc)) {
                 QString err;
-                for (const ProjectBookmark &b : project_.bookmarks(doc->projectImageId, &err)) {
+                for (const ProjectBookmark &b : docStore->bookmarks(doc->projectImageId, &err)) {
                     if (b.nodeKey == inspectorKey_) {
-                        project_.removeBookmark(b.id, &err);
+                        docStore->removeBookmark(b.id, &err);
                         break;
                     }
                 }
             }
         } else {
             marks.insert(inspectorKey_);
-            if (project_.isOpen() && doc->projectImageId > 0) {
+            if (ProjectStore *docStore = storeForDocument(doc)) {
                 QString err;
-                if (!project_.addBookmark(doc->projectImageId, inspectorKey_, doc->treeModel_->nodeInfo(doc->treeModel_->currentNodeId()).value(QStringLiteral("name")).toString(), &err))
+                if (!docStore->addBookmark(doc->projectImageId, inspectorKey_, doc->treeModel_->nodeInfo(doc->treeModel_->currentNodeId()).value(QStringLiteral("name")).toString(), &err))
                     showMessage(QStringLiteral("warning"), trApp("Bookmark kept in memory only: %1").arg(err));
             }
         }
@@ -3930,7 +4803,7 @@ void AppController::hexPrevHit()
 
 void AppController::saveHexSearch()
 {
-    if (!project_.isOpen()) {
+    if (!projectStore().isOpen()) {
         showMessage(QStringLiteral("warning"), trApp("Open a project before saving search queries."));
         return;
     }
@@ -3940,7 +4813,7 @@ void AppController::saveHexSearch()
     }
     QString err;
     const QString name = trApp("Hex search: %1").arg(lastHexQuery_.left(40));
-    if (!project_.addSavedSearch(name, lastHexQuery_, lastHexMode_.isEmpty() ? QStringLiteral("hex") : lastHexMode_, &err)) {
+    if (!projectStore().addSavedSearch(name, lastHexQuery_, lastHexMode_.isEmpty() ? QStringLiteral("hex") : lastHexMode_, &err)) {
         showMessage(QStringLiteral("error"), err);
         return;
     }
@@ -4072,6 +4945,13 @@ void AppController::refreshBaseline()
                  ptr->applyAcpiResult(*acpi);
                  ptr->applyExecutablesResult(*records);
                  rebuildDocFindings(ptr.data());
+                 if (activeDocument() == ptr.data()) {
+                     refreshAmlModels();
+                     refreshSecurityInventoryModels();
+                     refreshComponentInventoryModels();
+                     updateAcpiAslText();
+                     emit acpiAslChanged();
+                 }
                  showMessage(QStringLiteral("info"), trApp("Baseline review refreshed: %1 ACPI table(s), %2 executable(s), %3 finding(s).")
                                  .arg(ptr->acpi_.tables.size()).arg(ptr->execRecords_.size()).arg(ptr->findings_.size())); }, [ptr](const QString &error) {
                  if (!ptr || ptr->closed) return;
@@ -4126,6 +5006,622 @@ void AppController::setGhidraInstallDir(const QString &dir)
     saveSetting(QStringLiteral("ghidra/installDir"), ghidraInstallDir_);
     checkGhidraInstallation();
     emit ghidraSettingsChanged();
+}
+
+QVariantList AppController::ghidraBatchProfilesFromSettings() const
+{
+    QVariantList profiles;
+    const QString raw = settings_.value(QStringLiteral("ghidra/batchProfiles")).toString();
+    if (!raw.isEmpty()) {
+        const QJsonDocument doc = QJsonDocument::fromJson(raw.toUtf8());
+        if (doc.isArray()) {
+            for (const QJsonValue &v : doc.array()) {
+                const QJsonObject o = v.toObject();
+                const QString name = o.value(QStringLiteral("name")).toString().trimmed().left(64);
+                if (name.isEmpty())
+                    continue;
+                QVariantMap m;
+                m.insert(QStringLiteral("name"), name);
+                const QString params = o.contains(QStringLiteral("analysisParameters"))
+                                           ? o.value(QStringLiteral("analysisParameters")).toString()
+                                           : QStringLiteral("default");
+                m.insert(QStringLiteral("analysisParameters"), params.trimmed().isEmpty() ? QStringLiteral("default") : params.trimmed().left(128));
+                m.insert(QStringLiteral("maxConcurrency"), std::clamp(o.contains(QStringLiteral("maxConcurrency")) ? o.value(QStringLiteral("maxConcurrency")).toInt() : 2, 1, 4));
+                m.insert(QStringLiteral("timeoutMs"), std::clamp(o.contains(QStringLiteral("timeoutMs")) ? o.value(QStringLiteral("timeoutMs")).toInt() : 300000, 1000, 3600000));
+                m.insert(QStringLiteral("analysisTimeoutSec"), std::clamp(o.contains(QStringLiteral("analysisTimeoutSec")) ? o.value(QStringLiteral("analysisTimeoutSec")).toInt() : 180, 5, 3600));
+                m.insert(QStringLiteral("useCache"), o.contains(QStringLiteral("useCache")) ? o.value(QStringLiteral("useCache")).toBool() : true);
+                profiles.append(m);
+                if (profiles.size() >= 24)
+                    break;
+            }
+        }
+    }
+    bool hasDefault = false;
+    for (const QVariant &v : profiles) {
+        if (v.toMap().value(QStringLiteral("name")).toString() == QStringLiteral("default"))
+            hasDefault = true;
+    }
+    if (!hasDefault) {
+        QVariantMap def;
+        def.insert(QStringLiteral("name"), QStringLiteral("default"));
+        def.insert(QStringLiteral("analysisParameters"), QStringLiteral("default"));
+        def.insert(QStringLiteral("maxConcurrency"), 2);
+        def.insert(QStringLiteral("timeoutMs"), 300000);
+        def.insert(QStringLiteral("analysisTimeoutSec"), 180);
+        def.insert(QStringLiteral("useCache"), true);
+        profiles.prepend(def);
+    }
+    return profiles;
+}
+
+void AppController::persistGhidraBatchProfiles(const QVariantList &profiles)
+{
+    QJsonArray arr;
+    for (const QVariant &v : profiles) {
+        const QVariantMap m = v.toMap();
+        QJsonObject o;
+        o.insert(QStringLiteral("name"), m.value(QStringLiteral("name")).toString());
+        o.insert(QStringLiteral("analysisParameters"), m.value(QStringLiteral("analysisParameters")).toString());
+        o.insert(QStringLiteral("maxConcurrency"), m.value(QStringLiteral("maxConcurrency"), 2).toInt());
+        o.insert(QStringLiteral("timeoutMs"), m.value(QStringLiteral("timeoutMs"), 300000).toInt());
+        o.insert(QStringLiteral("analysisTimeoutSec"), m.value(QStringLiteral("analysisTimeoutSec"), 180).toInt());
+        o.insert(QStringLiteral("useCache"), m.value(QStringLiteral("useCache"), true).toBool());
+        arr.append(o);
+    }
+    settings_.setValue(QStringLiteral("ghidra/batchProfiles"), QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact)));
+    settings_.sync();
+}
+
+void AppController::setGhidraBatchHistorySearch(const QString &text)
+{
+    const QString bounded = text.trimmed().left(128);
+    if (ghidraBatchHistorySearch_ == bounded)
+        return;
+    ghidraBatchHistorySearch_ = bounded;
+    refreshGhidraBatchHistoryModel();
+}
+
+void AppController::refreshGhidraBatchHistoryModel()
+{
+    if (!ghidraBatchHistoryModel_)
+        return;
+    QList<QVariantMap> rows;
+    int idx = 0;
+    const QString needle = ghidraBatchHistorySearch_.trimmed();
+    for (const QVariant &v : ghidraBatchHistory_) {
+        const QVariantMap m = v.toMap();
+        if (!needle.isEmpty()) {
+            const QString hay = QStringLiteral("%1 %2 %3 %4 %5")
+                                    .arg(m.value(QStringLiteral("imageLabel")).toString(),
+                                         m.value(QStringLiteral("profileName")).toString(),
+                                         m.value(QStringLiteral("summary")).toString(),
+                                         m.value(QStringLiteral("state")).toString(),
+                                         m.value(QStringLiteral("detail")).toString());
+            if (!hay.contains(needle, Qt::CaseInsensitive))
+                continue;
+        }
+        QVariantMap row = m;
+        row.insert(QStringLiteral("index"), idx++);
+        rows.append(row);
+    }
+    ghidraBatchHistoryModel_->setRecords(rows);
+    emit ghidraBatchHistoryChanged();
+}
+
+void AppController::refreshGhidraBatchModels()
+{
+    if (!ghidraBatchModel_)
+        return;
+    ImageDocument *doc = activeDocument();
+    QList<QVariantMap> rows;
+    int selectionCount = 0;
+    QHash<QString, QVariantMap> resultByKey;
+    for (const GhidraBatchItemResult &item : ghidraBatch_.items) {
+        QVariantMap m;
+        m.insert(QStringLiteral("state"), item.state);
+        m.insert(QStringLiteral("stateDetail"), item.stateDetail);
+        m.insert(QStringLiteral("functionCount"), static_cast<int>(item.result.functions.size()));
+        m.insert(QStringLiteral("cacheHit"), item.result.cacheHit);
+        resultByKey.insert(item.executableName + QLatin1Char('|') + item.moduleGuid, m);
+    }
+    if (doc) {
+        for (int i = 0; i < static_cast<int>(doc->execRecords_.size()); ++i) {
+            const ExecutableRecord &rec = doc->execRecords_[static_cast<size_t>(i)];
+            const QString name = rec.node ? rec.node->name : doc->name_;
+            const QString guid = rec.node && rec.node->guid ? QString::fromStdString(rec.node->guid->toString()) : QString();
+            const bool selected = doc->ghidraBatchSelection_.contains(i);
+            if (selected)
+                ++selectionCount;
+            const QVariantMap last = resultByKey.value((name.isEmpty() ? doc->name_ : name) + QLatin1Char('|') + guid);
+            rows.append(QVariantMap{
+                {QStringLiteral("index"), i},
+                {QStringLiteral("name"), name.isEmpty() ? (guid.isEmpty() ? trApp("Embedded executable") : guid) : name},
+                {QStringLiteral("guid"), guid},
+                {QStringLiteral("format"), rec.info.format},
+                {QStringLiteral("arch"), rec.info.arch},
+                {QStringLiteral("size"), static_cast<qulonglong>(rec.info.size)},
+                {QStringLiteral("selected"), selected},
+                {QStringLiteral("state"), last.value(QStringLiteral("state"))},
+                {QStringLiteral("stateDetail"), last.value(QStringLiteral("stateDetail"))},
+                {QStringLiteral("functionCount"), last.value(QStringLiteral("functionCount"))},
+                {QStringLiteral("cacheHit"), last.value(QStringLiteral("cacheHit"))},
+                {QStringLiteral("offset"), formatOffset(rec.node ? rec.node->physicalOffset : 0)},
+            });
+        }
+    }
+    ghidraBatchModel_->setRecords(rows);
+    ghidraBatchInfo_.clear();
+    ghidraBatchInfo_.insert(QStringLiteral("state"), ghidraBatchState_);
+    ghidraBatchInfo_.insert(QStringLiteral("error"), ghidraBatchError_);
+    ghidraBatchInfo_.insert(QStringLiteral("profileName"), ghidraBatchProfileName_);
+    ghidraBatchInfo_.insert(QStringLiteral("maxConcurrency"), ghidraBatchConcurrency_);
+    ghidraBatchInfo_.insert(QStringLiteral("useCache"), ghidraBatchUseCache_);
+    ghidraBatchInfo_.insert(QStringLiteral("analysisParameters"), ghidraBatchAnalysisParameters_);
+    ghidraBatchInfo_.insert(QStringLiteral("timeoutMs"), ghidraBatchTimeoutMs_);
+    ghidraBatchInfo_.insert(QStringLiteral("analysisTimeoutSec"), ghidraBatchAnalysisTimeoutSec_);
+    ghidraBatchInfo_.insert(QStringLiteral("selectionCount"), selectionCount);
+    ghidraBatchInfo_.insert(QStringLiteral("candidateCount"), static_cast<int>(rows.size()));
+    ghidraBatchInfo_.insert(QStringLiteral("succeeded"), ghidraBatch_.succeeded);
+    ghidraBatchInfo_.insert(QStringLiteral("cached"), ghidraBatch_.cached);
+    ghidraBatchInfo_.insert(QStringLiteral("failed"), ghidraBatch_.failed);
+    ghidraBatchInfo_.insert(QStringLiteral("unsupported"), ghidraBatch_.unsupported);
+    ghidraBatchInfo_.insert(QStringLiteral("cancelled"), ghidraBatch_.cancelledCount);
+    ghidraBatchInfo_.insert(QStringLiteral("durationMs"), static_cast<double>(ghidraBatch_.durationMs));
+    ghidraBatchInfo_.insert(QStringLiteral("summary"),
+                            ghidraBatchState_ == QStringLiteral("idle")
+                                ? trApp("Select one or more executable modules to run bounded-concurrency Ghidra headless analysis.")
+                                : trApp("Batch %1: %2 succeeded, %3 cached, %4 failed, %5 unsupported, %6 cancelled · %7 ms")
+                                      .arg(ghidraBatchState_)
+                                      .arg(ghidraBatch_.succeeded)
+                                      .arg(ghidraBatch_.cached)
+                                      .arg(ghidraBatch_.failed)
+                                      .arg(ghidraBatch_.unsupported)
+                                      .arg(ghidraBatch_.cancelledCount)
+                                      .arg(ghidraBatch_.durationMs));
+    emit ghidraBatchChanged();
+}
+
+void AppController::setGhidraBatchModuleSelected(int execIndex, bool selected)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || execIndex < 0 || execIndex >= static_cast<int>(doc->execRecords_.size()))
+        return;
+    if (selected)
+        doc->ghidraBatchSelection_.insert(execIndex);
+    else
+        doc->ghidraBatchSelection_.remove(execIndex);
+    refreshGhidraBatchModels();
+}
+
+void AppController::selectAllGhidraBatchModules(bool selected)
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc)
+        return;
+    if (selected) {
+        for (int i = 0; i < static_cast<int>(doc->execRecords_.size()); ++i)
+            doc->ghidraBatchSelection_.insert(i);
+    } else {
+        doc->ghidraBatchSelection_.clear();
+    }
+    refreshGhidraBatchModels();
+}
+
+void AppController::setGhidraBatchConcurrency(int concurrency)
+{
+    ghidraBatchConcurrency_ = std::clamp(concurrency, 1, 4);
+    refreshGhidraBatchModels();
+}
+
+void AppController::setGhidraBatchUseCache(bool enabled)
+{
+    ghidraBatchUseCache_ = enabled;
+    refreshGhidraBatchModels();
+}
+
+void AppController::setGhidraBatchAnalysisParameters(const QString &parameters)
+{
+    ghidraBatchAnalysisParameters_ = parameters.trimmed().isEmpty() ? QStringLiteral("default") : parameters.trimmed().left(128);
+    refreshGhidraBatchModels();
+}
+
+void AppController::setGhidraBatchTimeoutMs(int timeoutMs)
+{
+    ghidraBatchTimeoutMs_ = std::clamp(timeoutMs, 1000, 3600000);
+    refreshGhidraBatchModels();
+}
+
+void AppController::setGhidraBatchAnalysisTimeoutSec(int seconds)
+{
+    ghidraBatchAnalysisTimeoutSec_ = std::clamp(seconds, 5, 3600);
+    refreshGhidraBatchModels();
+}
+
+bool AppController::saveGhidraBatchProfile(const QString &name)
+{
+    const QString trimmed = name.trimmed().left(64);
+    if (trimmed.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trApp("Enter a profile name to save the Ghidra batch settings."));
+        return false;
+    }
+    QVariantList profiles = ghidraBatchProfilesFromSettings();
+    QVariantMap m;
+    m.insert(QStringLiteral("name"), trimmed);
+    m.insert(QStringLiteral("analysisParameters"), ghidraBatchAnalysisParameters_);
+    m.insert(QStringLiteral("maxConcurrency"), ghidraBatchConcurrency_);
+    m.insert(QStringLiteral("timeoutMs"), ghidraBatchTimeoutMs_);
+    m.insert(QStringLiteral("analysisTimeoutSec"), ghidraBatchAnalysisTimeoutSec_);
+    m.insert(QStringLiteral("useCache"), ghidraBatchUseCache_);
+    bool replaced = false;
+    for (int i = 0; i < profiles.size(); ++i) {
+        if (profiles[i].toMap().value(QStringLiteral("name")).toString() == trimmed) {
+            profiles[i] = m;
+            replaced = true;
+            break;
+        }
+    }
+    if (!replaced) {
+        if (profiles.size() >= 24) {
+            showMessage(QStringLiteral("warning"), trApp("At most 24 Ghidra batch profiles can be stored."));
+            return false;
+        }
+        profiles.append(m);
+    }
+    ghidraBatchProfiles_ = profiles;
+    persistGhidraBatchProfiles(profiles);
+    ghidraBatchProfileName_ = trimmed;
+    refreshGhidraBatchModels();
+    showMessage(QStringLiteral("info"), trApp("Saved Ghidra batch profile '%1'.").arg(trimmed));
+    return true;
+}
+
+bool AppController::applyGhidraBatchProfile(const QString &name)
+{
+    for (const QVariant &v : ghidraBatchProfilesFromSettings()) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("name")).toString() != name)
+            continue;
+        ghidraBatchProfileName_ = name;
+        ghidraBatchAnalysisParameters_ = m.value(QStringLiteral("analysisParameters")).toString();
+        ghidraBatchConcurrency_ = std::clamp(m.value(QStringLiteral("maxConcurrency"), 2).toInt(), 1, 4);
+        ghidraBatchTimeoutMs_ = std::clamp(m.value(QStringLiteral("timeoutMs"), 300000).toInt(), 1000, 3600000);
+        ghidraBatchAnalysisTimeoutSec_ = std::clamp(m.value(QStringLiteral("analysisTimeoutSec"), 180).toInt(), 5, 3600);
+        ghidraBatchUseCache_ = m.value(QStringLiteral("useCache"), true).toBool();
+        refreshGhidraBatchModels();
+        return true;
+    }
+    return false;
+}
+
+bool AppController::removeGhidraBatchProfile(const QString &name)
+{
+    if (name == QStringLiteral("default"))
+        return false;
+    QVariantList kept;
+    bool removed = false;
+    for (const QVariant &v : ghidraBatchProfilesFromSettings()) {
+        if (v.toMap().value(QStringLiteral("name")).toString() == name) {
+            removed = true;
+            continue;
+        }
+        kept.append(v);
+    }
+    if (!removed)
+        return false;
+    ghidraBatchProfiles_ = kept;
+    persistGhidraBatchProfiles(kept);
+    if (ghidraBatchProfileName_ == name) {
+        ghidraBatchProfileName_ = QStringLiteral("default");
+        applyGhidraBatchProfile(QStringLiteral("default"));
+    } else {
+        refreshGhidraBatchModels();
+    }
+    return true;
+}
+
+void AppController::runGhidraBatchOnSelection()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("Open a firmware image before running a Ghidra batch."));
+        return;
+    }
+    if (ghidraBatchState_ == QStringLiteral("running") || ghidraBatchState_ == QStringLiteral("paused")) {
+        showMessage(QStringLiteral("info"), trApp("A Ghidra batch is already running for this image."));
+        return;
+    }
+    const GhidraInstallationInfo install = discoverGhidra(ghidraInstallDir_);
+    if (!install.valid) {
+        showMessage(QStringLiteral("warning"), trApp("Ghidra is unavailable: %1").arg(install.error));
+        return;
+    }
+    if (doc->ghidraBatchSelection_.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trApp("Select at least one executable module for the Ghidra batch."));
+        return;
+    }
+    GhidraBatchRequest request;
+    request.installDir = ghidraInstallDir_;
+    request.imageSha256 = doc->sha256_;
+    request.imageLabel = doc->name_;
+    request.baseDataDir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).absoluteFilePath(QStringLiteral("ghidra-work"));
+    request.profile.name = ghidraBatchProfileName_;
+    request.profile.analysisParameters = ghidraBatchAnalysisParameters_;
+    request.profile.maxConcurrency = ghidraBatchConcurrency_;
+    request.profile.timeoutMs = ghidraBatchTimeoutMs_;
+    request.profile.analysisTimeoutSec = ghidraBatchAnalysisTimeoutSec_;
+    request.profile.useCache = ghidraBatchUseCache_;
+    QList<int> selected = doc->ghidraBatchSelection_.values();
+    std::sort(selected.begin(), selected.end());
+    for (int idx : selected) {
+        if (idx < 0 || idx >= static_cast<int>(doc->execRecords_.size()))
+            continue;
+        const ExecutableRecord &rec = doc->execRecords_[static_cast<size_t>(idx)];
+        const uint64_t payloadSize = rec.node ? rec.node->payloadSize() : doc->fileSource_->size();
+        GhidraBatchItem item;
+        item.executableName = rec.node ? rec.node->name : doc->name_;
+        if (item.executableName.isEmpty())
+            item.executableName = rec.node && rec.node->guid ? QString::fromStdString(rec.node->guid->toString()) : doc->name_;
+        item.moduleGuid = rec.node && rec.node->guid ? QString::fromStdString(rec.node->guid->toString()) : QString();
+        item.executable = rec.info;
+        item.provenance = rec.node ? rec.node->provenance : trApp("Original image bytes");
+        item.nodeSourceKind = (rec.node && rec.node->derived) ? QStringLiteral("derived") : QStringLiteral("original");
+        item.nodePhysicalOffset = rec.node ? rec.node->physicalOffset : 0;
+        item.nodeLogicalOffset = rec.node ? rec.node->logicalOffset : 0;
+        item.nodeSize = rec.node ? rec.node->size : payloadSize;
+        if (payloadSize <= 64ULL * 1024 * 1024) {
+            if (rec.node && rec.node->source)
+                item.payload = toQByteArray(rec.node->source->read(rec.node->payloadOffset(), rec.node->payloadSize()));
+            else
+                item.payload = toQByteArray(doc->fileSource_->all());
+        }
+        request.items.push_back(std::move(item));
+    }
+    if (request.items.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trApp("No selectable executable modules remain for the Ghidra batch."));
+        return;
+    }
+    ghidraBatchPause_->store(false);
+    ghidraBatch_ = GhidraBatchResult{};
+    ghidraBatchState_ = QStringLiteral("running");
+    ghidraBatchError_.clear();
+    refreshGhidraBatchModels();
+    const QString tag = QStringLiteral("ghidrabatch:%1").arg(doc->docId);
+    const QPointer<ImageDocument> ptr(doc);
+    auto result = std::make_shared<GhidraBatchResult>();
+    auto pauseGate = ghidraBatchPause_;
+    const QString profileLabel = request.profile.name;
+    startJob(trApp("Ghidra multi-module batch: %1 module(s)").arg(request.items.size()).arg(request.profile.maxConcurrency), tag, [result, request, pauseGate](const CancellationToken &token, const std::function<void(int, const QString &)> &report) { *result = runGhidraBatch(request, token, pauseGate, [&](uint64_t done, uint64_t total) {
+                                                                                                                                                                                                                                                              report(total ? static_cast<int>(100.0 * static_cast<double>(done) / static_cast<double>(total)) : 0,
+                                                                                                                                                                                                                                                                     QStringLiteral("Ghidra batch %1/%2 module(s) complete").arg(done).arg(total));
+                                                                                                                                                                                                                                                          }); }, [this, ptr, result, profileLabel]() {
+                 if (ghidraBatchState_ == QStringLiteral("cancelling") || ghidraBatchState_ == QStringLiteral("running") || ghidraBatchState_ == QStringLiteral("paused"))
+                     ghidraBatchState_ = result->cancelled ? QStringLiteral("cancelled") : (result->ok ? QStringLiteral("done") : QStringLiteral("failed"));
+                 ghidraBatch_ = *result;
+                 ghidraBatchError_ = result->error;
+                 int imported = 0;
+                 if (ptr && !ptr->closed) {
+                     for (const GhidraBatchItemResult &item : result->items) {
+                         if (item.state == QStringLiteral("done") || item.state == QStringLiteral("cached")) {
+                             if (item.result.ok) {
+                                 ptr->applyGhidraResult(item.result);
+                                 ++imported;
+                             }
+                         }
+                     }
+                     if (imported == 0 && ptr->ghidraAnalyses_.empty() && !result->items.isEmpty()) {
+                         const GhidraBatchItemResult &first = result->items.front();
+                         ptr->setGhidraState(QStringLiteral("failed"), first.stateDetail.isEmpty() ? result->error : first.stateDetail);
+                     }
+                     if (imported > 0)
+                         indexDocumentKnowledge(ptr.data(), false);
+                     QString err;
+                     if (ProjectStore *docStore = storeForDocument(ptr.data())) {
+                         QJsonObject detail;
+                         detail.insert(QStringLiteral("profile"), profileLabel);
+                         detail.insert(QStringLiteral("succeeded"), result->succeeded);
+                         detail.insert(QStringLiteral("cached"), result->cached);
+                         detail.insert(QStringLiteral("failed"), result->failed);
+                         detail.insert(QStringLiteral("unsupported"), result->unsupported);
+                         detail.insert(QStringLiteral("cancelled"), result->cancelledCount);
+                         detail.insert(QStringLiteral("imported"), imported);
+                         detail.insert(QStringLiteral("durationMs"), static_cast<double>(result->durationMs));
+                         docStore->addAnalysisHistory(ptr->sha256_, QStringLiteral("ghidra-batch"), ghidraBatchState_,
+                                                      QString::fromUtf8(QJsonDocument(detail).toJson(QJsonDocument::Compact)),
+                                                      trApp("Ghidra headless batch profile %1").arg(profileLabel), &err);
+                     }
+                 }
+                 QVariantMap hist;
+                 hist.insert(QStringLiteral("time"), QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss")));
+                 hist.insert(QStringLiteral("imageLabel"), ptr ? ptr->name_ : QString());
+                 hist.insert(QStringLiteral("profileName"), profileLabel);
+                 hist.insert(QStringLiteral("succeeded"), result->succeeded);
+                 hist.insert(QStringLiteral("cached"), result->cached);
+                 hist.insert(QStringLiteral("failed"), result->failed);
+                 hist.insert(QStringLiteral("unsupported"), result->unsupported);
+                 hist.insert(QStringLiteral("cancelled"), result->cancelledCount);
+                 hist.insert(QStringLiteral("durationMs"), static_cast<double>(result->durationMs));
+                 hist.insert(QStringLiteral("state"), ghidraBatchState_);
+                 hist.insert(QStringLiteral("detail"), result->error);
+                 hist.insert(QStringLiteral("summary"), trApp("%1 done, %2 cached, %3 failed, %4 unsupported, %5 cancelled · imported %6 · %7 ms")
+                                                            .arg(result->succeeded).arg(result->cached).arg(result->failed)
+                                                            .arg(result->unsupported).arg(result->cancelledCount).arg(imported).arg(result->durationMs));
+                 ghidraBatchHistory_.prepend(hist);
+                 while (ghidraBatchHistory_.size() > 50)
+                 ghidraBatchHistory_.removeLast();
+                 refreshGhidraBatchModels();
+                 refreshGhidraBatchHistoryModel();
+                 refreshGhidraProjects();
+                 if (currentPage_ == QStringLiteral("relationships"))
+                     refreshRelationshipGraph();
+                 recordTimeline(QStringLiteral("ghidra"), trApp("Ghidra batch finished: %1").arg(ghidraBatchState_),
+                                trApp("%1 imported · %2 cached · %3 failed · %4 unsupported").arg(imported).arg(result->cached).arg(result->failed).arg(result->unsupported));
+                 showMessage(result->cancelled ? QStringLiteral("warning") : (result->failed > 0 ? QStringLiteral("warning") : QStringLiteral("info")),
+                             trApp("Ghidra batch %1: %2 module(s) imported, %3 cached, %4 failed, %5 unsupported, %6 cancelled.")
+                                 .arg(ghidraBatchState_)
+                                 .arg(imported).arg(result->cached).arg(result->failed).arg(result->unsupported).arg(result->cancelledCount));
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 ghidraBatchState_ = error == QStringLiteral("__fs_cancelled__") ? QStringLiteral("cancelled") : QStringLiteral("failed");
+                 ghidraBatchError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Ghidra batch cancelled.") : error;
+                 ghidraBatch_.error = ghidraBatchError_;
+                 refreshGhidraBatchModels();
+                 showMessage(QStringLiteral("error"), trApp("Ghidra batch failed: %1").arg(ghidraBatchError_));
+                 if (ptr)
+                     updateInspector(); });
+}
+
+void AppController::retryFailedGhidraBatch()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc)
+        return;
+    QSet<int> retry;
+    for (int i = 0; i < static_cast<int>(doc->execRecords_.size()); ++i) {
+        const ExecutableRecord &rec = doc->execRecords_[static_cast<size_t>(i)];
+        const QString name = rec.node ? rec.node->name : doc->name_;
+        const QString guid = rec.node && rec.node->guid ? QString::fromStdString(rec.node->guid->toString()) : QString();
+        for (const GhidraBatchItemResult &item : ghidraBatch_.items) {
+            if (item.executableName == (name.isEmpty() ? doc->name_ : name) && item.moduleGuid == guid &&
+                (item.state == QStringLiteral("failed") || item.state == QStringLiteral("cancelled") || item.state == QStringLiteral("unsupported"))) {
+                retry.insert(i);
+                break;
+            }
+        }
+    }
+    if (retry.isEmpty()) {
+        showMessage(QStringLiteral("info"), trApp("No failed, cancelled or unsupported modules are available to retry."));
+        return;
+    }
+    doc->ghidraBatchSelection_ = retry;
+    refreshGhidraBatchModels();
+    runGhidraBatchOnSelection();
+}
+
+void AppController::pauseGhidraBatch()
+{
+    if (ghidraBatchState_ != QStringLiteral("running"))
+        return;
+    ghidraBatchPause_->store(true);
+    ghidraBatchState_ = QStringLiteral("paused");
+    ghidraBatchError_ = trApp("Batch is paused before starting further modules; in-flight headless modules are bounded by their timeout.");
+    ghidraBatchInfo_.insert(QStringLiteral("state"), ghidraBatchState_);
+    ghidraBatchInfo_.insert(QStringLiteral("error"), ghidraBatchError_);
+    emit ghidraBatchChanged();
+}
+
+void AppController::resumeGhidraBatch()
+{
+    if (ghidraBatchState_ != QStringLiteral("paused"))
+        return;
+    ghidraBatchPause_->store(false);
+    ghidraBatchState_ = QStringLiteral("running");
+    ghidraBatchError_.clear();
+    ghidraBatchInfo_.insert(QStringLiteral("state"), ghidraBatchState_);
+    ghidraBatchInfo_.insert(QStringLiteral("error"), ghidraBatchError_);
+    emit ghidraBatchChanged();
+}
+
+void AppController::cancelGhidraBatch()
+{
+    if (ghidraBatchState_ != QStringLiteral("running") && ghidraBatchState_ != QStringLiteral("paused"))
+        return;
+    ghidraBatchPause_->store(false);
+    ghidraBatchState_ = QStringLiteral("cancelling");
+    if (ImageDocument *doc = activeDocument()) {
+        cancelJobsByTag(QStringLiteral("ghidrabatch:%1").arg(doc->docId));
+        if (doc->closed)
+            return;
+    }
+    ghidraBatchInfo_.insert(QStringLiteral("state"), ghidraBatchState_);
+    emit ghidraBatchChanged();
+}
+
+void AppController::invalidateSelectedGhidraCache()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc)
+        return;
+    const GhidraInstallationInfo install = discoverGhidra(ghidraInstallDir_);
+    const QString baseDir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).absoluteFilePath(QStringLiteral("ghidra-work"));
+    QSet<int> indices = doc->ghidraBatchSelection_;
+    if (indices.isEmpty()) {
+        for (int i = 0; i < static_cast<int>(doc->execRecords_.size()); ++i)
+            indices.insert(i);
+    }
+    if (indices.isEmpty()) {
+        showMessage(QStringLiteral("info"), trApp("No executable modules are available to invalidate from the Ghidra cache."));
+        return;
+    }
+    int invalidated = 0;
+    QStringList errors;
+    for (int idx : indices) {
+        if (idx < 0 || idx >= static_cast<int>(doc->execRecords_.size()))
+            continue;
+        const ExecutableRecord &rec = doc->execRecords_[static_cast<size_t>(idx)];
+        const uint64_t payloadSize = rec.node ? rec.node->payloadSize() : doc->fileSource_->size();
+        if (payloadSize > 64ULL * 1024 * 1024)
+            continue;
+        QByteArray payload;
+        if (rec.node && rec.node->source)
+            payload = toQByteArray(rec.node->source->read(rec.node->payloadOffset(), rec.node->payloadSize()));
+        else
+            payload = toQByteArray(doc->fileSource_->all());
+        const QString sha = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(payload.constData()), static_cast<size_t>(payload.size())));
+        QString err;
+        if (invalidateGhidraCache(baseDir, sha, install.ghidraVersion, ghidraBatchAnalysisParameters_, &err))
+            ++invalidated;
+        else if (!err.isEmpty())
+            errors.append(err);
+    }
+    refreshGhidraProjects();
+    showMessage(errors.isEmpty() ? QStringLiteral("info") : QStringLiteral("warning"),
+                trApp("Invalidated %1 Ghidra cache entr(ies) for the selected module profile%2.")
+                    .arg(invalidated)
+                    .arg(errors.isEmpty() ? QString() : trApp("; issues: %1").arg(errors.mid(0, 3).join(QStringLiteral(" | ")))));
+}
+
+void AppController::clearAllGhidraCache()
+{
+    const QString baseDir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).absoluteFilePath(QStringLiteral("ghidra-work"));
+    QString err;
+    const int removed = clearGhidraCache(baseDir, &err);
+    refreshGhidraProjects();
+    showMessage(err.isEmpty() ? QStringLiteral("info") : QStringLiteral("warning"),
+                err.isEmpty() ? trApp("Cleared %1 application-owned Ghidra cache entr(ies); isolated projects and payload snapshots were preserved.").arg(removed)
+                              : trApp("Ghidra cache cleanup issue after %1 entr(ies): %2").arg(removed).arg(err));
+}
+
+void AppController::refreshGhidraProjects()
+{
+    const QString baseDir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).absoluteFilePath(QStringLiteral("ghidra-work"));
+    QString err;
+    const QVector<GhidraProjectRecord> projects = listGhidraProjects(baseDir, &err);
+    QVariantList out;
+    for (const GhidraProjectRecord &p : projects) {
+        QVariantMap m;
+        m.insert(QStringLiteral("projectName"), p.projectName);
+        m.insert(QStringLiteral("projectDir"), p.projectDir);
+        m.insert(QStringLiteral("modifiedAt"), p.modifiedAt);
+        m.insert(QStringLiteral("hasExport"), p.hasExport);
+        m.insert(QStringLiteral("hasLog"), p.hasLog);
+        out.append(m);
+        if (out.size() >= 100)
+            break;
+    }
+    ghidraProjects_ = out;
+    emit ghidraBatchChanged();
+}
+
+bool AppController::removeGhidraProject(const QString &projectName)
+{
+    const QString baseDir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).absoluteFilePath(QStringLiteral("ghidra-work"));
+    QString err;
+    if (!fs::removeGhidraProject(baseDir, projectName, &err)) {
+        showMessage(QStringLiteral("error"), trApp("Ghidra project cleanup failed: %1").arg(err));
+        return false;
+    }
+    refreshGhidraProjects();
+    showMessage(QStringLiteral("info"), trApp("Removed application-owned Ghidra project '%1'.").arg(projectName));
+    return true;
 }
 
 void AppController::runGhidraOnSelectedExecutable()
@@ -4430,6 +5926,10 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             scope = QStringLiteral("string");
         else if (currentPage_ == QStringLiteral("security"))
             scope = QStringLiteral("finding");
+        else if (currentPage_ == QStringLiteral("securityinventory"))
+            scope = QStringLiteral("securityinventory");
+        else if (currentPage_ == QStringLiteral("components"))
+            scope = QStringLiteral("components");
         else
             scope = QStringLiteral("summary");
     }
@@ -4499,6 +5999,29 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                      .arg(static_cast<int>(doc->findings_.size()));
         if (!doc->image_->warnings.isEmpty())
             lines << trApp("Image-level parser notices: %1").arg(doc->image_->warnings.join(QStringLiteral(" | ")));
+        if (doc->amlState_ == QStringLiteral("done"))
+            lines << trApp("AML namespace analysis: %1 object(s), backend %2, %3 iasl/fallback/failed table(s); static evidence only")
+                         .arg(doc->aml_.objects.size())
+                         .arg(doc->aml_.backend)
+                         .arg(QStringLiteral("%1/%2/%3").arg(doc->aml_.disassembledCount).arg(doc->aml_.fallbackCount).arg(doc->aml_.failedCount));
+        if (doc->securityInventoryState_ == QStringLiteral("done"))
+            lines << trApp("Security inventory: %1 item(s), %2 signature list(s), %3 certificate(s); verified/trusted/runtime = %4/%5/%6")
+                         .arg(doc->securityInventory_.items.size())
+                         .arg(doc->securityInventory_.signatureListCount)
+                         .arg(doc->securityInventory_.certificateCount)
+                         .arg(doc->securityInventory_.cryptographicallyVerifiedCount)
+                         .arg(doc->securityInventory_.trustEstablishedCount)
+                         .arg(doc->securityInventory_.runtimeConfigurationVerifiedCount);
+        if (doc->componentInventoryState_ == QStringLiteral("done"))
+            lines << trApp("Component inventory: %1 finding(s) (%2 confirmed, %3 probable, %4 referenced), %5 advisory match indicator(s); no version/license is invented")
+                         .arg(doc->componentInventory_.components.size())
+                         .arg(doc->componentInventory_.confirmedCount)
+                         .arg(doc->componentInventory_.probableCount)
+                         .arg(doc->componentInventory_.referencedCount)
+                         .arg(doc->componentInventory_.advisories.size());
+        if (semanticResult_.ok)
+            lines << trApp("Semantic comparison: %1; potential functional changes require further investigation and are not vulnerability findings")
+                         .arg(semanticResult_.summary);
         add(QStringLiteral("image:summary"), trApp("Firmware image summary"), lines.join(QLatin1Char('\n')), 10,
             QStringLiteral("imageSha256=%1;size=%2").arg(doc->sha256_).arg(doc->image_->imageSize));
         if (doc->entropyReady && doc->entropy_.ok) {
@@ -4793,6 +6316,43 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
             QStringLiteral("offset=0x%1;length=0x%2;checksum=%3").arg(t.offset, 0, 16).arg(t.declaredLength, 0, 16).arg(t.checksumValid ? QStringLiteral("valid") : QStringLiteral("mismatch")));
         if (!sections.isEmpty() && (!t.checksumValid || t.truncated || !t.warnings.isEmpty()))
             sections.last().confidence = QStringLiteral("probable");
+        if (doc->amlState_ == QStringLiteral("done") && doc->aml_.ok) {
+            QStringList amlLines;
+            amlLines << trApp("AML backend: %1 (external iasl used: %2; version: %3)")
+                            .arg(doc->aml_.backend, doc->aml_.usedExternal ? trApp("yes") : trApp("no"),
+                                 doc->aml_.iaslVersion.isEmpty() ? trApp("not available") : doc->aml_.iaslVersion)
+                     << trApp("Static namespace objects in this table (never executed):");
+            int shown = 0;
+            for (const AmlObject &obj : doc->aml_.objects) {
+                if (obj.tableIndex != selectedAcpiIndex_)
+                    continue;
+                if (shown++ >= 60) {
+                    amlLines << trApp("... further namespace objects omitted from context");
+                    break;
+                }
+                amlLines << QStringLiteral("%1 %2 @ AML %3%4%5%6 | %7")
+                                .arg(obj.kind, obj.name, formatOffset(obj.amlOffset),
+                                     obj.offsetApproximate ? QStringLiteral("~") : QString(),
+                                     obj.powerRelated ? trApp(" [power-related]") : QString(),
+                                     obj.securityRelated ? trApp(" [security-related]") : QString(),
+                                     obj.fromExternalTool ? trApp("ACPICA iasl tool interpretation") : trApp("internal heuristic observation"));
+            }
+            if (shown == 0)
+                amlLines << trApp("No namespace objects were extracted for this table.");
+            amlLines << trApp("Interpretation limit: namespace names and offsets are static observations only; absence of an object or power/security label does not prove safe or malicious behavior.");
+            add(QStringLiteral("acpi:aml:%1").arg(selectedAcpiIndex_), trApp("AML namespace objects for %1").arg(t.signature),
+                amlLines.join(QLatin1Char('\n')), 12,
+                QStringLiteral("acpiTableIndex=%1;backend=%2;objects=%3").arg(selectedAcpiIndex_).arg(doc->aml_.backend).arg(doc->aml_.objects.size()));
+            if (!sections.isEmpty()) {
+                if (doc->aml_.usedExternal) {
+                    sections.last().evidenceType = QStringLiteral("tool_interpretation");
+                    sections.last().confidence = QStringLiteral("tool_interpretation");
+                } else {
+                    sections.last().evidenceType = QStringLiteral("heuristic_observation");
+                    sections.last().confidence = QStringLiteral("heuristic");
+                }
+            }
+        }
     } else if (scope == QStringLiteral("executable")) {
         if (doc->selectedExecutableIndex_ < 0 || doc->executableDetail_.isEmpty()) {
             error = trApp("Select an executable image first.");
@@ -4927,6 +6487,206 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                     .arg(structShaA_, structShaB_)
                     .arg(structResult_.entries.size())
                     .arg(compareDetail_.value(QStringLiteral("oldOffset")).toString(), compareDetail_.value(QStringLiteral("newOffset")).toString()));
+            if (semanticResult_.ok) {
+                QStringList semLines;
+                semLines << trApp("Semantic comparison methodology: %1").arg(semanticResult_.methodology)
+                         << trApp("Summary: %1").arg(semanticResult_.summary)
+                         << trApp("Counts by class: potential functional changes %1, metadata-only %2, recompressed-equivalent (probable) %3, structural %4, moved-unchanged (probable) %5, added %6, removed %7")
+                                .arg(semanticResult_.potentialFunctionalChanges)
+                                .arg(semanticResult_.metadataOnly)
+                                .arg(semanticResult_.recompressedEquivalent)
+                                .arg(semanticResult_.structuralChanges)
+                                .arg(semanticResult_.movedUnchanged)
+                                .arg(semanticResult_.added)
+                                .arg(semanticResult_.removed)
+                         << trApp("ACPI: %1 table(s) modified, %2 unchanged, %3 added, %4 removed; methods added: %5; methods removed: %6")
+                                .arg(semanticResult_.acpiTablesModified)
+                                .arg(semanticResult_.acpiTablesUnchanged)
+                                .arg(semanticResult_.acpiTablesAdded)
+                                .arg(semanticResult_.acpiTablesRemoved)
+                                .arg(semanticResult_.acpiMethodsAdded)
+                                .arg(semanticResult_.acpiMethodsRemoved)
+                         << trApp("Executable import/export changes: %1; metadata-only executable changes: %2; dependency-expression changes: %3; AMD directory changes: %4")
+                                .arg(semanticResult_.executableImportExportChanges)
+                                .arg(semanticResult_.executableMetadataChanges)
+                                .arg(semanticResult_.depexChanges)
+                                .arg(semanticResult_.amdDirectoryChanges);
+                int shown = 0;
+                for (const SemanticComponentEntry &e : semanticResult_.entries) {
+                    if (shown++ >= 50) {
+                        semLines << trApp("... further semantic entries omitted from context");
+                        break;
+                    }
+                    semLines << QStringLiteral("%1 | %2 | %3 | %4 | %5 | old %6 -> new %7 | %8")
+                                    .arg(e.changeClass, e.layer, e.nodeType, e.name, e.confidence,
+                                         e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset),
+                                         e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset), e.details);
+                }
+                if (!semanticResult_.acpiTables.isEmpty()) {
+                    semLines << trApp("ACPI table comparisons (signature/oemTableId/change/backend):");
+                    int tShown = 0;
+                    for (const AcpiTableComparison &t : semanticResult_.acpiTables) {
+                        if (t.change == QStringLiteral("unchanged"))
+                            continue;
+                        if (tShown++ >= 30) {
+                            semLines << trApp("... further ACPI table differences omitted from context");
+                            break;
+                        }
+                        semLines << QStringLiteral("%1 / %2 | %3 | %4 -> %5 | methods +%6 -%7 | %8")
+                                        .arg(t.signature, t.oemTableId, t.change, t.oldBackend, t.newBackend)
+                                        .arg(t.methodsAdded.mid(0, 12).join(QStringLiteral(", ")), t.methodsRemoved.mid(0, 12).join(QStringLiteral(", ")), t.details.left(220));
+                    }
+                }
+                for (const QString &w : semanticResult_.warnings)
+                    semLines << trApp("Warning: %1").arg(w);
+                semLines << trApp("Interpretation limit: hash/metadata/structure similarity does not prove behavioral equivalence; potential functional changes require further investigation and are not vulnerability findings.");
+                add(QStringLiteral("comparison:semantic"), trApp("Semantic firmware comparison"), semLines.join(QLatin1Char('\n')), 11,
+                    QStringLiteral("shaA=%1;shaB=%2;semanticEntries=%3;potentialFunctional=%4")
+                        .arg(structShaA_, structShaB_)
+                        .arg(semanticResult_.entries.size())
+                        .arg(semanticResult_.potentialFunctionalChanges));
+                if (!sections.isEmpty()) {
+                    sections.last().evidenceType = QStringLiteral("comparison_result");
+                    sections.last().confidence = QStringLiteral("probable");
+                }
+            }
+        }
+    } else if (scope == QStringLiteral("securityinventory")) {
+        if (doc->securityInventoryState_ != QStringLiteral("done")) {
+            error = trApp("Run the UEFI security inventory first.");
+            return sections;
+        }
+        scopeTitle = trApp("UEFI security inventory");
+        const SecurityInventoryResult &inv = doc->securityInventory_;
+        QStringList summaryLines;
+        summaryLines << trApp("Summary: %1").arg(inv.summary)
+                     << trApp("Explicit verification counts: cryptographically verified=%1, trust established=%2, runtime configuration verified=%3. These are always zero for offline structural inspection.")
+                            .arg(inv.cryptographicallyVerifiedCount)
+                            .arg(inv.trustEstablishedCount)
+                            .arg(inv.runtimeConfigurationVerifiedCount)
+                     << trApp("Interpretation limit: detected certificates and metadata lists are structural observations only; no signature verification, trust-chain validation or runtime configuration inspection was performed.");
+        add(QStringLiteral("security:inventory:summary"), trApp("Security inventory summary"), summaryLines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("items=%1;signatureLists=%2;certificates=%3;verified=%4")
+                .arg(inv.items.size())
+                .arg(inv.signatureListCount)
+                .arg(inv.certificateCount)
+                .arg(inv.cryptographicallyVerifiedCount));
+        if (!sections.isEmpty()) {
+            sections.last().evidenceType = QStringLiteral("parser_fact");
+            sections.last().confidence = QStringLiteral("confirmed");
+        }
+        int count = 0;
+        for (int i = 0; i < static_cast<int>(inv.items.size()); ++i) {
+            if (++count > 24) {
+                add(QStringLiteral("security:inventory:more"), trApp("Additional security items"),
+                    trApp("... %1 further security inventory item(s) omitted from this bounded context.").arg(static_cast<int>(inv.items.size()) - 24), 60);
+                if (!sections.isEmpty()) {
+                    sections.last().evidenceType = QStringLiteral("heuristic_observation");
+                    sections.last().confidence = QStringLiteral("heuristic");
+                }
+                break;
+            }
+            const SecurityInventoryItem &item = inv.items[static_cast<size_t>(i)];
+            QStringList lines;
+            lines << trApp("Category: %1; label: %2").arg(item.category, item.label)
+                  << trApp("Parse state: %1; evidence confidence: %2; cryptographic verification: %3; trust established: %4; runtime verified: %5")
+                         .arg(item.parseState, item.confidence,
+                              item.signatureCryptographicallyVerified ? trApp("yes") : trApp("no (not performed)"),
+                              item.trustEstablished ? trApp("yes") : trApp("no (not performed)"),
+                              item.runtimeConfigurationVerified ? trApp("yes") : trApp("no (not performed)"))
+                  << trApp("Offset: %1; source offset: %2; length: %3 bytes; derived stream: %4; file GUID: %5; provenance: %6")
+                         .arg(formatOffset(item.offset), formatOffset(item.sourceOffset))
+                         .arg(item.length)
+                         .arg(item.derived ? trApp("yes") : trApp("no"), item.fileGuid.isEmpty() ? trApp("unknown") : item.fileGuid, item.provenance)
+                  << trApp("Detail: %1").arg(item.detail);
+            if (!item.fields.isEmpty())
+                lines << trApp("Fields: %1").arg(item.fields.join(QStringLiteral(" | ")).left(600));
+            lines << trApp("Interpretation limit: metadata presence is not proof that a protection is enabled or that a signature is valid.");
+            add(QStringLiteral("security:item:%1").arg(i), trApp("Security item: %1").arg(item.label), lines.join(QLatin1Char('\n')), 20 + count,
+                QStringLiteral("offset=0x%1;length=0x%2;fileGuid=%3;parseState=%4")
+                    .arg(item.offset, 0, 16)
+                    .arg(item.length, 0, 16)
+                    .arg(item.fileGuid, item.parseState));
+            if (!sections.isEmpty()) {
+                const bool parsed = item.parseState == QStringLiteral("parsed") || item.parseState == QStringLiteral("parsed_with_warnings");
+                sections.last().evidenceType = parsed ? QStringLiteral("parser_fact") : QStringLiteral("heuristic_observation");
+                sections.last().confidence = parsed ? QStringLiteral("probable") : QStringLiteral("heuristic");
+            }
+        }
+    } else if (scope == QStringLiteral("components")) {
+        if (doc->componentInventoryState_ != QStringLiteral("done")) {
+            error = trApp("Run the third-party component inventory first.");
+            return sections;
+        }
+        scopeTitle = trApp("Third-party component inventory");
+        const ComponentInventoryResult &inv = doc->componentInventory_;
+        QStringList summaryLines;
+        summaryLines << trApp("Summary: %1").arg(inv.summary)
+                     << trApp("Reference database version: %1; loaded user reference entries: %2; loaded advisory entries: %3")
+                            .arg(inv.referenceDbVersion.isEmpty() ? trApp("unknown") : inv.referenceDbVersion)
+                            .arg(inv.loadedUserEntries)
+                            .arg(inv.loadedAdvisoryEntries)
+                     << trApp("Interpretation limit: component names are matched against a local reference database; versions are only reported when explicit evidence matched. Presence or absence is not proof of licensing, vulnerability or firmware behavior.");
+        add(QStringLiteral("components:summary"), trApp("Component inventory summary"), summaryLines.join(QLatin1Char('\n')), 10,
+            QStringLiteral("components=%1;confirmed=%2;probable=%3;referenced=%4;advisories=%5")
+                .arg(inv.components.size())
+                .arg(inv.confirmedCount)
+                .arg(inv.probableCount)
+                .arg(inv.referencedCount)
+                .arg(inv.advisories.size()));
+        if (!sections.isEmpty()) {
+            sections.last().evidenceType = QStringLiteral("parser_fact");
+            sections.last().confidence = QStringLiteral("confirmed");
+        }
+        int count = 0;
+        for (int i = 0; i < static_cast<int>(inv.components.size()); ++i) {
+            if (++count > 24) {
+                add(QStringLiteral("components:more"), trApp("Additional component findings"),
+                    trApp("... %1 further component finding(s) omitted from this bounded context.").arg(static_cast<int>(inv.components.size()) - 24), 60);
+                if (!sections.isEmpty()) {
+                    sections.last().evidenceType = QStringLiteral("heuristic_observation");
+                    sections.last().confidence = QStringLiteral("heuristic");
+                }
+                break;
+            }
+            const ComponentFinding &c = inv.components[static_cast<size_t>(i)];
+            QStringList lines;
+            lines << trApp("Component: %1; vendor: %2; type: %3").arg(c.name, c.vendor.isEmpty() ? trApp("unknown/not established") : c.vendor, c.componentType.isEmpty() ? trApp("unknown") : c.componentType)
+                  << trApp("Version: %1 (confidence: %2); identification state: %3; confidence: %4; source: %5")
+                         .arg(c.version.isEmpty() ? trApp("not established") : c.version, c.versionConfidence, c.identificationState,
+                              c.confidence, c.source.isEmpty() ? trApp("unknown") : c.source)
+                  << trApp("Evidence: %1").arg(c.evidence.join(QStringLiteral(" | ")).left(600));
+            if (!c.observedLicenseNotices.isEmpty())
+                lines << trApp("Observed license/copyright notices (raw untrusted strings only; no legal conclusion): %1")
+                             .arg(c.observedLicenseNotices.join(QStringLiteral(" | ")).left(600));
+            if (!c.advisoryIds.isEmpty())
+                lines << trApp("Related advisory identifiers (version-match indicators only, not vulnerability confirmation): %1").arg(c.advisoryIds.join(QStringLiteral(", ")));
+            add(QStringLiteral("component:%1").arg(i), trApp("Component: %1").arg(c.name.isEmpty() ? c.id : c.name), lines.join(QLatin1Char('\n')), 20 + count,
+                QStringLiteral("componentId=%1;version=%2;identification=%3").arg(c.id, c.version.isEmpty() ? QStringLiteral("unknown") : c.version, c.identificationState));
+            if (!sections.isEmpty()) {
+                const bool confirmed = c.identificationState == QStringLiteral("confirmed_present");
+                sections.last().evidenceType = confirmed ? QStringLiteral("parser_fact") : QStringLiteral("heuristic_observation");
+                sections.last().confidence = confirmed ? QStringLiteral("confirmed") : QStringLiteral("probable");
+            }
+        }
+        if (!inv.advisories.isEmpty()) {
+            QStringList advLines;
+            advLines << trApp("Imported offline advisory version-match indicators. These do not confirm vulnerability applicability:");
+            int shown = 0;
+            for (const AdvisoryMatch &a : inv.advisories) {
+                if (++shown > 20) {
+                    advLines << trApp("... further advisory indicators omitted from context");
+                    break;
+                }
+                advLines << QStringLiteral("%1 | %2 %3 | match state: %4 | %5 | source: %6 | applicability: %7")
+                                .arg(a.advisoryId, a.componentName, a.matchedVersion, a.matchState, a.summary, a.source, a.applicabilityNote);
+            }
+            add(QStringLiteral("components:advisories"), trApp("Advisory version-match indicators"), advLines.join(QLatin1Char('\n')), 50,
+                QStringLiteral("advisoryMatches=%1").arg(inv.advisories.size()));
+            if (!sections.isEmpty()) {
+                sections.last().evidenceType = QStringLiteral("heuristic_observation");
+                sections.last().confidence = QStringLiteral("heuristic");
+            }
         }
     } else if (scope == QStringLiteral("findings") || scope == QStringLiteral("security")) {
         scopeTitle = trApp("Security and integrity findings");
@@ -5081,9 +6841,12 @@ void AppController::askAssistant(const QString &scope)
 void AppController::restoreChatForActiveDocument()
 {
     ImageDocument *doc = activeDocument();
-    if (doc && doc->chatHistory_.isEmpty() && project_.isOpen() && doc->projectImageId > 0) {
+    if (doc && doc->chatHistory_.isEmpty()) {
+        ProjectStore *docStore = storeForDocument(doc);
+        if (!docStore)
+            return;
         QString err;
-        const auto saved = project_.aiMessages(doc->sha256_, &err);
+        const auto saved = docStore->aiMessages(doc->sha256_, &err);
         for (const ProjectAiMessage &m : saved) {
             QVariantMap rec;
             rec.insert(QStringLiteral("role"), m.role);
@@ -5154,10 +6917,12 @@ void AppController::appendAssistantMessage(const QString &role, const QString &t
     rec.insert(QStringLiteral("time"), QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss")));
     doc->chatHistory_.append(rec);
     assistantModel_->appendRecord(rec);
-    if (aiSaveToProject_ && project_.isOpen() && doc->projectImageId > 0) {
-        QString err;
-        if (!project_.addAiMessage(doc->sha256_, role, text, model, &err))
-            showMessage(QStringLiteral("warning"), err);
+    if (aiSaveToProject_) {
+        if (ProjectStore *docStore = storeForDocument(doc)) {
+            QString err;
+            if (!docStore->addAiMessage(doc->sha256_, role, text, model, &err))
+                showMessage(QStringLiteral("warning"), err);
+        }
     }
 }
 
@@ -5294,10 +7059,12 @@ void AppController::clearAssistantConversation()
     doc->chatHistory_.clear();
     writeChatToModel();
     assistantEvidenceModel_->clear();
-    if (aiSaveToProject_ && project_.isOpen() && doc->projectImageId > 0) {
-        QString err;
-        if (!project_.clearAiMessages(doc->sha256_, &err))
-            showMessage(QStringLiteral("warning"), err);
+    if (aiSaveToProject_) {
+        if (ProjectStore *docStore = storeForDocument(doc)) {
+            QString err;
+            if (!docStore->clearAiMessages(doc->sha256_, &err))
+                showMessage(QStringLiteral("warning"), err);
+        }
     }
     aiLastError_.clear();
     aiLastStats_.clear();
@@ -5399,9 +7166,205 @@ void AppController::navigateToEvidence(const QString &id)
 // Project workspace
 // ---------------------------------------------------------------------------
 
+bool AppController::projectOpen() const
+{
+    const ProjectSession *s = activeProjectSession();
+    return s && s->store && s->store->isOpen();
+}
+
+QString AppController::projectPath() const
+{
+    const ProjectSession *s = activeProjectSession();
+    return s && s->store ? s->store->path() : QString();
+}
+
+ProjectSession *AppController::activeProjectSession() const
+{
+    if (activeProjectSession_ < 0 || activeProjectSession_ >= static_cast<int>(projectSessions_.size()))
+        return nullptr;
+    return projectSessions_[static_cast<size_t>(activeProjectSession_)].get();
+}
+
+ProjectSession *AppController::projectSessionById(int sessionId) const
+{
+    if (sessionId <= 0)
+        return nullptr;
+    for (const auto &session : projectSessions_) {
+        if (session && session->id == sessionId)
+            return session.get();
+    }
+    return nullptr;
+}
+
+ProjectStore &AppController::projectStore()
+{
+    ProjectSession *s = activeProjectSession();
+    if (s && s->store)
+        return *s->store;
+    return fallbackProject_;
+}
+
+const ProjectStore &AppController::projectStore() const
+{
+    const ProjectSession *s = activeProjectSession();
+    if (s && s->store)
+        return *s->store;
+    return fallbackProject_;
+}
+
+ProjectStore *AppController::storeForDocument(const ImageDocument *doc) const
+{
+    if (!doc || doc->projectSessionId <= 0 || doc->projectImageId <= 0)
+        return nullptr;
+    auto *self = const_cast<AppController *>(this);
+    ProjectSession *s = self->projectSessionById(doc->projectSessionId);
+    if (!s || !s->store || !s->store->isOpen())
+        return nullptr;
+    return s->store.get();
+}
+
+void AppController::refreshProjectTabs()
+{
+    QVariantList tabs;
+    for (size_t i = 0; i < projectSessions_.size(); ++i) {
+        const ProjectSession *s = projectSessions_[i].get();
+        if (!s || !s->store)
+            continue;
+        int docCount = 0;
+        for (const ImageDocument *doc : documents_) {
+            if (doc && !doc->closed && doc->projectSessionId == s->id)
+                ++docCount;
+        }
+        QVariantMap m;
+        m.insert(QStringLiteral("index"), static_cast<int>(i));
+        m.insert(QStringLiteral("id"), s->id);
+        m.insert(QStringLiteral("name"), QFileInfo(s->store->path()).fileName());
+        m.insert(QStringLiteral("path"), s->store->path());
+        m.insert(QStringLiteral("active"), static_cast<int>(i) == activeProjectSession_);
+        m.insert(QStringLiteral("open"), s->store->isOpen());
+        m.insert(QStringLiteral("imageCount"), static_cast<int>(s->store->images().size()));
+        m.insert(QStringLiteral("documentCount"), docCount);
+        m.insert(QStringLiteral("status"), s->statusText);
+        tabs.append(m);
+    }
+    projectTabs_ = tabs;
+    emit projectTabsChanged();
+}
+
+void AppController::bindUnownedDocumentsToActiveProject()
+{
+    ProjectSession *session = activeProjectSession();
+    if (!session || !session->store || !session->store->isOpen())
+        return;
+    const QVector<ProjectImage> images = session->store->images();
+    for (ImageDocument *doc : documents_) {
+        if (!doc || doc->closed || doc->projectSessionId != 0)
+            continue;
+        for (const ProjectImage &pi : images) {
+            if (pi.sha256.compare(doc->sha256_, Qt::CaseInsensitive) == 0) {
+                doc->projectSessionId = session->id;
+                doc->projectImageId = pi.id;
+                break;
+            }
+        }
+        if (doc->projectSessionId == session->id)
+            refreshDocMarks(doc);
+    }
+}
+
+bool AppController::activateProjectSession(int index)
+{
+    if (index < 0 || index >= static_cast<int>(projectSessions_.size()))
+        return false;
+    ProjectSession *previous = activeProjectSession();
+    if (previous && activeIndex_ >= 0)
+        previous->activeDocumentIndex = activeIndex_;
+    const bool changed = activeProjectSession_ != index;
+    activeProjectSession_ = index;
+    ProjectSession *session = activeProjectSession();
+    if (!session)
+        return false;
+    projectStatusText_ = session->statusText;
+    int target = -1;
+    if (session->activeDocumentIndex >= 0 && session->activeDocumentIndex < static_cast<int>(documents_.size())) {
+        ImageDocument *candidate = documents_[static_cast<size_t>(session->activeDocumentIndex)];
+        if (candidate && !candidate->closed && candidate->projectSessionId == session->id)
+            target = session->activeDocumentIndex;
+    }
+    if (target < 0) {
+        for (int i = 0; i < static_cast<int>(documents_.size()); ++i) {
+            ImageDocument *candidate = documents_[static_cast<size_t>(i)];
+            if (candidate && !candidate->closed && candidate->projectSessionId == session->id) {
+                target = i;
+                break;
+            }
+        }
+    }
+    if (changed) {
+        emit projectStatusChanged();
+        if (target >= 0 && target != activeIndex_ && !aiBusy_)
+            activateDocument(target, true);
+        else if (target < 0 && activeDocument() && activeDocument()->projectSessionId != 0 &&
+                 activeDocument()->projectSessionId != session->id && !aiBusy_)
+            activateDocument(-1, true);
+        refreshProjectModels();
+        updateInspector();
+    }
+    emit projectTabsChanged();
+    return true;
+}
+
+bool AppController::selectProjectTab(int index)
+{
+    return activateProjectSession(index);
+}
+
+bool AppController::closeProjectTab(int index)
+{
+    if (index < 0 || index >= static_cast<int>(projectSessions_.size()))
+        return false;
+    ProjectSession *closing = projectSessions_[static_cast<size_t>(index)].get();
+    if (!closing)
+        return false;
+    const int closingId = closing->id;
+    for (ImageDocument *doc : documents_) {
+        if (doc && doc->projectSessionId == closingId) {
+            doc->projectSessionId = 0;
+            doc->projectImageId = 0;
+            doc->chatHistory_.clear();
+            refreshDocMarks(doc);
+        }
+    }
+    if (closing->store)
+        closing->store->close();
+    projectSessions_.erase(projectSessions_.begin() + index);
+    if (activeProjectSession_ > index)
+        --activeProjectSession_;
+    else if (activeProjectSession_ == index)
+        activeProjectSession_ = std::min(index, static_cast<int>(projectSessions_.size()) - 1);
+    if (activeProjectSession_ < 0) {
+        projectStatusText_ = trApp("No project is open. Open or create a project, then index an image to build unified searchable knowledge.");
+        refreshProjectModels();
+        restoreChatForActiveDocument();
+        updateInspector();
+        refreshProjectTabs();
+        return true;
+    }
+    ProjectSession *now = activeProjectSession();
+    projectStatusText_ = now ? now->statusText : QString();
+    refreshProjectModels();
+    restoreChatForActiveDocument();
+    updateInspector();
+    refreshProjectTabs();
+    emit projectStatusChanged();
+    return true;
+}
+
 void AppController::setProjectStatus(const QString &text)
 {
     projectStatusText_ = text;
+    if (ProjectSession *s = activeProjectSession())
+        s->statusText = text;
     emit projectStatusChanged();
     setStatusText(text);
 }
@@ -5409,7 +7372,7 @@ void AppController::setProjectStatus(const QString &text)
 void AppController::refreshProjectModels()
 {
     cachedProjectImages_.clear();
-    if (!project_.isOpen()) {
+    if (!projectStore().isOpen()) {
         projectImagesModel_->clear();
         projectBookmarksModel_->clear();
         projectNotesModel_->clear();
@@ -5422,11 +7385,12 @@ void AppController::refreshProjectModels()
         emit knowledgeChanged();
         projectInfo_.clear();
         projectInfo_.insert(QStringLiteral("open"), false);
+        refreshProjectTabs();
         emit projectChanged();
         return;
     }
     QString err;
-    cachedProjectImages_ = project_.images(&err);
+    cachedProjectImages_ = projectStore().images(&err);
     QList<QVariantMap> imageRows;
     QHash<qint64, QString> labelsById;
     QHash<QString, QString> labelsBySha;
@@ -5450,10 +7414,10 @@ void AppController::refreshProjectModels()
     QList<QVariantMap> bookmarkRows, noteRows;
     idx = 0;
     for (const ProjectImage &pi : cachedProjectImages_) {
-        const auto bookmarks = project_.bookmarks(pi.id, &err);
+        const auto bookmarks = projectStore().bookmarks(pi.id, &err);
         for (const ProjectBookmark &b : bookmarks)
             bookmarkRows.append(QVariantMap{{QStringLiteral("index"), idx++}, {QStringLiteral("id"), b.id}, {QStringLiteral("imageSha"), pi.sha256}, {QStringLiteral("imageLabel"), labelsById.value(pi.id)}, {QStringLiteral("nodeKey"), b.nodeKey}, {QStringLiteral("label"), b.label}});
-        const auto notes = project_.notes(pi.id, &err);
+        const auto notes = projectStore().notes(pi.id, &err);
         for (const ProjectNote &n : notes)
             noteRows.append(QVariantMap{{QStringLiteral("index"), idx++}, {QStringLiteral("id"), n.id}, {QStringLiteral("imageSha"), pi.sha256}, {QStringLiteral("imageLabel"), labelsById.value(pi.id)}, {QStringLiteral("nodeKey"), n.nodeKey}, {QStringLiteral("text"), n.text}});
     }
@@ -5461,19 +7425,20 @@ void AppController::refreshProjectModels()
     projectNotesModel_->setRecords(noteRows);
     QList<QVariantMap> guidRows;
     idx = 0;
-    for (const ProjectGuidLabel &g : project_.guidLabels(&err))
+    for (const ProjectGuidLabel &g : projectStore().guidLabels(&err))
         guidRows.append(QVariantMap{{QStringLiteral("index"), idx++}, {QStringLiteral("id"), g.id}, {QStringLiteral("guid"), g.guid}, {QStringLiteral("label"), g.label}, {QStringLiteral("source"), g.source}});
     projectGuidModel_->setRecords(guidRows);
     QList<QVariantMap> searchRows;
     idx = 0;
-    for (const ProjectSavedSearch &s : project_.savedSearches(&err))
+    for (const ProjectSavedSearch &s : projectStore().savedSearches(&err))
         searchRows.append(QVariantMap{{QStringLiteral("index"), idx++}, {QStringLiteral("id"), s.id}, {QStringLiteral("name"), s.name}, {QStringLiteral("query"), s.query}, {QStringLiteral("mode"), s.mode}});
     projectSearchesModel_->setRecords(searchRows);
     QList<QVariantMap> exportRows;
     idx = 0;
-    for (const ProjectExportRecord &e : project_.exportHistory(&err))
+    for (const ProjectExportRecord &e : projectStore().exportHistory(&err))
         exportRows.append(QVariantMap{{QStringLiteral("index"), idx++}, {QStringLiteral("id"), e.id}, {QStringLiteral("imageSha"), e.imageSha}, {QStringLiteral("format"), e.format}, {QStringLiteral("path"), e.path}, {QStringLiteral("exportedAt"), e.exportedAt}});
     exportHistoryModel_->setRecords(exportRows);
+    refreshProjectTabs();
     refreshProjectInfo();
     knowledgeOffset_ = 0;
     refreshKnowledgeSearch();
@@ -5483,14 +7448,14 @@ void AppController::refreshProjectModels()
 void AppController::refreshProjectInfo()
 {
     projectInfo_.clear();
-    projectInfo_.insert(QStringLiteral("open"), project_.isOpen());
-    projectInfo_.insert(QStringLiteral("path"), project_.path());
+    projectInfo_.insert(QStringLiteral("open"), projectStore().isOpen());
+    projectInfo_.insert(QStringLiteral("path"), projectStore().path());
     projectInfo_.insert(QStringLiteral("imageCount"), projectImagesModel_->count());
     projectInfo_.insert(QStringLiteral("bookmarkCount"), projectBookmarksModel_->count());
     projectInfo_.insert(QStringLiteral("noteCount"), projectNotesModel_->count());
     projectInfo_.insert(QStringLiteral("guidLabelCount"), projectGuidModel_->count());
     projectInfo_.insert(QStringLiteral("savedSearchCount"), projectSearchesModel_->count());
-    projectInfo_.insert(QStringLiteral("schemaVersion"), project_.isOpen() ? project_.schemaVersion() : 0);
+    projectInfo_.insert(QStringLiteral("schemaVersion"), projectStore().isOpen() ? projectStore().schemaVersion() : 0);
     projectInfo_.insert(QStringLiteral("status"), projectStatusText_);
 }
 
@@ -5501,7 +7466,7 @@ void AppController::refreshKnowledgeSearch()
     knowledgeSummary_.clear();
     if (!knowledgeModel_)
         return;
-    if (!project_.isOpen()) {
+    if (!projectStore().isOpen()) {
         knowledgeModel_->clear();
         knowledgeSummary_.insert(QStringLiteral("total"), 0);
         knowledgeSummary_.insert(QStringLiteral("counts"), QVariantMap{});
@@ -5511,7 +7476,7 @@ void AppController::refreshKnowledgeSearch()
         emit knowledgeChanged();
         return;
     }
-    if (!projectSupportsKnowledge(project_)) {
+    if (!projectSupportsKnowledge(projectStore())) {
         knowledgeModel_->clear();
         knowledgeStatus_ = trApp("The open project schema does not support the knowledge layer.");
         emit knowledgeChanged();
@@ -5523,7 +7488,7 @@ void AppController::refreshKnowledgeSearch()
     q.limit = 100;
     q.offset = knowledgeOffset_;
     QString err;
-    const ProjectKnowledgePage page = project_.searchKnowledge(q, &err);
+    const ProjectKnowledgePage page = projectStore().searchKnowledge(q, &err);
     if (!err.isEmpty()) {
         knowledgeModel_->clear();
         knowledgeStatus_ = trApp("Knowledge search failed: %1").arg(err);
@@ -5560,7 +7525,7 @@ void AppController::refreshKnowledgeSearch()
         });
     }
     knowledgeModel_->setRecords(rows);
-    const QHash<QString, qint64> counts = project_.knowledgeCounts(QString(), &err);
+    const QHash<QString, qint64> counts = projectStore().knowledgeCounts(QString(), &err);
     QVariantMap countMap;
     for (auto it = counts.constBegin(); it != counts.constEnd(); ++it)
         countMap.insert(it.key(), static_cast<double>(it.value()));
@@ -5571,7 +7536,7 @@ void AppController::refreshKnowledgeSearch()
     knowledgeSummary_.insert(QStringLiteral("counts"), countMap);
     knowledgeSummary_.insert(QStringLiteral("kind"), knowledgeKind_);
     knowledgeSummary_.insert(QStringLiteral("query"), knowledgeQuery_);
-    knowledgeSummary_.insert(QStringLiteral("schemaVersion"), project_.schemaVersion());
+    knowledgeSummary_.insert(QStringLiteral("schemaVersion"), projectStore().schemaVersion());
     if (page.items.isEmpty())
         knowledgeStatus_ = knowledgeQuery_.trimmed().isEmpty() && (knowledgeKind_.isEmpty() || knowledgeKind_ == QStringLiteral("all"))
                                ? trApp("No knowledge entities indexed yet. Use “Index active image” to build the searchable knowledge layer.")
@@ -5623,7 +7588,7 @@ void AppController::searchKnowledge()
 
 bool AppController::saveKnowledgeSearch(const QString &name)
 {
-    if (!project_.isOpen()) {
+    if (!projectStore().isOpen()) {
         showMessage(QStringLiteral("warning"), trApp("Open a project before saving knowledge searches."));
         return false;
     }
@@ -5634,7 +7599,7 @@ bool AppController::saveKnowledgeSearch(const QString &name)
     }
     const QString label = name.trimmed().isEmpty() ? trApp("Knowledge: %1").arg(query.left(40)) : name.trimmed().left(80);
     QString err;
-    if (!project_.addSavedSearch(label, query, QStringLiteral("knowledge"), &err)) {
+    if (!projectStore().addSavedSearch(label, query, QStringLiteral("knowledge"), &err)) {
         showMessage(QStringLiteral("error"), err);
         return false;
     }
@@ -5668,12 +7633,12 @@ void AppController::applySavedSearch(int row)
 
 void AppController::removeSavedSearch(int row)
 {
-    if (!project_.isOpen() || !projectSearchesModel_ || row < 0 || row >= projectSearchesModel_->count())
+    if (!projectStore().isOpen() || !projectSearchesModel_ || row < 0 || row >= projectSearchesModel_->count())
         return;
     const QVariantMap rec = projectSearchesModel_->recordAt(row);
     const qint64 id = rec.value(QStringLiteral("id")).toLongLong();
     QString err;
-    if (!project_.removeSavedSearch(id, &err)) {
+    if (!projectStore().removeSavedSearch(id, &err)) {
         showMessage(QStringLiteral("error"), err);
         return;
     }
@@ -5721,12 +7686,13 @@ bool AppController::indexDocumentKnowledge(ImageDocument *doc, bool announce)
             showMessage(QStringLiteral("warning"), trApp("Open a firmware image before indexing knowledge."));
         return false;
     }
-    if (!project_.isOpen() || doc->projectImageId <= 0) {
+    ProjectStore *docStore = storeForDocument(doc);
+    if (!docStore) {
         if (announce)
             showMessage(QStringLiteral("warning"), trApp("Add the active image to an open project before indexing knowledge."));
         return false;
     }
-    if (!projectSupportsKnowledge(project_)) {
+    if (!projectSupportsKnowledge(*docStore)) {
         if (announce)
             showMessage(QStringLiteral("warning"), trApp("The open project schema does not support knowledge indexing."));
         return false;
@@ -5755,7 +7721,7 @@ bool AppController::indexDocumentKnowledge(ImageDocument *doc, bool announce)
         return false;
     }
     QString err;
-    if (!storeKnowledgeEntities(project_, built.entities, &err)) {
+    if (!storeKnowledgeEntities(*docStore, built.entities, &err)) {
         if (announce)
             showMessage(QStringLiteral("error"), trApp("Could not store knowledge index: %1").arg(err));
         return false;
@@ -5768,9 +7734,9 @@ bool AppController::indexDocumentKnowledge(ImageDocument *doc, bool announce)
     details.insert(QStringLiteral("analysisEntities"), built.analysisEntities);
     details.insert(QStringLiteral("truncated"), built.truncated);
     details.insert(QStringLiteral("ghidraIncluded"), includeGhidra);
-    project_.addAnalysisHistory(doc->sha256_, QStringLiteral("knowledge-index"), QStringLiteral("done"),
-                                QString::fromUtf8(QJsonDocument(details).toJson(QJsonDocument::Compact)),
-                                trApp("Bounded metadata index; no binary payload stored"), &err);
+    docStore->addAnalysisHistory(doc->sha256_, QStringLiteral("knowledge-index"), QStringLiteral("done"),
+                                 QString::fromUtf8(QJsonDocument(details).toJson(QJsonDocument::Compact)),
+                                 trApp("Bounded metadata index; no binary payload stored"), &err);
     knowledgeOffset_ = 0;
     refreshKnowledgeSearch();
     if (announce) {
@@ -5877,16 +7843,129 @@ void AppController::navigateKnowledgeRow(int row)
     showMessage(QStringLiteral("info"), trApp("No navigation target is available for this knowledge entity."));
 }
 
+void AppController::searchAcrossProjects(const QString &query)
+{
+    const QString qtext = query.trimmed().left(256);
+    QList<QVariantMap> rows;
+    crossProjectSearchInfo_.clear();
+    crossProjectSearchInfo_.insert(QStringLiteral("query"), qtext);
+    if (qtext.isEmpty()) {
+        crossProjectSearchModel_->setRecords({});
+        crossProjectSearchInfo_.insert(QStringLiteral("status"), trApp("Enter a query to search indexed knowledge across all open project tabs."));
+        crossProjectSearchInfo_.insert(QStringLiteral("projectCount"), static_cast<int>(projectSessions_.size()));
+        crossProjectSearchInfo_.insert(QStringLiteral("hitCount"), 0);
+        emit crossProjectSearchChanged();
+        return;
+    }
+    const int perProjectLimit = 30;
+    int searchedProjects = 0;
+    int totalHits = 0;
+    int idx = 0;
+    for (const auto &session : projectSessions_) {
+        if (!session || !session->store || !session->store->isOpen())
+            continue;
+        if (!projectSupportsKnowledge(*session->store))
+            continue;
+        ++searchedProjects;
+        ProjectKnowledgeQuery q;
+        q.text = qtext;
+        q.limit = perProjectLimit;
+        q.offset = 0;
+        QString err;
+        const ProjectKnowledgePage page = session->store->searchKnowledge(q, &err);
+        if (!err.isEmpty())
+            continue;
+        totalHits += static_cast<int>(page.total);
+        const QString pname = QFileInfo(session->store->path()).fileName();
+        for (const ProjectKnowledgeEntity &e : page.items) {
+            const QJsonObject payload = QJsonDocument::fromJson(e.payloadJson.toUtf8()).object();
+            QString preview = e.searchText.isEmpty() ? e.name : e.searchText;
+            preview.replace(QLatin1Char('\n'), QLatin1Char(' '));
+            rows.append(QVariantMap{
+                {QStringLiteral("index"), idx++},
+                {QStringLiteral("projectId"), session->id},
+                {QStringLiteral("projectName"), pname},
+                {QStringLiteral("projectPath"), session->store->path()},
+                {QStringLiteral("imageSha"), e.imageSha},
+                {QStringLiteral("shortSha"), e.imageSha.left(16)},
+                {QStringLiteral("kind"), e.kind},
+                {QStringLiteral("name"), e.name},
+                {QStringLiteral("stableKey"), e.stableKey},
+                {QStringLiteral("navTarget"), payload.value(QStringLiteral("navTarget")).toString()},
+                {QStringLiteral("preview"), preview.left(260)},
+            });
+        }
+    }
+    crossProjectSearchModel_->setRecords(rows);
+    crossProjectSearchInfo_.insert(QStringLiteral("projectCount"), searchedProjects);
+    crossProjectSearchInfo_.insert(QStringLiteral("totalHits"), totalHits);
+    crossProjectSearchInfo_.insert(QStringLiteral("shownHits"), static_cast<int>(rows.size()));
+    crossProjectSearchInfo_.insert(QStringLiteral("status"),
+                                   trApp("Cross-project search: %1 of %2 matching knowledge entities across %3 open project tab(s) (bounded to %4 per project).")
+                                       .arg(rows.size())
+                                       .arg(totalHits)
+                                       .arg(searchedProjects)
+                                       .arg(perProjectLimit));
+    emit crossProjectSearchChanged();
+}
+
+void AppController::clearCrossProjectSearch()
+{
+    if (crossProjectSearchModel_)
+        crossProjectSearchModel_->setRecords({});
+    crossProjectSearchInfo_.clear();
+    crossProjectSearchInfo_.insert(QStringLiteral("status"), trApp("Search indexed knowledge in every open project tab."));
+    emit crossProjectSearchChanged();
+}
+
+void AppController::openCrossProjectSearchHit(int row)
+{
+    if (!crossProjectSearchModel_ || row < 0 || row >= crossProjectSearchModel_->count())
+        return;
+    const QVariantMap rec = crossProjectSearchModel_->recordAt(row);
+    const int projectId = rec.value(QStringLiteral("projectId")).toInt();
+    for (size_t i = 0; i < projectSessions_.size(); ++i) {
+        if (projectSessions_[i] && projectSessions_[i]->id == projectId) {
+            if (static_cast<int>(i) != activeProjectSession_)
+                activateProjectSession(static_cast<int>(i));
+            break;
+        }
+    }
+    const QString sha = rec.value(QStringLiteral("imageSha")).toString();
+    ImageDocument *doc = documentForSha(sha);
+    if (!doc) {
+        showMessage(QStringLiteral("warning"), trApp("The image for this cross-project result is not currently open. Open or add it to its project tab first."));
+        return;
+    }
+    const int docIndex = static_cast<int>(std::find(documents_.begin(), documents_.end(), doc) - documents_.begin());
+    if (docIndex != activeIndex_)
+        activateDocument(docIndex, true);
+    const QString target = rec.value(QStringLiteral("navTarget")).toString();
+    if (target.isEmpty() || target == QStringLiteral("image:summary")) {
+        setCurrentPage(QStringLiteral("overview"));
+        updateInspector();
+        return;
+    }
+    if (target.startsWith(QStringLiteral("node:")) || target.startsWith(QStringLiteral("module:")) ||
+        target.startsWith(QStringLiteral("finding:")) || target.startsWith(QStringLiteral("acpi:")) ||
+        target.startsWith(QStringLiteral("executable:")) || target.startsWith(QStringLiteral("ghidra:")) ||
+        target.startsWith(QStringLiteral("disasm:")) || target.startsWith(QStringLiteral("hex:"))) {
+        navigateToEvidence(target);
+        return;
+    }
+    showMessage(QStringLiteral("info"), trApp("No navigation target is available for this cross-project knowledge entity."));
+}
+
 void AppController::refreshDocMarks(ImageDocument *doc)
 {
     if (!doc)
         return;
     QSet<QString> bookmarked, noted;
-    if (project_.isOpen() && doc->projectImageId > 0) {
+    if (ProjectStore *docStore = storeForDocument(doc)) {
         QString err;
-        for (const ProjectBookmark &b : project_.bookmarks(doc->projectImageId, &err))
+        for (const ProjectBookmark &b : docStore->bookmarks(doc->projectImageId, &err))
             bookmarked.insert(b.nodeKey);
-        for (const ProjectNote &n : project_.notes(doc->projectImageId, &err))
+        for (const ProjectNote &n : docStore->notes(doc->projectImageId, &err))
             noted.insert(n.nodeKey);
     }
     doc->treeModel_->setMarks(bookmarked, noted);
@@ -5902,27 +7981,39 @@ void AppController::newProjectDialog()
 
 bool AppController::createProjectAtPath(const QString &path)
 {
-    if (project_.isOpen())
-        closeProject();
-    QString err;
-    if (!project_.createNew(path, &err)) {
-        setProjectStatus(trApp("Could not create project: %1").arg(err));
-        showMessage(QStringLiteral("error"), err);
-        refreshProjectModels();
+    if (static_cast<int>(projectSessions_.size()) >= kMaxProjectSessions) {
+        setProjectStatus(trApp("Cannot open more than %1 project tabs at once. Close a project tab first.").arg(kMaxProjectSessions));
+        showMessage(QStringLiteral("warning"), projectStatusText_);
         return false;
     }
-    for (ImageDocument *doc : documents_) {
-        doc->projectImageId = 0;
-        for (const ProjectImage &pi : project_.images()) {
-            if (pi.sha256.compare(doc->sha256_, Qt::CaseInsensitive) == 0) {
-                doc->projectImageId = pi.id;
-                break;
-            }
+    for (const auto &existing : projectSessions_) {
+        if (existing && existing->store && QFileInfo(existing->store->path()).absoluteFilePath() == QFileInfo(path).absoluteFilePath()) {
+            setProjectStatus(trApp("Project %1 is already open in another tab.").arg(QFileInfo(path).fileName()));
+            return false;
         }
-        refreshDocMarks(doc);
     }
-    setProjectStatus(trApp("Created project %1 (schema version %2).").arg(path).arg(project_.schemaVersion()));
+    auto session = std::make_unique<ProjectSession>();
+    session->id = nextProjectSessionId_++;
+    session->store = std::make_unique<ProjectStore>();
+    QString err;
+    if (!session->store->createNew(path, &err)) {
+        setProjectStatus(trApp("Could not create project: %1").arg(err));
+        showMessage(QStringLiteral("error"), err);
+        return false;
+    }
+    if (ProjectSession *previous = activeProjectSession(); previous && activeIndex_ >= 0)
+        previous->activeDocumentIndex = activeIndex_;
+    projectSessions_.push_back(std::move(session));
+    const int newIndex = static_cast<int>(projectSessions_.size()) - 1;
+    activeProjectSession_ = newIndex;
+    ProjectSession *created = activeProjectSession();
+    created->statusText = trApp("Created project %1 (schema version %2).").arg(path).arg(created->store->schemaVersion());
+    bindUnownedDocumentsToActiveProject();
+    if (ImageDocument *current = activeDocument(); current && current->projectSessionId != 0 && current->projectSessionId != created->id && !aiBusy_)
+        activateDocument(-1, true);
+    setProjectStatus(created->statusText);
     refreshProjectModels();
+    refreshProjectTabs();
     recordTimeline(QStringLiteral("project"), trApp("Created project %1").arg(QFileInfo(path).fileName()), path);
     updateInspector();
     return true;
@@ -5938,48 +8029,61 @@ void AppController::openProjectDialog()
 
 bool AppController::openProjectAtPath(const QString &path)
 {
-    if (project_.isOpen())
-        closeProject();
+    for (size_t i = 0; i < projectSessions_.size(); ++i) {
+        ProjectSession *existing = projectSessions_[i].get();
+        if (existing && existing->store && QFileInfo(existing->store->path()).absoluteFilePath() == QFileInfo(path).absoluteFilePath()) {
+            return activateProjectSession(static_cast<int>(i));
+        }
+    }
+    if (static_cast<int>(projectSessions_.size()) >= kMaxProjectSessions) {
+        setProjectStatus(trApp("Cannot open more than %1 project tabs at once. Close a project tab first.").arg(kMaxProjectSessions));
+        showMessage(QStringLiteral("warning"), projectStatusText_);
+        return false;
+    }
+    auto session = std::make_unique<ProjectSession>();
+    session->id = nextProjectSessionId_++;
+    session->store = std::make_unique<ProjectStore>();
     QString err;
-    if (!project_.open(path, &err)) {
+    if (!session->store->open(path, &err)) {
         setProjectStatus(trApp("Could not open project: %1").arg(err));
         showMessage(QStringLiteral("error"), err);
         refreshProjectModels();
         return false;
     }
+    if (ProjectSession *previous = activeProjectSession(); previous && activeIndex_ >= 0)
+        previous->activeDocumentIndex = activeIndex_;
+    projectSessions_.push_back(std::move(session));
+    const int newIndex = static_cast<int>(projectSessions_.size()) - 1;
+    activeProjectSession_ = newIndex;
+    ProjectSession *opened = activeProjectSession();
+    bindUnownedDocumentsToActiveProject();
     refreshProjectModels();
+    refreshProjectTabs();
+    if (ImageDocument *current = activeDocument(); current && current->projectSessionId != 0 && current->projectSessionId != opened->id && !aiBusy_)
+        activateDocument(-1, true);
     for (ImageDocument *doc : documents_) {
-        doc->projectImageId = 0;
-        for (const ProjectImage &pi : cachedProjectImages_) {
-            if (pi.sha256.compare(doc->sha256_, Qt::CaseInsensitive) == 0) {
-                doc->projectImageId = pi.id;
-                break;
-            }
-        }
-        refreshDocMarks(doc);
+        if (doc && doc->projectSessionId == opened->id)
+            refreshDocMarks(doc);
     }
     restoreChatForActiveDocument();
-    setProjectStatus(trApp("Opened project %1 (%2 image(s), schema version %3).").arg(path).arg(cachedProjectImages_.size()).arg(project_.schemaVersion()));
+    const QString status = trApp("Opened project %1 (%2 image(s), schema version %3).").arg(path).arg(cachedProjectImages_.size()).arg(opened->store->schemaVersion());
+    setProjectStatus(status);
     recordTimeline(QStringLiteral("project"), trApp("Opened project %1").arg(QFileInfo(path).fileName()),
-                   trApp("%1 image(s) · schema v%2").arg(cachedProjectImages_.size()).arg(project_.schemaVersion()));
+                   trApp("%1 image(s) · schema v%2").arg(cachedProjectImages_.size()).arg(opened->store->schemaVersion()));
     updateInspector();
     return true;
 }
 
 void AppController::closeProject()
 {
-    if (!project_.isOpen()) {
+    if (activeProjectSession_ < 0) {
         setProjectStatus(trApp("No project is open."));
         return;
     }
-    project_.close();
-    for (ImageDocument *doc : documents_) {
-        doc->projectImageId = 0;
-        doc->chatHistory_.clear();
-        refreshDocMarks(doc);
-    }
-    restoreChatForActiveDocument();
-    setProjectStatus(trApp("Closed project. Project-loaded AI conversation history was cleared from the workspace."));
+    const QString closedName = projectPath().isEmpty() ? QString() : QFileInfo(projectPath()).fileName();
+    closeProjectTab(activeProjectSession_);
+    if (!closedName.isEmpty())
+        setProjectStatus(trApp("Closed project tab %1. Open images remain available as unassigned documents.").arg(closedName));
     refreshProjectModels();
     updateInspector();
 }
@@ -5987,29 +8091,35 @@ void AppController::closeProject()
 void AppController::addActiveImageToProject()
 {
     ImageDocument *doc = activeDocument();
-    if (!project_.isOpen()) {
+    ProjectSession *session = activeProjectSession();
+    if (!session || !session->store || !session->store->isOpen()) {
         showMessage(QStringLiteral("warning"), trApp("Create or open a project before adding an image."));
         return;
     }
     if (!doc)
         return;
-    if (doc->projectImageId > 0) {
+    if (doc->projectSessionId != 0 && doc->projectSessionId != session->id) {
+        showMessage(QStringLiteral("info"), trApp("The active image belongs to another project tab. Switch to that project tab or close its project to add the image here."));
+        return;
+    }
+    if (doc->projectSessionId == session->id && doc->projectImageId > 0) {
         setProjectStatus(trApp("The active image is already part of this project."));
         return;
     }
     QString err;
     qint64 id = 0;
     const QFileInfo fi(doc->path_);
-    if (!project_.addImage(doc->path_, doc->sha256_, static_cast<qint64>(doc->image_->imageSize), fi.lastModified().toMSecsSinceEpoch(), doc->name_, &err, &id)) {
+    if (!session->store->addImage(doc->path_, doc->sha256_, static_cast<qint64>(doc->image_->imageSize), fi.lastModified().toMSecsSinceEpoch(), doc->name_, &err, &id)) {
         setProjectStatus(trApp("Could not add image: %1").arg(err));
         showMessage(QStringLiteral("error"), err);
         return;
     }
     doc->projectImageId = id;
+    doc->projectSessionId = session->id;
     const QSet<QString> marks = doc->treeModel_->bookmarkedKeys();
     for (const QString &key : marks) {
         QString bErr;
-        project_.addBookmark(id, key, QString(), &bErr);
+        session->store->addBookmark(id, key, QString(), &bErr);
     }
     refreshProjectModels();
     refreshDocMarks(doc);
@@ -6020,11 +8130,11 @@ void AppController::addActiveImageToProject()
 
 void AppController::verifyProjectImage(int row)
 {
-    if (!project_.isOpen() || row < 0 || row >= cachedProjectImages_.size())
+    if (!projectStore().isOpen() || row < 0 || row >= cachedProjectImages_.size())
         return;
     const qint64 id = cachedProjectImages_[row].id;
     QString err;
-    const QString status = project_.verifyImage(id, &err);
+    const QString status = projectStore().verifyImage(id, &err);
     refreshProjectModels();
     if (!err.isEmpty())
         setProjectStatus(trApp("Image verification error: %1").arg(err));
@@ -6034,21 +8144,21 @@ void AppController::verifyProjectImage(int row)
 
 void AppController::relinkProjectImage(int row)
 {
-    if (!project_.isOpen() || row < 0 || row >= cachedProjectImages_.size())
+    if (!projectStore().isOpen() || row < 0 || row >= cachedProjectImages_.size())
         return;
     const qint64 id = cachedProjectImages_[row].id;
     const QString path = chooseOpenFile(trApp("Relink missing or moved source image"), QDir::homePath(), trApp("Firmware and binary images (*.bin *.rom *.cap *.fd *.img *.efi *.exe *.dll *.elf);;All files (*)"));
     if (path.isEmpty())
         return;
     QString err;
-    if (!project_.relinkImage(id, path, &err)) {
+    if (!projectStore().relinkImage(id, path, &err)) {
         setProjectStatus(trApp("Relink failed: %1").arg(err));
         showMessage(QStringLiteral("error"), err);
         return;
     }
     refreshProjectModels();
     for (ImageDocument *doc : documents_) {
-        if (doc->projectImageId == id) {
+        if (doc->projectImageId == id && doc->projectSessionId == activeProjectSession()->id) {
             refreshDocMarks(doc);
             restoreChatForActiveDocument();
         }
@@ -6059,17 +8169,18 @@ void AppController::relinkProjectImage(int row)
 
 void AppController::removeProjectImage(int row)
 {
-    if (!project_.isOpen() || row < 0 || row >= cachedProjectImages_.size())
+    if (!projectStore().isOpen() || row < 0 || row >= cachedProjectImages_.size())
         return;
     const ProjectImage pi = cachedProjectImages_[row];
     QString err;
-    if (!project_.removeImage(pi.id, &err)) {
+    if (!projectStore().removeImage(pi.id, &err)) {
         setProjectStatus(trApp("Could not remove image from project: %1").arg(err));
         return;
     }
     for (ImageDocument *doc : documents_) {
-        if (doc->projectImageId == pi.id) {
+        if (doc->projectImageId == pi.id && doc->projectSessionId == activeProjectSession()->id) {
             doc->projectImageId = 0;
+            doc->projectSessionId = 0;
             refreshDocMarks(doc);
         }
     }
@@ -6080,12 +8191,12 @@ void AppController::removeProjectImage(int row)
 
 void AppController::addGuidLabelFromUi(const QString &guid, const QString &label)
 {
-    if (!project_.isOpen()) {
+    if (!projectStore().isOpen()) {
         showMessage(QStringLiteral("warning"), trApp("Open or create a project before adding user-defined GUID labels."));
         return;
     }
     QString err;
-    if (!project_.addGuidLabel(guid, label, QStringLiteral("User-defined"), &err)) {
+    if (!projectStore().addGuidLabel(guid, label, QStringLiteral("User-defined"), &err)) {
         showMessage(QStringLiteral("error"), err);
         return;
     }
@@ -6095,11 +8206,11 @@ void AppController::addGuidLabelFromUi(const QString &guid, const QString &label
 
 void AppController::removeGuidLabelRow(int row)
 {
-    if (!project_.isOpen() || row < 0 || row >= projectGuidModel_->count())
+    if (!projectStore().isOpen() || row < 0 || row >= projectGuidModel_->count())
         return;
     const qint64 id = projectGuidModel_->recordAt(row).value(QStringLiteral("id")).toLongLong();
     QString err;
-    if (!project_.removeGuidLabel(id, &err)) {
+    if (!projectStore().removeGuidLabel(id, &err)) {
         showMessage(QStringLiteral("error"), err);
         return;
     }
@@ -6216,9 +8327,9 @@ void AppController::exportReportToPath(const QString &format, const QString &pat
                  if (!writeReportFile(path, rendered.value(QStringLiteral("bytes")).toByteArray(), true, &err))
                      throw std::runtime_error(err.toStdString());
                  report(100, trApp("Report exported")); }, [this, sha, formatKey, path]() {
-                 if (project_.isOpen()) {
+                 if (projectStore().isOpen()) {
                      QString dbErr;
-                     project_.addExportRecord(sha, formatKey, path, &dbErr);
+                     projectStore().addExportRecord(sha, formatKey, path, &dbErr);
                      refreshProjectModels();
                  }
                  recordTimeline(QStringLiteral("export"), trApp("Exported %1 report").arg(formatKey), path);
@@ -6227,7 +8338,7 @@ void AppController::exportReportToPath(const QString &format, const QString &pat
 
 void AppController::exportManifestDialog()
 {
-    if (!project_.isOpen()) {
+    if (!projectStore().isOpen()) {
         showMessage(QStringLiteral("warning"), trApp("Open a project before exporting a project manifest."));
         return;
     }
@@ -6235,12 +8346,12 @@ void AppController::exportManifestDialog()
     if (path.isEmpty())
         return;
     QString err;
-    if (!project_.exportManifest(path, &err)) {
+    if (!projectStore().exportManifest(path, &err)) {
         showMessage(QStringLiteral("error"), trApp("Manifest export failed: %1").arg(err));
         return;
     }
     QString dbErr;
-    if (!project_.addExportRecord(QStringLiteral(""), QStringLiteral("manifest"), path, &dbErr))
+    if (!projectStore().addExportRecord(QStringLiteral(""), QStringLiteral("manifest"), path, &dbErr))
         showMessage(QStringLiteral("warning"), trApp("Manifest exported, but export history could not be recorded: %1").arg(dbErr));
     refreshProjectModels();
     showMessage(QStringLiteral("info"), trApp("Exported project manifest (no firmware bytes, no AI conversation history) to %1").arg(path));
@@ -6254,10 +8365,10 @@ void AppController::importManifestDialog()
     const QString target = chooseSaveFile(trApp("Create new project from manifest"), QDir::home().filePath(QStringLiteral("imported.fsproj")), trApp("FirmwareScope projects (*.fsproj)"));
     if (target.isEmpty())
         return;
-    if (project_.isOpen())
+    if (projectStore().isOpen())
         closeProject();
     QString err;
-    if (!project_.importManifest(manifest, target, &err)) {
+    if (!projectStore().importManifest(manifest, target, &err)) {
         setProjectStatus(trApp("Manifest import failed: %1").arg(err));
         showMessage(QStringLiteral("error"), trApp("Manifest import failed: %1").arg(err));
         refreshProjectModels();
@@ -6280,7 +8391,7 @@ void AppController::importManifestDialog()
 
 void AppController::backupProjectDialog()
 {
-    if (!project_.isOpen()) {
+    if (!projectStore().isOpen()) {
         showMessage(QStringLiteral("warning"), trApp("Open a project before creating a database backup."));
         return;
     }
@@ -6289,7 +8400,7 @@ void AppController::backupProjectDialog()
     if (path.isEmpty())
         return;
     QString err;
-    if (!project_.backupProject(path, &err)) {
+    if (!projectStore().backupProject(path, &err)) {
         setProjectStatus(trApp("Project backup failed: %1").arg(err));
         showMessage(QStringLiteral("error"), err);
         return;
@@ -6307,7 +8418,7 @@ void AppController::restoreBackupDialog()
                                           trApp("FirmwareScope projects (*.fsproj)"));
     if (target.isEmpty())
         return;
-    if (project_.isOpen())
+    if (projectStore().isOpen())
         closeProject();
     QString err;
     if (!ProjectStore::restoreBackup(backup, target, &err)) {
@@ -6324,13 +8435,13 @@ void AppController::restoreBackupDialog()
 
 bool AppController::pruneProjectCaches()
 {
-    if (!project_.isOpen()) {
+    if (!projectStore().isOpen()) {
         showMessage(QStringLiteral("warning"), trApp("Open a project before pruning caches and history."));
         return false;
     }
     QString err;
     qint64 removed = 0;
-    if (!project_.pruneCaches(128, 16LL * 1024 * 1024, 100, &removed, &err)) {
+    if (!projectStore().pruneCaches(128, 16LL * 1024 * 1024, 100, &removed, &err)) {
         setProjectStatus(trApp("Cache cleanup failed: %1").arg(err));
         showMessage(QStringLiteral("error"), err);
         return false;
@@ -6373,9 +8484,9 @@ void AppController::exportDependencyGraph(const QString &format)
         showMessage(QStringLiteral("error"), trApp("Dependency graph export failed: %1").arg(err));
         return;
     }
-    if (project_.isOpen()) {
+    if (projectStore().isOpen()) {
         QString dbErr;
-        project_.addExportRecord(doc->sha256_, fmt, path, &dbErr);
+        projectStore().addExportRecord(doc->sha256_, fmt, path, &dbErr);
         refreshProjectModels();
     }
     showMessage(QStringLiteral("info"), trApp("Exported dependency graph as %1 to %2").arg(fmt.toUpper(), path));

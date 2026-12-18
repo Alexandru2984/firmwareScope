@@ -1,5 +1,14 @@
 # Local AI Assistant
 
+## 0.5.0 additions: expanded evaluation, typology and honest limits
+
+- The deterministic benign synthetic evaluation dataset is now **15 cases (`benign-v3`)** covering module/ACPI facts, ACPI/AML namespace tool interpretation, revision and semantic comparison, Ghidra interpretation, security inventory certificate/TPM metadata (explicitly not verified), component version/advisory indicators (not a vulnerability confirmation), derived-stream logical/physical offsets, uncertainty boundaries, prompt-injection containment and Romanian responses. Scoring remains deterministic citation validation plus case-specific required/forbidden phrase heuristics; substring rubrics are not semantic entailment proof.
+- System prompts now require exact evidence `id` values in `[ev:<id>]` (never `evidence_type`/`confidence`), preserve explicit `not verified`/`potential`/`probable` limitations, and state the security-inventory, component/advisory, semantic-comparison, AML and derived-stream boundaries.
+- Assistant context scopes add `securityinventory` and `components`; `acpi` includes bounded AML namespace objects with backend provenance, `comparison` includes semantic comparison evidence with potential-functional limits, and `summary` includes 0.5 analysis counts.
+- Live local loopback evaluation against Ollama `gemma3:4b` (temperature 0, 15 cases) measured **14/15 citation-correct, 14/15 factual-consistent, 0 unsupported assertions, median 1.47 s** (report `/tmp/opencode/ai-eval-ollama-05-v4.json`, local only). One case missed a required module-role fact; model stochasticity means this is a small regression measurement, not a guarantee.
+- `llama-server` is not installed locally; llama.cpp/OpenAI-compatible client paths remain mock/protocol tested only. No remote endpoint or firmware upload occurs.
+
+
 Status: implemented and verified with mock HTTP servers plus live loopback Ollama `gemma3:4b` checks — bounded basic request and semantic explanation acceptance. 0.3.0 adds typed evidence metadata (`evidence_type`, `confidence`), previews, module evidence scope/navigation and stronger fact/tool-interpretation/hypothesis separation. `llama.cpp`/`llama-server` paths are mock-verified only (no server installed). Source: `src/ai/Ai.{h,cpp}`, `src/ai/Retrieval.{h,cpp}`, `src/app/AppController.cpp`, `qml/pages/AssistantPage.qml`, `qml/pages/SettingsPage.qml`.
 
 ## Privacy/endpoint policy

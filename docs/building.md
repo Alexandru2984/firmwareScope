@@ -1,5 +1,17 @@
 # Building and Development
 
+## 0.5.0 localization/catalog note
+
+Current Romanian catalog: **3,201 messages** (all finished, 0 unfinished), regenerated/merged after `lupdate` plus helper-context extraction (`trApp/trDoc/trText/trTool/trComp/trSec/trSem/trAml/tr`). `tools/check_localization.py` validates placeholders/newlines and fails on any source string missing from the catalog. Translations are machine-assisted/drafted and require native-speaker review. Regenerate with:
+
+```sh
+/usr/lib/qt6/bin/lupdate -locations none -no-obsolete src qml -ts translations/firmwareScope_ro.ts
+/usr/lib/qt6/bin/lrelease translations/firmwareScope_ro.ts -qm translations/firmwareScope_ro.qm
+```
+
+Note: `lupdate` does not extract the project's helper-function calls (`trApp`, `trComp`, etc.); merge helper-context entries as done for 0.5.0 and verify with `tools/check_localization.py` before compiling the `.qm` into the application.
+
+
 ## Requirements (0.3.0)
 
 - Linux with a POSIX filesystem (`openat`, `linkat`, `fsync`, read-only `mmap`, `madvise`, `posix_fadvise`).

@@ -341,10 +341,10 @@ private slots:
         QCOMPARE(summary.meanLatencyMs, 200.0);
 
         const QByteArray report = aiEvaluationReportJson(summary, QStringLiteral("ollama"), QStringLiteral("synthetic-model"),
-                                                         QStringLiteral("benign-v1"));
+                                                         QStringLiteral("benign-v3"));
         const QJsonObject root = QJsonDocument::fromJson(report).object();
         QCOMPARE(root.value(QStringLiteral("schema")).toString(), QStringLiteral("firmwarescope.ai-evaluation.v1"));
-        QCOMPARE(root.value(QStringLiteral("datasetVersion")).toString(), QStringLiteral("benign-v1"));
+        QCOMPARE(root.value(QStringLiteral("datasetVersion")).toString(), QStringLiteral("benign-v3"));
         QCOMPARE(root.value(QStringLiteral("backend")).toString(), QStringLiteral("ollama"));
         QCOMPARE(root.value(QStringLiteral("benignSyntheticDataset")).toBool(), true);
         QCOMPARE(root.value(QStringLiteral("cases")).toArray().size(), 3);
@@ -722,7 +722,7 @@ private slots:
         if (model.isEmpty())
             model = QStringLiteral("gemma3:4b");
         QString err;
-        QVERIFY2(runLiveEvaluation(QStringLiteral("ollama"), endpoint, model, QStringLiteral("benign-v1"), &err), qPrintable(err));
+        QVERIFY2(runLiveEvaluation(QStringLiteral("ollama"), endpoint, model, QStringLiteral("benign-v3"), &err), qPrintable(err));
     }
 
     void optionalLiveLlamaCppEvaluation()
@@ -746,7 +746,7 @@ private slots:
         if (model.isEmpty())
             model = QStringLiteral("local-model");
         QString err;
-        QVERIFY2(runLiveEvaluation(QStringLiteral("llamacpp"), endpoint, model, QStringLiteral("benign-v1"), &err), qPrintable(err));
+        QVERIFY2(runLiveEvaluation(QStringLiteral("llamacpp"), endpoint, model, QStringLiteral("benign-v3"), &err), qPrintable(err));
     }
 };
 

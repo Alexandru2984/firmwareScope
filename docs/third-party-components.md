@@ -1,5 +1,14 @@
 # Third-Party Components and Provenance
 
+## 0.5.0 offline component inventory and SBOM exports
+
+- `src/component/ComponentInventory` loads a bundled versioned reference database (`resources/component-db/reference-v1.json`, version `2026.12.18-v1`) and optionally user reference/advisory JSON databases passed explicitly via CLI `--component-db`/`--advisory-db` (no network lookups).
+- Evidence sources are bounded leaf firmware node payloads (including decoded/derived LZMA/ZLIB streams) with provenance, bounded raw-image strings, parsed module/section names, and executable import/export symbol markers. String-only presence or module naming is `probable_identification`; `confirmed_present` requires corroborating executable symbol evidence. Versions are only reported when an explicit matched version pattern yields a safe version string; unknown versions remain explicitly unknown. Observed license/copyright text is quoted raw untrusted text and never a legal conclusion.
+- Advisory matches are `potential` or `confirmed_version_match` indicators only; vulnerability applicability/exploitability/build options are explicitly unverified. No CVE, vendor, version or license is invented.
+- CLI `sbom <image> --format spdx|cyclonedx|json --output FILE [--force] [--component-db FILE] [--advisory-db FILE]` emits SPDX 2.3 or CycloneDX 1.5 documents; internal structural validators check required fields/identification-state and confidence properties (no external schema validator is installed or claimed). GUI Components & SBOM page supports inventory, filtering, evidence detail and export actions; assistant scope `components` exposes the same limits.
+- Real ASUS 303 local result: **2 findings**, both external vendor references (AMD and Microsoft); 0 confirmed present, 0 probable identification, 0 unknown notices, 0 advisory matches. Exported SPDX 2.3 (3,680 B) and CycloneDX 1.5 (5,315 B) were internally validated. No confirmed third-party component or version is claimed for that real image.
+
+
 FirmwareScope's own source code is original. No project license has been selected yet; that decision requires the user's approval. The components below are required or optionally integrated at build/runtime and retain their own licenses.
 
 | Component | Version used/verified | Role | License / provenance | Selection notes |

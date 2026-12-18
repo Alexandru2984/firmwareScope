@@ -498,6 +498,35 @@ struct Builder {
                 continue;
             ++analysesAdded;
             const int baseDepth = nodes[nodeIndex.value(moduleId)].depth + 1;
+            {
+                const QString artifactId = QStringLiteral("ghidra-artifact:%1:%2").arg(moduleId).arg(analysesAdded);
+                QVariantMap aextra;
+                aextra.insert(QStringLiteral("stableKey"), treeKeys.value(visibleIdToNode.value(moduleId)));
+                aextra.insert(QStringLiteral("generator"), analysis.generator);
+                aextra.insert(QStringLiteral("ghidraVersion"), analysis.ghidraVersion);
+                aextra.insert(QStringLiteral("payloadSha256"), analysis.payloadSha256);
+                aextra.insert(QStringLiteral("programSha256"), analysis.programSha256);
+                aextra.insert(QStringLiteral("sourceHashVerified"), analysis.sourceHashVerified);
+                aextra.insert(QStringLiteral("cacheKey"), analysis.cacheKey);
+                aextra.insert(QStringLiteral("cacheHit"), analysis.cacheHit);
+                aextra.insert(QStringLiteral("projectName"), analysis.projectName);
+                aextra.insert(QStringLiteral("functionCount"), static_cast<int>(analysis.functions.size()));
+                aextra.insert(QStringLiteral("symbolCount"), static_cast<int>(analysis.symbols.size()));
+                aextra.insert(QStringLiteral("expandable"), false);
+                if (!addNode(artifactId, QStringLiteral("ghidra-artifact"),
+                             tr("Ghidra import artifact · %1 function(s)").arg(analysis.functions.size()),
+                             tr("payload %1 · project %2 · %3")
+                                 .arg(analysis.payloadSha256.left(16),
+                                      analysis.projectName.isEmpty() ? tr("in-memory context") : analysis.projectName,
+                                      analysis.cacheHit ? tr("cache hit") : tr("fresh import")),
+                             baseDepth, false, QStringLiteral("tool_interpretation"),
+                             tr("Isolated Ghidra headless import artifact; decompiler output is a tool interpretation and is never executed as firmware"),
+                             aextra)
+                         .isEmpty())
+                    addEdge(moduleId, artifactId, QStringLiteral("ghidra-artifact"),
+                            tr("imported Ghidra artifact (tool interpretation)"), false,
+                            QStringLiteral("tool_interpretation"));
+            }
             QHash<QString, QString> functionIds;
             const int maxFunctions = std::min<int>(static_cast<int>(analysis.functions.size()), 24);
             for (int fi = 0; fi < maxFunctions && functionCount < 72; ++fi) {
@@ -615,6 +644,329 @@ struct Builder {
                     tr("Graph rendering bound"), {});
             addEdge(groupId, QStringLiteral("more:%1").arg(groupId), QStringLiteral("more"), tr("truncated ACPI tables"),
                     true, QStringLiteral("confirmed"));
+        }
+    }
+
+    QString findVisibleFileNodeByGuid(const QString &guid) const
+    {
+        const QString needle = guid.trimmed().toUpper();
+        if (needle.isEmpty())
+            return {};
+        for (const auto &[id, node] : visibleOrdered()) {
+            if (node->type == NodeType::File && node->guid &&
+                QString::fromStdString(node->guid->toString()).compare(needle, Qt::CaseInsensitive) == 0)
+                return id;
+        }
+        return {};
+    }
+
+    void addAmlRelationships()
+    {
+        if (!inputs.aml || !inputs.aml->ok || inputs.aml->objects.isEmpty())
+            return;
+        const QString acpiGroupId = QStringLiteral("acpi:group");
+        if (!nodeIndex.contains(acpiGroupId) || !expanded.contains(acpiGroupId))
+            return;
+        const QString groupId = QStringLiteral("aml:group");
+        const int groupDepth = nodes[nodeIndex.value(acpiGroupId)].depth + 1;
+        QVariantMap gextra;
+        gextra.insert(QStringLiteral("expandable"), true);
+        gextra.insert(QStringLiteral("objectCount"), static_cast<int>(inputs.aml->objects.size()));
+        gextra.insert(QStringLiteral("backend"), inputs.aml->backend);
+        gextra.insert(QStringLiteral("usedExternal"), inputs.aml->usedExternal);
+        gextra.insert(QStringLiteral("iaslVersion"), inputs.aml->iaslVersion);
+        gextra.insert(QStringLiteral("truncated"), inputs.aml->truncated);
+        if (addNode(groupId, QStringLiteral("aml-group"),
+                    tr("ACPI namespace objects (%1)").arg(inputs.aml->objects.size()),
+                    tr("Backend %1 · %2 disassembled · %3 fallback · %4 cross-reference(s)")
+                        .arg(inputs.aml->backend.isEmpty() ? tr("none") : inputs.aml->backend)
+                        .arg(inputs.aml->disassembledCount)
+                        .arg(inputs.aml->fallbackCount)
+                        .arg(inputs.aml->crossReferences.size()),
+                    groupDepth, inputs.aml->usedExternal, QStringLiteral("tool_interpretation"),
+                    tr("ACPICA iasl output takes precedence; internal heuristic objects remain explicitly labeled"),
+                    gextra)
+                .isEmpty())
+            return;
+        addEdge(acpiGroupId, groupId, QStringLiteral("contains"), tr("contains AML namespace analysis"), inputs.aml->usedExternal,
+                inputs.aml->usedExternal ? QStringLiteral("confirmed") : QStringLiteral("heuristic"));
+        if (!expanded.contains(groupId))
+            return;
+
+        const int maxObjects = 96;
+        QHash<QString, QString> nameToId;
+        int rendered = 0;
+        for (int i = 0; i < static_cast<int>(inputs.aml->objects.size()) && rendered < maxObjects; ++i) {
+            token.throwIfCancelled();
+            const AmlObject &obj = inputs.aml->objects[static_cast<size_t>(i)];
+            if (obj.name.isEmpty())
+                continue;
+            const QString id = QStringLiteral("aml:%1").arg(i);
+            QVariantMap extra;
+            extra.insert(QStringLiteral("stableKey"), QString());
+            extra.insert(QStringLiteral("objectKind"), obj.kind);
+            extra.insert(QStringLiteral("tableIndex"), obj.tableIndex);
+            extra.insert(QStringLiteral("tableSignature"), obj.tableSignature);
+            extra.insert(QStringLiteral("amlOffset"), formatOffset(obj.amlOffset));
+            extra.insert(QStringLiteral("amlOffsetApproximate"), obj.offsetApproximate);
+            extra.insert(QStringLiteral("powerRelated"), obj.powerRelated);
+            extra.insert(QStringLiteral("securityRelated"), obj.securityRelated);
+            extra.insert(QStringLiteral("external"), obj.external);
+            extra.insert(QStringLiteral("expandable"), false);
+            const QString confidence = obj.fromExternalTool ? QStringLiteral("tool_interpretation") : QStringLiteral("heuristic");
+            const QString subtitle = tr("%1 · table %2 · AML %3%4")
+                                         .arg(obj.kind.isEmpty() ? tr("object") : obj.kind,
+                                              obj.tableSignature.isEmpty() ? tr("?") : obj.tableSignature,
+                                              formatOffset(obj.amlOffset),
+                                              obj.offsetApproximate ? tr(" (approximate)") : QString());
+            if (addNode(id, QStringLiteral("aml-object"), obj.name, subtitle, groupDepth + 1, false, confidence,
+                        obj.fromExternalTool
+                            ? tr("Static ACPI namespace object parsed from ASL produced by ACPICA iasl; never executed")
+                            : tr("Static ACPI namespace candidate from bounded internal heuristic scan; not authoritative"),
+                        extra)
+                    .isEmpty())
+                break;
+            addEdge(groupId, id, QStringLiteral("contains"), tr("namespace object"), false, confidence);
+            const QString tableId = QStringLiteral("acpi:%1").arg(obj.tableIndex);
+            if (obj.tableIndex >= 0 && nodeIndex.contains(tableId))
+                addEdge(tableId, id, QStringLiteral("declared-in"), tr("declared in table"), false, confidence);
+            if (!nameToId.contains(obj.name))
+                nameToId.insert(obj.name, id);
+            ++rendered;
+        }
+        // Cross-reference edges only when both endpoints were rendered within the bound.
+        int refEdges = 0;
+        for (const AmlCrossReference &ref : inputs.aml->crossReferences) {
+            token.throwIfCancelled();
+            if (refEdges >= 96)
+                break;
+            const QString fromId = nameToId.value(ref.fromName);
+            const QString toId = nameToId.value(ref.toName);
+            if (fromId.isEmpty() || toId.isEmpty() || fromId == toId)
+                continue;
+            const QString kind = ref.kind == QStringLiteral("calls") ? QStringLiteral("calls") : QStringLiteral("uses");
+            addEdge(fromId, toId, QStringLiteral("aml-") + kind,
+                    ref.resolved ? tr("AML %1 reference (static namespace)").arg(kind)
+                                 : tr("AML %1 reference (unresolved target)").arg(kind),
+                    false, QStringLiteral("tool_interpretation"));
+            ++refEdges;
+        }
+        if (rendered < static_cast<int>(inputs.aml->objects.size())) {
+            truncated = true;
+            const QString moreId = QStringLiteral("aml:more");
+            if (addNode(moreId, QStringLiteral("aml-more"),
+                        tr("+%1 more namespace object(s) omitted").arg(static_cast<int>(inputs.aml->objects.size()) - rendered),
+                        tr("Bounded graph rendering limit reached"), groupDepth + 1, false, QStringLiteral("heuristic"),
+                        tr("Bounded relationship graph rendering; full objects remain in the AML analysis model"),
+                        {})
+                    .isEmpty())
+                addEdge(groupId, moreId, QStringLiteral("more"), tr("bounded AML object rendering"), false,
+                        QStringLiteral("heuristic"));
+        }
+    }
+
+    void addSecurityRelationships()
+    {
+        if (!inputs.security || !inputs.security->ok || inputs.security->items.isEmpty())
+            return;
+        const QString groupId = QStringLiteral("security:group");
+        const int rootDepth = nodes[nodeIndex.value(QStringLiteral("image:root"))].depth;
+        QVariantMap gextra;
+        gextra.insert(QStringLiteral("expandable"), true);
+        gextra.insert(QStringLiteral("itemCount"), static_cast<int>(inputs.security->items.size()));
+        gextra.insert(QStringLiteral("signatureListCount"), inputs.security->signatureListCount);
+        gextra.insert(QStringLiteral("certificateCount"), inputs.security->certificateCount);
+        gextra.insert(QStringLiteral("cryptographicallyVerifiedCount"), inputs.security->cryptographicallyVerifiedCount);
+        gextra.insert(QStringLiteral("trustEstablishedCount"), inputs.security->trustEstablishedCount);
+        gextra.insert(QStringLiteral("runtimeConfigurationVerifiedCount"), inputs.security->runtimeConfigurationVerifiedCount);
+        if (addNode(groupId, QStringLiteral("security-group"),
+                    tr("Security evidence inventory (%1 item(s))").arg(inputs.security->items.size()),
+                    tr("%1 signature list(s) · %2 certificate(s) · verified/trusted/runtime: %3/%4/%5")
+                        .arg(inputs.security->signatureListCount)
+                        .arg(inputs.security->certificateCount)
+                        .arg(inputs.security->cryptographicallyVerifiedCount)
+                        .arg(inputs.security->trustEstablishedCount)
+                        .arg(inputs.security->runtimeConfigurationVerifiedCount),
+                    rootDepth + 1, true, QStringLiteral("confirmed_structural"),
+                    tr("Read-only structural scan of firmware security metadata; no signature, trust chain or runtime state verification"),
+                    gextra)
+                .isEmpty())
+            return;
+        addEdge(QStringLiteral("image:root"), groupId, QStringLiteral("contains"), tr("contains security evidence group"), true,
+                QStringLiteral("confirmed"));
+        if (!expanded.contains(groupId))
+            return;
+        const int maxItems = 64;
+        int rendered = 0;
+        for (int i = 0; i < static_cast<int>(inputs.security->items.size()) && rendered < maxItems; ++i) {
+            token.throwIfCancelled();
+            const SecurityInventoryItem &item = inputs.security->items[static_cast<size_t>(i)];
+            const QString id = QStringLiteral("security:%1").arg(i);
+            const QString kind = item.category == QStringLiteral("certificate")      ? QStringLiteral("security-certificate")
+                                 : item.category == QStringLiteral("signature_list") ? QStringLiteral("security-signature-list")
+                                                                                     : QStringLiteral("security-reference");
+            QVariantMap extra;
+            extra.insert(QStringLiteral("stableKey"), QString());
+            extra.insert(QStringLiteral("category"), item.category);
+            extra.insert(QStringLiteral("parseState"), item.parseState);
+            extra.insert(QStringLiteral("securityConfidence"), item.confidence);
+            extra.insert(QStringLiteral("fileGuid"), item.fileGuid);
+            extra.insert(QStringLiteral("fileName"), item.fileName);
+            extra.insert(QStringLiteral("itemOffset"), formatOffset(item.offset));
+            extra.insert(QStringLiteral("itemSourceOffset"), formatOffset(item.sourceOffset));
+            extra.insert(QStringLiteral("length"), static_cast<double>(item.length));
+            extra.insert(QStringLiteral("derived"), item.derived);
+            extra.insert(QStringLiteral("cryptographicallyVerified"), item.signatureCryptographicallyVerified);
+            extra.insert(QStringLiteral("trustEstablished"), item.trustEstablished);
+            extra.insert(QStringLiteral("runtimeConfigurationVerified"), item.runtimeConfigurationVerified);
+            extra.insert(QStringLiteral("expandable"), false);
+            const bool parsed = item.parseState == QStringLiteral("parsed") || item.parseState == QStringLiteral("parsed_with_warnings");
+            const bool confirmed = parsed && (item.confidence == QStringLiteral("confirmed_structural") ||
+                                              item.confidence == QStringLiteral("parsed_metadata"));
+            const QString provenance = item.provenance.isEmpty()
+                                           ? tr("Structural security inventory observation")
+                                           : tr("%1 · %2").arg(item.provenance, item.confidence.isEmpty() ? tr("unclassified confidence") : item.confidence);
+            if (addNode(id, kind, item.label.isEmpty() ? item.category : item.label,
+                        (item.detail.isEmpty() ? item.category : item.detail.left(180)) +
+                            tr(" · %1 (not verified)").arg(item.parseState.isEmpty() ? tr("detected") : item.parseState),
+                        rootDepth + 2, confirmed, item.confidence.isEmpty() ? QStringLiteral("reference_only") : item.confidence,
+                        provenance, extra)
+                    .isEmpty())
+                break;
+            addEdge(groupId, id, QStringLiteral("contains"), tr("security inventory item"), confirmed,
+                    item.confidence.isEmpty() ? QStringLiteral("reference_only") : item.confidence);
+            const QString fileId = findVisibleFileNodeByGuid(item.fileGuid);
+            if (!fileId.isEmpty())
+                addEdge(fileId, id, QStringLiteral("security-evidence"),
+                        tr("security metadata observed inside module payload"), confirmed,
+                        item.confidence.isEmpty() ? QStringLiteral("parsed_metadata") : item.confidence);
+            ++rendered;
+        }
+        if (rendered < static_cast<int>(inputs.security->items.size())) {
+            truncated = true;
+            const QString moreId = QStringLiteral("security:more");
+            if (addNode(moreId, QStringLiteral("security-more"),
+                        tr("+%1 more security item(s) omitted").arg(static_cast<int>(inputs.security->items.size()) - rendered),
+                        tr("Bounded graph rendering limit reached"), rootDepth + 2, false, QStringLiteral("heuristic"),
+                        tr("Bounded relationship graph rendering; full items remain in the security inventory"), {})
+                    .isEmpty())
+                addEdge(groupId, moreId, QStringLiteral("more"), tr("bounded security item rendering"), false,
+                        QStringLiteral("heuristic"));
+        }
+    }
+
+    void addComponentRelationships()
+    {
+        if (!inputs.components || !inputs.components->ok || inputs.components->components.isEmpty())
+            return;
+        const QString groupId = QStringLiteral("component:group");
+        const int rootDepth = nodes[nodeIndex.value(QStringLiteral("image:root"))].depth;
+        QVariantMap gextra;
+        gextra.insert(QStringLiteral("expandable"), true);
+        gextra.insert(QStringLiteral("componentCount"), static_cast<int>(inputs.components->components.size()));
+        gextra.insert(QStringLiteral("advisoryCount"), static_cast<int>(inputs.components->advisories.size()));
+        gextra.insert(QStringLiteral("referenceDbVersion"), inputs.components->referenceDbVersion);
+        gextra.insert(QStringLiteral("advisoryDbPath"), inputs.components->advisoryDbPath);
+        if (addNode(groupId, QStringLiteral("component-group"),
+                    tr("Component inventory (%1 finding(s))").arg(inputs.components->components.size()),
+                    tr("%1 confirmed · %2 probable · %3 referenced · %4 advisory match(es)")
+                        .arg(inputs.components->confirmedCount)
+                        .arg(inputs.components->probableCount)
+                        .arg(inputs.components->referencedCount)
+                        .arg(inputs.components->advisories.size()),
+                    rootDepth + 1, true, QStringLiteral("confirmed_structural"),
+                    tr("Offline component identification/corroboration; no versions or licenses are invented"),
+                    gextra)
+                .isEmpty())
+            return;
+        addEdge(QStringLiteral("image:root"), groupId, QStringLiteral("contains"), tr("contains component inventory group"), true,
+                QStringLiteral("confirmed"));
+        if (!expanded.contains(groupId))
+            return;
+        const int maxComponents = 64;
+        int rendered = 0;
+        QHash<QString, QString> componentNodeByName;
+        for (int i = 0; i < static_cast<int>(inputs.components->components.size()) && rendered < maxComponents; ++i) {
+            token.throwIfCancelled();
+            const ComponentFinding &c = inputs.components->components[static_cast<size_t>(i)];
+            const QString id = QStringLiteral("component:%1").arg(i);
+            QVariantMap extra;
+            extra.insert(QStringLiteral("stableKey"), QString());
+            extra.insert(QStringLiteral("componentType"), c.componentType);
+            extra.insert(QStringLiteral("vendor"), c.vendor);
+            extra.insert(QStringLiteral("version"), c.version);
+            extra.insert(QStringLiteral("versionConfidence"), c.versionConfidence);
+            extra.insert(QStringLiteral("identificationState"), c.identificationState);
+            extra.insert(QStringLiteral("licenseNotices"), c.observedLicenseNotices);
+            extra.insert(QStringLiteral("advisoryIds"), c.advisoryIds);
+            extra.insert(QStringLiteral("evidenceCount"), static_cast<int>(c.evidence.size()));
+            extra.insert(QStringLiteral("source"), c.source);
+            extra.insert(QStringLiteral("expandable"), false);
+            const bool confirmed = c.identificationState == QStringLiteral("confirmed_present");
+            const QString vendorPart = c.vendor.isEmpty() ? tr("vendor unknown") : c.vendor;
+            const QString versionPart = c.version.isEmpty() ? tr(" · version unknown") : QStringLiteral(" · ") + c.version;
+            const QString typePart = c.componentType.isEmpty() ? QString() : QStringLiteral(" · ") + c.componentType;
+            const QString subtitle = tr("%1%2%3 · %4 evidence item(s)%5")
+                                         .arg(vendorPart, versionPart, typePart)
+                                         .arg(c.evidence.size())
+                                         .arg(c.observedLicenseNotices.isEmpty() ? QString() : tr(" · license notices observed"));
+            if (addNode(id, QStringLiteral("component"), c.name.isEmpty() ? c.id : c.name, subtitle, rootDepth + 2, confirmed,
+                        c.confidence.isEmpty() ? QStringLiteral("heuristic") : c.confidence,
+                        c.evidence.isEmpty() ? tr("Component reference observation")
+                                             : tr("%1: %2").arg(c.source.isEmpty() ? tr("reference") : c.source,
+                                                                c.evidence.mid(0, 3).join(QStringLiteral(" | ")).left(260)),
+                        extra)
+                    .isEmpty())
+                break;
+            addEdge(groupId, id, QStringLiteral("contains"), tr("identified or referenced component"), confirmed,
+                    c.confidence.isEmpty() ? QStringLiteral("heuristic") : c.confidence);
+            if (!c.name.isEmpty() && !componentNodeByName.contains(c.name))
+                componentNodeByName.insert(c.name, id);
+            ++rendered;
+        }
+        if (rendered < static_cast<int>(inputs.components->components.size())) {
+            truncated = true;
+            const QString moreId = QStringLiteral("component:more");
+            if (addNode(moreId, QStringLiteral("component-more"),
+                        tr("+%1 more component finding(s) omitted").arg(static_cast<int>(inputs.components->components.size()) - rendered),
+                        tr("Bounded graph rendering limit reached"), rootDepth + 2, false, QStringLiteral("heuristic"),
+                        tr("Bounded relationship graph rendering; full findings remain in the component inventory"), {})
+                    .isEmpty())
+                addEdge(groupId, moreId, QStringLiteral("more"), tr("bounded component rendering"), false,
+                        QStringLiteral("heuristic"));
+        }
+        const int maxAdvisories = 32;
+        int advisoriesRendered = 0;
+        for (int i = 0; i < static_cast<int>(inputs.components->advisories.size()) && advisoriesRendered < maxAdvisories; ++i) {
+            token.throwIfCancelled();
+            const AdvisoryMatch &a = inputs.components->advisories[static_cast<size_t>(i)];
+            const QString id = QStringLiteral("advisory:%1").arg(i);
+            QVariantMap extra;
+            extra.insert(QStringLiteral("stableKey"), QString());
+            extra.insert(QStringLiteral("advisoryId"), a.advisoryId);
+            extra.insert(QStringLiteral("componentName"), a.componentName);
+            extra.insert(QStringLiteral("matchedVersion"), a.matchedVersion);
+            extra.insert(QStringLiteral("matchState"), a.matchState);
+            extra.insert(QStringLiteral("source"), a.source);
+            extra.insert(QStringLiteral("expandable"), false);
+            if (addNode(id, QStringLiteral("advisory-match"),
+                        a.advisoryId.isEmpty() ? tr("Advisory match") : a.advisoryId,
+                        tr("%1%2 · %3").arg(a.componentName, a.matchedVersion.isEmpty() ? QString() : QStringLiteral(" ") + a.matchedVersion, a.matchState == QStringLiteral("confirmed_version_match") ? tr("version match (advisory applicability not verified)") : tr("potential match (advisory applicability not verified)")),
+                        rootDepth + 2, false,
+                        a.matchState == QStringLiteral("confirmed_version_match") ? QStringLiteral("probable") : QStringLiteral("potential"),
+                        tr("%1%2").arg(a.source.isEmpty() ? tr("Imported offline advisory data") : a.source,
+                                       a.applicabilityNote.isEmpty() ? QString() : QStringLiteral(" · ") + a.applicabilityNote),
+                        extra)
+                    .isEmpty())
+                break;
+            const QString componentId = componentNodeByName.value(a.componentName);
+            if (!componentId.isEmpty())
+                addEdge(componentId, id, QStringLiteral("advisory-match"),
+                        tr("advisory version match indicator; not a vulnerability confirmation"), false,
+                        a.matchState == QStringLiteral("confirmed_version_match") ? QStringLiteral("probable") : QStringLiteral("potential"));
+            addEdge(groupId, id, QStringLiteral("contains"), tr("imported advisory match indicator"), false,
+                    QStringLiteral("potential"));
+            ++advisoriesRendered;
         }
     }
 
@@ -746,6 +1098,9 @@ QVariantMap buildRelationshipGraph(const RelationshipGraphInputs &inputs, const 
         builder.addExecutableSymbols();
         builder.addGhidraRelationships();
         builder.addAcpiRelationships();
+        builder.addAmlRelationships();
+        builder.addSecurityRelationships();
+        builder.addComponentRelationships();
         builder.addRevisionRelationships();
     }
     builder.layoutAndAssign();

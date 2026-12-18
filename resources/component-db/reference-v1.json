@@ -1,0 +1,269 @@
+{
+  "schema": "firmwarescope.component-reference.v1",
+  "version": "2026.12.18-v1",
+  "entries": [
+    {
+      "id": "edk2",
+      "name": "EDK II / TianoCore UEFI Development Kit",
+      "vendor": "TianoCore community",
+      "componentType": "firmware_framework",
+      "patterns": [
+        "EDK II",
+        "TianoCore",
+        "EFI Development Kit",
+        "EDK2"
+      ],
+      "versionPatterns": [
+        "(?:EDK II|TianoCore|EDK2)[^0-9\\n]{0,48}([0-9]+\\.[0-9]+(?:\\.[0-9]+)*)"
+      ],
+      "symbolMarkers": [],
+      "observedLicensePatterns": [
+        "BSD-2-Clause-Patent",
+        "BSD 2-Clause"
+      ]
+    },
+    {
+      "id": "openssl",
+      "name": "OpenSSL",
+      "vendor": "OpenSSL Project",
+      "componentType": "cryptographic_component",
+      "patterns": [
+        "OpenSSL"
+      ],
+      "versionPatterns": [
+        "OpenSSL\\s+([0-9]+\\.[0-9]+(?:\\.[0-9A-Za-z]+)*)"
+      ],
+      "symbolMarkers": [
+        "OPENSSL_init_ssl",
+        "SSL_CTX_new",
+        "OPENSSL_sk_new_null"
+      ],
+      "observedLicensePatterns": [
+        "Apache 2.0",
+        "OpenSSL License"
+      ]
+    },
+    {
+      "id": "zlib",
+      "name": "zlib",
+      "vendor": "zlib project",
+      "componentType": "library",
+      "patterns": [
+        "zlib",
+        "deflate 1.",
+        "inflate 1."
+      ],
+      "versionPatterns": [
+        "(?:zlib|deflate|inflate)[^\\n]{0,24}?([0-9]+\\.[0-9]+(?:\\.[0-9]+)*)"
+      ],
+      "symbolMarkers": [
+        "deflateInit2_",
+        "inflateInit2_",
+        "zlibVersion"
+      ],
+      "observedLicensePatterns": [
+        "zlib License"
+      ]
+    },
+    {
+      "id": "xz-utils",
+      "name": "XZ Utils / liblzma",
+      "vendor": "Tukaani / XZ Utils",
+      "componentType": "library",
+      "patterns": [
+        "XZ Utils",
+        "liblzma",
+        "XZ Embedded"
+      ],
+      "versionPatterns": [
+        "(?:XZ Utils|liblzma)[^\\n]{0,24}?([0-9]+\\.[0-9]+(?:\\.[0-9]+)*)"
+      ],
+      "symbolMarkers": [
+        "lzma_code",
+        "lzma_stream_decoder",
+        "lzma_version_string"
+      ],
+      "observedLicensePatterns": [
+        "0BSD",
+        "Public Domain"
+      ]
+    },
+    {
+      "id": "lua",
+      "name": "Lua",
+      "vendor": "Lua.org",
+      "componentType": "library",
+      "patterns": [
+        "Lua 5.1",
+        "Lua 5.3",
+        "Lua 5.4",
+        "Lua 5."
+      ],
+      "versionPatterns": [
+        "Lua\\s+([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+      ],
+      "symbolMarkers": [
+        "lua_pcall",
+        "luaL_newstate",
+        "lua_newstate"
+      ],
+      "observedLicensePatterns": [
+        "MIT license"
+      ]
+    },
+    {
+      "id": "coreboot",
+      "name": "coreboot",
+      "vendor": "coreboot project",
+      "componentType": "bootloader",
+      "patterns": [
+        "coreboot"
+      ],
+      "versionPatterns": [
+        "coreboot[^\\n]{0,32}?([0-9]+\\.[0-9]+(?:\\.[0-9]+)*)"
+      ],
+      "symbolMarkers": [],
+      "observedLicensePatterns": [
+        "GPL-2.0"
+      ]
+    },
+    {
+      "id": "seabios",
+      "name": "SeaBIOS",
+      "vendor": "SeaBIOS project",
+      "componentType": "bootloader",
+      "patterns": [
+        "SeaBIOS"
+      ],
+      "versionPatterns": [
+        "SeaBIOS[^\\n]{0,24}?([0-9]+(?:\\.[0-9]+)*)"
+      ],
+      "symbolMarkers": [],
+      "observedLicensePatterns": [
+        "GPL-3.0",
+        "LGPL-3.0"
+      ]
+    },
+    {
+      "id": "ami-aptio",
+      "name": "AMI Aptio / AMIBIOS",
+      "vendor": "American Megatrends International",
+      "componentType": "vendor_bios",
+      "patterns": [
+        "American Megatrends",
+        "Aptio",
+        "AMIBIOS",
+        "AMI BIOS"
+      ],
+      "versionPatterns": [
+        "(?:Aptio|AMIBIOS|American Megatrends)[^\\n]{0,48}?([0-9]+[0-9A-Za-z._-]{1,31})"
+      ],
+      "symbolMarkers": [],
+      "observedLicensePatterns": []
+    },
+    {
+      "id": "insyde-h2o",
+      "name": "InsydeH2O",
+      "vendor": "Insyde Software",
+      "componentType": "vendor_bios",
+      "patterns": [
+        "InsydeH2O",
+        "Insyde Software",
+        "H2O BIOS"
+      ],
+      "versionPatterns": [
+        "Insyde[^\\n]{0,48}?([0-9]+[0-9A-Za-z._-]{1,31})"
+      ],
+      "symbolMarkers": [],
+      "observedLicensePatterns": []
+    },
+    {
+      "id": "phoenix-securecore",
+      "name": "Phoenix SecureCore",
+      "vendor": "Phoenix Technologies",
+      "componentType": "vendor_bios",
+      "patterns": [
+        "Phoenix SecureCore",
+        "Phoenix Technologies",
+        "SecureCore"
+      ],
+      "versionPatterns": [
+        "(?:SecureCore|Phoenix)[^\\n]{0,48}?([0-9]+[0-9A-Za-z._-]{1,31})"
+      ],
+      "symbolMarkers": [],
+      "observedLicensePatterns": []
+    },
+    {
+      "id": "reference-intel",
+      "name": "Intel vendor references",
+      "vendor": "Intel Corporation",
+      "componentType": "reference",
+      "referenceOnly": true,
+      "patterns": [
+        "Intel Corporation",
+        "Intel(R) Corporation"
+      ],
+      "versionPatterns": [],
+      "symbolMarkers": [],
+      "observedLicensePatterns": []
+    },
+    {
+      "id": "reference-amd",
+      "name": "AMD vendor references",
+      "vendor": "Advanced Micro Devices",
+      "componentType": "reference",
+      "referenceOnly": true,
+      "patterns": [
+        "Advanced Micro Devices",
+        "AMD Corporation",
+        "AMD-TEE",
+        "amd.fw.",
+        "amd.ta."
+      ],
+      "versionPatterns": [],
+      "symbolMarkers": [],
+      "observedLicensePatterns": []
+    },
+    {
+      "id": "reference-nvidia",
+      "name": "NVIDIA vendor references",
+      "vendor": "NVIDIA Corporation",
+      "componentType": "reference",
+      "referenceOnly": true,
+      "patterns": [
+        "NVIDIA Corporation",
+        "NVIDIA"
+      ],
+      "versionPatterns": [],
+      "symbolMarkers": [],
+      "observedLicensePatterns": []
+    },
+    {
+      "id": "reference-realtek",
+      "name": "Realtek vendor references",
+      "vendor": "Realtek Semiconductor",
+      "componentType": "reference",
+      "referenceOnly": true,
+      "patterns": [
+        "Realtek Semiconductor",
+        "Realtek"
+      ],
+      "versionPatterns": [],
+      "symbolMarkers": [],
+      "observedLicensePatterns": []
+    },
+    {
+      "id": "reference-microsoft",
+      "name": "Microsoft vendor references",
+      "vendor": "Microsoft Corporation",
+      "componentType": "reference",
+      "referenceOnly": true,
+      "patterns": [
+        "Microsoft Corporation"
+      ],
+      "versionPatterns": [],
+      "symbolMarkers": [],
+      "observedLicensePatterns": []
+    }
+  ]
+}

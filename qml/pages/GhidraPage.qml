@@ -11,6 +11,8 @@ Item {
     property var compareSummary: app.ghidraCompareSummary
     property var compareDetail: app.ghidraCompareDetail
     property int detailTab: 0
+    property string profileName: ""
+    property string historySearch: ""
 
     PageHeader {
         id: header
@@ -74,6 +76,134 @@ Item {
                     TechButton { text: qsTr("Explain selected function"); enabled: page.doc && page.doc.selectedGhidraFunction >= 0; onClicked: app.askAssistant("ghidra") }
                     Item { Layout.fillWidth: true }
                     Text { text: page.doc ? qsTr("Selected executable: %1").arg(page.doc.selectedExecutableIndex >= 0 ? "yes" : qsTr("none (select in Executables)")) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                }
+            }
+        }
+
+        // Multi-module batch orchestration: selection, profiles, pause/resume/cancel/retry,
+        // history search, cache invalidation and project cleanup.
+        Panel {
+            Layout.fillWidth: true
+            implicitHeight: batchCol.implicitHeight + 26
+            ColumnLayout {
+                id: batchCol
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                spacing: 6
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    Text { text: qsTr("MULTI-MODULE GHIDRA BATCH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                    Text { Layout.fillWidth: true; text: app.ghidraBatchInfo.summary || ""; color: (app.ghidraBatchInfo.state === "failed" || app.ghidraBatchInfo.state === "cancelled") ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                    Text { text: qsTr("%1 selected / %2 module(s)").arg(app.ghidraBatchInfo.selectionCount || 0).arg(app.ghidraBatchInfo.candidateCount || 0); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    // Module selection list
+                    Rectangle {
+                        Layout.preferredWidth: 330; Layout.preferredHeight: 96
+                        color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 4; clip: true
+                        ListView {
+                            id: batchList
+                            anchors.fill: parent; anchors.margins: 3; clip: true
+                            model: app.ghidraBatchModel
+                            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                            delegate: Rectangle {
+                                width: batchList.width; height: 24
+                                color: model.selected ? Qt.rgba(app.theme.accent.r, app.theme.accent.g, app.theme.accent.b, 0.13) : (batchMouse.containsMouse ? app.theme.surface2 : "transparent")
+                                radius: 2
+                                MouseArea { id: batchMouse; anchors.fill: parent; hoverEnabled: true; onClicked: app.setGhidraBatchModuleSelected(model.index, !model.selected) }
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; spacing: 5
+                                    Rectangle {
+                                        width: 13; height: 13; radius: 2; color: model.selected ? app.theme.accent : "transparent"; border.width: 1; border.color: model.selected ? app.theme.accent : app.theme.borderStrong
+                                        Text { anchors.centerIn: parent; visible: model.selected; text: "✓"; color: app.theme.accentText; font.pixelSize: 9; font.weight: Font.Bold }
+                                    }
+                                    Text { Layout.preferredWidth: 130; text: model.name || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    Text { Layout.fillWidth: true; text: model.state ? (model.state + (model.cacheHit ? " · cache" : model.state === "done" ? " · " + model.functionCount + " fn" : "")) : (model.format + " " + model.arch); color: model.state === "failed" || model.state === "unsupported" ? app.theme.danger : (model.state === "done" || model.state === "cached" ? app.theme.success : app.theme.faint); font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                }
+                            }
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 5
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            TechButton { small: true; text: qsTr("Select all"); onClicked: app.selectAllGhidraBatchModules(true) }
+                            TechButton { small: true; text: qsTr("Clear selection"); onClicked: app.selectAllGhidraBatchModules(false) }
+                            ComboBox {
+                                id: profileBox
+                                Layout.preferredWidth: 130
+                                model: app.ghidraBatchProfiles
+                                textRole: "name"
+                                onActivated: app.applyGhidraBatchProfile(app.ghidraBatchProfiles[index].name)
+                                Component.onCompleted: {
+                                    for (var i = 0; i < app.ghidraBatchProfiles.length; ++i)
+                                        if (app.ghidraBatchProfiles[i].name === app.ghidraBatchInfo.profileName) currentIndex = i
+                                }
+                            }
+                            TextField {
+                                id: profileNameField
+                                Layout.preferredWidth: 120
+                                placeholderText: qsTr("New profile name")
+                                text: page.profileName
+                                onTextEdited: page.profileName = text
+                                font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint
+                                background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: profileNameField.activeFocus ? app.theme.accent : app.theme.border; radius: 3 }
+                            }
+                            TechButton { small: true; text: qsTr("Save profile"); onClicked: if (app.saveGhidraBatchProfile(page.profileName)) page.profileName = "" }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            Text { text: qsTr("Concurrency"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            TextField { id: concField; Layout.preferredWidth: 38; text: "" + (app.ghidraBatchInfo.maxConcurrency || 2); onEditingFinished: app.setGhidraBatchConcurrency(parseInt(text)); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
+                            Text { text: qsTr("Params"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            TextField { Layout.preferredWidth: 150; text: app.ghidraBatchInfo.analysisParameters || "default"; onEditingFinished: app.setGhidraBatchAnalysisParameters(text); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
+                            Text { text: qsTr("Timeout ms"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            TextField { Layout.preferredWidth: 78; text: "" + (app.ghidraBatchInfo.timeoutMs || 300000); onEditingFinished: app.setGhidraBatchTimeoutMs(parseInt(text)); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
+                            Rectangle {
+                                width: 13; height: 13; radius: 2
+                                color: app.ghidraBatchInfo.useCache ? app.theme.accent : "transparent"; border.width: 1; border.color: app.ghidraBatchInfo.useCache ? app.theme.accent : app.theme.borderStrong
+                                Text { anchors.centerIn: parent; visible: app.ghidraBatchInfo.useCache; text: "✓"; color: app.theme.accentText; font.pixelSize: 9; font.weight: Font.Bold }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: app.setGhidraBatchUseCache(!app.ghidraBatchInfo.useCache) }
+                            }
+                            Text { text: qsTr("cache"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            TechButton { small: true; primary: true; text: qsTr("Run batch"); enabled: !!page.doc && app.ghidraInstallation.valid && (app.ghidraBatchInfo.selectionCount || 0) > 0 && app.ghidraBatchInfo.state !== "running" && app.ghidraBatchInfo.state !== "paused"; onClicked: app.runGhidraBatchOnSelection() }
+                            TechButton { small: true; text: qsTr("Pause"); enabled: app.ghidraBatchInfo.state === "running"; onClicked: app.pauseGhidraBatch() }
+                            TechButton { small: true; text: qsTr("Resume"); enabled: app.ghidraBatchInfo.state === "paused"; onClicked: app.resumeGhidraBatch() }
+                            TechButton { small: true; text: qsTr("Cancel"); danger: true; enabled: app.ghidraBatchInfo.state === "running" || app.ghidraBatchInfo.state === "paused"; onClicked: app.cancelGhidraBatch() }
+                            TechButton { small: true; text: qsTr("Retry failed"); onClicked: app.retryFailedGhidraBatch() }
+                            TechButton { small: true; text: qsTr("Invalidate cache (selected)"); onClicked: app.invalidateSelectedGhidraCache() }
+                            TechButton { small: true; text: qsTr("Clear all cache"); onClicked: app.clearAllGhidraCache() }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    Text { text: qsTr("HISTORY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                    TextField {
+                        Layout.preferredWidth: 220
+                        placeholderText: qsTr("Filter batch history…")
+                        text: page.historySearch
+                        onTextEdited: { page.historySearch = text; app.ghidraBatchHistorySearch = text }
+                        font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint
+                        background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 3 }
+                    }
+                    ListView {
+                        Layout.fillWidth: true; Layout.preferredHeight: 24; orientation: ListView.Horizontal; clip: true; spacing: 5
+                        model: app.ghidraBatchHistoryModel
+                        delegate: Rectangle {
+                            height: 22; radius: 3; color: app.theme.surface2; border.width: 1; border.color: model.state === "done" ? app.theme.success : app.theme.border
+                            width: histLabel.implicitWidth + 16
+                            Text { id: histLabel; anchors.centerIn: parent; text: model.time + " · " + model.profileName + " · " + model.summary; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8 }
+                        }
+                    }
+                    TechButton { small: true; text: qsTr("Projects (%1)").arg(app.ghidraProjects.length); onClicked: app.refreshGhidraProjects() }
+                    Repeater {
+                        model: app.ghidraProjects.length > 0 ? app.ghidraProjects.slice(0, 2) : []
+                        TechButton { small: true; text: qsTr("Remove ") + modelData.projectName; danger: true; onClicked: app.removeGhidraProject(modelData.projectName) }
+                    }
                 }
             }
         }

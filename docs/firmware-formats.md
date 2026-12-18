@@ -1,5 +1,12 @@
 # Firmware and Binary Formats
 
+## 0.5.0 ACPICA/AML and security/component evidence
+
+- ACPI tables discovered by the bounded scanner (including tables inside decoded LZMA/AMD-ZLIB streams) can be disassembled by an optional validated official ACPICA `iasl` executable; the ASL output is parsed statically into namespace objects (devices/methods/fields/operation regions/power/security references) with explicit per-table backend/status, while absence/failure falls back to bounded internal heuristic metadata. AML is never executed.
+- Security metadata discovery covers EFI_SIGNATURE_LIST/X.509 DER metadata, executable certificate-table references, capsule/FMP metadata, ACPI TPM/security references and security-named module references; parsed structure/metadata is never treated as verified signatures, trust or runtime protection.
+- Component evidence scans bounded leaf/decoded payloads with provenance plus module names and executable import/export symbol markers against offline versioned reference databases; SBOM exports (SPDX 2.3/CycloneDX 1.5) carry explicit identification/version confidence and do not invent versions/vendors/CVEs/licenses.
+
+
 FirmwareScope identifies formats from validated structure, not from a single magic string. Unknown formats remain available in Hex Viewer, strings/entropy/statistics, raw comparison and report exports.
 
 ## Detection summary

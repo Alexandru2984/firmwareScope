@@ -1,5 +1,12 @@
 # Performance Measurements
 
+## 0.5.0 measurements (local, Release)
+
+- Repeated warm synthetic campaign (`tools/run_workloads.py --sizes 32,64,128,256,512 --repeat 3 --warmup 1`, `firmware_workload`, results `/tmp/opencode/workload-results-05-campaign.json`): peak RSS median **32.0/32.1/32.1/32.2/32.1 MiB**; parse median 26/26/26/27/31 ms; search median 15/32/58/115/231 ms; raw compare median 5/12/23/42/86 ms; structural compare median 480/947/1,770/3,518/7,080 ms; FDs 5→5 at every size; DB growth 225,280 B. Results remain size-independent in memory in line with the 0.4 baseline.
+- Real ASUS G614FM 303 read-only benchmark (`/tmp/opencode/workload-results-05-real303.json`): hash 129 ms, parse 233 ms, ACPI discovery 73 ms, executable discovery 1 ms, total 451 ms, peak RSS **96.8 MiB** (`99136 KiB`), 809 parsed files, 74 ACPI tables, 599 validated executables, FDs 5→5. Vendor image is `/tmp` tmpfs (cold storage I/O limitation unchanged).
+- 0.5 feature scans measured locally on the same real image: ACPICA/AML `acpi --json` (74/74 tables via external iasl 20261217) completed in the low seconds with bounded 12,000-object/60,000-reference model; semantic structural compare 303→317 JSON export took ~7.4 s wall (including ACPICA disassembly); security inventory reports bounded 46.9 MB payload scan / 1,982 payloads; component+SBOM scan completed in ~2 s.
+
+
 ## Workload harness
 
 `tools/WorkloadBenchmark.cpp` builds as headless `firmware_workload`. In synthetic mode it generates deterministic valid firmware volumes with 8,192 RAW FFS files in a caller-provided scratch directory and measures parse, wildcard byte search, bounded raw compare, structural compare, SQLite growth, open descriptors, peak/current RSS, `getrusage` CPU/fault counters, `/proc/self/io` storage reads, heap counters and snapshot/source resident bytes. In opt-in `real <imagePath> <workDir>` mode it benchmarks a read-only real image (snapshot copy, hash, parse, ACPI discovery, executable inspection) without modifying or copying it into the repository.

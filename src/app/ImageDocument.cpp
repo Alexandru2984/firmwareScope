@@ -335,9 +335,86 @@ void ImageDocument::applyAcpiResult(AcpiScanResult result)
     acpiSummary_.insert(QStringLiteral("scannedBytes"), static_cast<double>(acpi_.scannedBytes));
     acpiSummary_.insert(QStringLiteral("warnings"), acpi_.warnings);
     acpiState_ = QStringLiteral("done");
+    aml_ = AmlAnalysisResult{};
+    amlSummary_.clear();
+    amlState_ = QStringLiteral("idle");
+    amlError_.clear();
+    securityInventory_ = SecurityInventoryResult{};
+    securityInventoryState_ = QStringLiteral("idle");
+    securityInventoryError_.clear();
+    componentInventory_ = ComponentInventoryResult{};
+    componentInventoryState_ = QStringLiteral("idle");
+    componentInventoryError_.clear();
+    emit securityInventoryChanged();
+    emit componentInventoryChanged();
     emit acpiChanged();
+    emit amlChanged();
     emit analysisStateChanged();
     buildSummary();
+}
+
+void ImageDocument::applyAmlResult(AmlAnalysisResult result)
+{
+    aml_ = std::move(result);
+    amlSummary_.clear();
+    amlSummary_.insert(QStringLiteral("backend"), aml_.backend);
+    amlSummary_.insert(QStringLiteral("iaslAvailable"), aml_.iaslAvailable);
+    amlSummary_.insert(QStringLiteral("usedExternal"), aml_.usedExternal);
+    amlSummary_.insert(QStringLiteral("iaslVersion"), aml_.iaslVersion);
+    amlSummary_.insert(QStringLiteral("iaslPath"), aml_.iaslPath);
+    amlSummary_.insert(QStringLiteral("iaslSha256"), aml_.iaslSha256);
+    amlSummary_.insert(QStringLiteral("error"), aml_.error);
+    amlSummary_.insert(QStringLiteral("summary"), aml_.summary);
+    amlSummary_.insert(QStringLiteral("warnings"), aml_.warnings);
+    amlSummary_.insert(QStringLiteral("tablesEligible"), aml_.tablesEligible);
+    amlSummary_.insert(QStringLiteral("disassembledCount"), aml_.disassembledCount);
+    amlSummary_.insert(QStringLiteral("fallbackCount"), aml_.fallbackCount);
+    amlSummary_.insert(QStringLiteral("failedCount"), aml_.failedCount);
+    amlSummary_.insert(QStringLiteral("objectCount"), static_cast<int>(aml_.objects.size()));
+    amlSummary_.insert(QStringLiteral("referenceCount"), static_cast<int>(aml_.crossReferences.size()));
+    amlSummary_.insert(QStringLiteral("totalAmlBytes"), static_cast<double>(aml_.totalAmlBytes));
+    amlSummary_.insert(QStringLiteral("truncated"), aml_.truncated);
+    amlSummary_.insert(QStringLiteral("powerCount"), static_cast<int>(aml_.powerManagementObjects.size()));
+    amlSummary_.insert(QStringLiteral("securityCount"), static_cast<int>(aml_.securityRelatedObjects.size()));
+    QVariantList disRows;
+    for (const AcpiTableDisassembly &d : aml_.disassemblies) {
+        QVariantMap row;
+        row.insert(QStringLiteral("tableIndex"), d.tableIndex);
+        row.insert(QStringLiteral("signature"), d.signature);
+        row.insert(QStringLiteral("oemTableId"), d.oemTableId);
+        row.insert(QStringLiteral("backend"), d.backend);
+        row.insert(QStringLiteral("status"), d.status);
+        row.insert(QStringLiteral("error"), d.error);
+        row.insert(QStringLiteral("aslSha256"), d.aslSha256);
+        row.insert(QStringLiteral("objectCount"), d.objectCount);
+        row.insert(QStringLiteral("truncated"), d.truncated);
+        row.insert(QStringLiteral("aslBytes"), static_cast<int>(d.aslText.toUtf8().size()));
+        disRows.append(row);
+    }
+    amlSummary_.insert(QStringLiteral("disassemblies"), disRows);
+    amlState_ = aml_.ok ? QStringLiteral("done") : QStringLiteral("failed");
+    if (!aml_.ok)
+        amlError_ = aml_.error;
+    emit amlChanged();
+    emit analysisStateChanged();
+}
+
+void ImageDocument::applySecurityInventoryResult(SecurityInventoryResult result)
+{
+    securityInventory_ = std::move(result);
+    securityInventoryState_ = securityInventory_.ok ? QStringLiteral("done") : QStringLiteral("failed");
+    securityInventoryError_ = securityInventory_.ok ? QString() : securityInventory_.error;
+    emit securityInventoryChanged();
+    emit analysisStateChanged();
+}
+
+void ImageDocument::applyComponentInventoryResult(ComponentInventoryResult result)
+{
+    componentInventory_ = std::move(result);
+    componentInventoryState_ = componentInventory_.ok ? QStringLiteral("done") : QStringLiteral("failed");
+    componentInventoryError_ = componentInventory_.ok ? QString() : componentInventory_.error;
+    emit componentInventoryChanged();
+    emit analysisStateChanged();
 }
 
 void ImageDocument::applyExecutablesResult(std::vector<ExecutableRecord> records)
@@ -894,6 +971,26 @@ void ImageDocument::applyGhidraResult(GhidraAnalysisResult result)
         }
         emit ghidraChanged();
         return;
+    }
+    // Replace a previous analysis for the same payload/hash so batch retries and re-imports
+    // do not accumulate duplicate imported results in the workspace.
+    if (!result.payloadSha256.isEmpty()) {
+        for (size_t i = 0; i < ghidraAnalyses_.size(); ++i) {
+            if (ghidraAnalyses_[i].payloadSha256.compare(result.payloadSha256, Qt::CaseInsensitive) == 0 &&
+                ghidraAnalyses_[i].moduleGuid.compare(result.moduleGuid, Qt::CaseInsensitive) == 0 &&
+                ghidraAnalyses_[i].nodeSourceKind == result.nodeSourceKind &&
+                ghidraAnalyses_[i].nodePhysicalOffset == result.nodePhysicalOffset) {
+                ghidraAnalyses_[i] = std::move(result);
+                ghidraCurrentAnalysis_ = static_cast<int>(i);
+                ghidraState_ = QStringLiteral("done");
+                buildGhidraModels();
+                if (!ghidraAnalyses_.empty()) {
+                    selectGhidraFunction(0);
+                }
+                emit ghidraChanged();
+                return;
+            }
+        }
     }
     ghidraAnalyses_.push_back(std::move(result));
     ghidraCurrentAnalysis_ = static_cast<int>(ghidraAnalyses_.size()) - 1;

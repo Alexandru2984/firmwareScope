@@ -1,4 +1,4 @@
-# Linux Packaging Metadata and Manual Acceptance (0.4.0)
+# Linux Packaging Metadata and Manual Acceptance (0.5.0)
 
 This directory contains original Linux desktop metadata:
 
@@ -23,9 +23,9 @@ cmake --preset release
 cmake --build --preset release
 rm -rf /tmp/opencode/pkg-artifacts /tmp/opencode/pkg-stage
 tools/package_linux.sh build/release /tmp/opencode/pkg-artifacts
-(cd /tmp/opencode/pkg-artifacts && sha256sum -c FirmwareScope-0.4.0-Linux-x86_64.tar.gz.sha256)
+(cd /tmp/opencode/pkg-artifacts && sha256sum -c FirmwareScope-0.5.0-Linux-x86_64.tar.gz.sha256)
 mkdir -p /tmp/opencode/pkg-stage
-tar -xzf /tmp/opencode/pkg-artifacts/FirmwareScope-0.4.0-Linux-x86_64.tar.gz -C /tmp/opencode/pkg-stage --strip-components=1
+tar -xzf /tmp/opencode/pkg-artifacts/FirmwareScope-0.5.0-Linux-x86_64.tar.gz -C /tmp/opencode/pkg-stage --strip-components=1
 /tmp/opencode/pkg-stage/usr/bin/firmwareScope --version
 /tmp/opencode/pkg-stage/usr/bin/firmwareScope doctor --json
 desktop-file-validate /tmp/opencode/pkg-stage/usr/share/applications/org.firmwarescope.FirmwareScope.desktop
@@ -44,7 +44,7 @@ Optional AppStream generation only after user licensing decisions:
 ```sh
 python3 tools/generate_appstream_metainfo.py \
   --project-license "<SPDX project license>" --metadata-license "<SPDX metadata license>" \
-  --version 0.4.0 --output build/org.firmwarescope.FirmwareScope.metainfo.xml
+  --version 0.5.0 --output build/org.firmwarescope.FirmwareScope.metainfo.xml
 # appstreamcli validate --no-net build/org.firmwarescope.FirmwareScope.metainfo.xml
 ```
 
@@ -58,7 +58,7 @@ python3 tools/generate_appstream_metainfo.py \
 
 Run on a real desktop only when the user chooses. No vendor firmware required; use a synthetic fixture or benign local file.
 
-1. Verify package checksum, `firmwareScope --version` → `FirmwareScope 0.4.0`, and `firmwareScope doctor --json` required checks ok; ensure extraction/install paths match intended prefix.
+1. Verify package checksum, `firmwareScope --version` → `FirmwareScope 0.5.0`, and `firmwareScope doctor --json` required checks ok; ensure extraction/install paths match intended prefix.
 2. Launch from desktop menu or `firmwareScope`; confirm window opens with no console/QML errors and installed SVG icon is used.
 3. Keyboard only: Tab focus buttons/fields, Enter/Space activate controls, arrow keys navigate workspace list and Explorer tree with selected row scrolling into view; verify focus visible in dark/light themes. Test shortcuts (Ctrl+O/W/E/H/K/B/R, Ctrl+Tab, F5/F1, Alt+Left/Right).
 4. Drag sidebar, inspector and dock handles; restart and confirm widths persist and remain usable at minimum 1024×680.
@@ -72,7 +72,11 @@ Run on a real desktop only when the user chooses. No vendor firmware required; u
 ## Current local verification evidence (2026-12-18)
 
 - `desktop-file-validate` passed for desktop entry; SVG valid XML rendered by `rsvg-convert` to 256×256 RGBA PNG.
-- CPack produced `FirmwareScope-0.4.0-Linux-x86_64.tar.gz` + `.sha256` (2,975 KiB approx, 3,118,591 bytes local); `sha256sum -c` passed; extracted binary printed `FirmwareScope 0.4.0`; `doctor --json` reported `schema=firmwarescope.cli.doctor.v1`, `ok=true`, app/parser 0.4.0, schema 4, managedToolsRegistryOk=true. (0.3.0 archive was 2.7 MiB; 0.4.0 includes updated catalog/tools/docs.)
+- 0.4.0 historical CPack archive was 3,118,591 bytes with extracted app/parser 0.4.0; current 0.5.0 archive results are listed below.
 - Offscreen launch (`QT_QPA_PLATFORM=offscreen`, 3 s timeout) exited 124 (expected timeout) with 0 bytes stderr/stdout.
 - CTest `packaging:relocatable` passed; `packaging:appstream-generator` self-test passed; `packaging:ghidra-portable-installer` offline safety self-test passed. Temporary user-supplied-license AppStream output validated with `appstreamcli validate --no-net` (not shipped).
 - Physical desktop dialogs/scaling/shortcut conflicts/screen-reader behavior were not automated or physically verified; see `docs/limitations.md`.
+
+## 0.5.0 local package verification
+
+- CPack TGZ produced locally: `FirmwareScope-0.5.0-Linux-x86_64.tar.gz` (**3,656,444 bytes**), SHA-256 `2577b4f472d296830834ec4bd7f839019691583370a85ced652007124e4ded24`; checksum verification passed; extracted binary reports `FirmwareScope 0.5.0`; `doctor --json` reports `ok=true`, project schema 4, application/parser 0.5.0. Reproducible Release A/B hashes are recorded in `docs/checkpoint.md`. Remote CI for 0.5.0 has not run until the commit is pushed.

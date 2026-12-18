@@ -44,6 +44,8 @@ ApplicationWindow {
         { id: "entropy", label: qsTr("Entropy"), code: "EN" },
         { id: "strings", label: qsTr("Strings"), code: "ST" },
         { id: "security", label: qsTr("Security Review"), code: "SR" },
+        { id: "securityinventory", label: qsTr("Security Inventory"), code: "SI" },
+        { id: "components", label: qsTr("Components & SBOM"), code: "CB" },
         { id: "knowledge", label: qsTr("Knowledge Explorer"), code: "KN" },
         { id: "reports", label: qsTr("Reports"), code: "RP" },
         { id: "ghidra", label: qsTr("Ghidra"), code: "GH" },
@@ -96,6 +98,8 @@ ApplicationWindow {
         case "entropy": return "pages/EntropyPage.qml"
         case "strings": return "pages/StringsPage.qml"
         case "security": return "pages/SecurityPage.qml"
+        case "securityinventory": return "pages/SecurityInventoryPage.qml"
+        case "components": return "pages/ComponentsPage.qml"
         case "knowledge": return "pages/KnowledgePage.qml"
         case "reports": return "pages/ReportsPage.qml"
         case "ghidra": return "pages/GhidraPage.qml"
@@ -334,6 +338,83 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 0
+
+            // Open project tabs (independent project stores, jobs and document ownership)
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: app.projectTabs.length > 0 ? 34 : 0
+                visible: app.projectTabs.length > 0
+                color: app.theme.bg
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 6
+                    Text {
+                        text: qsTr("PROJECT TABS")
+                        color: app.theme.faint
+                        font.family: app.theme.uiFont
+                        font.pixelSize: 9
+                        font.letterSpacing: 0.9
+                        font.weight: Font.DemiBold
+                    }
+                    Repeater {
+                        model: app.projectTabs
+                        delegate: Rectangle {
+                            Layout.preferredHeight: 24
+                            Layout.preferredWidth: Math.min(250, projectTabLabel.implicitWidth + 44)
+                            radius: 3
+                            color: modelData.active ? app.theme.surface2 : app.theme.surface
+                            border.width: 1
+                            border.color: modelData.active ? app.theme.accent : app.theme.border
+                            Text {
+                                id: projectTabLabel
+                                anchors.left: parent.left; anchors.leftMargin: 8; anchors.right: projectClose.left; anchors.rightMargin: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: (modelData.active ? "● " : "") + (modelData.name || qsTr("project")) + " · " + modelData.imageCount
+                                color: modelData.active ? app.theme.text : app.theme.muted
+                                font.family: app.theme.monoFont
+                                font.pixelSize: 9
+                                elide: Text.ElideMiddle
+                            }
+                            Item {
+                                id: projectClose
+                                anchors.right: parent.right
+                                width: 20; height: parent.height
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "×"
+                                    color: projectCloseMouse.containsMouse ? app.theme.danger : app.theme.faint
+                                    font.pixelSize: 13
+                                }
+                                MouseArea {
+                                    id: projectCloseMouse
+                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: app.closeProjectTab(modelData.index)
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.rightMargin: 20
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: app.selectProjectTab(modelData.index)
+                            }
+                        }
+                    }
+                    TechButton { small: true; text: qsTr("+ Project"); onClicked: app.newProjectDialog() }
+                    TechButton { small: true; text: qsTr("Open project"); onClicked: app.openProjectDialog() }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        Layout.maximumWidth: 420
+                        text: app.projectStatusText
+                        color: app.theme.faint
+                        font.family: app.theme.uiFont
+                        font.pixelSize: 9
+                        elide: Text.ElideRight
+                    }
+                }
+            }
 
             // Top bar with image tabs
             Rectangle {

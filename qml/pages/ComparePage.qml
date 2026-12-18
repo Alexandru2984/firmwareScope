@@ -408,6 +408,60 @@ Item {
                     text: app.structCompareState === "done" ? (page.structSummary.warnings || []).join("  ·  ") : ""
                     color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
                 }
+                Rectangle {
+                    visible: app.structCompareState === "done" && app.semanticSummary.ok === true
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 226
+                    color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 4; clip: true
+                    ColumnLayout {
+                        anchors.fill: parent; anchors.margins: 8; spacing: 5
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 6
+                            Text { text: qsTr("SEMANTIC FIRMWARE COMPARISON"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                            Item { Layout.fillWidth: true }
+                            TechButton { small: true; text: qsTr("Export semantic JSON"); onClicked: app.exportSemanticComparisonDialog("json") }
+                            TechButton { small: true; text: qsTr("Export semantic HTML"); onClicked: app.exportSemanticComparisonDialog("html") }
+                        }
+                        Text {
+                            Layout.fillWidth: true; text: app.semanticSummary.summary || ""
+                            color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 6
+                            TextField {
+                                id: semanticSearch
+                                Layout.preferredWidth: 300
+                                placeholderText: qsTr("Filter semantic entries by class, layer, name, GUID, detail…")
+                                text: app.semanticFilter
+                                onTextEdited: app.semanticFilter = text
+                                font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint
+                                background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: semanticSearch.activeFocus ? app.theme.accent : app.theme.border; radius: 3 }
+                            }
+                            Text { Layout.fillWidth: true; text: qsTr("%1 semantic entries · %2 potential functional changes require further investigation; matching metadata/hashes never prove behavioral equivalence.").arg(app.semanticProxy ? app.semanticProxy.count : 0).arg(app.semanticSummary.potentialFunctionalChanges || 0); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
+                        }
+                        ListView {
+                            id: semanticList
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            clip: true; model: app.semanticProxy
+                            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                            delegate: Rectangle {
+                                width: semanticList.width; height: 28; radius: 2
+                                color: semanticMouse.containsMouse ? app.theme.surface2 : "transparent"
+                                border.width: 1
+                                border.color: model.changeClass === "potential_functional_change" ? Qt.rgba(app.theme.warning.r, app.theme.warning.g, app.theme.warning.b, 0.35) : app.theme.border
+                                MouseArea { id: semanticMouse; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: app.navigateSemanticEntry(model.index, "A") }
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; spacing: 6
+                                    Text { text: model.changeClass || ""; color: model.changeClass === "potential_functional_change" ? app.theme.warning : model.changeClass === "added" ? app.theme.success : model.changeClass === "removed" ? app.theme.danger : model.changeClass === "recompressed_equivalent" ? app.theme.derived : app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 155; elide: Text.ElideRight }
+                                    Text { text: model.layer || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 115; elide: Text.ElideRight }
+                                    Text { Layout.fillWidth: true; text: (model.name || model.guid || "") + " · " + (model.details || ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    TechButton { small: true; text: "A"; enabled: (model.oldStableKey || "").length > 0; onClicked: app.navigateSemanticEntry(model.index, "A") }
+                                    TechButton { small: true; text: "B"; enabled: (model.newStableKey || "").length > 0; onClicked: app.navigateSemanticEntry(model.index, "B") }
+                                }
+                            }
+                        }
+                    }
+                }
                 Text {
                     visible: app.structCompareState !== "done"
                     Layout.fillWidth: true

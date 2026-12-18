@@ -45,10 +45,15 @@ QByteArray buildImage(const QByteArray &rawPayload)
     depex.append(guidBytes(guidB));
     depex.append('\x08');
     const QByteArray file1 = makeFfsFile(guidA, 0x07, 0x00,
-                                         makeUiSection("GUI Driver") + makeSection(0x19, rawPayload) + makeSection(0x10, makePe64()) + makeSection(0x13, depex));
+                                         makeUiSection("GUI Driver") + makeSection(0x19, rawPayload) + makeSection(0x19, QByteArray("SecureBoot marker OpenSSL 1.1.1w")) + makeSection(0x10, makePe64()) + makeSection(0x13, depex));
     const QByteArray nested = makeSection(0x19, QByteArray("DECODED PAYLOAD"));
     const QByteArray file2 = makeFfsFile(guidB, 0x02, 0x00, makeLzmaGuidSection(nested));
-    const QByteArray file3 = makeFfsFile(guidC, 0x01, 0x00, makeMadt());
+    QByteArray aml;
+    const unsigned char amlBytes[] = {0x10, 0x1A, 0x5F, 'S', 'B', '_', 0x14, 0x09, '_', 'S', 'T', 'A', 0x00, 0x00,
+                                      0x5B, 0x82, 0x05, 'D', 'E', 'V', '0', 0x00};
+    aml.append(reinterpret_cast<const char *>(amlBytes), sizeof(amlBytes));
+    const QByteArray dsdt = makeAcpiTable("DSDT", 2, aml, true, "FSTEST", "DSDT0001");
+    const QByteArray file3 = makeFfsFile(guidC, 0x01, 0x00, makeMadt() + dsdt);
     return makeFirmwareVolume({file1, file2, file3}, "8C8CE578-8A3D-4F1C-9935-896185C32DD3", true, 0x1000, nullptr, 0x180);
 }
 
@@ -114,7 +119,7 @@ private slots:
     void qmlNavigatesEmptyPages()
     {
         const QStringList pages = {"overview", "explorer", "hex", "compare", "executables", "disassembly", "acpi",
-                                   "graph", "entropy", "strings", "security", "knowledge", "reports", "ghidra", "assistant", "settings"};
+                                   "graph", "entropy", "strings", "security", "securityinventory", "components", "knowledge", "reports", "ghidra", "assistant", "settings"};
         for (const QString &p : pages) {
             gQmlWarnings.clear();
             app_->setCurrentPage(p);
@@ -278,12 +283,76 @@ private slots:
         checkQml("auto disassembly from executable");
         QCOMPARE(app_->currentPage(), QStringLiteral("disassembly"));
 
-        QVERIFY(doc->acpi_.tables.size() >= 1);
+        QVERIFY(doc->acpi_.tables.size() >= 2);
+        int dsdtRow = -1;
+        for (int i = 0; i < static_cast<int>(doc->acpi_.tables.size()); ++i) {
+            if (doc->acpi_.tables[static_cast<size_t>(i)].signature == QStringLiteral("DSDT"))
+                dsdtRow = i;
+        }
+        QVERIFY(dsdtRow >= 0);
         app_->setCurrentPage(QStringLiteral("acpi"));
-        app_->selectAcpiRow(0);
+        app_->selectAcpiRow(dsdtRow);
         checkQml("acpi selected");
         QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("acpi"));
         QVERIFY(app_->inspector().value(QStringLiteral("fields")).toList().size() > 4);
+        app_->analyzeAcpiAml(false);
+        QTRY_VERIFY_WITH_TIMEOUT(doc->amlState() == QStringLiteral("done"), 10000);
+        QCOMPARE(app_->amlInfo().value(QStringLiteral("backend")).toString(), QStringLiteral("internal-heuristic"));
+        QVERIFY(app_->amlInfo().value(QStringLiteral("objectCount")).toInt() >= 1);
+        QVERIFY(app_->amlObjectsModel()->rowCount() >= 1);
+        app_->setAmlQuery(QStringLiteral("DEV0"));
+        QVERIFY(app_->amlObjectsProxy()->rowCount() >= 1);
+        app_->setAmlQuery(QStringLiteral("no-such-acpi-object"));
+        QCOMPARE(app_->amlObjectsProxy()->rowCount(), 0);
+        app_->setAmlQuery(QString());
+        app_->selectAmlTable(dsdtRow);
+        checkQml("acpi namespace and ASL tabs");
+        QVERIFY(!app_->acpiAslText().isEmpty());
+        app_->setCurrentPage(QStringLiteral("acpi"));
+        checkQml("acpi page after AML");
+
+        app_->setCurrentPage(QStringLiteral("securityinventory"));
+        QTRY_VERIFY_WITH_TIMEOUT(doc->securityInventoryState_ == QStringLiteral("done"), 10000);
+        checkQml("security inventory page");
+        QCOMPARE(app_->securityInventoryInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->securityInventoryModel()->rowCount() >= 1);
+        app_->setSecurityInventoryFilter(QStringLiteral("SecureBoot"));
+        QVERIFY(app_->securityInventoryProxy()->rowCount() >= 1);
+        app_->setSecurityInventoryFilter(QString());
+        QCOMPARE(app_->securityInventoryInfo().value(QStringLiteral("cryptographicallyVerifiedCount")).toInt(), 0);
+        QCOMPARE(app_->securityInventoryInfo().value(QStringLiteral("trustEstablishedCount")).toInt(), 0);
+        QCOMPARE(app_->securityInventoryInfo().value(QStringLiteral("runtimeConfigurationVerifiedCount")).toInt(), 0);
+
+        app_->setCurrentPage(QStringLiteral("components"));
+        QTRY_VERIFY_WITH_TIMEOUT(doc->componentInventoryState_ == QStringLiteral("done"), 10000);
+        checkQml("components page");
+        QCOMPARE(app_->componentInventoryInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->componentInventoryModel()->rowCount() >= 1);
+        app_->setComponentInventoryFilter(QStringLiteral("OpenSSL"));
+        QVERIFY(app_->componentInventoryProxy()->rowCount() >= 1);
+        app_->setComponentInventoryFilter(QString());
+        const QString spdxPath = temp_->filePath(QStringLiteral("gui_sbom.spdx.json"));
+        const QString cdxPath = temp_->filePath(QStringLiteral("gui_sbom.cdx.json"));
+        app_->exportSbomToPath(QStringLiteral("spdx"), spdxPath);
+        app_->exportSbomToPath(QStringLiteral("cyclonedx"), cdxPath);
+        QVERIFY(QFileInfo::exists(spdxPath));
+        QVERIFY(QFileInfo::exists(cdxPath));
+        {
+            QFile f(spdxPath);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+            QCOMPARE(root.value(QStringLiteral("spdxVersion")).toString(), QStringLiteral("SPDX-2.3"));
+            QVERIFY(root.value(QStringLiteral("packages")).toArray().size() >= 2);
+        }
+        {
+            QFile f(cdxPath);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+            QCOMPARE(root.value(QStringLiteral("bomFormat")).toString(), QStringLiteral("CycloneDX"));
+            QVERIFY(root.value(QStringLiteral("components")).toArray().size() >= 1);
+        }
+        checkQml("components after SBOM export");
+        app_->setCurrentPage(QStringLiteral("overview"));
 
         QVERIFY(doc->dependencyGraph().value(QStringLiteral("nodeCount")).toInt() >= 2);
         app_->setCurrentPage(QStringLiteral("graph"));
@@ -360,6 +429,14 @@ private slots:
         QVERIFY(app_->structDiffProxy()->rowCount() > 0);
         app_->selectStructDiffRow(0);
         checkQml("structural diff selected");
+        QVERIFY(app_->semanticSummary().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->semanticModel()->rowCount() > 0);
+        app_->setSemanticFilter(QStringLiteral("potential_functional_change"));
+        QVERIFY(app_->semanticProxy()->rowCount() > 0);
+        app_->setSemanticFilter(QStringLiteral("no-such-semantic-entry"));
+        QCOMPARE(app_->semanticProxy()->rowCount(), 0);
+        app_->setSemanticFilter(QString());
+        checkQml("semantic comparison panel");
         QCOMPARE(app_->inspector().value(QStringLiteral("kind")).toString(), QStringLiteral("comparison"));
         QVERIFY(!app_->compareDetail().value(QStringLiteral("oldStableKey")).toString().isEmpty());
         QVERIFY(!app_->compareDetail().value(QStringLiteral("newStableKey")).toString().isEmpty());
@@ -544,6 +621,59 @@ private slots:
         QVERIFY(app_->knowledgeModel()->rowCount() > 0);
         app_->setCurrentPage(QStringLiteral("overview"));
         checkQml("overview after reopen");
+
+        // Multiple simultaneous project tabs: independent databases, document ownership and
+        // cross-project search/navigation without closing the first project or its document.
+        const int imagesBeforeSecond = app_->imageCount();
+        const QString projectPath2 = temp_->filePath(QStringLiteral("gui-second.fsproj"));
+        QVERIFY(app_->createProjectAtPath(projectPath2));
+        QCOMPARE(app_->projectTabs().size(), 2);
+        QCOMPARE(app_->activeProjectTab(), 1);
+        QVERIFY(app_->projectOpen());
+        QCOMPARE(app_->projectImagesModel()->rowCount(), 0);
+        QVERIFY(app_->activeDocument() == nullptr);
+        checkQml("second project tab active");
+        QVERIFY(app_->selectProjectTab(0));
+        QCOMPARE(app_->activeProjectTab(), 0);
+        QVERIFY(app_->activeDocument() == doc);
+        QCOMPARE(app_->projectImagesModel()->rowCount(), 1);
+        QCOMPARE(app_->projectBookmarksModel()->rowCount(), 1);
+        QCOMPARE(app_->projectNotesModel()->rowCount(), 1);
+        checkQml("switched back to first project tab");
+        QVERIFY(app_->selectProjectTab(1));
+        QVERIFY(app_->activeDocument() == nullptr);
+
+        const QString secondImage = temp_->filePath(QStringLiteral("gui-second-image.bin"));
+        QFile::remove(secondImage);
+        QVERIFY(QFile::copy(temp_->filePath(QStringLiteral("gui-fixture.bin")), secondImage));
+        QVERIFY(app_->openImagePath(secondImage));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == imagesBeforeSecond + 1, 12000);
+        ImageDocument *secondDoc = app_->activeDocument();
+        QVERIFY(secondDoc);
+        QVERIFY(secondDoc->projectSessionId != doc->projectSessionId);
+        app_->addActiveImageToProject();
+        QTRY_VERIFY_WITH_TIMEOUT(app_->projectImagesModel()->rowCount() == 1, 5000);
+        QCOMPARE(secondDoc->projectSessionId, app_->projectTabs().at(1).toMap().value(QStringLiteral("id")).toInt());
+        app_->selectAllGhidraBatchModules(false);
+        app_->selectAllGhidraBatchModules(true);
+        QVERIFY(app_->ghidraBatchInfo().value(QStringLiteral("selectionCount")).toInt() >= 0);
+        app_->selectAllGhidraBatchModules(false);
+        app_->searchAcrossProjects(QStringLiteral("GUI Driver"));
+        QVERIFY(app_->crossProjectSearchInfo().value(QStringLiteral("projectCount")).toInt() == 2);
+        QVERIFY(app_->crossProjectSearchModel()->rowCount() > 0);
+        checkQml("cross-project knowledge search");
+        app_->clearCrossProjectSearch();
+        QCOMPARE(app_->crossProjectSearchModel()->rowCount(), 0);
+        QVERIFY(app_->selectProjectTab(0));
+        QVERIFY(app_->activeDocument() == doc);
+        QVERIFY(app_->closeProjectTab(1));
+        QCOMPARE(app_->projectTabs().size(), 1);
+        QCOMPARE(app_->activeProjectTab(), 0);
+        QVERIFY(app_->projectOpen());
+        QCOMPARE(app_->projectImagesModel()->rowCount(), 1);
+        app_->closeImage(imagesBeforeSecond);
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == imagesBeforeSecond, 5000);
+        checkQml("project tab closed and second image removed");
     }
 
     void assistantSettingsAndGhidraStates()
@@ -590,6 +720,21 @@ private slots:
         QVERIFY(!app_->managedToolsSummary().value(QStringLiteral("registryPath")).toString().isEmpty());
         checkQml("managed tools settings panel");
 
+        app_->setGhidraBatchConcurrency(3);
+        app_->setGhidraBatchAnalysisParameters(QStringLiteral("gui-profile-params"));
+        QVERIFY(app_->saveGhidraBatchProfile(QStringLiteral("gui batch profile")));
+        app_->setGhidraBatchConcurrency(1);
+        QVERIFY(app_->applyGhidraBatchProfile(QStringLiteral("gui batch profile")));
+        QCOMPARE(app_->ghidraBatchInfo().value(QStringLiteral("maxConcurrency")).toInt(), 3);
+        QCOMPARE(app_->ghidraBatchInfo().value(QStringLiteral("analysisParameters")).toString(), QStringLiteral("gui-profile-params"));
+        QVERIFY(app_->ghidraBatchProfiles().size() >= 2);
+        app_->setGhidraBatchHistorySearch(QStringLiteral("no-match-history"));
+        QCOMPARE(app_->ghidraBatchHistoryModel()->rowCount(), 0);
+        app_->setGhidraBatchHistorySearch(QString());
+        QVERIFY(app_->removeGhidraBatchProfile(QStringLiteral("gui batch profile")));
+        QVERIFY(app_->applyGhidraBatchProfile(QStringLiteral("default")));
+        app_->setCurrentPage(QStringLiteral("ghidra"));
+        checkQml("ghidra batch profile panel");
         app_->checkGhidraInstallation();
         app_->setCurrentPage(QStringLiteral("ghidra"));
         checkQml("ghidra unavailable page");
@@ -687,6 +832,86 @@ private slots:
         checkQml("all images closed");
         app_->setCurrentPage(QStringLiteral("overview"));
         checkQml("empty overview after close");
+    }
+
+    void ghidraBatchGuiWorkflow()
+    {
+        const QString imagePath = temp_->filePath(QStringLiteral("gui-fixture.bin"));
+        if (!QFileInfo::exists(imagePath))
+            QVERIFY(test::writeFile(imagePath, buildImage("HELLO GUI WORLD")));
+        const int before = app_->imageCount();
+        QVERIFY(app_->openImagePath(imagePath));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == before + 1, 12000);
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc);
+        QVERIFY(!doc->execRecords_.empty());
+        app_->setCurrentPage(QStringLiteral("ghidra"));
+        checkQml("ghidra page before batch");
+
+        const QString fakeRoot = temp_->filePath(QStringLiteral("gui-fake-ghidra"));
+        QDir().mkpath(fakeRoot + QStringLiteral("/Ghidra"));
+        QDir().mkpath(fakeRoot + QStringLiteral("/support"));
+        QVERIFY(test::writeFile(fakeRoot + QStringLiteral("/Ghidra/application.properties"), "application.version=10.4.2-FAKE\n"));
+        const QByteArray exportJson = R"JSON({
+  "schema": "firmwarescope.ghidra.export.v1",
+  "generator": "FirmwareScopeExport.java",
+  "program": {"name": "gui-sample.efi", "language": "x86:LE:64:default", "compiler": "windows", "executableFormat": "PE32+", "imageBase": "0x180000000", "entryPoint": "0x180001000"},
+  "sections": [{"name": ".text", "start": "0x180001000", "end": "0x180001fff", "initialized": true, "readable": true, "writable": false, "executable": true}],
+  "functions": [
+    {"name": "GuiBatchEntry", "entry": "0x180001000", "signature": "int GuiBatchEntry(void)", "callingConvention": "",
+     "decompiled": "int GuiBatchEntry(void)\n{\n  return 0;\n}\n", "parameters": [],
+     "instructions": [{"address": "0x180001000", "mnemonic": "RET", "operands": "", "bytes": "c3"}],
+     "basicBlocks": [], "callers": [], "callees": [], "xrefs": [], "constants": [], "labels": [], "external": false, "thunk": false}
+  ],
+  "symbols": [{"name": "GuiBatchEntry", "address": "0x180001000", "type": "Function", "namespace": "Global"}],
+  "dataTypes": [], "warnings": [], "errors": []
+})JSON";
+        const QByteArray script = QByteArrayLiteral("#!/bin/sh\nout=\"\"\nprev=\"\"\nfor a in \"$@\"; do\n  if [ \"$prev\" = \"FirmwareScopeExport.java\" ]; then out=\"$a\"; fi\n  prev=\"$a\"\ndone\nif [ -z \"$out\" ]; then exit 9; fi\ncat > \"$out\" <<'FSEXPORT_JSON'\n") + exportJson + QByteArrayLiteral("\nFSEXPORT_JSON\nexit 0\n");
+        const QString scriptPath = fakeRoot + QStringLiteral("/support/analyzeHeadless");
+        QVERIFY(test::writeFile(scriptPath, script));
+        QFile::setPermissions(scriptPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner | QFileDevice::ReadGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::ExeOther);
+        app_->setGhidraInstallDir(fakeRoot);
+        QVERIFY2(app_->ghidraInstallation().value(QStringLiteral("valid")).toBool(),
+                 qPrintable(app_->ghidraInstallation().value(QStringLiteral("error")).toString()));
+
+        app_->selectAllGhidraBatchModules(true);
+        QVERIFY(app_->ghidraBatchInfo().value(QStringLiteral("selectionCount")).toInt() >= 1);
+        app_->runGhidraBatchOnSelection();
+        QTRY_VERIFY_WITH_TIMEOUT(app_->ghidraBatchInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done") ||
+                                     app_->ghidraBatchInfo().value(QStringLiteral("state")).toString() == QStringLiteral("failed"),
+                                 30000);
+        QVERIFY2(app_->ghidraBatchInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done"),
+                 qPrintable(app_->ghidraBatchInfo().value(QStringLiteral("error")).toString()));
+        QVERIFY(app_->ghidraBatchInfo().value(QStringLiteral("succeeded")).toInt() +
+                    app_->ghidraBatchInfo().value(QStringLiteral("cached")).toInt() >=
+                1);
+        QVERIFY(app_->ghidraBatchHistoryModel()->rowCount() >= 1);
+        app_->setGhidraBatchHistorySearch(QStringLiteral("gui-fixture"));
+        QVERIFY(app_->ghidraBatchHistoryModel()->rowCount() >= 1);
+        app_->setGhidraBatchHistorySearch(QStringLiteral("no-such-batch-history"));
+        QCOMPARE(app_->ghidraBatchHistoryModel()->rowCount(), 0);
+        app_->setGhidraBatchHistorySearch(QString());
+        QVERIFY(!doc->ghidraAnalyses_.empty());
+        bool sawBatchFunction = false;
+        for (const GhidraAnalysisResult &analysis : doc->ghidraAnalyses_) {
+            for (const GhidraFunction &fn : analysis.functions)
+                if (fn.name == QStringLiteral("GuiBatchEntry"))
+                    sawBatchFunction = true;
+        }
+        QVERIFY(sawBatchFunction);
+        checkQml("ghidra batch imported result");
+
+        // Cache invalidation/cleanup actions run offline against the application-owned workspace.
+        app_->invalidateSelectedGhidraCache();
+        app_->clearAllGhidraCache();
+        app_->refreshGhidraProjects();
+        QVERIFY(app_->ghidraProjects().size() <= 100);
+        app_->setCurrentPage(QStringLiteral("ghidra"));
+        checkQml("ghidra batch cleanup actions");
+
+        app_->setGhidraInstallDir(QString());
+        app_->closeImage(before);
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == before, 5000);
     }
 
     void concurrentWorkloadAndResponsiveness()

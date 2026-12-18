@@ -46,3 +46,9 @@ Run on a physical Linux desktop session with the packaged or user-space binary:
 
 Record desktop/version, scale factor, assistive technology, exact steps and outcomes before making
 accessibility compatibility claims.
+
+## 0.5.0 accessibility notes (new panels)
+
+- Project tabs and image tabs are keyboard/click selectable; each project tab has an explicit close control and width-capped eliding label. The project strip is visible only when a project tab is open.
+- ACPICA/AML, Security Inventory, Components & SBOM, semantic comparison and Ghidra batch panels use native text labels, high-contrast theme colors, bounded scrollable lists and explicit empty/error state text. Ghidra batch module rows expose selected/state text in addition to color, and tables report explicit truncation limits.
+- Physical desktop, screen-reader, HiDPI and native dialog verification for these additions remains part of the manual checklist above and was not performed automatically.

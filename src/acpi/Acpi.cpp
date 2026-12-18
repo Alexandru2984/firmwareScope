@@ -275,7 +275,8 @@ void inspectAmlMetadata(Bytes body, uint64_t availableLen, AcpiTable &t)
         addField(t, tr("AML namespace/container candidates (heuristic)"), tr("none found by bounded static scan"));
 }
 
-std::optional<AcpiTable> parseTableAt(const ByteSource &src, uint64_t off, bool embedded)
+std::optional<AcpiTable> parseTableAt(const ByteSource &src, uint64_t off, bool embedded,
+                                      const std::shared_ptr<const ByteSource> &owner = {})
 {
     if (!checkedRange(off, 36, src.size()))
         return std::nullopt;
@@ -311,6 +312,8 @@ std::optional<AcpiTable> parseTableAt(const ByteSource &src, uint64_t off, bool 
     AcpiTable t;
     t.signature = QString::fromLatin1(sig, 4);
     t.offset = off;
+    t.source = owner;
+    t.sourceOffset = off;
     t.physicalOffset = off;
     t.logicalOffset = off;
     t.provenance = tr("Original image bytes");
@@ -611,7 +614,8 @@ std::optional<AcpiTable> parseRsdpAt(const ByteSource &src, uint64_t off, bool e
 
 } // namespace
 
-AcpiScanResult scanAcpi(const ByteSource &source, const CancellationToken &token, const ProgressFn &progress)
+AcpiScanResult scanAcpiOwnedImpl(const ByteSource &source, const std::shared_ptr<const ByteSource> &owner,
+                                 const CancellationToken &token, const ProgressFn &progress)
 {
     AcpiScanResult result;
     const uint64_t total = source.size();
@@ -630,7 +634,7 @@ AcpiScanResult scanAcpi(const ByteSource &source, const CancellationToken &token
         }
     }
     if (total >= 36) {
-        if (auto table = parseTableAt(source, 0, false))
+        if (auto table = parseTableAt(source, 0, false, owner))
             result.tables.push_back(std::move(*table));
     }
 
@@ -669,7 +673,7 @@ AcpiScanResult scanAcpi(const ByteSource &source, const CancellationToken &token
                             break;
                         }
                     } else if (isKnownSignature(sg)) {
-                        if (auto t = parseTableAt(source, abs, true)) {
+                        if (auto t = parseTableAt(source, abs, true, owner)) {
                             const uint64_t step = std::max<uint64_t>(36, t->declaredLength);
                             result.tables.push_back(std::move(*t));
                             if (int(result.tables.size()) >= kMaxTables)
@@ -698,11 +702,24 @@ AcpiScanResult scanAcpi(const ByteSource &source, const CancellationToken &token
     return result;
 }
 
+AcpiScanResult scanAcpi(const ByteSource &source, const CancellationToken &token, const ProgressFn &progress)
+{
+    return scanAcpiOwnedImpl(source, {}, token, progress);
+}
+
+AcpiScanResult scanAcpiOwned(const std::shared_ptr<const ByteSource> &source, const CancellationToken &token,
+                             const ProgressFn &progress)
+{
+    if (!source)
+        return {};
+    return scanAcpiOwnedImpl(*source, source, token, progress);
+}
+
 AcpiScanResult scanAcpiInFirmware(const FirmwareImage &image, const CancellationToken &token, const ProgressFn &progress)
 {
     AcpiScanResult result;
     if (image.source) {
-        result = scanAcpi(*image.source, token, progress);
+        result = scanAcpiOwned(image.source, token, progress);
     } else {
         result.scannedBytes = 0;
     }
@@ -745,7 +762,7 @@ AcpiScanResult scanAcpiInFirmware(const FirmwareImage &image, const Cancellation
             tr("%1; %2-decoded stream from %3 at logical offset %4 (physical anchor %5)")
                 .arg(node->provenance.isEmpty() ? tr("Derived stream") : node->provenance, algorithm,
                      node->name.isEmpty() ? tr("section") : node->name, hex(node->logicalOffset, 8), hex(node->physicalOffset, 8));
-        const AcpiScanResult sub = scanAcpi(*node->decodedSource, token);
+        const AcpiScanResult sub = scanAcpiOwned(node->decodedSource, token);
         result.scannedBytes += sub.scannedBytes;
         if (sub.rsdpPresent) {
             result.rsdpPresent = true;

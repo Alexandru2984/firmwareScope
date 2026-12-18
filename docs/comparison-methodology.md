@@ -1,5 +1,14 @@
 # Comparison Methodology
 
+## 0.5.0 semantic comparison layer
+
+`compareSemantic` (`src/comparison/SemanticCompare`) consumes structural comparison entries plus bounded executable metadata/import/export, dependency-expression (`parseDepex`), AMD directory raw fields, ACPI tables and optional AML namespace analysis. It assigns explicit classes: `added`, `removed`, `moved_unchanged`, `recompressed_equivalent`, `metadata_only`, `structural_change`, and `potential_functional_change`; confidence stays separate (`confirmed`/`probable`/`uncertain`/`heuristic`/`tool_interpretation`). Matching metadata, hashes or structure never proves behavioral equivalence, and potential functional changes are indicators requiring further investigation—not vulnerability findings.
+
+ACPI tables are paired by signature + OEM table ID + occurrence with a table cap; payload hashes are computed over bytes after the 36-byte header, and header/revision/length/checksum/OEM changes are reported separately from payload/method/power-object differences. Method/device/power-object lists come from ACPICA iasl ASL parsing when available or explicitly heuristic candidates otherwise; backend/status is retained per table.
+
+Real ASUS 303→317 local validation (official images untracked): 1,178 classified entries — 39 added, 14 removed, 0 moved-unchanged, 21 recompressed-equivalent, 92 metadata-only, 2 structural, 1,113 potential-functional — plus 260 known unchanged structural items; ACPI 73 tables modified / 1 unchanged (methods +25/-3, 74 tables compared), 2 AMD directory changes, 0 dependency-expression and executable import/export changes. JSON/HTML exports include the same explicit limits.
+
+
 ## Raw binary comparison
 
 Implementation: `src/comparison/Compare.cpp` (`compareRaw`). Inputs are memory-mapped/source spans; files are never copied for comparison.

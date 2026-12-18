@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="ro_RO">
     <context>
         <name>AcpiPage</name>
@@ -118,6 +117,106 @@
         <message>
             <source>Explain this table with Assistant</source>
             <translation>Explică această tabelă cu Asistentul</translation>
+        </message>
+        <message>
+            <source>ACPI / AML WORKSPACE</source>
+            <translation>SPAȚIU DE LUCRU ACPI / AML</translation>
+        </message>
+        <message>
+            <source>Offline, read-only discovery and validation of ACPI tables, optional ACPICA iasl disassembly and bounded static AML metadata. AML is never executed, physical table addresses are never dereferenced and external-tool interpretation is kept distinct from internal heuristics.</source>
+            <translation>Descoperire și validare offline, doar-citire, a tabelelor ACPI, dezasamblare opțională ACPICA iasl și metadate AML statice mărginite. AML nu este niciodată executat, adresele fizice ale tabelelor nu sunt niciodată dereferențiate, iar interpretarea uneltelor externe este păstrată distinctă de euristicile interne.</translation>
+        </message>
+        <message>
+            <source>ACPICA / AML STATE</source>
+            <translation>STARE ACPICA / AML</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>Analyze ACPICA / AML</source>
+            <translation>Analizează ACPICA / AML</translation>
+        </message>
+        <message>
+            <source>Heuristic only</source>
+            <translation>Doar euristic</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>VALIDATED ACPI TABLES · click to select</source>
+            <translation>TABELE ACPI VALIDATE · click pentru selecție</translation>
+        </message>
+        <message>
+            <source>Embedded scanning reports a table only when a recognized signature, in-bounds length, plausible revision/OEM fields and a valid checksum are present together. AML is never executed; physical RSDT/XSDT addresses are not dereferenced.</source>
+            <translation>Scanarea încorporată raportează un tabel doar când o semnătură recunoscută, o lungime în limite, câmpuri revizie/OEM plauzibile și o sumă de control validă sunt prezente împreună. AML nu este niciodată executat; adresele fizice RSDT/XSDT nu sunt dereferențiate.</translation>
+        </message>
+        <message>
+            <source>Open an image to discover ACPI tables.</source>
+            <translation>Deschide o imagine pentru a descoperi tabelele ACPI.</translation>
+        </message>
+        <message>
+            <source>Fields</source>
+            <translation>Câmpuri</translation>
+        </message>
+        <message>
+            <source>ASL</source>
+            <translation>ASL</translation>
+        </message>
+        <message>
+            <source>Namespace (%1)</source>
+            <translation>Namespace (%1)</translation>
+        </message>
+        <message>
+            <source>References (%1)</source>
+            <translation>Referințe (%1)</translation>
+        </message>
+        <message>
+            <source>Running ACPICA/AML analysis in a bounded background job…</source>
+            <translation>Se rulează analiza ACPICA/AML într-un job de fundal mărginit…</translation>
+        </message>
+        <message>
+            <source>AML error: %1</source>
+            <translation>Eroare AML: %1</translation>
+        </message>
+        <message>
+            <source>No AML analysis yet. “Analyze ACPICA / AML” uses an installed official iasl executable when available and falls back to bounded internal heuristic metadata; “Heuristic only” never invokes an external tool.</source>
+            <translation>Încă nu există analiză AML. „Analizează ACPICA / AML” folosește un executabil oficial iasl instalat când este disponibil și revine la metadate euristice interne mărginite; „Doar euristic” nu invocă niciodată un instrument extern.</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl %1 · %2 · SHA-256 %3</source>
+            <translation>ACPICA iasl %1 · %2 · SHA-256 %3</translation>
+        </message>
+        <message>
+            <source>Select a validated ACPI table to inspect its decoded fields, original offsets, checksum/OEM metadata, ASL disassembly and namespace objects.</source>
+            <translation>Selectează un tabel ACPI validat pentru a inspecta câmpurile decodate, offseturile originale, metadatele checksum/OEM, dezasamblarea ASL și obiectele din namespace.</translation>
+        </message>
+        <message>
+            <source>Disassembled ASL is external-tool interpretation rendered as plain text. It is never executed or applied to hardware. Mixed-listing offsets are relative to the AML payload when available.</source>
+            <translation>ASL dezasamblat este interpretarea unui instrument extern redată ca text simplu. Nu este niciodată executat sau aplicat pe hardware. Offseturile din listarea mixtă sunt relative la payload-ul AML când este disponibil.</translation>
+        </message>
+        <message>
+            <source>Search ACPI namespace objects by name, kind, table, detail, confidence…</source>
+            <translation>Caută obiecte din namespace ACPI după nume, tip, tabel, detaliu, încredere…</translation>
+        </message>
+        <message>
+            <source>No namespace objects loaded. Run ACPICA/AML analysis to populate the namespace from iasl disassembly or bounded internal heuristic candidates.</source>
+            <translation>Nu sunt încărcate obiecte namespace. Rulează analiza ACPICA/AML pentru a popula namespace-ul din dezasamblarea iasl sau din candidați euristici interni mărginiți.</translation>
+        </message>
+        <message>
+            <source>No namespace objects match the filter.</source>
+            <translation>Niciun obiect namespace nu corespunde filtrului.</translation>
+        </message>
+        <message>
+            <source>%1 of %2 namespace objects shown (bounded model; selected table rows highlight in ASL when supported).</source>
+            <translation>%1 din %2 obiecte namespace afișate (model mărginit; rândurile tabelului selectat sunt evidențiate în ASL când este suportat).</translation>
+        </message>
+        <message>
+            <source>RESOLVED AND AMBIGUOUS NAMESPACE REFERENCES (first 5,000 shown) · power: %1 object(s) · security-related: %2 object(s)</source>
+            <translation>REFERINȚE NAMESPACE REZOLVATE ȘI AMBIGUE (primele 5.000 afișate) · energie: %1 obiect(e) · legate de securitate: %2 obiecte</translation>
         </message>
     </context>
     <context>
@@ -381,6 +480,18 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
         <message>
             <source>Send to local model</source>
             <translation>Trimite către modelul local</translation>
+        </message>
+        <message>
+            <source>Selected ACPI table and AML namespace</source>
+            <translation>Tabelul ACPI selectat și namespace-ul AML</translation>
+        </message>
+        <message>
+            <source>Security inventory</source>
+            <translation>Inventar de securitate</translation>
+        </message>
+        <message>
+            <source>Component inventory</source>
+            <translation>Inventar de componente</translation>
         </message>
     </context>
     <context>
@@ -655,6 +766,26 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
         <message>
             <source>Structural comparison pairs firmware volumes/files by GUID/type with deterministic duplicate handling, matches nested/decoded sections, and distinguishes padding-only, compression-only, relocation-metadata and content changes. Content-identical moves are labelled probable, not certain. Unsupported compressed payloads are compared as raw bytes.</source>
             <translation>Compararea perechilor de volume/fișiere de firmware prin GUID/tip cu gestionare deterministică a duplicatelor, se potrivește secțiunilor imbricate/decodate și distinge doar umplutură, doar compresie, modificări de relocare-metadate și conținut. Mișcările identice în conținut sunt etichetate ca fiind probabile, nu certe. Payload-uri comprimate nesuportate sunt comparate ca octeți brut.</translation>
+        </message>
+        <message>
+            <source>SEMANTIC FIRMWARE COMPARISON</source>
+            <translation>COMPARAȚIE SEMANTICĂ DE FIRMWARE</translation>
+        </message>
+        <message>
+            <source>Export semantic JSON</source>
+            <translation>Exportă JSON semantic</translation>
+        </message>
+        <message>
+            <source>Export semantic HTML</source>
+            <translation>Exportă HTML semantic</translation>
+        </message>
+        <message>
+            <source>Filter semantic entries by class, layer, name, GUID, detail…</source>
+            <translation>Filtrează intrările semantice după clasă, strat, nume, GUID, detaliu…</translation>
+        </message>
+        <message>
+            <source>%1 semantic entries · %2 potential functional changes require further investigation; matching metadata/hashes never prove behavioral equivalence.</source>
+            <translation>%1 intrări semantice · %2 modificări funcționale potențiale necesită investigații suplimentare; metadatele/hash-urile identice nu dovedesc niciodată echivalență comportamentală.</translation>
         </message>
     </context>
     <context>
@@ -1852,6 +1983,90 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Matching uses unique non-generated symbol identity first, then normalized instruction-sequence fingerprints, then bounded approximate structural similarity (mnemonic histogram, size, call relationships, constants). Approximate and ambiguous pairings are heuristic and never claimed as semantic equivalence.</source>
             <translation>Potrivirea utilizează identitatea unică a simbolurilor non-generate mai întâi, apoi amprentele secvențelor de instrucțiuni normalizate, apoi similaritate aproximativă structurală limitată (histogramă mnemonică, dimensiune, relații de apel, constante). Potrivirile aproximative și ambigue sunt euristice și nu sunt considerate echivalență semantică.</translation>
         </message>
+        <message>
+            <source>MULTI-MODULE GHIDRA BATCH</source>
+            <translation>LOT GHIDRA MULTI-MODUL</translation>
+        </message>
+        <message>
+            <source>%1 selected / %2 module(s)</source>
+            <translation>%1 selectat / %2 modul(e)</translation>
+        </message>
+        <message>
+            <source>Select all</source>
+            <translation>Selectează tot</translation>
+        </message>
+        <message>
+            <source>Clear selection</source>
+            <translation>Golește selecția</translation>
+        </message>
+        <message>
+            <source>New profile name</source>
+            <translation>Nume profil nou</translation>
+        </message>
+        <message>
+            <source>Save profile</source>
+            <translation>Salvează profilul</translation>
+        </message>
+        <message>
+            <source>Concurrency</source>
+            <translation>Concurență</translation>
+        </message>
+        <message>
+            <source>Params</source>
+            <translation>Parametri</translation>
+        </message>
+        <message>
+            <source>Timeout ms</source>
+            <translation>Timeout ms</translation>
+        </message>
+        <message>
+            <source>cache</source>
+            <translation>cache</translation>
+        </message>
+        <message>
+            <source>Run batch</source>
+            <translation>Rulează lotul</translation>
+        </message>
+        <message>
+            <source>Pause</source>
+            <translation>Pauză</translation>
+        </message>
+        <message>
+            <source>Resume</source>
+            <translation>Reia</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>Retry failed</source>
+            <translation>Reîncearcă eșuatele</translation>
+        </message>
+        <message>
+            <source>Invalidate cache (selected)</source>
+            <translation>Invalidează cache (selectate)</translation>
+        </message>
+        <message>
+            <source>Clear all cache</source>
+            <translation>Golește tot cache-ul</translation>
+        </message>
+        <message>
+            <source>HISTORY</source>
+            <translation>ISTORIC</translation>
+        </message>
+        <message>
+            <source>Filter batch history…</source>
+            <translation>Filtrează istoricul loturilor…</translation>
+        </message>
+        <message>
+            <source>Projects (%1)</source>
+            <translation>Proiecte (%1)</translation>
+        </message>
+        <message>
+            <source>Remove </source>
+            <translation>Elimină </translation>
+        </message>
     </context>
     <context>
         <name>GraphPage</name>
@@ -2267,6 +2482,22 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Use “Index active image” to index the parsed structure and available analyses, or adjust the search filters.</source>
             <translation>Index imagine activă sau ajustează filtrele de căutare.</translation>
         </message>
+        <message>
+            <source>CROSS-PROJECT SEARCH</source>
+            <translation>CĂUTARE ÎNTRE PROIECTE</translation>
+        </message>
+        <message>
+            <source>Search indexed knowledge across all open project tabs…</source>
+            <translation>Caută cunoștințe indexate în toate filele de proiect deschise…</translation>
+        </message>
+        <message>
+            <source>Search all projects</source>
+            <translation>Caută în toate proiectele</translation>
+        </message>
+        <message>
+            <source>Search indexed knowledge in every open project tab. Each project keeps its own database and independent analysis jobs.</source>
+            <translation>Caută cunoștințe indexate în fiecare filă de proiect deschisă. Fiecare proiect păstrează propria bază de date și joburi de analiză independente.</translation>
+        </message>
     </context>
     <context>
         <name>Main</name>
@@ -2469,6 +2700,30 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
         <message>
             <source>Open Security Review</source>
             <translation>Deschide Secțiunea de Revizuire a Siguranței</translation>
+        </message>
+        <message>
+            <source>Security Inventory</source>
+            <translation>Inventar de securitate</translation>
+        </message>
+        <message>
+            <source>Components &amp; SBOM</source>
+            <translation>Componente &amp; SBOM</translation>
+        </message>
+        <message>
+            <source>PROJECT TABS</source>
+            <translation>FILE DE PROIECT</translation>
+        </message>
+        <message>
+            <source>project</source>
+            <translation>proiect</translation>
+        </message>
+        <message>
+            <source>+ Project</source>
+            <translation>+ Proiect</translation>
+        </message>
+        <message>
+            <source>Open project</source>
+            <translation>Deschide proiect</translation>
         </message>
     </context>
     <context>
@@ -3550,6 +3805,14 @@ Roata mouse-ului în graficele de relații și dependențe: zoom; tragere: panor
         <message>
             <source>unavailable/invalid</source>
             <translation>indisponibil/invalid</translation>
+        </message>
+        <message>
+            <source>valid</source>
+            <translation>valid</translation>
+        </message>
+        <message>
+            <source>version unknown</source>
+            <translation>versiune necunoscută</translation>
         </message>
     </context>
     <context>
@@ -6531,6 +6794,138 @@ Stare de ieșire: %4
             <source>No parsed firmware image is available.</source>
             <translation>Nu este disponibilă nicio imagine firmware analizată.</translation>
         </message>
+        <message>
+            <source>Kind</source>
+            <translation>Tip</translation>
+        </message>
+        <message>
+            <source>Namespace object</source>
+            <translation>Obiect namespace</translation>
+        </message>
+        <message>
+            <source>Table / AML offset</source>
+            <translation>Tabel / offset AML</translation>
+        </message>
+        <message>
+            <source>Category</source>
+            <translation>Categorie</translation>
+        </message>
+        <message>
+            <source>Item</source>
+            <translation>Element</translation>
+        </message>
+        <message>
+            <source>Parse state</source>
+            <translation>Stare parsare</translation>
+        </message>
+        <message>
+            <source>Detail</source>
+            <translation>Detaliu</translation>
+        </message>
+        <message>
+            <source>Component</source>
+            <translation>Componentă</translation>
+        </message>
+        <message>
+            <source>Vendor</source>
+            <translation>Vânzător</translation>
+        </message>
+        <message>
+            <source>Identification</source>
+            <translation>Identificare</translation>
+        </message>
+        <message>
+            <source>Advisory</source>
+            <translation>Advisare</translation>
+        </message>
+        <message>
+            <source>Matched version</source>
+            <translation>Versiune potrivită</translation>
+        </message>
+        <message>
+            <source>Match state</source>
+            <translation>Stare potrivire</translation>
+        </message>
+        <message>
+            <source>Applicability</source>
+            <translation>Aplicabilitate</translation>
+        </message>
+        <message>
+            <source>ACPI/AML namespace analysis</source>
+            <translation>Analiză namespace ACPI/AML</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Backend</translation>
+        </message>
+        <message>
+            <source>Summary</source>
+            <translation>Rezumat</translation>
+        </message>
+        <message>
+            <source>... further namespace objects omitted (use JSON report)</source>
+            <translation>... alte obiecte namespace omise (folosește raportul JSON)</translation>
+        </message>
+        <message>
+            <source>UEFI security inventory (structural metadata only)</source>
+            <translation>Inventar de securitate UEFI (doar metadate structurale)</translation>
+        </message>
+        <message>
+            <source>Verified / trusted / runtime-verified</source>
+            <translation>Verificat / de încredere / verificat la runtime</translation>
+        </message>
+        <message>
+            <source>... further security items omitted (use JSON report)</source>
+            <translation>... alte elemente de securitate omise (folosește raportul JSON)</translation>
+        </message>
+        <message>
+            <source>Third-party component identification</source>
+            <translation>Identificare componente terțe</translation>
+        </message>
+        <message>
+            <source>... further component findings omitted (use JSON report)</source>
+            <translation>... alte constatări de componente omise (folosește raportul JSON)</translation>
+        </message>
+        <message>
+            <source>unknown</source>
+            <translation>necunoscut</translation>
+        </message>
+        <message>
+            <source>Advisory indicator %1 | %2 %3 | %4 | not a vulnerability confirmation</source>
+            <translation>Indicator de advisare %1 | %2 %3 | %4 | nu este o confirmare de vulnerabilitate</translation>
+        </message>
+        <message>
+            <source>Semantic comparison</source>
+            <translation>Comparație semantică</translation>
+        </message>
+        <message>
+            <source>Interpretation limit</source>
+            <translation>Limită de interpretare</translation>
+        </message>
+        <message>
+            <source>Hashes, metadata and structural similarity do not prove behavioral equivalence.</source>
+            <translation>Hash-urile, metadatele și similitudinea structurală nu dovedesc echivalență comportamentală.</translation>
+        </message>
+        <message>
+            <source>Further semantic entries omitted from bounded HTML rendering; use JSON export for all retained entries.</source>
+            <translation>Alte intrări semantice omise din redarea HTML mărginită; folosește exportul JSON pentru toate intrările păstrate.</translation>
+        </message>
+        <message>
+            <source>Class</source>
+            <translation>Clasă</translation>
+        </message>
+        <message>
+            <source>Layer</source>
+            <translation>Strat</translation>
+        </message>
+        <message>
+            <source>Length A/B</source>
+            <translation>Lungime A/B</translation>
+        </message>
+        <message>
+            <source>Methods added / removed</source>
+            <translation>Metode adăugate / eliminate</translation>
+        </message>
     </context>
     <context>
         <name>fs::AiClient</name>
@@ -6852,6 +7247,254 @@ Stare de ieșire: %4
         <message>
             <source>removed in comparison revision</source>
             <translation>eliminat în revizia comparației</translation>
+        </message>
+        <message>
+            <source>Ghidra import artifact · %1 function(s)</source>
+            <translation>Artefact de import Ghidra · %1 funcție/funcții</translation>
+        </message>
+        <message>
+            <source>payload %1 · project %2 · %3</source>
+            <translation>payload %1 · proiect %2 · %3</translation>
+        </message>
+        <message>
+            <source>in-memory context</source>
+            <translation>context în memorie</translation>
+        </message>
+        <message>
+            <source>cache hit</source>
+            <translation>cache hit</translation>
+        </message>
+        <message>
+            <source>fresh import</source>
+            <translation>import proaspăt</translation>
+        </message>
+        <message>
+            <source>Isolated Ghidra headless import artifact; decompiler output is a tool interpretation and is never executed as firmware</source>
+            <translation>Artefact de import Ghidra headless izolat; ieșirea dezasamblatorului este o interpretare a uneltei și nu este niciodată executată ca firmware</translation>
+        </message>
+        <message>
+            <source>imported Ghidra artifact (tool interpretation)</source>
+            <translation>artefact Ghidra importat (interpretare a uneltei)</translation>
+        </message>
+        <message>
+            <source>ACPI namespace objects (%1)</source>
+            <translation>Obiecte namespace ACPI (%1)</translation>
+        </message>
+        <message>
+            <source>Backend %1 · %2 disassembled · %3 fallback · %4 cross-reference(s)</source>
+            <translation>Backend %1 · %2 dezasamblate · %3 fallback · %4 referințe încrucișate</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>niciunul</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl output takes precedence; internal heuristic objects remain explicitly labeled</source>
+            <translation>Ieșirea ACPICA iasl are prioritate; obiectele euristice interne rămân etichetate explicit</translation>
+        </message>
+        <message>
+            <source>contains AML namespace analysis</source>
+            <translation>conține analiza namespace-ului AML</translation>
+        </message>
+        <message>
+            <source>%1 · table %2 · AML %3%4</source>
+            <translation>%1 · tabel %2 · AML %3%4</translation>
+        </message>
+        <message>
+            <source>object</source>
+            <translation>obiect</translation>
+        </message>
+        <message>
+            <source>?</source>
+            <translation>?</translation>
+        </message>
+        <message>
+            <source> (approximate)</source>
+            <translation> (aproximativ)</translation>
+        </message>
+        <message>
+            <source>Static ACPI namespace object parsed from ASL produced by ACPICA iasl; never executed</source>
+            <translation>Obiect static din namespace ACPI parsat din ASL produs de ACPICA iasl; niciodată executat</translation>
+        </message>
+        <message>
+            <source>Static ACPI namespace candidate from bounded internal heuristic scan; not authoritative</source>
+            <translation>Candidat static din namespace ACPI din scanare euristică internă mărginită; nu este autoritativ</translation>
+        </message>
+        <message>
+            <source>namespace object</source>
+            <translation>obiect namespace</translation>
+        </message>
+        <message>
+            <source>declared in table</source>
+            <translation>declarat în tabel</translation>
+        </message>
+        <message>
+            <source>AML %1 reference (static namespace)</source>
+            <translation>referință AML %1 (namespace static)</translation>
+        </message>
+        <message>
+            <source>AML %1 reference (unresolved target)</source>
+            <translation>referință AML %1 (țintă nerezolvată)</translation>
+        </message>
+        <message>
+            <source>+%1 more namespace object(s) omitted</source>
+            <translation>+%1 obiect(e) namespace omise</translation>
+        </message>
+        <message>
+            <source>Bounded graph rendering limit reached</source>
+            <translation>Limita de redare mărginită a graficului a fost atinsă</translation>
+        </message>
+        <message>
+            <source>Bounded relationship graph rendering; full objects remain in the AML analysis model</source>
+            <translation>Redare mărginită a graficului de relații; obiectele complete rămân în modelul de analiză AML</translation>
+        </message>
+        <message>
+            <source>bounded AML object rendering</source>
+            <translation>redare mărginită a obiectelor AML</translation>
+        </message>
+        <message>
+            <source>Security evidence inventory (%1 item(s))</source>
+            <translation>Inventar de dovezi de securitate (%1 elemente)</translation>
+        </message>
+        <message>
+            <source>%1 signature list(s) · %2 certificate(s) · verified/trusted/runtime: %3/%4/%5</source>
+            <translation>%1 listă/liste de semnături · %2 certificat(e) · verificate/de încredere/runtime: %3/%4/%5</translation>
+        </message>
+        <message>
+            <source>Read-only structural scan of firmware security metadata; no signature, trust chain or runtime state verification</source>
+            <translation>Scanare structurală doar-citire a metadatelor de securitate ale firmware-ului; fără verificarea semnăturii, a lanțului de încredere sau a stării de runtime</translation>
+        </message>
+        <message>
+            <source>contains security evidence group</source>
+            <translation>conține grupul de dovezi de securitate</translation>
+        </message>
+        <message>
+            <source>Structural security inventory observation</source>
+            <translation>Observație structurală a inventarului de securitate</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>unclassified confidence</source>
+            <translation>încredere neclasificată</translation>
+        </message>
+        <message>
+            <source> · %1 (not verified)</source>
+            <translation> · %1 (neverificat)</translation>
+        </message>
+        <message>
+            <source>detected</source>
+            <translation>detectat</translation>
+        </message>
+        <message>
+            <source>security inventory item</source>
+            <translation>element din inventarul de securitate</translation>
+        </message>
+        <message>
+            <source>security metadata observed inside module payload</source>
+            <translation>metadate de securitate observate în payload-ul modulului</translation>
+        </message>
+        <message>
+            <source>+%1 more security item(s) omitted</source>
+            <translation>+%1 element(e) de securitate omise</translation>
+        </message>
+        <message>
+            <source>Bounded relationship graph rendering; full items remain in the security inventory</source>
+            <translation>Redare mărginită a graficului de relații; elementele complete rămân în inventarul de securitate</translation>
+        </message>
+        <message>
+            <source>bounded security item rendering</source>
+            <translation>redare mărginită a elementelor de securitate</translation>
+        </message>
+        <message>
+            <source>Component inventory (%1 finding(s))</source>
+            <translation>Inventar de componente (%1 constatări)</translation>
+        </message>
+        <message>
+            <source>%1 confirmed · %2 probable · %3 referenced · %4 advisory match(es)</source>
+            <translation>%1 confirmate · %2 probabile · %3 referințe · %4 potriviri de advisoare</translation>
+        </message>
+        <message>
+            <source>Offline component identification/corroboration; no versions or licenses are invented</source>
+            <translation>Identificare/coroborare offline a componentelor; nu sunt inventate versiuni sau licențe</translation>
+        </message>
+        <message>
+            <source>contains component inventory group</source>
+            <translation>conține grupul inventarului de componente</translation>
+        </message>
+        <message>
+            <source>vendor unknown</source>
+            <translation>vânzător necunoscut</translation>
+        </message>
+        <message>
+            <source> · version unknown</source>
+            <translation> · versiune necunoscută</translation>
+        </message>
+        <message>
+            <source>%1%2%3 · %4 evidence item(s)%5</source>
+            <translation>%1%2%3 · %4 element(e) dovezi%5</translation>
+        </message>
+        <message>
+            <source> · license notices observed</source>
+            <translation> · notițe de licență observate</translation>
+        </message>
+        <message>
+            <source>Component reference observation</source>
+            <translation>Observație de referință a componentei</translation>
+        </message>
+        <message>
+            <source>reference</source>
+            <translation>referință</translation>
+        </message>
+        <message>
+            <source>identified or referenced component</source>
+            <translation>componentă identificată sau referită</translation>
+        </message>
+        <message>
+            <source>+%1 more component finding(s) omitted</source>
+            <translation>+%1 constatări de componente omise</translation>
+        </message>
+        <message>
+            <source>Bounded relationship graph rendering; full findings remain in the component inventory</source>
+            <translation>Redare mărginită a graficului de relații; constatările complete rămân în inventarul de componente</translation>
+        </message>
+        <message>
+            <source>bounded component rendering</source>
+            <translation>redare mărginită a componentelor</translation>
+        </message>
+        <message>
+            <source>Advisory match</source>
+            <translation>Potrivire advisare</translation>
+        </message>
+        <message>
+            <source>%1%2 · %3</source>
+            <translation>%1%2 · %3</translation>
+        </message>
+        <message>
+            <source>version match (advisory applicability not verified)</source>
+            <translation>potrivire de versiune (aplicabilitatea advisării nu a fost verificată)</translation>
+        </message>
+        <message>
+            <source>potential match (advisory applicability not verified)</source>
+            <translation>potrivire potențială (aplicabilitatea advisării nu a fost verificată)</translation>
+        </message>
+        <message>
+            <source>%1%2</source>
+            <translation>%1%2</translation>
+        </message>
+        <message>
+            <source>Imported offline advisory data</source>
+            <translation>Date de advisare offline importate</translation>
+        </message>
+        <message>
+            <source>advisory version match indicator; not a vulnerability confirmation</source>
+            <translation>indicator de potrivire a versiunii advisării; nu este o confirmare de vulnerabilitate</translation>
+        </message>
+        <message>
+            <source>imported advisory match indicator</source>
+            <translation>indicator importat de potrivire a advisării</translation>
         </message>
     </context>
     <context>
@@ -10517,6 +11160,582 @@ Text (date neîncrezute din imagine): %4</translation>
             <source>yes (relocation-only equivalence not claimed)</source>
             <translation>da (echivalență doar cu relocare nu revendicată)</translation>
         </message>
+        <message>
+            <source>Classifying semantic changes, ACPI tables/methods, dependency expressions and AMD directories...</source>
+            <translation>Se clasifică modificările semantice, tabelele/metodele ACPI, expresiile de dependență și directoarele AMD...</translation>
+        </message>
+        <message>
+            <source>Revision and semantic comparison complete</source>
+            <translation>Comparația de revizie și semantică este completă</translation>
+        </message>
+        <message>
+            <source>Run a structural comparison first.</source>
+            <translation>Rulează mai întâi o comparație structurală.</translation>
+        </message>
+        <message>
+            <source>Semantic comparison export supports JSON and HTML.</source>
+            <translation>Exportul comparației semantice suportă JSON și HTML.</translation>
+        </message>
+        <message>
+            <source>Export semantic comparison</source>
+            <translation>Exportă comparație semantică</translation>
+        </message>
+        <message>
+            <source>Comparison reports (*.json *.html)</source>
+            <translation>Rapoarte de comparație (*.json *.html)</translation>
+        </message>
+        <message>
+            <source>Semantic comparison export failed: %1</source>
+            <translation>Exportul comparației semantice a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Exported semantic comparison (%1)</source>
+            <translation>Comparație semantică exportată (%1)</translation>
+        </message>
+        <message>
+            <source>Exported semantic comparison (%1 bytes) to %2</source>
+            <translation>Comparație semantică exportată (%1 octeți) în %2</translation>
+        </message>
+        <message>
+            <source>This semantic entry has no direct tree evidence target on side %1.</source>
+            <translation>Această intrare semantică nu are o țintă directă de dovezi în arbore pe partea %1.</translation>
+        </message>
+        <message>
+            <source>The referenced comparison image is no longer open.</source>
+            <translation>Imaginea de comparație referită nu mai este deschisă.</translation>
+        </message>
+        <message>
+            <source>The referenced semantic evidence node is not present in the image tree.</source>
+            <translation>Nodul de dovezi semantice referit nu este prezent în arborele imaginii.</translation>
+        </message>
+        <message>
+            <source>... ASL preview truncated at the configured byte bound; backend %1.</source>
+            <translation>... Previzualizarea ASL a fost trunchiată la limita configurată de octeți; backend %1.</translation>
+        </message>
+        <message>
+            <source>Table %1 (%2, OEM table id %3): status %4 · backend %5 · %6 object(s)%7</source>
+            <translation>Tabel %1 (%2, ID tabel OEM %3): stare %4 · backend %5 · %6 obiect(e)%7</translation>
+        </message>
+        <message>
+            <source>ACPICA/AML analysis has not been run for %1 (%2). Select “Analyze ACPICA/AML” or internal heuristic fallback.</source>
+            <translation>Analiza ACPICA/AML nu a fost rulată pentru %1 (%2). Selectează „Analizează ACPICA/AML” sau fallback-ul euristic intern.</translation>
+        </message>
+        <message>
+            <source>Open a firmware image before running ACPICA/AML analysis.</source>
+            <translation>Deschide o imagine de firmware înainte de a rula analiza ACPICA/AML.</translation>
+        </message>
+        <message>
+            <source>ACPICA/AML analysis is already running for this image.</source>
+            <translation>Analiza ACPICA/AML rulează deja pentru această imagine.</translation>
+        </message>
+        <message>
+            <source>No ACPI tables are available on the active image for AML analysis.</source>
+            <translation>Nu sunt disponibile tabele ACPI pe imaginea activă pentru analiza AML.</translation>
+        </message>
+        <message>
+            <source>ACPICA/AML analysis</source>
+            <translation>Analiză ACPICA/AML</translation>
+        </message>
+        <message>
+            <source>Analyzing ACPI tables %1/%2...</source>
+            <translation>Se analizează tabelele ACPI %1/%2...</translation>
+        </message>
+        <message>
+            <source>ACPICA/AML analysis completed</source>
+            <translation>Analiza ACPICA/AML s-a finalizat</translation>
+        </message>
+        <message>
+            <source>ACPI/AML analysis finished: %1</source>
+            <translation>Analiza ACPI/AML s-a încheiat: %1</translation>
+        </message>
+        <message>
+            <source>ACPI/AML analysis incomplete: %1</source>
+            <translation>Analiza ACPI/AML este incompletă: %1</translation>
+        </message>
+        <message>
+            <source>ACPICA/AML analysis cancelled.</source>
+            <translation>Analiza ACPICA/AML a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Open a firmware image before running the security inventory.</source>
+            <translation>Deschide o imagine de firmware înainte de a rula inventarul de securitate.</translation>
+        </message>
+        <message>
+            <source>Security inventory analysis is already running for this image.</source>
+            <translation>Analiza inventarului de securitate rulează deja pentru această imagine.</translation>
+        </message>
+        <message>
+            <source>UEFI security inventory</source>
+            <translation>Inventar de securitate UEFI</translation>
+        </message>
+        <message>
+            <source>Scanning bounded firmware payloads for security metadata...</source>
+            <translation>Se scanează payload-uri mărginite de firmware pentru metadate de securitate...</translation>
+        </message>
+        <message>
+            <source>Scanning security payloads...</source>
+            <translation>Se scanează payload-urile de securitate...</translation>
+        </message>
+        <message>
+            <source>Security inventory complete</source>
+            <translation>Inventar de securitate complet</translation>
+        </message>
+        <message>
+            <source>UEFI security inventory completed</source>
+            <translation>Inventarul de securitate UEFI s-a finalizat</translation>
+        </message>
+        <message>
+            <source>%1 item(s) · %2 certificate(s) · 0 verified/trusted/runtime-verified</source>
+            <translation>%1 element(e) · %2 certificat(e) · 0 verificate/de încredere/verificate la runtime</translation>
+        </message>
+        <message>
+            <source>Security inventory finished: %1 item(s), %2 signature list(s), %3 certificate(s); no signature/trust/runtime verification was performed.</source>
+            <translation>Inventarul de securitate s-a încheiat: %1 element(e), %2 listă/liste de semnături, %3 certificat(e); nu a fost efectuată verificarea semnăturii/încrederii/runtime.</translation>
+        </message>
+        <message>
+            <source>Security inventory cancelled.</source>
+            <translation>Inventarul de securitate a fost anulat.</translation>
+        </message>
+        <message>
+            <source>Open a firmware image before running third-party component inventory.</source>
+            <translation>Deschide o imagine de firmware înainte de a rula inventarul de componente terțe.</translation>
+        </message>
+        <message>
+            <source>Component inventory analysis is already running for this image.</source>
+            <translation>Analiza inventarului de componente rulează deja pentru această imagine.</translation>
+        </message>
+        <message>
+            <source>Third-party component inventory</source>
+            <translation>Inventar de componente terțe</translation>
+        </message>
+        <message>
+            <source>Extracting bounded strings and matching local component reference database...</source>
+            <translation>Se extrag șiruri mărginite și se potrivește baza locală de referință pentru componente...</translation>
+        </message>
+        <message>
+            <source>Matching component evidence...</source>
+            <translation>Se potrivesc dovezile componentelor...</translation>
+        </message>
+        <message>
+            <source>Component inventory complete</source>
+            <translation>Inventar de componente complet</translation>
+        </message>
+        <message>
+            <source>Component inventory completed</source>
+            <translation>Inventarul de componente s-a finalizat</translation>
+        </message>
+        <message>
+            <source>%1 finding(s) · %2 confirmed · %3 probable · %4 referenced</source>
+            <translation>%1 constatare/constatări · %2 confirmate · %3 probabile · %4 referințe</translation>
+        </message>
+        <message>
+            <source>Component inventory finished: %1</source>
+            <translation>Inventarul de componente s-a încheiat: %1</translation>
+        </message>
+        <message>
+            <source>Component inventory cancelled.</source>
+            <translation>Inventarul de componente a fost anulat.</translation>
+        </message>
+        <message>
+            <source>Open an image before exporting an SBOM.</source>
+            <translation>Deschide o imagine înainte de a exporta un SBOM.</translation>
+        </message>
+        <message>
+            <source>Run the component inventory before exporting an SBOM.</source>
+            <translation>Rulează inventarul de componente înainte de a exporta un SBOM.</translation>
+        </message>
+        <message>
+            <source>Unsupported SBOM format '%1'. Use spdx, cyclonedx or json.</source>
+            <translation>Format SBOM nesuportat '%1'. Folosește spdx, cyclonedx sau json.</translation>
+        </message>
+        <message>
+            <source>Export %1 SBOM</source>
+            <translation>Exportă SBOM %1</translation>
+        </message>
+        <message>
+            <source>JSON SBOM documents (*.json)</source>
+            <translation>Documente JSON SBOM (*.json)</translation>
+        </message>
+        <message>
+            <source>Generated SPDX SBOM failed validation: %1</source>
+            <translation>SBOM-ul SPDX generat a eșuat validarea: %1</translation>
+        </message>
+        <message>
+            <source>Generated CycloneDX SBOM failed validation: %1</source>
+            <translation>SBOM-ul CycloneDX generat a eșuat validarea: %1</translation>
+        </message>
+        <message>
+            <source>SBOM export failed: %1</source>
+            <translation>Exportul SBOM a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Exported %1 SBOM</source>
+            <translation>SBOM %1 exportat</translation>
+        </message>
+        <message>
+            <source>Exported %1 SBOM (%2 bytes) to %3</source>
+            <translation>SBOM %1 exportat (%2 octeți) în %3</translation>
+        </message>
+        <message>
+            <source>Embedded executable</source>
+            <translation>Executabil încorporat</translation>
+        </message>
+        <message>
+            <source>Select one or more executable modules to run bounded-concurrency Ghidra headless analysis.</source>
+            <translation>Selectează unul sau mai multe module executabile pentru a rula analiza Ghidra headless cu concurență mărginită.</translation>
+        </message>
+        <message>
+            <source>Batch %1: %2 succeeded, %3 cached, %4 failed, %5 unsupported, %6 cancelled · %7 ms</source>
+            <translation>Lot %1: %2 reușite, %3 din cache, %4 eșuate, %5 nesuportate, %6 anulate · %7 ms</translation>
+        </message>
+        <message>
+            <source>Enter a profile name to save the Ghidra batch settings.</source>
+            <translation>Introdu un nume de profil pentru a salva setările lotului Ghidra.</translation>
+        </message>
+        <message>
+            <source>At most 24 Ghidra batch profiles can be stored.</source>
+            <translation>Pot fi stocate cel mult 24 de profiluri de lot Ghidra.</translation>
+        </message>
+        <message>
+            <source>Saved Ghidra batch profile '%1'.</source>
+            <translation>Profilul de lot Ghidra '%1' a fost salvat.</translation>
+        </message>
+        <message>
+            <source>Open a firmware image before running a Ghidra batch.</source>
+            <translation>Deschide o imagine de firmware înainte de a rula un lot Ghidra.</translation>
+        </message>
+        <message>
+            <source>A Ghidra batch is already running for this image.</source>
+            <translation>Un lot Ghidra rulează deja pentru această imagine.</translation>
+        </message>
+        <message>
+            <source>Select at least one executable module for the Ghidra batch.</source>
+            <translation>Selectează cel puțin un modul executabil pentru lotul Ghidra.</translation>
+        </message>
+        <message>
+            <source>No selectable executable modules remain for the Ghidra batch.</source>
+            <translation>Nu au rămas module executabile selectabile pentru lotul Ghidra.</translation>
+        </message>
+        <message>
+            <source>Ghidra multi-module batch: %1 module(s)</source>
+            <translation>Lot Ghidra multi-modul: %1 modul(e)</translation>
+        </message>
+        <message>
+            <source>Ghidra headless batch profile %1</source>
+            <translation>Profil lot Ghidra headless %1</translation>
+        </message>
+        <message>
+            <source>%1 done, %2 cached, %3 failed, %4 unsupported, %5 cancelled · imported %6 · %7 ms</source>
+            <translation>%1 finalizate, %2 din cache, %3 eșuate, %4 nesuportate, %5 anulate · importate %6 · %7 ms</translation>
+        </message>
+        <message>
+            <source>Ghidra batch finished: %1</source>
+            <translation>Lotul Ghidra s-a încheiat: %1</translation>
+        </message>
+        <message>
+            <source>%1 imported · %2 cached · %3 failed · %4 unsupported</source>
+            <translation>%1 importate · %2 din cache · %3 eșuate · %4 nesuportate</translation>
+        </message>
+        <message>
+            <source>Ghidra batch %1: %2 module(s) imported, %3 cached, %4 failed, %5 unsupported, %6 cancelled.</source>
+            <translation>Lot Ghidra %1: %2 modul(e) importate, %3 din cache, %4 eșuate, %5 nesuportate, %6 anulate.</translation>
+        </message>
+        <message>
+            <source>Ghidra batch cancelled.</source>
+            <translation>Lotul Ghidra a fost anulat.</translation>
+        </message>
+        <message>
+            <source>Ghidra batch failed: %1</source>
+            <translation>Lotul Ghidra a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>No failed, cancelled or unsupported modules are available to retry.</source>
+            <translation>Nu sunt disponibile module eșuate, anulate sau nesuportate pentru reîncercare.</translation>
+        </message>
+        <message>
+            <source>Batch is paused before starting further modules; in-flight headless modules are bounded by their timeout.</source>
+            <translation>Lotul este în pauză înainte de pornirea altor module; modulele headless aflate în execuție sunt limitate de timeout-ul lor.</translation>
+        </message>
+        <message>
+            <source>No executable modules are available to invalidate from the Ghidra cache.</source>
+            <translation>Nu sunt disponibile module executabile pentru invalidarea din cache-ul Ghidra.</translation>
+        </message>
+        <message>
+            <source>Invalidated %1 Ghidra cache entr(ies) for the selected module profile%2.</source>
+            <translation>Au fost invalidate %1 intrări din cache-ul Ghidra pentru profilul modulului selectat%2.</translation>
+        </message>
+        <message>
+            <source>; issues: %1</source>
+            <translation>; probleme: %1</translation>
+        </message>
+        <message>
+            <source>Cleared %1 application-owned Ghidra cache entr(ies); isolated projects and payload snapshots were preserved.</source>
+            <translation>Au fost șterse %1 intrări din cache-ul Ghidra deținut de aplicație; proiectele izolate și instantaneele payload-urilor au fost păstrate.</translation>
+        </message>
+        <message>
+            <source>Ghidra cache cleanup issue after %1 entr(ies): %2</source>
+            <translation>Problemă la curățarea cache-ului Ghidra după %1 intrări: %2</translation>
+        </message>
+        <message>
+            <source>Ghidra project cleanup failed: %1</source>
+            <translation>Curățarea proiectului Ghidra a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Removed application-owned Ghidra project '%1'.</source>
+            <translation>Proiectul Ghidra '%1' deținut de aplicație a fost eliminat.</translation>
+        </message>
+        <message>
+            <source>AML namespace analysis: %1 object(s), backend %2, %3 iasl/fallback/failed table(s); static evidence only</source>
+            <translation>Analiză namespace AML: %1 obiect(e), backend %2, %3 tabel(e) iasl/fallback/eșuate; doar dovezi statice</translation>
+        </message>
+        <message>
+            <source>Security inventory: %1 item(s), %2 signature list(s), %3 certificate(s); verified/trusted/runtime = %4/%5/%6</source>
+            <translation>Inventar de securitate: %1 element(e), %2 listă/liste de semnături, %3 certificat(e); verificate/de încredere/runtime = %4/%5/%6</translation>
+        </message>
+        <message>
+            <source>Component inventory: %1 finding(s) (%2 confirmed, %3 probable, %4 referenced), %5 advisory match indicator(s); no version/license is invented</source>
+            <translation>Inventar de componente: %1 constatare/constatări (%2 confirmate, %3 probabile, %4 referințe), %5 indicator(i) de potrivire cu advisoare; nu este inventată nicio versiune/licență</translation>
+        </message>
+        <message>
+            <source>Semantic comparison: %1; potential functional changes require further investigation and are not vulnerability findings</source>
+            <translation>Comparație semantică: %1; modificările funcționale potențiale necesită investigații suplimentare și nu sunt constatări de vulnerabilitate</translation>
+        </message>
+        <message>
+            <source>AML backend: %1 (external iasl used: %2; version: %3)</source>
+            <translation>Backend AML: %1 (iasl extern folosit: %2; versiune: %3)</translation>
+        </message>
+        <message>
+            <source>Static namespace objects in this table (never executed):</source>
+            <translation>Obiecte statice din namespace în acest tabel (niciodată executate):</translation>
+        </message>
+        <message>
+            <source>... further namespace objects omitted from context</source>
+            <translation>... alte obiecte namespace omise din context</translation>
+        </message>
+        <message>
+            <source> [power-related]</source>
+            <translation> [legat de energie]</translation>
+        </message>
+        <message>
+            <source> [security-related]</source>
+            <translation> [legat de securitate]</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl tool interpretation</source>
+            <translation>interpretare a uneltei ACPICA iasl</translation>
+        </message>
+        <message>
+            <source>internal heuristic observation</source>
+            <translation>observație euristică internă</translation>
+        </message>
+        <message>
+            <source>No namespace objects were extracted for this table.</source>
+            <translation>Nu au fost extrase obiecte namespace pentru acest tabel.</translation>
+        </message>
+        <message>
+            <source>Interpretation limit: namespace names and offsets are static observations only; absence of an object or power/security label does not prove safe or malicious behavior.</source>
+            <translation>Limită de interpretare: numele și offseturile din namespace sunt doar observații statice; absența unui obiect sau a unei etichete de energie/securitate nu dovedește comportament sigur sau rău intenționat.</translation>
+        </message>
+        <message>
+            <source>AML namespace objects for %1</source>
+            <translation>Obiecte namespace AML pentru %1</translation>
+        </message>
+        <message>
+            <source>Semantic comparison methodology: %1</source>
+            <translation>Metodologie comparație semantică: %1</translation>
+        </message>
+        <message>
+            <source>Summary: %1</source>
+            <translation>Rezumat: %1</translation>
+        </message>
+        <message>
+            <source>Counts by class: potential functional changes %1, metadata-only %2, recompressed-equivalent (probable) %3, structural %4, moved-unchanged (probable) %5, added %6, removed %7</source>
+            <translation>Numărări pe clase: modificări funcționale potențiale %1, doar metadate %2, echivalent recomprimat (probabil) %3, structural %4, mutat neschimbat (probabil) %5, adăugat %6, eliminat %7</translation>
+        </message>
+        <message>
+            <source>ACPI: %1 table(s) modified, %2 unchanged, %3 added, %4 removed; methods added: %5; methods removed: %6</source>
+            <translation>ACPI: %1 tabel(e) modificate, %2 neschimbate, %3 adăugate, %4 eliminate; metode adăugate: %5; metode eliminate: %6</translation>
+        </message>
+        <message>
+            <source>Executable import/export changes: %1; metadata-only executable changes: %2; dependency-expression changes: %3; AMD directory changes: %4</source>
+            <translation>Modificări de import/export executabile: %1; modificări doar de metadate ale executabilelor: %2; modificări ale expresiilor de dependență: %3; modificări ale directoarelor AMD: %4</translation>
+        </message>
+        <message>
+            <source>... further semantic entries omitted from context</source>
+            <translation>... alte intrări semantice omise din context</translation>
+        </message>
+        <message>
+            <source>ACPI table comparisons (signature/oemTableId/change/backend):</source>
+            <translation>Comparații tabele ACPI (semnătură/oemTableId/schimbare/backend):</translation>
+        </message>
+        <message>
+            <source>... further ACPI table differences omitted from context</source>
+            <translation>... alte diferențe ale tabelelor ACPI omise din context</translation>
+        </message>
+        <message>
+            <source>Warning: %1</source>
+            <translation>Avertisment: %1</translation>
+        </message>
+        <message>
+            <source>Interpretation limit: hash/metadata/structure similarity does not prove behavioral equivalence; potential functional changes require further investigation and are not vulnerability findings.</source>
+            <translation>Limită de interpretare: similitudinea hash/metadate/structură nu dovedește echivalență comportamentală; modificările funcționale potențiale necesită investigații suplimentare și nu sunt constatări de vulnerabilitate.</translation>
+        </message>
+        <message>
+            <source>Semantic firmware comparison</source>
+            <translation>Comparație semantică de firmware</translation>
+        </message>
+        <message>
+            <source>Run the UEFI security inventory first.</source>
+            <translation>Rulează mai întâi inventarul de securitate UEFI.</translation>
+        </message>
+        <message>
+            <source>Explicit verification counts: cryptographically verified=%1, trust established=%2, runtime configuration verified=%3. These are always zero for offline structural inspection.</source>
+            <translation>Numărări explicite de verificare: verificate criptografic=%1, încredere stabilită=%2, configurație de runtime verificată=%3. Acestea sunt întotdeauna zero pentru inspecția structurală offline.</translation>
+        </message>
+        <message>
+            <source>Interpretation limit: detected certificates and metadata lists are structural observations only; no signature verification, trust-chain validation or runtime configuration inspection was performed.</source>
+            <translation>Limită de interpretare: certificatele și listele de metadate detectate sunt doar observații structurale; nu a fost efectuată verificarea semnăturii, validarea lanțului de încredere sau inspecția configurației de runtime.</translation>
+        </message>
+        <message>
+            <source>Security inventory summary</source>
+            <translation>Rezumat inventar de securitate</translation>
+        </message>
+        <message>
+            <source>Additional security items</source>
+            <translation>Elemente suplimentare de securitate</translation>
+        </message>
+        <message>
+            <source>... %1 further security inventory item(s) omitted from this bounded context.</source>
+            <translation>... alte %1 elemente de inventar de securitate omise din acest context mărginit.</translation>
+        </message>
+        <message>
+            <source>Category: %1; label: %2</source>
+            <translation>Categorie: %1; etichetă: %2</translation>
+        </message>
+        <message>
+            <source>Parse state: %1; evidence confidence: %2; cryptographic verification: %3; trust established: %4; runtime verified: %5</source>
+            <translation>Stare parsare: %1; încredere dovezi: %2; verificare criptografică: %3; încredere stabilită: %4; verificat la runtime: %5</translation>
+        </message>
+        <message>
+            <source>no (not performed)</source>
+            <translation>nu (neefectuat)</translation>
+        </message>
+        <message>
+            <source>Offset: %1; source offset: %2; length: %3 bytes; derived stream: %4; file GUID: %5; provenance: %6</source>
+            <translation>Offset: %1; offset sursă: %2; lungime: %3 octeți; flux derivat: %4; GUID fișier: %5; proveniență: %6</translation>
+        </message>
+        <message>
+            <source>Fields: %1</source>
+            <translation>Câmpuri: %1</translation>
+        </message>
+        <message>
+            <source>Interpretation limit: metadata presence is not proof that a protection is enabled or that a signature is valid.</source>
+            <translation>Limită de interpretare: prezența metadatelor nu dovedește că o protecție este activă sau că o semnătură este validă.</translation>
+        </message>
+        <message>
+            <source>Security item: %1</source>
+            <translation>Element de securitate: %1</translation>
+        </message>
+        <message>
+            <source>Run the third-party component inventory first.</source>
+            <translation>Rulează mai întâi inventarul de componente terțe.</translation>
+        </message>
+        <message>
+            <source>Reference database version: %1; loaded user reference entries: %2; loaded advisory entries: %3</source>
+            <translation>Versiune bază de referință: %1; intrări de referință utilizator încărcate: %2; intrări de advisare încărcate: %3</translation>
+        </message>
+        <message>
+            <source>Interpretation limit: component names are matched against a local reference database; versions are only reported when explicit evidence matched. Presence or absence is not proof of licensing, vulnerability or firmware behavior.</source>
+            <translation>Limită de interpretare: numele componentelor sunt potrivite față de o bază de referință locală; versiunile sunt raportate doar când dovezile explicite s-au potrivit. Prezența sau absența nu dovedește licențierea, vulnerabilitatea sau comportamentul firmware-ului.</translation>
+        </message>
+        <message>
+            <source>Component inventory summary</source>
+            <translation>Rezumat inventar de componente</translation>
+        </message>
+        <message>
+            <source>Additional component findings</source>
+            <translation>Constatări suplimentare de componente</translation>
+        </message>
+        <message>
+            <source>... %1 further component finding(s) omitted from this bounded context.</source>
+            <translation>... alte %1 constatări de componente omise din acest context mărginit.</translation>
+        </message>
+        <message>
+            <source>Component: %1; vendor: %2; type: %3</source>
+            <translation>Componentă: %1; vânzător: %2; tip: %3</translation>
+        </message>
+        <message>
+            <source>unknown/not established</source>
+            <translation>necunoscut/nestabilit</translation>
+        </message>
+        <message>
+            <source>Version: %1 (confidence: %2); identification state: %3; confidence: %4; source: %5</source>
+            <translation>Versiune: %1 (încredere: %2); stare identificare: %3; încredere: %4; sursă: %5</translation>
+        </message>
+        <message>
+            <source>not established</source>
+            <translation>nestabilit</translation>
+        </message>
+        <message>
+            <source>Observed license/copyright notices (raw untrusted strings only; no legal conclusion): %1</source>
+            <translation>Notițe de licență/drept de autor observate (doar șiruri brute nefiabile; fără concluzie juridică): %1</translation>
+        </message>
+        <message>
+            <source>Related advisory identifiers (version-match indicators only, not vulnerability confirmation): %1</source>
+            <translation>Identificatori de advisare asociați (doar indicatori de potrivire a versiunii, nu confirmare de vulnerabilitate): %1</translation>
+        </message>
+        <message>
+            <source>Component: %1</source>
+            <translation>Componentă: %1</translation>
+        </message>
+        <message>
+            <source>Imported offline advisory version-match indicators. These do not confirm vulnerability applicability:</source>
+            <translation>Indicatori importați offline de potrivire a versiunii cu advisoare. Aceștia nu confirmă aplicabilitatea vulnerabilității:</translation>
+        </message>
+        <message>
+            <source>... further advisory indicators omitted from context</source>
+            <translation>... alți indicatori de advisare omiși din context</translation>
+        </message>
+        <message>
+            <source>Advisory version-match indicators</source>
+            <translation>Indicatori de potrivire a versiunii cu advisoare</translation>
+        </message>
+        <message>
+            <source>Enter a query to search indexed knowledge across all open project tabs.</source>
+            <translation>Introdu o interogare pentru a căuta în cunoștințele indexate din toate filele de proiect deschise.</translation>
+        </message>
+        <message>
+            <source>Cross-project search: %1 of %2 matching knowledge entities across %3 open project tab(s) (bounded to %4 per project).</source>
+            <translation>Căutare între proiecte: %1 din %2 entități de cunoștințe potrivite în %3 fil(e) de proiect deschise (mărginit la %4 per proiect).</translation>
+        </message>
+        <message>
+            <source>Search indexed knowledge in every open project tab.</source>
+            <translation>Caută cunoștințe indexate în fiecare filă de proiect deschisă.</translation>
+        </message>
+        <message>
+            <source>The image for this cross-project result is not currently open. Open or add it to its project tab first.</source>
+            <translation>Imaginea pentru acest rezultat între proiecte nu este deschisă momentan. Deschide-o sau adaug-o mai întâi în fila proiectului său.</translation>
+        </message>
+        <message>
+            <source>No navigation target is available for this cross-project knowledge entity.</source>
+            <translation>Nu este disponibilă nicio țintă de navigare pentru această entitate de cunoștințe între proiecte.</translation>
+        </message>
+        <message>
+            <source>Cannot open more than %1 project tabs at once. Close a project tab first.</source>
+            <translation>Nu pot fi deschise mai mult de %1 file de proiect simultan. Închide mai întâi o filă de proiect.</translation>
+        </message>
+        <message>
+            <source>Project %1 is already open in another tab.</source>
+            <translation>Proiectul %1 este deja deschis în altă filă.</translation>
+        </message>
+        <message>
+            <source>Closed project tab %1. Open images remain available as unassigned documents.</source>
+            <translation>Filă de proiect %1 închisă. Imaginile deschise rămân disponibile ca documente neasociate.</translation>
+        </message>
+        <message>
+            <source>The active image belongs to another project tab. Switch to that project tab or close its project to add the image here.</source>
+            <translation>Imaginea activă aparține altei file de proiect. Comută la acea filă de proiect sau închide proiectul ei pentru a adăuga imaginea aici.</translation>
+        </message>
     </context>
     <context>
         <name>ImageDocument</name>
@@ -10830,6 +12049,987 @@ Text (date neîncrezute din imagine): %4</translation>
         <message>
             <source>Verified recorded checksums for managed tool '%1'.</source>
             <translation>Sume de control înregistrate verificate pentru instrumentul gestionat '%1'.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ComponentsPage</name>
+        <message>
+            <source>THIRD-PARTY EVIDENCE &amp; SBOM</source>
+            <translation>DOVEZI TERȚE &amp; SBOM</translation>
+        </message>
+        <message>
+            <source>Components &amp; SBOM</source>
+            <translation>Componente &amp; SBOM</translation>
+        </message>
+        <message>
+            <source>Offline, evidence-based component inventory from bounded firmware strings, module names and executable symbol markers against local versioned reference databases. Probable identifications, confirmed presence, external references, unknown notices, versions and advisory matches are separated explicitly. No version, vendor, CVE or license conclusion is invented.</source>
+            <translation>Inventar de componente offline, bazat pe dovezi, din șiruri mărginite de firmware, nume de module și markeri de simboluri executabile față de baze de referință locale versionate. Identificările probabile, prezența confirmată, referințele externe, notițele necunoscute, versiunile și potrivirile de advisoare sunt separate explicit. Nu este inventată nicio versiune, vânzător, CVE sau concluzie de licență.</translation>
+        </message>
+        <message>
+            <source>Run component inventory</source>
+            <translation>Rulează inventarul de componente</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>Export SPDX 2.3</source>
+            <translation>Exportă SPDX 2.3</translation>
+        </message>
+        <message>
+            <source>Export CycloneDX 1.5</source>
+            <translation>Exportă CycloneDX 1.5</translation>
+        </message>
+        <message>
+            <source>Export inventory JSON</source>
+            <translation>Exportă JSON inventar</translation>
+        </message>
+        <message>
+            <source>State: %1</source>
+            <translation>Stare: %1</translation>
+        </message>
+        <message>
+            <source>No image open</source>
+            <translation>Nicio imagine deschisă</translation>
+        </message>
+        <message>
+            <source>Extracting bounded strings and matching local component databases in a background job…</source>
+            <translation>Se extrag șiruri mărginite și se potrivesc bazele de componente locale într-un job de fundal…</translation>
+        </message>
+        <message>
+            <source>Run the offline component inventory to identify third-party evidence. Optional user/advisory databases can be supplied through the CLI --component-db and --advisory-db options; advisory matches are version matches only and never verified vulnerability applicability.</source>
+            <translation>Rulează inventarul offline de componente pentru a identifica dovezile terțe. Baze de referință/advisoare opționale pot fi furnizate prin opțiunile CLI --component-db și --advisory-db; potrivirile de advisoare sunt doar potriviri de versiune și nu verifică niciodată aplicabilitatea vulnerabilității.</translation>
+        </message>
+        <message>
+            <source>Findings</source>
+            <translation>Constatări</translation>
+        </message>
+        <message>
+            <source>Confirmed present</source>
+            <translation>Prezență confirmată</translation>
+        </message>
+        <message>
+            <source>Probable identification</source>
+            <translation>Identificare probabilă</translation>
+        </message>
+        <message>
+            <source>External references</source>
+            <translation>Referințe externe</translation>
+        </message>
+        <message>
+            <source>Unknown notices</source>
+            <translation>Notițe necunoscute</translation>
+        </message>
+        <message>
+            <source>Unknown versions</source>
+            <translation>Versiuni necunoscute</translation>
+        </message>
+        <message>
+            <source>Advisory potential matches</source>
+            <translation>Potriviri potențiale de advisoare</translation>
+        </message>
+        <message>
+            <source>Advisory confirmed version matches</source>
+            <translation>Potriviri confirmate de versiune cu advisoare</translation>
+        </message>
+        <message>
+            <source>Filter components by name, vendor, version, state, evidence, advisory ID…</source>
+            <translation>Filtrează componentele după nume, vânzător, versiune, stare, dovezi, ID de advisare…</translation>
+        </message>
+        <message>
+            <source>Component inventory is running…</source>
+            <translation>Inventarul de componente rulează…</translation>
+        </message>
+        <message>
+            <source>No component findings loaded. Run the offline component inventory; unmatched evidence remains unknown rather than being assigned a vendor or CVE.</source>
+            <translation>Nu sunt încărcate constatări de componente. Rulează inventarul offline de componente; dovezile nepotrivite rămân necunoscute în loc să li se atribuie un vânzător sau CVE.</translation>
+        </message>
+        <message>
+            <source>COMPONENT EVIDENCE</source>
+            <translation>DOVEZI COMPONENTE</translation>
+        </message>
+        <message>
+            <source>Select a component row to inspect matched evidence, observed license text and advisory matches. String-only matches are probable; confirmed presence requires corroborating executable symbol evidence. No CVE ID, vendor, version or legal license conclusion is invented.</source>
+            <translation>Selectează un rând de componentă pentru a inspecta dovezile potrivite, textul de licență observat și potrivirile de advisoare. Potrivirile doar pe șiruri sunt probabile; prezența confirmată necesită dovezi coroborante de simboluri executabile. Nu este inventat niciun ID CVE, vânzător, versiune sau concluzie juridică de licență.</translation>
+        </message>
+        <message>
+            <source>Vendor: %1 · type: %2 · source: %3</source>
+            <translation>Vânzător: %1 · tip: %2 · sursă: %3</translation>
+        </message>
+        <message>
+            <source>EVIDENCE: %1</source>
+            <translation>DOVEZI: %1</translation>
+        </message>
+        <message>
+            <source>Observed license/copyright text (not a legal conclusion): %1</source>
+            <translation>Text de licență/drept de autor observat (nu este o concluzie juridică): %1</translation>
+        </message>
+        <message>
+            <source>Imported advisory version matches: %1 — applicability and exploitability were not verified.</source>
+            <translation>Potriviri de versiune cu advisoare importate: %1 — aplicabilitatea și exploatabilitatea nu au fost verificate.</translation>
+        </message>
+        <message>
+            <source>SBOM exports validate internally for SPDX 2.3 / CycloneDX 1.5 structure and include identification state and confidence properties. No external schema validator was installed or contacted for this export.</source>
+            <translation>Exporturile SBOM sunt validate intern pentru structura SPDX 2.3 / CycloneDX 1.5 și includ proprietăți de stare a identificării și încredere. Nu a fost instalat sau contactat niciun validator extern de schemă pentru acest export.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProcessRunner</name>
+        <message>
+            <source>Process was cancelled before start.</source>
+            <translation>Procesul a fost anulat înainte de pornire.</translation>
+        </message>
+        <message>
+            <source>empty program path</source>
+            <translation>cale de program goală</translation>
+        </message>
+    </context>
+    <context>
+        <name>SecurityInventoryPage</name>
+        <message>
+            <source>All categories</source>
+            <translation>Toate categoriile</translation>
+        </message>
+        <message>
+            <source>Signature lists</source>
+            <translation>Liste de semnături</translation>
+        </message>
+        <message>
+            <source>Certificates</source>
+            <translation>Certificate</translation>
+        </message>
+        <message>
+            <source>Secure Boot references</source>
+            <translation>Referințe Secure Boot</translation>
+        </message>
+        <message>
+            <source>TPM references</source>
+            <translation>Referințe TPM</translation>
+        </message>
+        <message>
+            <source>Firmware update</source>
+            <translation>Actualizare firmware</translation>
+        </message>
+        <message>
+            <source>Rollback</source>
+            <translation>Rollback</translation>
+        </message>
+        <message>
+            <source>Executable signatures</source>
+            <translation>Semnături executabile</translation>
+        </message>
+        <message>
+            <source>Security modules</source>
+            <translation>Module de securitate</translation>
+        </message>
+        <message>
+            <source>ACPI references</source>
+            <translation>Referințe ACPI</translation>
+        </message>
+        <message>
+            <source>UEFI SECURITY EVIDENCE</source>
+            <translation>DOVEZI DE SECURITATE UEFI</translation>
+        </message>
+        <message>
+            <source>Security Inventory</source>
+            <translation>Inventar de securitate</translation>
+        </message>
+        <message>
+            <source>Read-only inventory of UEFI signature databases, X.509 metadata, certificate-table references, capsule/FMP metadata, security-related module names and references. Structural detection, parsing, cryptographic verification, trust and runtime configuration are reported separately. No protection is inferred to be enabled on a physical device.</source>
+            <translation>Inventar doar-citire al bazelor de semnături UEFI, metadatelor X.509, referințelor tabelelor de certificate, metadatelor capsule/FMP, numelor și referințelor modulelor legate de securitate. Detectarea structurală, parsarea, verificarea criptografică, încrederea și configurația de runtime sunt raportate separat. Nu se deduce că vreo protecție este activată pe un dispozitiv fizic.</translation>
+        </message>
+        <message>
+            <source>Run security inventory</source>
+            <translation>Rulează inventarul de securitate</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>Explain with Assistant</source>
+            <translation>Explică cu asistentul</translation>
+        </message>
+        <message>
+            <source>State: %1</source>
+            <translation>Stare: %1</translation>
+        </message>
+        <message>
+            <source>No image open</source>
+            <translation>Nicio imagine deschisă</translation>
+        </message>
+        <message>
+            <source>Scanning bounded firmware payloads in a background job…</source>
+            <translation>Se scanează payload-uri mărginite de firmware într-un job de fundal…</translation>
+        </message>
+        <message>
+            <source>Run the inventory to inspect EFI_SIGNATURE_LIST entries, X.509 certificate metadata, capsule/FMP structures and references. Payload scan limits are 4,096 payloads / 96 MiB; limits are reported explicitly.</source>
+            <translation>Rulează inventarul pentru a inspecta intrările EFI_SIGNATURE_LIST, metadatele certificatelor X.509, structurile capsule/FMP și referințele. Limitele de scanare a payload-urilor sunt 4.096 payload-uri / 96 MiB; limitele sunt raportate explicit.</translation>
+        </message>
+        <message>
+            <source>Certificates parsed</source>
+            <translation>Certificate parsate</translation>
+        </message>
+        <message>
+            <source>Secure Boot refs</source>
+            <translation>Ref. Secure Boot</translation>
+        </message>
+        <message>
+            <source>TPM refs</source>
+            <translation>Ref. TPM</translation>
+        </message>
+        <message>
+            <source>Update/capsule</source>
+            <translation>Actualizare/capsulă</translation>
+        </message>
+        <message>
+            <source>Exec cert tables</source>
+            <translation>Tabele cert. executabile</translation>
+        </message>
+        <message>
+            <source>Cryptographically verified</source>
+            <translation>Verificat criptografic</translation>
+        </message>
+        <message>
+            <source>Trust established</source>
+            <translation>Încredere stabilită</translation>
+        </message>
+        <message>
+            <source>Runtime verified</source>
+            <translation>Verificat la runtime</translation>
+        </message>
+        <message>
+            <source>Filter security evidence by category, state, label, detail, provenance, GUID…</source>
+            <translation>Filtrează dovezile de securitate după categorie, stare, etichetă, detaliu, proveniență, GUID…</translation>
+        </message>
+        <message>
+            <source>Security inventory is running…</source>
+            <translation>Inventarul de securitate rulează…</translation>
+        </message>
+        <message>
+            <source>No security evidence inventory items yet. Open an image and run the inventory. Absence of items is not a security certification.</source>
+            <translation>Încă nu există elemente în inventarul de dovezi de securitate. Deschide o imagine și rulează inventarul. Absența elementelor nu este o certificare de securitate.</translation>
+        </message>
+        <message>
+            <source>EVIDENCE DETAIL</source>
+            <translation>DETALII DOVEZI</translation>
+        </message>
+        <message>
+            <source>Select an inventory row to inspect its evidence fields, provenance, original/source offsets and explicit confidence/verification states. Inventory stores only bounded metadata; raw firmware is never modified.</source>
+            <translation>Selectează un rând din inventar pentru a inspecta câmpurile de dovezi, proveniența, offseturile originale/sursă și stările explicite de încredere/verificare. Inventarul stochează doar metadate mărginite; firmware-ul brut nu este niciodată modificat.</translation>
+        </message>
+        <message>
+            <source>Offset: %1 · source offset: %2 · length: %3 bytes
+Provenance: %4
+File: %5 %6</source>
+            <translation>Offset: %1 · offset sursă: %2 · lungime: %3 octeți
+Proveniență: %4
+Fișier: %5 %6</translation>
+        </message>
+        <message>
+            <source>Honest boundaries: parsed X.509 metadata does not establish trust or signature validity; certificate-table presence does not authenticate an executable; protocol/variable references and security-related names do not prove runtime configuration or enabled protections. Cryptographic verification is intentionally not claimed.</source>
+            <translation>Limite oneste: metadatele X.509 parsate nu stabilesc încrederea sau validitatea semnăturii; prezența unui tabel de certificate nu autentifică un executabil; referințele de protocol/variabilă și numele legate de securitate nu dovedesc configurația de runtime sau protecțiile active. Verificarea criptografică nu este revendicată intenționat.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ComponentInventory</name>
+        <message>
+            <source> in library %1</source>
+            <translation>în bibliotecă %1</translation>
+        </message>
+        <message>
+            <source>%1 component evidence (%2)</source>
+            <translation>%1 componentă dovezi (%2)</translation>
+        </message>
+        <message>
+            <source>; imported advisories %1</source>
+            <translation>; advisoare importate %1</translation>
+        </message>
+        <message>
+            <source>; user entries %1</source>
+            <translation>; intrări utilizator %1</translation>
+        </message>
+        <message>
+            <source>Advisory database capped at %1 entries.</source>
+            <translation>Baza de date advisory este limitată la %1 intrări.</translation>
+        </message>
+        <message>
+            <source>Advisory database is not valid JSON with schema firmwarescope.advisory-db.v1.</source>
+            <translation>Baza de date advisory nu este JSON valid cu schema firmwarescope.advisory-db.v1.</translation>
+        </message>
+        <message>
+            <source>Bundled component reference database resource is unavailable.</source>
+            <translation>Baza de date cu referințe a componentelor ambalate este indisponibilă.</translation>
+        </message>
+        <message>
+            <source>Component identity/version evidence may be stale, duplicated or unused; string-only matches are probable, not proof of active use. Advisory version matches do not confirm vulnerability applicability. License notices are observed text only and are not legal conclusions.</source>
+            <translation>Dovezile de identitate/versiune a componentelor pot fi vechi, duplicate sau neutilizate; potrivirile doar cu șiruri de caractere sunt probabile, nu dovadă de utilizare activă. Potrivirile versiunilor consiliare nu confirmă aplicabilitatea vulnerabilității. Notificările privind licențele sunt text observat doar și nu sunt concluzii legale.</translation>
+        </message>
+        <message>
+            <source>Component inventory capped at %1 findings.</source>
+            <translation>Inventarul componentelor este limitat la %1 descoperiri.</translation>
+        </message>
+        <message>
+            <source>Component inventory: %1 findings (%2 confirmed present, %3 probable identification, %4 external references, %5 unknown notices); unknown versions: %6; advisory matches: %7 potential, %8 confirmed version match; reference DB %9%10%11. Identifications are evidence-based, not a license or vulnerability determination.</source>
+            <translation>Inventar de componente: %1 constatări (%2 confirmate prezente, %3 identificări probabile, %4 referințe externe, %5 notițe necunoscute); versiuni necunoscute: %6; potriviri de advisare: %7 potențiale, %8 confirmate de versiune; baza de referință %9%10%11. Identificările sunt bazate pe dovezi, nu o licență sau o determinare de vulnerabilitate.</translation>
+        </message>
+        <message>
+            <source>Component reference database is not valid JSON: %1</source>
+            <translation>Baza de referință a componentelor nu este un JSON valid: %1</translation>
+        </message>
+        <message>
+            <source>Component reference database was capped at 128 entries.</source>
+            <translation>Baza de referință a componentelor a fost limitată la 128 de înregistrări.</translation>
+        </message>
+        <message>
+            <source>Component reference registry capped at 256 entries.</source>
+            <translation>Registrul componentelor a fost limitat la 256 de înregistrări.</translation>
+        </message>
+        <message>
+            <source>Component string matching reached its bounded comparison budget; remaining strings were not matched.</source>
+            <translation>Potrivirea șirurilor de componente a atins bugetul său de comparare mărginit; șirurile rămase nu au fost potrivite.</translation>
+        </message>
+        <message>
+            <source>Database file exceeded its byte bound while reading.</source>
+            <translation>Fișierul de bază de date a depășit limita sa de octeți în timpul citirii.</translation>
+        </message>
+        <message>
+            <source>Database file exceeds the %1-byte bound.</source>
+            <translation>Fișierul de bază depășește limita de %1 octeți.</translation>
+        </message>
+        <message>
+            <source>Database path is missing, not a regular file or is a symbolic link: %1</source>
+            <translation>Calele bazei de date lipsesc, nu este un fișier obișnuit sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Decoded payload of %1 at payload offset %2 (physical anchor %3; %4)</source>
+            <translation>Payload-ul decodat al %1 la offset-ul payloadului %2 (ancoră fizică %3; %4)</translation>
+        </message>
+        <message>
+            <source>Evidence-based inventory only; identification/version confidence and advisory matches are unverified against runtime use.</source>
+            <translation>Doar inventar bazat pe dovezi; încrederea în identificare/versiune și potrivirile de advisare nu sunt verificate față de utilizarea la runtime.</translation>
+        </message>
+        <message>
+            <source>Executable #%1 (%2) %3 symbol '%4'%5</source>
+            <translation>Executabil #%1 (%2) %3 simbol '%4'%5</translation>
+        </message>
+        <message>
+            <source>FirmwareScope component identification state=%1; confidence=%2; versionConfidence=%3; source=%4</source>
+            <translation>Stare identificare componentă FirmwareScope: state=%1; confidence=%2; versionConfidence=%3; source=%4</translation>
+        </message>
+        <message>
+            <source>Generated offline by FirmwareScope from firmware evidence and local reference databases. No license or vulnerability determination is asserted; no network lookup occurred.</source>
+            <translation>Generat offline de FirmwareScope din probele de firmware și baze de referință locale. Nu se afirmă nicio licență sau determinare a vulnerabilităților; nu s-a efectuat o căutare în rețea.</translation>
+        </message>
+        <message>
+            <source>No byte source is available for component analysis.</source>
+            <translation>Nu este disponibilă nicio sursă de octet pentru analiza componentelor.</translation>
+        </message>
+        <message>
+            <source>Node payload of %1 at payload offset %2 (physical %3)</source>
+            <translation>Payload-ul nodului de la %1 la offset-ul payload %2 (fizic %3)</translation>
+        </message>
+        <message>
+            <source>Original image scan offset %1</source>
+            <translation>Offset-ul scanării imaginii originale %1</translation>
+        </message>
+        <message>
+            <source>Parsed executable metadata index %1</source>
+            <translation>Indexul de metadate executabile parsat %1</translation>
+        </message>
+        <message>
+            <source>Parsed firmware module/section name: %1</source>
+            <translation>Numele de modul/secțiune al firmware-ului parsat: %1</translation>
+        </message>
+        <message>
+            <source>Skipped advisory without id/component.</source>
+            <translation>Am omis advisarea fără ID/componentă.</translation>
+        </message>
+        <message>
+            <source>Skipped component reference entry with invalid id/name.</source>
+            <translation>Am omis intrarea de referință a componentei cu ID/nume invalid.</translation>
+        </message>
+        <message>
+            <source>Skipped component reference entry with invalid/unsafe version pattern: %1</source>
+            <translation>S-a omis intrarea de referință a componentei cu model de versiune invalid/nesigur: %1</translation>
+        </message>
+        <message>
+            <source>Skipped component reference entry without patterns or symbol markers.</source>
+            <translation>Am omis intrarea de referință a componentei fără modele sau marcaje de simboluri.</translation>
+        </message>
+        <message>
+            <source>String %1 at %2: %3</source>
+            <translation>Șirul %1 la offset-ul %2: %3</translation>
+        </message>
+        <message>
+            <source>Unidentified copyright/license notice</source>
+            <translation>Notă de drepturi de autor/licență necunoscută</translation>
+        </message>
+        <message>
+            <source>Unsupported component reference database schema.</source>
+            <translation>Schema de bază a bazei de date de referință a componentelor este neacceptată.</translation>
+        </message>
+        <message>
+            <source>Version string matches imported advisory metadata; actual vulnerability applicability, exploitability and affected build configuration were not verified.</source>
+            <translation>Șirul de versiune corespunde metadatelor de advisare importate; aplicabilitatea vulnerabilității, exploatabilitatea și configurația de build afectată nu au fost verificate.</translation>
+        </message>
+        <message>
+            <source>derived stream</source>
+            <translation>flux derivat</translation>
+        </message>
+        <message>
+            <source>identificationState=%1; confidence=%2; versionConfidence=%3; componentType=%4; source=%5; evidence=%6; observed license text (not a legal conclusion)=%7; advisories=%8</source>
+            <translation>identificationState=%1; confidence=%2; versionConfidence=%3; componentType=%4; source=%5; evidence=%6; observed license text (not a legal conclusion)=%7; advisories=%8</translation>
+        </message>
+    </context>
+    <context>
+        <name>Aml</name>
+        <message>
+            <source>%1 %2: %3</source>
+            <translation>%1 %2: %3</translation>
+        </message>
+        <message>
+            <source>; bounded/truncated</source>
+            <translation>; mărginit/trunchiat</translation>
+        </message>
+        <message>
+            <source>ACPI table length is outside supported extraction bounds.</source>
+            <translation>Lungimea tabelei ACPI depășește limitele suportate de extragere.</translation>
+        </message>
+        <message>
+            <source>ACPI table range lies outside its source snapshot.</source>
+            <translation>Intervalul tabelei ACPI se află în afara snapshot-ului sursă.</translation>
+        </message>
+        <message>
+            <source>ACPI table signature changed between discovery and extraction.</source>
+            <translation>Semnătura tabelelor ACPI s-a schimbat între descoperire și extragere.</translation>
+        </message>
+        <message>
+            <source>ACPICA disassembly was cancelled; completed results are retained.</source>
+            <translation>Dezasamblarea ACPICA a fost anulată; rezultatele obținute sunt păstrate.</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl %1 at %2 (SHA-256 %3); user/system-provided, version-probed by -v</source>
+            <translation>IASL ACPICA %1 la offset %2 (SHA-256 %3); furnizat de utilizator/sistem, versiunea verificată de -v</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl could not start: %1</source>
+            <translation>IASL ACPICA nu a putut începe: %1</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl failed (exit code %1): %2</source>
+            <translation>IASL ACPICA eșuat (cod de ieșire %1): %2</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl not used or unavailable; internal heuristic metadata only.</source>
+            <translation>IASL ACPICA nu a fost utilizat sau este indisponibil; doar metadata euristice interne.</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl produced an empty ASL output.</source>
+            <translation>IASL ACPICA a produs o ieșire ASL goală.</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl timed out after %1 ms.</source>
+            <translation>IASL ACPICA a expirat după %1 ms.</translation>
+        </message>
+        <message>
+            <source>AML analysis stopped at the configured table limit (%1).</source>
+            <translation>Analiza AML s-a oprit la limita configurată a tabelului (%1).</translation>
+        </message>
+        <message>
+            <source>Backend %1; %2 table(s) eligible, %3 ACPICA disassembled, %4 fallback; %5 object(s) (%6 device, %7 method, %8 field unit, %9 op-region); %10 cross-reference(s); %11 power, %12 security-related; %13 AML byte(s)%14.</source>
+            <translation>Backend %1; %2 tabel(e) eligibile, %3 dezasamblate ACPICA, %4 fallback; %5 obiect(e) (%6 dispozitiv, %7 metodă, %8 unitate de câmp, %9 regiune operațională); %10 referințe încrucișate; %11 legate de alimentare, %12 legate de securitate; %13 octet(e) AML%14.</translation>
+        </message>
+        <message>
+            <source>Bounded internal heuristic byte-scan candidate; not decompiled or executed.</source>
+            <translation>Candidat de scanare intern mărginit pe octeți de heuristică; nu a fost dezmembrat sau executat.</translation>
+        </message>
+        <message>
+            <source>Cannot create an isolated temporary directory for ACPI disassembly.</source>
+            <translation>Nu poate fi creat un director temporar izolat pentru dezasamblarea ACPI.</translation>
+        </message>
+        <message>
+            <source>Cannot create isolated ACPI input: %1</source>
+            <translation>Nu poate fi creat input ACPI izolat: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open disassembler output: %1</source>
+            <translation>Nu poate fi deschis output-ul disassembler: %1</translation>
+        </message>
+        <message>
+            <source>Cannot read iASL binary for checksum: %1</source>
+            <translation>Nu poate fi citită iASL binary pentru checksum: %1</translation>
+        </message>
+        <message>
+            <source>Cannot write isolated ACPI input.</source>
+            <translation>Nu se poate scrie intrarea ACPI izolată.</translation>
+        </message>
+        <message>
+            <source>Could not parse the iASL version from '%1'.</source>
+            <translation>Nu s-a putut parsa versiunea iASL din '%1'.</translation>
+        </message>
+        <message>
+            <source>Disassembler output is missing, not a regular file or is a symlink.</source>
+            <translation>Ieșirea disassembler-ului lipsește, nu este un fișier obișnuit sau este un link simbolic.</translation>
+        </message>
+        <message>
+            <source>Field unit in region %1, width %2 bit(s)</source>
+            <translation>Unitate în regiunea %1, lățime %2 bit(e)</translation>
+        </message>
+        <message>
+            <source>Non-AML ACPI table; structured fields are decoded by the internal table parser.</source>
+            <translation>Tabel ACPI non-AML; câmpurile structurate sunt decodificate de parser-ul intern al tabelei.</translation>
+        </message>
+        <message>
+            <source>Table bytes are unavailable because no source owner was retained for this scan.</source>
+            <translation>Byteții tabelei nu sunt disponibile deoarece nu a fost păstrat proprietarul sursei pentru această scanare.</translation>
+        </message>
+        <message>
+            <source>Table exceeds the per-table byte limit for disassembly.</source>
+            <translation>Tabelul depășește limita de octeți pe tabel pentru dezasamblare.</translation>
+        </message>
+        <message>
+            <source>iASL binary exceeds the 64 MiB checksum bound.</source>
+            <translation>Binomul iASL depășește limita de sumă de control de 64 MiB.</translation>
+        </message>
+        <message>
+            <source>iASL candidate is a symbolic link and was not followed: %1</source>
+            <translation>Candidatul iASL este un link simbolic și nu a fost urmat: %1</translation>
+        </message>
+        <message>
+            <source>iASL is not installed or not configured. ACPICA disassembly is unavailable; bounded internal heuristic metadata remains active.</source>
+            <translation>iASL nu este instalat sau configurat. Dezasamblarea ACPICA este indisponibilă; metadate euristice interne mărginit rămân active.</translation>
+        </message>
+        <message>
+            <source>iASL version probe failed: %1</source>
+            <translation>Eșecul probei de versiune iASL: %1</translation>
+        </message>
+        <message>
+            <source>iASL was not found or is not executable: %1</source>
+            <translation>iASL nu a fost găsit sau nu este executabil: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>SecurityInventory</name>
+        <message>
+            <source>%1 reference: %2</source>
+            <translation>%1 referință: %2</translation>
+        </message>
+        <message>
+            <source>ACPI TPM/TCG table structure metadata parsed. TPM hardware presence, firmware measurements and runtime configuration were not verified.</source>
+            <translation>Structura de metadate a tabelelor ACPI TPM/TCG parsează. Prezența hardware TPM, măsurătorile firmware și configurația runtime nu au fost verificate.</translation>
+        </message>
+        <message>
+            <source>ACPI object: %1</source>
+            <translation>Obiect ACPI: %1</translation>
+        </message>
+        <message>
+            <source>ACPI table %1 (%2)</source>
+            <translation>Tabel ACPI %1 (%2)</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl disassembly</source>
+            <translation>Dezasamblarea ACPICA IASL</translation>
+        </message>
+        <message>
+            <source>ASCII reference marker found in payload bytes. Presence is evidence of a string/reference only; it does not prove a variable value, protocol installation or enabled protection.</source>
+            <translation>A fost găsit un marcaj de referință ASCII în octeții payload. Prezența este doar o dovadă a unei șiruri/referințe; nu demonstrează valoarea unei variabile, instalare protocol sau protecție activată.</translation>
+        </message>
+        <message>
+            <source>Certificate DER is empty or exceeds the 1 MiB parse bound.</source>
+            <translation>Certificatul DER este gol sau depășește limita de parsare mărginită de 1 MiB.</translation>
+        </message>
+        <message>
+            <source>Certificate is not a single bounded DER SEQUENCE.</source>
+            <translation>Certificatul nu este o secvență DER măsurinită singură.</translation>
+        </message>
+        <message>
+            <source>Certificate issuer SEQUENCE is missing.</source>
+            <translation>Secvența emițătorului certificat lipsește.</translation>
+        </message>
+        <message>
+            <source>Certificate offset: 0x%1; size: %2 bytes</source>
+            <translation>Offsetul certificatului: 0x%1; dimensiune: %2 bytes</translation>
+        </message>
+        <message>
+            <source>Certificate serialNumber INTEGER is missing.</source>
+            <translation>Numărul de serie INTEGER al certificatului lipsește.</translation>
+        </message>
+        <message>
+            <source>Certificate signatureAlgorithm SEQUENCE is missing.</source>
+            <translation>Secvența algoritmului de semnătură a certificatului lipsește.</translation>
+        </message>
+        <message>
+            <source>Certificate signatureValue BIT STRING is missing.</source>
+            <translation>Valoarea de semnătură BIT STRING a certificatului lipsește.</translation>
+        </message>
+        <message>
+            <source>Certificate subject SEQUENCE is missing.</source>
+            <translation>Secvența subiectului certificatului lipsește.</translation>
+        </message>
+        <message>
+            <source>Certificate subjectPublicKeyInfo SEQUENCE is missing.</source>
+            <translation>Secvența informațiilor despre cheia publică a subiectului lipsește.</translation>
+        </message>
+        <message>
+            <source>Certificate tbs signature algorithm is missing.</source>
+            <translation>Semnătura algoritmului de semnătură al TBS al certificatului lipsește.</translation>
+        </message>
+        <message>
+            <source>Certificate tbsCertificate SEQUENCE is missing.</source>
+            <translation>Secvența TBSCertificate a certificatului lipsește.</translation>
+        </message>
+        <message>
+            <source>Certificate validity SEQUENCE is missing.</source>
+            <translation>Secvența de valabilitate a certificatului lipsește.</translation>
+        </message>
+        <message>
+            <source>Certificate validity timestamps are malformed.</source>
+            <translation>Timestamp-urile de valabilitate ale certificatului sunt malformate.</translation>
+        </message>
+        <message>
+            <source>Certificate version field is malformed.</source>
+            <translation>Câmpul versiunii certificatului este malformat.</translation>
+        </message>
+        <message>
+            <source>Checksum valid: %1; revision: %2; OEM ID: %3</source>
+            <translation>Suma de control validă: %1; revizie: %2; ID OEM: %3</translation>
+        </message>
+        <message>
+            <source>DER certificate metadata parsed. Signature verification, revocation, policy trust and authenticity were not established.</source>
+            <translation>Metadatele certificatului DER au fost parsate. Verificarea semnăturii, revocarea, încrederea politicii și autenticitatea nu au fost stabilite.</translation>
+        </message>
+        <message>
+            <source>Decoded/derived firmware stream</source>
+            <translation>Flux de firmware decodificat/derivat</translation>
+        </message>
+        <message>
+            <source>EFI_SIGNATURE_LIST · %1</source>
+            <translation>EFI_SIGNATURE_LIST · %1</translation>
+        </message>
+        <message>
+            <source>Entries: %1; owner GUID example: %2</source>
+            <translation>Intrări: %1; GUID al proprietarului exemplu: %2</translation>
+        </message>
+        <message>
+            <source>Exact 16-byte GUID sequence found in payload bytes. This is a protocol/metadata reference only and does not establish that the interface is installed, enabled or reachable at runtime.</source>
+            <translation>Secvență exactă de 16 octeți GUID găsită în byte-urile payload-ului. Acest lucru este doar o referință la protocol/metadate și nu stabilește faptul că interfața este instalată, activată sau accesibilă în runtime.</translation>
+        </message>
+        <message>
+            <source>Executable certificate table metadata (%1)</source>
+            <translation>Metadate tabel certificat executabil (%1)</translation>
+        </message>
+        <message>
+            <source>Firmware Management Protocol image structure</source>
+            <translation>Structura imaginii Protocol de Gestionare a Firmware-ului</translation>
+        </message>
+        <message>
+            <source>Firmware capsule structure</source>
+            <translation>Structura capsulei de firmware</translation>
+        </message>
+        <message>
+            <source>GUID: %1; payload offset: 0x%2</source>
+            <translation>GUID: %1; offset payload: 0x%2</translation>
+        </message>
+        <message>
+            <source>Integrity: %1; size: %2 bytes</source>
+            <translation>Integritate: %1; dimensiune: %2 octeți</translation>
+        </message>
+        <message>
+            <source>Issuer: %1</source>
+            <translation>Emitent: %1</translation>
+        </message>
+        <message>
+            <source>Kind: %1; method/tool confidence: %2</source>
+            <translation>Tip: %1; încredere metodă/instrument: %2</translation>
+        </message>
+        <message>
+            <source>List size: %1 bytes; header: %2 bytes; signature size: %3 bytes</source>
+            <translation>Dimensiunea listei: %1 octeți; header: %2 octeți; dimensiunea semnăturii: %3 octeți</translation>
+        </message>
+        <message>
+            <source>Node type: %1</source>
+            <translation>Tipul nodului: %1</translation>
+        </message>
+        <message>
+            <source>PE/COFF certificate-table metadata was parsed. Signature presence is not verification; authenticity and trust were not established.</source>
+            <translation>Metadatele tabelului certificat PE/COFF au fost parsat. Prezența semnăturii nu este verificare; autenticitatea și încrederea nu au fost stabilite.</translation>
+        </message>
+        <message>
+            <source>Parse warning: %1</source>
+            <translation>Avertisment de parsare: %1</translation>
+        </message>
+        <message>
+            <source>Parsed file/section display name matches security token '%1'. Naming is heuristic evidence only and does not prove a protection is enabled or a module is authenticated.</source>
+            <translation>Numele de afișare al fișierului/secțiunii parsat se potrivește cu tokenul de securitate '%1'. Denumirea este doar o dovadă euristică și nu demonstrează că o protecție este activată sau că un modul este autentificat.</translation>
+        </message>
+        <message>
+            <source>Parsed firmware payload</source>
+            <translation>Payload-ul firmware-ului parsat</translation>
+        </message>
+        <message>
+            <source>Parsed firmware update/capsule container metadata; capsule authentication and runtime update state were not verified.</source>
+            <translation>Metadatele containerului de actualizare/capsulă a firmware-ului parsate; autentificarea capsulei și starea de actualizare runtime nu au fost verificate.</translation>
+        </message>
+        <message>
+            <source>Payload offset: 0x%1; token: %2</source>
+            <translation>Offset-ul payload-ului: 0x%1; token: %2</translation>
+        </message>
+        <message>
+            <source>Reference to %1 GUID</source>
+            <translation>Referință la GUID-ul %1</translation>
+        </message>
+        <message>
+            <source>Rollback metadata</source>
+            <translation>Metadate pentru rollback</translation>
+        </message>
+        <message>
+            <source>Secure Boot</source>
+            <translation>Secure Boot</translation>
+        </message>
+        <message>
+            <source>Security inventory: %1 item(s) from %2 payload(s) (%3 bytes scanned); %4 signature list(s), %5 X.509 certificate(s) (%6 DER-parsed), %7 secure-boot reference(s), %8 TPM reference(s), %9 update/capsule reference(s), %10 rollback reference(s), %11 executable certificate-table reference(s), %12 security-named module reference(s), %13 ACPI reference(s). Cryptographically verified: 0; trust established: 0; runtime configuration verified: 0. Structural detection and parsed metadata do not prove a protection is enabled on a physical device.</source>
+            <translation>Inventar de securitate: %1 element(e) din %2 payload-uri (%3 octeți scanați); %4 listă/liste de semnături, %5 certificat(e) X.509 (%6 parsate DER), %7 referință/referințe Secure Boot, %8 referință/referințe TPM, %9 referință/referințe actualizare/capsulă, %10 referință/referințe rollback, %11 referință/referințe tabel certificat executabil, %12 referință/referințe module cu nume de securitate, %13 referință/referințe ACPI. Verificate criptografic: 0; încredere stabilită: 0; configurație runtime verificată: 0. Detectarea structurală și metadatele parsate nu dovedesc că o protecție este activată pe un dispozitiv fizic.</translation>
+        </message>
+        <message>
+            <source>Security payload scan reached its bounded payload/byte limit; some payloads were not scanned.</source>
+            <translation>Scanarea payload-urilor de securitate a atins limita mărginită de payload-uri/octeți; unele payload-uri nu au fost scanate.</translation>
+        </message>
+        <message>
+            <source>Security-related ACPI/AML object from %1 metadata. Static namespace analysis only; AML is never executed and no protection state is inferred.</source>
+            <translation>Obiect ACPI/AML legat de securitate din metadatele %1. Doar analiză statică de namespace; AML nu este niciodată executat și nu se deduce nicio stare de protecție.</translation>
+        </message>
+        <message>
+            <source>Security-related name reference: %1</source>
+            <translation>Referință de nume legată de securitate: %1</translation>
+        </message>
+        <message>
+            <source>Serial: %1</source>
+            <translation>Serie: %1</translation>
+        </message>
+        <message>
+            <source>Signature algorithm: %1; public key: %2</source>
+            <translation>Algoritm de semnătură: %1; cheie publică: %2</translation>
+        </message>
+        <message>
+            <source>Signature type: %1 (%2)</source>
+            <translation>Tipul semnăturii: %1 (%2)</translation>
+        </message>
+        <message>
+            <source>Subject: %1</source>
+            <translation>Subiect: %1</translation>
+        </message>
+        <message>
+            <source>TPM</source>
+            <translation>TPM</translation>
+        </message>
+        <message>
+            <source>Table %1 (%2), object %3</source>
+            <translation>Tabelul %1 (%2), obiectul %3</translation>
+        </message>
+        <message>
+            <source>Token: %1; node type: %2</source>
+            <translation>Token: %1; tip nod: %2</translation>
+        </message>
+        <message>
+            <source>Validated EFI_SIGNATURE_LIST structure with %1 signature entry(ies). Structure parse only; signatures and trust chains are not verified.</source>
+            <translation>Structură EFI_SIGNATURE_LIST validată cu %1 intrare/intrări de semnătură. Doar parsare structurală; semnăturile și lanțurile de încredere nu sunt verificate.</translation>
+        </message>
+        <message>
+            <source>Validity: %1 to %2</source>
+            <translation>Valabilitate: %1 la %2</translation>
+        </message>
+        <message>
+            <source>X.509 DER entry lies outside the bounded payload range.</source>
+            <translation>Intrarea DER X.509 se află în afara intervalului mărginit al payload-ului.</translation>
+        </message>
+        <message>
+            <source>X.509 certificate: %1</source>
+            <translation>Certificat X.509: %1</translation>
+        </message>
+        <message>
+            <source>bounded internal heuristic scan</source>
+            <translation>scanare internă euristică mărginită</translation>
+        </message>
+        <message>
+            <source>unparsed subject</source>
+            <translation>subiect neparsat</translation>
+        </message>
+    </context>
+    <context>
+        <name>SemanticCompare</name>
+        <message>
+            <source>ACPI method added in table %1 %2 (%3 namespace). Static namespace evidence only; AML is never executed.</source>
+            <translation>Metoda ACPI adăugată în tabelul %1 %2 (%3 namespace). Dovezi statice ale namespace-ului; AML nu este executat niciodată.</translation>
+        </message>
+        <message>
+            <source>ACPI method removed from table %1 %2 (%3 namespace). Static namespace evidence only; AML is never executed.</source>
+            <translation>Metoda ACPI eliminată din tabelul %1 %2 (%3 namespace). Dovezi statice ale namespace-ului; AML nu este executat niciodată.</translation>
+        </message>
+        <message>
+            <source>ACPI table added (%1 bytes, checksum %2)</source>
+            <translation>Tabel ACPI adăugat (%1 octeți, sumă de control %2)</translation>
+        </message>
+        <message>
+            <source>ACPI table change (%1): %2. Method/power-object comparisons use %3/%4; hashes/names indicate structural evidence only, not behavioral equivalence.</source>
+            <translation>Modificare tabel ACPI (%1): %2. Comparațiile metodelor/obiectelor de alimentare folosesc %3/%4; hash-urile/numele indică doar dovezi structurale, nu echivalență comportamentală.</translation>
+        </message>
+        <message>
+            <source>ACPI table comparison capped at %1 table(s) per image.</source>
+            <translation>Compararea tabelelor ACPI este limitată la %1 tabel(uri) per imagine.</translation>
+        </message>
+        <message>
+            <source>ACPI table removed (%1 bytes)</source>
+            <translation>Tabel ACPI eliminat (%1 octeți)</translation>
+        </message>
+        <message>
+            <source>ACPI tables were not supplied to semantic comparison; ACPI table/method differences were not evaluated.</source>
+            <translation>Tabelele ACPI nu au fost furnizate pentru comparație semantică; diferențele dintre tabelele/metodele ACPI nu au fost evaluate.</translation>
+        </message>
+        <message>
+            <source>AMD directory raw structural change: %1. Entry fields are raw observations and not assigned vendor semantics.</source>
+            <translation>Schimbare structurală raw în directorul AMD: %1. Câmpurile intrărilor sunt observații brute și nu au semantica furnizorului.</translation>
+        </message>
+        <message>
+            <source>Component moved but content is reported unchanged; positional move is an observation, not behavioral equivalence.</source>
+            <translation>Componenta s-a mutat, dar conținutul este raportat neschimbat; mutarea pozițională este o observație, nu echivalență comportamentală.</translation>
+        </message>
+        <message>
+            <source>Container/layout structural content changed; impact requires further investigation.</source>
+            <translation>Conținutul containerului/layout-ului s-a schimbat; impactul necesită o investigație suplimentară.</translation>
+        </message>
+        <message>
+            <source>Content changed in a module/section/executable-bearing node; potential functional impact requires further investigation, not proof of vulnerability or behavior.</source>
+            <translation>Conținutul a suferit modificări într-o secțiune/nod portant executabil; impactul funcțional potențial necesită o investigație suplimentară, nu dovadă de vulnerabilitate sau comportament.</translation>
+        </message>
+        <message>
+            <source>Content differs only in compression representation of equivalent raw bytes; classification is heuristic/probable.</source>
+            <translation>Conținutul diferă doar în reprezentarea de compresie a octeților brut echivalenți; clasificarea este euristică/probabilă.</translation>
+        </message>
+        <message>
+            <source>Dependency expression changed: GUIDs added [%1], removed [%2], before/after changed: %3, parse status %4/%5 -&gt; %6/%7. Raw byte change: %8; static expression only, never evaluated/executed.</source>
+            <translation>Expresia de dependență a fost modificată: GUID-uri adăugate [%1], eliminate [%2], înainte/după schimbate: %3, statusul de parsare %4/%5 -&gt; %6/%7. Schimbare de octet brut: %8; expresie statică, niciodată evaluată/executată.</translation>
+        </message>
+        <message>
+            <source>Executable metadata/import/export changes: %1. Import/export differences are potential functional indicators only, not proof of behavior.</source>
+            <translation>Modificări ale metadatelor/importurilor/exporturilor: %1. Diferențele de import/export sunt doar indicii potențiale funcționale, nu dovezi despre comportament.</translation>
+        </message>
+        <message>
+            <source>Hashes, metadata and structural similarity do not establish behavioral equivalence. Potential functional changes require further investigation; no vulnerability, exploitability or runtime behavior is asserted.</source>
+            <translation>Hash-urile, metadatele și similaritatea structurală nu stabilesc echivalența comportamentală. Modificările funcționale potențiale necesită investigații suplimentare; nu se afirmă nicio vulnerabilitate, exploatabilitate sau comportament în runtime.</translation>
+        </message>
+        <message>
+            <source>Raw hashes/metadata/structure changes are observations only; recompressed-equivalent and moved-unchanged are probabilistic; potential functional changes need further investigation and are not vulnerability or behavioral equivalence findings.</source>
+            <translation>Hash-urile brute/modificările de metadate/structură sunt doar observații; recompresat-echivalent și mutat-neschimbat sunt probabilistice; modificările funcționale potențiale necesită investigații suplimentare și nu sunt constatări de vulnerabilitate sau echivalență comportamentală.</translation>
+        </message>
+        <message>
+            <source>Semantic comparison reached its entry bound; further differences were omitted explicitly.</source>
+            <translation>Comparația semantică a atins limita de intrări; diferențele ulterioare au fost omise explicit.</translation>
+        </message>
+        <message>
+            <source>Semantic comparison requires both images and a structural comparison result.</source>
+            <translation>Comparația semantică necesită ambele imagini și un rezultat de comparație structurală.</translation>
+        </message>
+        <message>
+            <source>Semantic comparison: %1 classified entries (%2 added, %3 removed, %4 moved-unchanged, %5 recompressed-equivalent, %6 metadata-only, %7 structural, %8 potential-functional requiring further investigation); %9 known unchanged structural item(s); ACPI %10 table(s) added/%11 removed/%12 modified/%13 unchanged, methods +%14/-%15; executable import/export changes %16, metadata-only %17; dependency-expression changes %18; AMD directory changes %19. Matching metadata/hashes do not prove behavioral equivalence.</source>
+            <translation>Comparație semantică: %1 intrări clasificate (%2 adăugate, %3 eliminate, %4 mutate-neschimbate, %5 recomprimate-echivalente, %6 doar metadate, %7 structurale, %8 potențial funcționale care necesită investigații suplimentare); %9 element(e) structurale cunoscute neschimbate; ACPI %10 tabel(e) adăugat(e)/%11 eliminat(e)/%12 modificat(e)/%13 neschimbat(e), metode +%14/-%15; modificări import/export executabile %16, doar metadate %17; modificări ale expresiilor de dependență %18; modificări ale directoarelor AMD %19. Metadatele și hash-urile identice nu dovedesc echivalența comportamentală.</translation>
+        </message>
+        <message>
+            <source>Structural comparison input was truncated; semantic classification covers retained entries only.</source>
+            <translation>Intrarea în comparație structurală a fost tăiată; clasificarea semantică acoperă doar intrările păstrate.</translation>
+        </message>
+        <message>
+            <source>arch %1 -&gt; %2</source>
+            <translation>arhitectura %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>complete</source>
+            <translation>complet</translation>
+        </message>
+        <message>
+            <source>directory absent in new revision</source>
+            <translation>director absent în noua revizuire</translation>
+        </message>
+        <message>
+            <source>entry point %1 -&gt; %2</source>
+            <translation>punct de intrare %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>exports added: %1</source>
+            <translation>exporturi adăugate: %1</translation>
+        </message>
+        <message>
+            <source>exports removed: %1</source>
+            <translation>exporturi eliminate: %1</translation>
+        </message>
+        <message>
+            <source>format %1 -&gt; %2</source>
+            <translation>format %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>header/revision/checksum/length metadata changed</source>
+            <translation>metadate header/revizie/sumă de control/lungime modificate</translation>
+        </message>
+        <message>
+            <source>image base %1 -&gt; %2</source>
+            <translation>baza imaginii %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>imports added: %1</source>
+            <translation>importuri adăugate: %1</translation>
+        </message>
+        <message>
+            <source>imports removed: %1</source>
+            <translation>importuri eliminate: %1</translation>
+        </message>
+        <message>
+            <source>incomplete</source>
+            <translation>incomplet</translation>
+        </message>
+        <message>
+            <source>invalid</source>
+            <translation>invalid</translation>
+        </message>
+        <message>
+            <source>linker version changed</source>
+            <translation>versiunea linker-ului a fost modificată</translation>
+        </message>
+        <message>
+            <source>methods added: %1</source>
+            <translation>metode adăugate: %1</translation>
+        </message>
+        <message>
+            <source>methods removed: %1</source>
+            <translation>metode eliminate: %1</translation>
+        </message>
+        <message>
+            <source>new directory observation</source>
+            <translation>observare nouă de director</translation>
+        </message>
+        <message>
+            <source>payload hash %1 -&gt; %2</source>
+            <translation>hash payload %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>power-related objects added [%1] removed [%2]</source>
+            <translation>obiecte legate de alimentare adăugate [%1] eliminate [%2]</translation>
+        </message>
+        <message>
+            <source>relocation count %1 -&gt; %2</source>
+            <translation>număr de relocări %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>subsystem %1 -&gt; %2</source>
+            <translation>subsystem %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>table payload or header differs</source>
+            <translation>payload-ul sau headerul tabelului diferă</translation>
+        </message>
+        <message>
+            <source>timestamp %1 -&gt; %2</source>
+            <translation>timestamp %1 -&gt; %2</translation>
         </message>
     </context>
 </TS>

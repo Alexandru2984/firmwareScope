@@ -1,5 +1,14 @@
 # Security Model
 
+## 0.5.0 controls and evidence boundaries
+
+- ACPICA `iasl` runs only as an optional, explicitly discovered/configured external tool against bounded temporary copies of validated ACPI table bytes in an isolated application-owned temp directory; hostile ASL output is parsed as untrusted plain text and never executed or applied to hardware. Internal fallback is clearly labeled heuristic evidence.
+- Security inventory is strictly read-only structural metadata parsing (EFI_SIGNATURE_LIST, minimal DER X.509, capsule/FMP/certificate-table/reference tokens) with bounded payload/byte caps; it never verifies signatures, establishes trust or inspects runtime state, and reports explicit zero verified/trusted/runtime counters.
+- Component/advisory/SBOM analysis uses only local bundled/user-supplied databases and bounded payload strings; no network lookup, code execution, version/vendor/CVE/license invention occurs. Advisory matches are version-match indicators only.
+- Multi-project sessions each own a separate SQLite database under explicit user paths; image bytes are never copied into SQLite. Closing a tab unbinds documents but keeps open images as unassigned documents; per-document project operations resolve the owning session store.
+- All new background jobs (AML/security/components/Ghidra batch) retain cancellation, bounded I/O/time/concurrency and rejection of stale/closed-document results; relationship graph and report additions preserve confidence labels, truncation markers and non-execution guarantees.
+
+
 ## Scope
 
 FirmwareScope is an offline, read-only analysis tool. It is designed to inspect hostile binary data without granting that data any execution path, host modification capability or network capability.

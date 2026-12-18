@@ -1,5 +1,16 @@
 # Architecture
 
+## 0.5.0 additions
+
+- `src/core/ProcessRunner`: shared POSIX `posix_spawn` child runner with process groups, timeout, output bounds and cancellation, used by Ghidra and ACPICA disassembly tools.
+- `src/acpi/Aml`: ACPICA `iasl` discovery/validation, isolated temporary disassembly, bounded ASL parser (objects/power/security/cross-references), deterministic internal heuristic fallback and structured provenance.
+- `src/security/SecurityInventory`: bounded read-only UEFI signature-list/X.509/certificate-table/capsule/FMP/ACPI reference inventory with explicit zero verification/trust/runtime counters.
+- `src/component/ComponentInventory`: offline versioned component reference matching over bounded leaf/derived payload strings, module names and executable symbol markers, optional user/advisory DBs, SPDX 2.3/CycloneDX 1.5 exports and internal validators.
+- `src/comparison/SemanticCompare`: hierarchical semantic classification over structural, executable, depex, AMD, ACPI/AML evidence with JSON/HTML exports and explicit non-equivalence limits.
+- `AppController`/`ImageDocument`: multiple independent `ProjectSession` SQLite stores (up to 8 tabs), per-session status/document ownership, cross-project knowledge search; Ghidra multi-module batch selection/profiles/pause-resume-cancel-retry/cache cleanup/history; relationship graph extension for AML/security/components/Ghidra artifacts; new assistant scopes and deterministic report evidence.
+- `qml`: ACPICA/AML workspace tabs, Security Inventory page, Components & SBOM page, project tab strip, cross-project search panel, Ghidra batch panel and semantic comparison panel; all new strings covered by the Romanian catalog and regression gate.
+
+
 FirmwareScope separates GUI-independent parsing/analysis from the native Qt Quick presentation. Core modules compile into `firmware_core`; CLI and GUI link the same library. No parser, comparator, knowledge store or analysis service depends on QML.
 
 ## Layers (0.3.0)

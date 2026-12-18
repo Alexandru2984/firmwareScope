@@ -1,10 +1,14 @@
 #pragma once
 
 #include "acpi/Acpi.h"
+#include "acpi/Aml.h"
+#include "component/ComponentInventory.h"
+#include "security/SecurityInventory.h"
 #include "ai/Ai.h"
 #include "analysis/Analysis.h"
 #include "app/Models.h"
 #include "comparison/Compare.h"
+#include "comparison/SemanticCompare.h"
 #include "core/Cancellation.h"
 #include "executables/Disassembler.h"
 #include "executables/Executable.h"
@@ -14,6 +18,8 @@
 #include "projects/ProjectStore.h"
 
 #include <QObject>
+
+#include <atomic>
 #include <QPointer>
 #include <QSettings>
 #include <QTranslator>
@@ -70,6 +76,7 @@ class ImageDocument : public QObject {
     Q_PROPERTY(SearchFilterProxy *stringsProxy READ stringsProxy CONSTANT)
     Q_PROPERTY(SearchFilterProxy *executableProxy READ executableProxy CONSTANT)
     Q_PROPERTY(QString acpiState READ acpiState NOTIFY analysisStateChanged)
+    Q_PROPERTY(QString amlState READ amlState NOTIFY analysisStateChanged)
     Q_PROPERTY(QString executablesState READ executablesState NOTIFY analysisStateChanged)
     Q_PROPERTY(QString findingsState READ findingsState NOTIFY analysisStateChanged)
     Q_PROPERTY(QString stringsState READ stringsState NOTIFY analysisStateChanged)
@@ -80,6 +87,7 @@ class ImageDocument : public QObject {
     Q_PROPERTY(QString stringsError READ stringsError NOTIFY analysisStateChanged)
     Q_PROPERTY(QString entropyError READ entropyError NOTIFY analysisStateChanged)
     Q_PROPERTY(QVariantMap acpiSummary READ acpiSummary NOTIFY acpiChanged)
+    Q_PROPERTY(QVariantMap amlSummary READ amlSummary NOTIFY amlChanged)
     Q_PROPERTY(QVariantMap entropySummary READ entropySummary NOTIFY entropyChanged)
     Q_PROPERTY(QVariantList entropyPoints READ entropyPoints NOTIFY entropyChanged)
     Q_PROPERTY(QVariantMap stringsSummary READ stringsSummary NOTIFY stringsChanged)
@@ -114,6 +122,7 @@ public:
     QString detectionConfidence_;
     bool closed = false;
     qint64 projectImageId = 0; // linked row in the open project database, 0 if not linked
+    int projectSessionId = 0; // project tab/session that owns this image association, 0 if unbound
 
     QString name() const { return name_; }
     QString path() const { return path_; }
@@ -147,6 +156,8 @@ public:
     SearchFilterProxy *stringsProxy() const { return stringsProxy_; }
     SearchFilterProxy *executableProxy() const { return executableProxy_; }
     QString acpiState() const { return acpiState_; }
+    QString amlState() const { return amlState_; }
+    QVariantMap amlSummary() const { return amlSummary_; }
     QString executablesState() const { return executablesState_; }
     QString findingsState() const { return findingsState_; }
     QString stringsState() const { return stringsState_; }
@@ -179,6 +190,13 @@ public:
     std::vector<ExecutableRecord> execRecords_;
     std::vector<Finding> findings_;
     bool acpiReady = false;
+    AmlAnalysisResult aml_;
+    SecurityInventoryResult securityInventory_;
+    QString securityInventoryState_ = QStringLiteral("idle");
+    QString securityInventoryError_;
+    ComponentInventoryResult componentInventory_;
+    QString componentInventoryState_ = QStringLiteral("idle");
+    QString componentInventoryError_;
     bool execReady = false;
     bool findingsReady = false;
 
@@ -204,6 +222,7 @@ public:
 
     // Ghidra state.
     std::vector<GhidraAnalysisResult> ghidraAnalyses_;
+    QSet<int> ghidraBatchSelection_; // selected executable rows for multi-module Ghidra batch
     int ghidraCurrentAnalysis_ = -1;
     int selectedGhidraFunction_ = -1;
     int selectedGhidraSymbol_ = -1;
@@ -228,6 +247,15 @@ public:
     void setAcpiState(const QString &s)
     {
         acpiState_ = s;
+        emit analysisStateChanged();
+    }
+    void setAmlState(const QString &state, const QString &error = QString())
+    {
+        amlState_ = state;
+        if (error.isEmpty())
+            amlError_.clear();
+        else
+            amlError_ = error;
         emit analysisStateChanged();
     }
     void setExecutablesState(const QString &s)
@@ -277,6 +305,9 @@ public:
     }
 
     void applyAcpiResult(AcpiScanResult result);
+    void applyAmlResult(AmlAnalysisResult result);
+    void applySecurityInventoryResult(SecurityInventoryResult result);
+    void applyComponentInventoryResult(ComponentInventoryResult result);
     void applyExecutablesResult(std::vector<ExecutableRecord> records);
     void applyFindingsResult(std::vector<Finding> findings);
     void applyEntropyResult(EntropyResult result, uint32_t windowSize);
@@ -296,6 +327,9 @@ signals:
     void summaryChanged();
     void analysisStateChanged();
     void acpiChanged();
+    void amlChanged();
+    void securityInventoryChanged();
+    void componentInventoryChanged();
     void findingsChanged();
     void stringsChanged();
     void entropyChanged();
@@ -349,6 +383,9 @@ private:
     QString structuresState_ = QStringLiteral("idle");
     QVariantMap executableDetail_;
     QString acpiState_ = QStringLiteral("idle");
+    QString amlState_ = QStringLiteral("idle");
+    QString amlError_;
+    QVariantMap amlSummary_;
     QString executablesState_ = QStringLiteral("idle");
     QString findingsState_ = QStringLiteral("idle");
     QString stringsState_ = QStringLiteral("idle");
@@ -366,6 +403,15 @@ private:
 
 /// Main native application controller exposed to QML. Owns documents, background jobs, project store,
 /// comparison state, Ghidra workflow and the local-only AI assistant.
+/// One independent open project tab. Each session owns its own SQLite store, jobs for its
+/// documents and lifecycle; switching tabs never closes other projects or their workers.
+struct ProjectSession {
+    int id = 0;
+    std::unique_ptr<ProjectStore> store;
+    QString statusText;
+    int activeDocumentIndex = -1;
+};
+
 class AppController : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
@@ -395,6 +441,20 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantList relationshipList READ relationshipList NOTIFY relationshipGraphChanged)
     Q_PROPERTY(QVariantMap relationshipSelection READ relationshipSelection NOTIFY relationshipSelectionChanged)
     Q_PROPERTY(QVariantMap relationshipSummary READ relationshipSummary NOTIFY relationshipGraphChanged)
+    Q_PROPERTY(QVariantMap amlInfo READ amlInfo NOTIFY amlChanged)
+    Q_PROPERTY(QAbstractItemModel *amlObjectsModel READ amlObjectsModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *amlObjectsProxy READ amlObjectsProxy CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *amlReferencesModel READ amlReferencesModel CONSTANT)
+    Q_PROPERTY(QString amlQuery READ amlQuery WRITE setAmlQuery NOTIFY amlChanged)
+    Q_PROPERTY(QString acpiAslText READ acpiAslText NOTIFY acpiAslChanged)
+    Q_PROPERTY(QVariantMap securityInventoryInfo READ securityInventoryInfo NOTIFY securityInventoryChanged)
+    Q_PROPERTY(QAbstractItemModel *securityInventoryModel READ securityInventoryModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *securityInventoryProxy READ securityInventoryProxy CONSTANT)
+    Q_PROPERTY(QString securityInventoryFilter READ securityInventoryFilter WRITE setSecurityInventoryFilter NOTIFY securityInventoryChanged)
+    Q_PROPERTY(QVariantMap componentInventoryInfo READ componentInventoryInfo NOTIFY componentInventoryChanged)
+    Q_PROPERTY(QAbstractItemModel *componentInventoryModel READ componentInventoryModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *componentInventoryProxy READ componentInventoryProxy CONSTANT)
+    Q_PROPERTY(QString componentInventoryFilter READ componentInventoryFilter WRITE setComponentInventoryFilter NOTIFY componentInventoryChanged)
     Q_PROPERTY(QString relationshipSearch READ relationshipSearch WRITE setRelationshipSearch NOTIFY relationshipFilterChanged)
     Q_PROPERTY(QString relationshipFilterKind READ relationshipFilterKind WRITE setRelationshipFilterKind NOTIFY relationshipFilterChanged)
     Q_PROPERTY(bool relationshipShowInferred READ relationshipShowInferred WRITE setRelationshipShowInferred NOTIFY relationshipFilterChanged)
@@ -412,6 +472,10 @@ class AppController : public QObject {
     Q_PROPERTY(QString structCompareState READ structCompareState NOTIFY structCompareChanged)
     Q_PROPERTY(QString rawCompareError READ rawCompareError NOTIFY rawCompareChanged)
     Q_PROPERTY(QString structCompareError READ structCompareError NOTIFY structCompareChanged)
+    Q_PROPERTY(QAbstractItemModel *semanticModel READ semanticModel CONSTANT)
+    Q_PROPERTY(SearchFilterProxy *semanticProxy READ semanticProxy CONSTANT)
+    Q_PROPERTY(QVariantMap semanticSummary READ semanticSummary NOTIFY structCompareChanged)
+    Q_PROPERTY(QString semanticFilter READ semanticFilter WRITE setSemanticFilter NOTIFY semanticFilterChanged)
 
     // Disassembly workspace.
     Q_PROPERTY(QAbstractItemModel *disasmModel READ disasmModel CONSTANT)
@@ -455,6 +519,12 @@ class AppController : public QObject {
     Q_PROPERTY(QString ghidraInstallDir READ ghidraInstallDir WRITE setGhidraInstallDir NOTIFY ghidraSettingsChanged)
     Q_PROPERTY(QVariantMap ghidraInstallation READ ghidraInstallation NOTIFY ghidraSettingsChanged)
     Q_PROPERTY(QVariantList managedTools READ managedTools NOTIFY managedToolsChanged)
+    Q_PROPERTY(QVariantMap ghidraBatchInfo READ ghidraBatchInfo NOTIFY ghidraBatchChanged)
+    Q_PROPERTY(QAbstractItemModel *ghidraBatchModel READ ghidraBatchModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *ghidraBatchHistoryModel READ ghidraBatchHistoryModel CONSTANT)
+    Q_PROPERTY(QVariantList ghidraBatchProfiles READ ghidraBatchProfiles NOTIFY ghidraBatchChanged)
+    Q_PROPERTY(QVariantList ghidraProjects READ ghidraProjects NOTIFY ghidraBatchChanged)
+    Q_PROPERTY(QString ghidraBatchHistorySearch READ ghidraBatchHistorySearch WRITE setGhidraBatchHistorySearch NOTIFY ghidraBatchHistoryChanged)
     Q_PROPERTY(QVariantMap managedToolsSummary READ managedToolsSummary NOTIFY managedToolsChanged)
 
     // Project workspace.
@@ -462,6 +532,10 @@ class AppController : public QObject {
     Q_PROPERTY(QString projectPath READ projectPath NOTIFY projectChanged)
     Q_PROPERTY(QString projectStatusText READ projectStatusText NOTIFY projectStatusChanged)
     Q_PROPERTY(QVariantMap projectInfo READ projectInfo NOTIFY projectChanged)
+    Q_PROPERTY(QVariantList projectTabs READ projectTabs NOTIFY projectTabsChanged)
+    Q_PROPERTY(int activeProjectTab READ activeProjectTab NOTIFY projectTabsChanged)
+    Q_PROPERTY(QVariantMap crossProjectSearchInfo READ crossProjectSearchInfo NOTIFY crossProjectSearchChanged)
+    Q_PROPERTY(QAbstractItemModel *crossProjectSearchModel READ crossProjectSearchModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *projectImagesModel READ projectImagesModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *projectBookmarksModel READ projectBookmarksModel CONSTANT)
     Q_PROPERTY(QAbstractItemModel *projectNotesModel READ projectNotesModel CONSTANT)
@@ -516,6 +590,23 @@ public:
     bool relationshipShowInferred() const { return relationshipShowInferred_; }
     void setRelationshipShowInferred(bool value);
     QString relationshipStatus() const { return relationshipStatus_; }
+    QVariantMap amlInfo() const { return amlInfo_; }
+    QAbstractItemModel *amlObjectsModel() const { return amlObjectsModel_; }
+    SearchFilterProxy *amlObjectsProxy() const { return amlObjectsProxy_; }
+    QAbstractItemModel *amlReferencesModel() const { return amlReferencesModel_; }
+    QString amlQuery() const { return amlQuery_; }
+    void setAmlQuery(const QString &text);
+    QString acpiAslText() const { return acpiAslText_; }
+    QVariantMap securityInventoryInfo() const { return securityInventoryInfo_; }
+    QAbstractItemModel *securityInventoryModel() const { return securityInventoryModel_; }
+    SearchFilterProxy *securityInventoryProxy() const { return securityInventoryProxy_; }
+    QString securityInventoryFilter() const { return securityInventoryFilter_; }
+    void setSecurityInventoryFilter(const QString &text);
+    QVariantMap componentInventoryInfo() const { return componentInventoryInfo_; }
+    QAbstractItemModel *componentInventoryModel() const { return componentInventoryModel_; }
+    SearchFilterProxy *componentInventoryProxy() const { return componentInventoryProxy_; }
+    QString componentInventoryFilter() const { return componentInventoryFilter_; }
+    void setComponentInventoryFilter(const QString &text);
     QString statusText() const { return statusText_; }
     bool busy() const { return busyJobs_ > 0; }
     QVariantMap hexInspection() const { return hexInspection_; }
@@ -536,6 +627,11 @@ public:
     QString structCompareState() const { return structCompareState_; }
     QString rawCompareError() const { return rawCompareError_; }
     QString structCompareError() const { return structCompareError_; }
+    QAbstractItemModel *semanticModel() const { return semanticModel_; }
+    SearchFilterProxy *semanticProxy() const { return semanticProxy_; }
+    QVariantMap semanticSummary() const { return semanticSummary_; }
+    QString semanticFilter() const { return semanticFilter_; }
+    void setSemanticFilter(const QString &text);
 
     QAbstractItemModel *disasmModel() const { return disasmModel_; }
     QVariantMap disasmSummary() const { return disasmSummary_; }
@@ -590,9 +686,20 @@ public:
     QVariantMap ghidraInstallation() const { return ghidraInstallation_; }
     QVariantList managedTools() const { return managedTools_; }
     QVariantMap managedToolsSummary() const { return managedToolsSummary_; }
+    QVariantMap ghidraBatchInfo() const { return ghidraBatchInfo_; }
+    QAbstractItemModel *ghidraBatchModel() const { return ghidraBatchModel_; }
+    QAbstractItemModel *ghidraBatchHistoryModel() const { return ghidraBatchHistoryModel_; }
+    QVariantList ghidraBatchProfiles() const { return ghidraBatchProfiles_; }
+    QVariantList ghidraProjects() const { return ghidraProjects_; }
+    QString ghidraBatchHistorySearch() const { return ghidraBatchHistorySearch_; }
+    void setGhidraBatchHistorySearch(const QString &text);
 
-    bool projectOpen() const { return project_.isOpen(); }
-    QString projectPath() const { return project_.path(); }
+    bool projectOpen() const;
+    QString projectPath() const;
+    QVariantList projectTabs() const { return projectTabs_; }
+    int activeProjectTab() const { return activeProjectSession_; }
+    QVariantMap crossProjectSearchInfo() const { return crossProjectSearchInfo_; }
+    QAbstractItemModel *crossProjectSearchModel() const { return crossProjectSearchModel_; }
     QString projectStatusText() const { return projectStatusText_; }
     QVariantMap projectInfo() const { return projectInfo_; }
     QAbstractItemModel *projectImagesModel() const { return projectImagesModel_; }
@@ -638,6 +745,15 @@ public:
 
     // Table selections.
     Q_INVOKABLE void selectAcpiRow(int row);
+    Q_INVOKABLE void analyzeAcpiAml(bool useExternal = true);
+    Q_INVOKABLE void cancelAcpiAmlAnalysis();
+    Q_INVOKABLE void selectAmlTable(int tableIndex);
+    Q_INVOKABLE void runSecurityInventory();
+    Q_INVOKABLE void cancelSecurityInventoryAnalysis();
+    Q_INVOKABLE void runComponentInventory();
+    Q_INVOKABLE void cancelComponentInventoryAnalysis();
+    Q_INVOKABLE void exportSbomDialog(const QString &format);
+    Q_INVOKABLE void exportSbomToPath(const QString &format, const QString &path);
     Q_INVOKABLE void selectExecutableRow(int row);
     Q_INVOKABLE void selectFindingRow(int row);
     Q_INVOKABLE void selectStringRow(int row);
@@ -667,6 +783,8 @@ public:
     Q_INVOKABLE void runRawCompare();
     Q_INVOKABLE void runStructuralCompare();
     Q_INVOKABLE void exportStructuralComparison(const QString &format);
+    Q_INVOKABLE void exportSemanticComparisonDialog(const QString &format);
+    Q_INVOKABLE void navigateSemanticEntry(int row, const QString &side);
     Q_INVOKABLE void navigateComparisonToTree(const QString &side);
     Q_INVOKABLE void navigateComparisonToHex(const QString &side);
     Q_INVOKABLE void gotoNodeFromInspector();
@@ -681,6 +799,25 @@ public:
     Q_INVOKABLE void checkGhidraInstallation();
     Q_INVOKABLE void refreshManagedTools();
     Q_INVOKABLE void runGhidraOnSelectedExecutable();
+    Q_INVOKABLE void setGhidraBatchModuleSelected(int execIndex, bool selected);
+    Q_INVOKABLE void selectAllGhidraBatchModules(bool selected);
+    Q_INVOKABLE void runGhidraBatchOnSelection();
+    Q_INVOKABLE void retryFailedGhidraBatch();
+    Q_INVOKABLE void pauseGhidraBatch();
+    Q_INVOKABLE void resumeGhidraBatch();
+    Q_INVOKABLE void cancelGhidraBatch();
+    Q_INVOKABLE void setGhidraBatchConcurrency(int concurrency);
+    Q_INVOKABLE void setGhidraBatchUseCache(bool enabled);
+    Q_INVOKABLE void setGhidraBatchAnalysisParameters(const QString &parameters);
+    Q_INVOKABLE void setGhidraBatchTimeoutMs(int timeoutMs);
+    Q_INVOKABLE void setGhidraBatchAnalysisTimeoutSec(int seconds);
+    Q_INVOKABLE bool saveGhidraBatchProfile(const QString &name);
+    Q_INVOKABLE bool applyGhidraBatchProfile(const QString &name);
+    Q_INVOKABLE bool removeGhidraBatchProfile(const QString &name);
+    Q_INVOKABLE void invalidateSelectedGhidraCache();
+    Q_INVOKABLE void clearAllGhidraCache();
+    Q_INVOKABLE void refreshGhidraProjects();
+    Q_INVOKABLE bool removeGhidraProject(const QString &projectName);
     Q_INVOKABLE void launchGhidraGui();
     Q_INVOKABLE void compareGhidraAcrossImages();
     Q_INVOKABLE void copyGhidraPseudocode();
@@ -699,6 +836,11 @@ public:
     Q_INVOKABLE void openProjectDialog();
     Q_INVOKABLE bool openProjectAtPath(const QString &path);
     Q_INVOKABLE void closeProject();
+    Q_INVOKABLE bool selectProjectTab(int index);
+    Q_INVOKABLE bool closeProjectTab(int index);
+    Q_INVOKABLE void searchAcrossProjects(const QString &query);
+    Q_INVOKABLE void clearCrossProjectSearch();
+    Q_INVOKABLE void openCrossProjectSearchHit(int row);
     Q_INVOKABLE void addActiveImageToProject();
     Q_INVOKABLE void verifyProjectImage(int row);
     Q_INVOKABLE void relinkProjectImage(int row);
@@ -754,6 +896,7 @@ signals:
     void compareSelectionChanged();
     void rawCompareChanged();
     void structCompareChanged();
+    void semanticFilterChanged();
     void compareDetailChanged();
     void disasmChanged();
     void ghidraCompareChanged();
@@ -766,12 +909,20 @@ signals:
     void layoutChanged();
     void ghidraSettingsChanged();
     void managedToolsChanged();
+    void ghidraBatchChanged();
+    void ghidraBatchHistoryChanged();
     void projectChanged();
     void projectStatusChanged();
+    void projectTabsChanged();
+    void crossProjectSearchChanged();
     void knowledgeChanged();
     void relationshipGraphChanged();
     void relationshipSelectionChanged();
     void relationshipFilterChanged();
+    void amlChanged();
+    void acpiAslChanged();
+    void securityInventoryChanged();
+    void componentInventoryChanged();
 
 private:
     ImageDocument *documentAt(int index) const;
@@ -803,6 +954,14 @@ private:
     ImageDocument *documentForSha(const QString &sha) const;
     void refreshDocMarks(ImageDocument *doc);
     void setProjectStatus(const QString &text);
+    ProjectSession *activeProjectSession() const;
+    ProjectSession *projectSessionById(int sessionId) const;
+    ProjectStore &projectStore();
+    const ProjectStore &projectStore() const;
+    ProjectStore *storeForDocument(const ImageDocument *doc) const;
+    bool activateProjectSession(int index);
+    void refreshProjectTabs();
+    void bindUnownedDocumentsToActiveProject();
     void recordTimeline(const QString &category, const QString &title, const QString &detail);
     QString mimeForFormat(const QString &format) const;
     void exportReportToPath(const QString &format, const QString &path);
@@ -889,6 +1048,11 @@ private:
     QString ghidraCompareState_ = QStringLiteral("idle");
     QString ghidraCompareError_;
     GhidraComparisonResult ghidraComparison_;
+    RecordListModel *semanticModel_ = nullptr;
+    SearchFilterProxy *semanticProxy_ = nullptr;
+    SemanticComparisonResult semanticResult_;
+    QVariantMap semanticSummary_;
+    QString semanticFilter_;
     QString ghidraCompareNameA_, ghidraCompareNameB_;
 
     // Assistant.
@@ -920,9 +1084,33 @@ private:
     QVariantMap ghidraInstallation_;
     QVariantList managedTools_;
     QVariantMap managedToolsSummary_;
+    GhidraBatchResult ghidraBatch_;
+    QString ghidraBatchState_ = QStringLiteral("idle");
+    QString ghidraBatchError_;
+    QString ghidraBatchProfileName_ = QStringLiteral("default");
+    int ghidraBatchConcurrency_ = 2;
+    bool ghidraBatchUseCache_ = true;
+    QString ghidraBatchAnalysisParameters_ = QStringLiteral("default");
+    int ghidraBatchTimeoutMs_ = 300000;
+    int ghidraBatchAnalysisTimeoutSec_ = 180;
+    std::shared_ptr<std::atomic_bool> ghidraBatchPause_ = std::make_shared<std::atomic_bool>(false);
+    QVariantMap ghidraBatchInfo_;
+    RecordListModel *ghidraBatchModel_ = nullptr;
+    RecordListModel *ghidraBatchHistoryModel_ = nullptr;
+    QVariantList ghidraBatchProfiles_;
+    QVariantList ghidraProjects_;
+    QVariantList ghidraBatchHistory_;
+    QString ghidraBatchHistorySearch_;
 
-    // Project state.
-    ProjectStore project_;
+    // Project state: multiple simultaneous independent project sessions.
+    static constexpr int kMaxProjectSessions = 8;
+    ProjectStore fallbackProject_;
+    std::vector<std::unique_ptr<ProjectSession>> projectSessions_;
+    int activeProjectSession_ = -1;
+    int nextProjectSessionId_ = 1;
+    QVariantList projectTabs_;
+    QVariantMap crossProjectSearchInfo_;
+    RecordListModel *crossProjectSearchModel_ = nullptr;
     QString projectStatusText_;
     QVariantMap projectInfo_;
     RecordListModel *projectImagesModel_ = nullptr;
@@ -949,6 +1137,15 @@ private:
     // Relationship graph workspace.
     void refreshRelationshipList();
     void updateRelationshipSelection();
+    void refreshSemanticModels();
+    void refreshAmlModels();
+    void updateAcpiAslText();
+    void refreshSecurityInventoryModels();
+    void refreshComponentInventoryModels();
+    void refreshGhidraBatchModels();
+    void refreshGhidraBatchHistoryModel();
+    QVariantList ghidraBatchProfilesFromSettings() const;
+    void persistGhidraBatchProfiles(const QVariantList &profiles);
     QVariantMap findRelationshipNode(const QString &id) const;
     QVariantMap relationshipGraph_;
     QVariantList relationshipList_;
@@ -962,6 +1159,21 @@ private:
     bool relationshipShowInferred_ = true;
     uint64_t relationshipSelectionGeneration_ = 0;
     QSet<QString> relationshipExpanded_;
+    QVariantMap amlInfo_;
+    RecordListModel *amlObjectsModel_ = nullptr;
+    RecordListModel *amlReferencesModel_ = nullptr;
+    SearchFilterProxy *amlObjectsProxy_ = nullptr;
+    QString amlQuery_;
+    QString acpiAslText_;
+    int selectedAmlTableIndex_ = -1;
+    QVariantMap securityInventoryInfo_;
+    RecordListModel *securityInventoryModel_ = nullptr;
+    SearchFilterProxy *securityInventoryProxy_ = nullptr;
+    QString securityInventoryFilter_;
+    QVariantMap componentInventoryInfo_;
+    RecordListModel *componentInventoryModel_ = nullptr;
+    SearchFilterProxy *componentInventoryProxy_ = nullptr;
+    QString componentInventoryFilter_;
     uint64_t hexSelStart_ = 0;
     uint64_t hexSelLength_ = 0;
     uint64_t compareGeneration_ = 0;

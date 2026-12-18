@@ -1,5 +1,12 @@
 # Optional Ghidra Integration
 
+## 0.5.0 multi-module batch GUI orchestration
+
+- `AppController` now exposes full multi-module Ghidra batch orchestration: per-executable selection (`ghidraBatchModel` checkboxes/states), persistent profiles stored locally in settings (`saveGhidraBatchProfile`/`applyGhidraBatchProfile`/`removeGhidraBatchProfile`), bounded concurrency 1–4, timeouts/analysis parameters and cache toggle, run selected modules, pause/resume/cancel/retry-failed, per-item cached/done/failed/unsupported/cancelled states, cache invalidation for selected modules/all app-owned cache, isolated project listing/removal, and searchable in-session batch history (`ghidraBatchHistoryModel`) plus project `analysis-history` records when bound to a project.
+- The Ghidra page adds the batch panel with module list/selection/state, controls, profile editor, history search and project cleanup; relationship graph artifacts are added as `ghidra-artifact` nodes with payload/project/cache provenance and tool-interpretation confidence, and duplicate payload re-imports replace the prior entry instead of accumulating.
+- Verification: core `runGhidraBatch` fake-headless integration covers bounded concurrency, cache hits/bypass/invalidation, unsupported formats and pause/cancel; new GUI test `ghidraBatchGuiWorkflow` runs a fake-headless multi-module batch end-to-end, verifies imported functions/history/search/cleanup; real Ghidra 12.2 + JDK 25 acceptance (single-analysis path) still passes 96 assertions. Real multi-module batch execution against real Ghidra 12.2 was not performed and is not claimed.
+
+
 Status: adapter, cache, mapping, UI and **real Ghidra 12.2 headless acceptance** implemented/verified
 (official Ghidra 12.2 archive with Temurin JDK 25; 96 assertions against benign compiled ELF and PE
 fixtures). Earlier 10.4/11.x policy paths remain compatibility-tested with fake installations only.

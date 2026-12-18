@@ -1,6 +1,7 @@
 #include "reporting/Reporting.h"
 
 #include "core/Guid.h"
+#include "comparison/SemanticCompare.h"
 #include "core/Version.h"
 
 #include <QCoreApplication>
@@ -202,6 +203,68 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
         a.insert(QStringLiteral("tables"), tables);
         root.insert(QStringLiteral("acpi"), a);
     }
+
+    // 0.5 AML namespace evidence.
+    if (input.aml) {
+        QJsonObject a;
+        a.insert(QStringLiteral("ok"), input.aml->ok);
+        a.insert(QStringLiteral("backend"), input.aml->backend);
+        a.insert(QStringLiteral("usedExternal"), input.aml->usedExternal);
+        a.insert(QStringLiteral("iaslVersion"), input.aml->iaslVersion);
+        a.insert(QStringLiteral("summary"), input.aml->summary);
+        a.insert(QStringLiteral("truncated"), input.aml->truncated);
+        a.insert(QStringLiteral("warnings"), warningsToJson(input.aml->warnings));
+        a.insert(QStringLiteral("objectCount"), static_cast<int>(input.aml->objects.size()));
+        a.insert(QStringLiteral("disassembledCount"), input.aml->disassembledCount);
+        a.insert(QStringLiteral("fallbackCount"), input.aml->fallbackCount);
+        a.insert(QStringLiteral("crossReferenceCount"), static_cast<int>(input.aml->crossReferences.size()));
+        a.insert(QStringLiteral("powerManagementObjects"), QJsonArray::fromStringList(input.aml->powerManagementObjects.mid(0, 200)));
+        a.insert(QStringLiteral("securityRelatedObjects"), QJsonArray::fromStringList(input.aml->securityRelatedObjects.mid(0, 200)));
+        QJsonArray objects;
+        int objShown = 0;
+        for (const AmlObject &obj : input.aml->objects) {
+            if (++objShown > 1000) {
+                a.insert(QStringLiteral("objectsTruncated"), true);
+                break;
+            }
+            QJsonObject o;
+            o.insert(QStringLiteral("kind"), obj.kind);
+            o.insert(QStringLiteral("name"), obj.name);
+            o.insert(QStringLiteral("tableSignature"), obj.tableSignature);
+            o.insert(QStringLiteral("tableIndex"), obj.tableIndex);
+            o.insert(QStringLiteral("amlOffset"), hexStr(obj.amlOffset));
+            o.insert(QStringLiteral("offsetApproximate"), obj.offsetApproximate);
+            o.insert(QStringLiteral("powerRelated"), obj.powerRelated);
+            o.insert(QStringLiteral("securityRelated"), obj.securityRelated);
+            o.insert(QStringLiteral("fromExternalTool"), obj.fromExternalTool);
+            o.insert(QStringLiteral("confidence"), obj.confidence);
+            objects.append(o);
+        }
+        a.insert(QStringLiteral("objects"), objects);
+        QJsonArray disasms;
+        for (const AcpiTableDisassembly &d : input.aml->disassemblies) {
+            QJsonObject o;
+            o.insert(QStringLiteral("tableIndex"), d.tableIndex);
+            o.insert(QStringLiteral("signature"), d.signature);
+            o.insert(QStringLiteral("backend"), d.backend);
+            o.insert(QStringLiteral("status"), d.status);
+            o.insert(QStringLiteral("objectCount"), d.objectCount);
+            o.insert(QStringLiteral("truncated"), d.truncated);
+            o.insert(QStringLiteral("checksumValid"), d.checksumValid);
+            o.insert(QStringLiteral("aslSha256"), d.aslSha256);
+            disasms.append(o);
+        }
+        a.insert(QStringLiteral("disassemblies"), disasms);
+        root.insert(QStringLiteral("aml"), a);
+    }
+
+    if (input.securityInventory)
+        root.insert(QStringLiteral("securityInventory"),
+                    securityInventoryToJson(*input.securityInventory, input.imageLabel, input.sha256));
+    if (input.components)
+        root.insert(QStringLiteral("components"), componentInventoryToJson(*input.components, input.imageLabel, input.sha256));
+    if (input.semanticComparison)
+        root.insert(QStringLiteral("semanticComparison"), semanticComparisonToJson(*input.semanticComparison));
 
     // Executables
     if (input.executables) {
@@ -882,6 +945,84 @@ QString renderHtml(const QJsonObject &root)
             b += htmlTable({tr("Change"), tr("Node"), tr("Details"), tr("Offsets"), tr("Confidence")}, rows);
     }
 
+    if (root.contains(QStringLiteral("aml"))) {
+        const QJsonObject a = root.value(QStringLiteral("aml")).toObject();
+        b += QStringLiteral("<h2>ACPI/AML namespace analysis</h2>");
+        b += QStringLiteral("<p class=\"callout\">") + esc(a.value(QStringLiteral("summary")).toString()) + QStringLiteral("</p>");
+        const QJsonArray objects = a.value(QStringLiteral("objects")).toArray();
+        QList<QStringList> rows;
+        int shown = 0;
+        for (const QJsonValue &v : objects) {
+            if (++shown > 300) {
+                b += QStringLiteral("<p class=\"meta\">Further namespace objects omitted from bounded HTML rendering; use JSON report for all retained objects.</p>");
+                break;
+            }
+            const QJsonObject o = v.toObject();
+            rows.push_back({esc(o.value(QStringLiteral("kind")).toString()), esc(o.value(QStringLiteral("name")).toString()),
+                            esc(o.value(QStringLiteral("tableSignature")).toString()) + QStringLiteral(" <span class=\"mono\">") + esc(o.value(QStringLiteral("amlOffset")).toString()) + QStringLiteral("</span>"),
+                            esc(o.value(QStringLiteral("confidence")).toString())});
+        }
+        if (!rows.isEmpty())
+            b += htmlTable({tr("Kind"), tr("Namespace object"), tr("Table / AML offset"), tr("Confidence")}, rows);
+    }
+    if (root.contains(QStringLiteral("securityInventory"))) {
+        const QJsonObject si = root.value(QStringLiteral("securityInventory")).toObject();
+        b += QStringLiteral("<h2>UEFI security inventory (structural metadata only)</h2>");
+        b += QStringLiteral("<p class=\"callout\">") + esc(si.value(QStringLiteral("summary")).toString()) + QStringLiteral(" Cryptographic verification, trust establishment and runtime configuration were not performed.</p>");
+        const QJsonArray items = si.value(QStringLiteral("items")).toArray();
+        QList<QStringList> rows;
+        int shown = 0;
+        for (const QJsonValue &v : items) {
+            if (++shown > 200)
+                break;
+            const QJsonObject o = v.toObject();
+            rows.push_back({esc(o.value(QStringLiteral("category")).toString()), esc(o.value(QStringLiteral("label")).toString()),
+                            esc(o.value(QStringLiteral("parseState")).toString()), esc(o.value(QStringLiteral("confidence")).toString()),
+                            esc(o.value(QStringLiteral("detail")).toString().left(220))});
+        }
+        if (!rows.isEmpty())
+            b += htmlTable({tr("Category"), tr("Item"), tr("Parse state"), tr("Confidence"), tr("Detail")}, rows);
+    }
+    if (root.contains(QStringLiteral("components"))) {
+        const QJsonObject ci = root.value(QStringLiteral("components")).toObject();
+        b += QStringLiteral("<h2>Third-party component identification and advisory matches</h2>");
+        b += QStringLiteral("<p class=\"callout\">") + esc(ci.value(QStringLiteral("summary")).toString()) + QStringLiteral(" Identifications and advisory version matches are offline evidence indicators, not vulnerability confirmations.</p>");
+        const QJsonArray comps = ci.value(QStringLiteral("components")).toArray();
+        QList<QStringList> rows;
+        int shown = 0;
+        for (const QJsonValue &v : comps) {
+            if (++shown > 200)
+                break;
+            const QJsonObject o = v.toObject();
+            QStringList evidenceParts;
+            for (const QJsonValue &ev : o.value(QStringLiteral("evidence")).toArray())
+                evidenceParts << ev.toString();
+            rows.push_back({esc(o.value(QStringLiteral("name")).toString()), esc(o.value(QStringLiteral("vendor")).toString()),
+                            esc(o.value(QStringLiteral("version")).toString()), esc(o.value(QStringLiteral("identificationState")).toString()),
+                            esc(o.value(QStringLiteral("confidence")).toString()),
+                            esc(evidenceParts.join(QStringLiteral(" | ")).left(200))});
+        }
+        if (!rows.isEmpty())
+            b += htmlTable({tr("Component"), tr("Vendor"), tr("Version"), tr("Identification"), tr("Confidence"), tr("Evidence")}, rows);
+        const QJsonArray advs = ci.value(QStringLiteral("advisories")).toArray();
+        if (!advs.isEmpty()) {
+            QList<QStringList> arows;
+            for (const QJsonValue &v : advs) {
+                if (arows.size() >= 100)
+                    break;
+                const QJsonObject o = v.toObject();
+                arows.push_back({esc(o.value(QStringLiteral("advisoryId")).toString()), esc(o.value(QStringLiteral("componentName")).toString()),
+                                 esc(o.value(QStringLiteral("matchedVersion")).toString()), esc(o.value(QStringLiteral("matchState")).toString()),
+                                 esc(o.value(QStringLiteral("applicabilityNote")).toString())});
+            }
+            b += htmlTable({tr("Advisory"), tr("Component"), tr("Matched version"), tr("Match state"), tr("Applicability")}, arows);
+        }
+    }
+    if (root.contains(QStringLiteral("semanticComparison"))) {
+        const QJsonObject sc = root.value(QStringLiteral("semanticComparison")).toObject();
+        b += QStringLiteral("<h2>Semantic comparison</h2><p class=\"callout\">") + esc(sc.value(QStringLiteral("summary")).toString()) + QStringLiteral("</p>");
+        b += QStringLiteral("<p class=\"meta\">") + esc(sc.value(QStringLiteral("limits")).toString()) + QStringLiteral("</p>");
+    }
     b += QStringLiteral("<h2>Limitations</h2><ul class=\"limits\">");
     for (const QJsonValue &v : root.value(QStringLiteral("limitations")).toArray())
         b += QStringLiteral("<li>") + esc(v.toString()) + QStringLiteral("</li>");
@@ -1073,6 +1214,57 @@ std::vector<TextLine> buildTextLines(const ReportInput &input, const ReportOptio
         }
     }
 
+    if (input.aml) {
+        addHeading(lines, tr("ACPI/AML namespace analysis"));
+        addKv(lines, tr("Backend"), input.aml->backend);
+        addKv(lines, tr("Summary"), input.aml->summary);
+        int shown = 0;
+        for (const AmlObject &obj : input.aml->objects) {
+            if (++shown > 200) {
+                lines.push_back({tr("... further namespace objects omitted (use JSON report)"), 0});
+                break;
+            }
+            lines.push_back({QStringLiteral("%1 | %2 | table %3 @ %4 | %5").arg(obj.kind, obj.name, obj.tableSignature, formatOffset(obj.amlOffset), obj.confidence), 0});
+        }
+        for (const QString &w : input.aml->warnings)
+            lines.push_back({QStringLiteral("Warning: ") + w, 0});
+    }
+    if (input.securityInventory) {
+        addHeading(lines, tr("UEFI security inventory (structural metadata only)"));
+        addKv(lines, tr("Summary"), input.securityInventory->summary);
+        addKv(lines, tr("Verified / trusted / runtime-verified"), QStringLiteral("%1 / %2 / %3").arg(input.securityInventory->cryptographicallyVerifiedCount).arg(input.securityInventory->trustEstablishedCount).arg(input.securityInventory->runtimeConfigurationVerifiedCount));
+        int shown = 0;
+        for (const SecurityInventoryItem &item : input.securityInventory->items) {
+            if (++shown > 200) {
+                lines.push_back({tr("... further security items omitted (use JSON report)"), 0});
+                break;
+            }
+            lines.push_back({QStringLiteral("%1 | %2 | %3 | %4 | %5").arg(item.category, item.label, item.parseState, item.confidence, item.detail.left(240)), 0});
+        }
+    }
+    if (input.components) {
+        addHeading(lines, tr("Third-party component identification"));
+        addKv(lines, tr("Summary"), input.components->summary);
+        int shown = 0;
+        for (const ComponentFinding &c : input.components->components) {
+            if (++shown > 200) {
+                lines.push_back({tr("... further component findings omitted (use JSON report)"), 0});
+                break;
+            }
+            lines.push_back({QStringLiteral("%1 | vendor=%2 | version=%3 | state=%4 | %5 | evidence=%6")
+                                 .arg(c.name, c.vendor.isEmpty() ? tr("unknown") : c.vendor,
+                                      c.version.isEmpty() ? tr("unknown") : c.version, c.identificationState, c.confidence,
+                                      c.evidence.join(QStringLiteral(" ; ")).left(300)),
+                             0});
+        }
+        for (const AdvisoryMatch &a : input.components->advisories)
+            lines.push_back({tr("Advisory indicator %1 | %2 %3 | %4 | not a vulnerability confirmation").arg(a.advisoryId, a.componentName, a.matchedVersion, a.matchState), 0});
+    }
+    if (input.semanticComparison) {
+        addHeading(lines, tr("Semantic comparison"));
+        addKv(lines, tr("Summary"), input.semanticComparison->summary);
+        addKv(lines, tr("Interpretation limit"), tr("Hashes, metadata and structural similarity do not prove behavioral equivalence."));
+    }
     addHeading(lines, tr("Limitations"));
     const QJsonObject json = buildJson(input, options);
     for (const QJsonValue &v : json.value(QStringLiteral("limitations")).toArray())
@@ -1448,7 +1640,7 @@ QByteArray renderReportCsv(const ReportInput &input, const ReportOptions &option
 }
 
 QJsonObject comparisonJson(const StructuralCompareResult &c, const QString &nameA, const QString &nameB, const QString &shaA,
-                           const QString &shaB)
+                           const QString &shaB, const SemanticComparisonResult *semantic = nullptr)
 {
     QJsonObject root;
     root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.structural-comparison.v1"));
@@ -1510,6 +1702,8 @@ QJsonObject comparisonJson(const StructuralCompareResult &c, const QString &name
         entries.append(o);
     }
     root.insert(QStringLiteral("entries"), entries);
+    if (semantic)
+        root.insert(QStringLiteral("semantic"), semanticComparisonToJson(*semantic));
     root.insert(QStringLiteral("limitations"), warningsToJson({
                                                    tr("Structural comparison is limited to parsed UEFI firmware volumes and their files/sections."),
                                                    tr("Duplicate GUIDs are paired deterministically, and content-identical moves are reported as probable rather than certain."),
@@ -1556,7 +1750,7 @@ QByteArray comparisonCsv(const StructuralCompareResult &c)
 }
 
 QByteArray comparisonHtml(const StructuralCompareResult &c, const QString &nameA, const QString &nameB, const QString &shaA,
-                          const QString &shaB)
+                          const QString &shaB, const SemanticComparisonResult *semantic = nullptr)
 {
     QString b;
     b += QStringLiteral("<header><div class=\"eyebrow\">FirmwareScope &middot; Structural Comparison</div><h1>Firmware Comparison Report</h1><div class=\"meta\">Methodology firmwarescope.comparison.methodology.v2 &middot; deterministic output (no wall-clock timestamp)</div></header>");
@@ -1588,6 +1782,31 @@ QByteArray comparisonHtml(const StructuralCompareResult &c, const QString &nameA
         b += QStringLiteral("<p>No structural differences were recorded.</p>");
     else
         b += htmlTable({tr("Change"), tr("Node"), tr("Details"), tr("Offsets"), tr("Confidence")}, rows);
+    if (semantic && semantic->ok) {
+        b += QStringLiteral("<h2>Semantic comparison</h2><p class=\"callout\">") + esc(semantic->summary) + QStringLiteral("</p>");
+        QList<QStringList> srows;
+        int n = 0;
+        for (const SemanticComponentEntry &e : semantic->entries) {
+            if (++n > 500) {
+                b += QStringLiteral("<p>") + esc(tr("Further semantic entries omitted from bounded HTML rendering; use JSON export for all retained entries.")) + QStringLiteral("</p>");
+                break;
+            }
+            srows.push_back({esc(e.changeClass), esc(e.layer), esc(e.name) + QStringLiteral("<br><span class=\"mono\">") + esc(e.guid) + QStringLiteral("</span>"),
+                             esc(e.oldOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.oldOffset)) + QStringLiteral(" &rarr; ") + esc(e.newOffset == kInvalidOffset ? QStringLiteral("-") : formatOffset(e.newOffset)),
+                             esc(e.confidence) + QStringLiteral("<br>") + esc(e.details)});
+        }
+        if (!srows.isEmpty())
+            b += htmlTable({tr("Class"), tr("Layer"), tr("Component"), tr("Offsets"), tr("Details")}, srows);
+        if (!semantic->acpiTables.isEmpty()) {
+            QList<QStringList> arows;
+            for (const AcpiTableComparison &t : semantic->acpiTables) {
+                arows.push_back({esc(t.signature), esc(t.oemTableId), esc(t.change),
+                                 QString::number(t.oldLength) + QStringLiteral(" / ") + QString::number(t.newLength),
+                                 esc(t.methodsAdded.mid(0, 12).join(QStringLiteral(", "))) + QStringLiteral("<br>removed: ") + esc(t.methodsRemoved.mid(0, 12).join(QStringLiteral(", ")))});
+            }
+            b += QStringLiteral("<h3>ACPI table/method comparison</h3>") + htmlTable({tr("Signature"), tr("OEM Table ID"), tr("Change"), tr("Length A/B"), tr("Methods added / removed")}, arows);
+        }
+    }
     b += QStringLiteral("<h2>Limitations</h2><ul class=\"limits\">") + QStringLiteral("<li>") + esc(tr("Structural comparison covers parsed firmware volumes, files and sections only.")) + QStringLiteral("</li>") + QStringLiteral("<li>") + esc(tr("Duplicate GUIDs are paired deterministically. Content-identical moves are probable, not certain, identity matches.")) + QStringLiteral("</li>") + QStringLiteral("<li>") + esc(tr("No authenticity or vulnerability conclusion is implied by presence, absence or content of a difference.")) + QStringLiteral("</li></ul>");
     return htmlDocument(QStringLiteral("FirmwareScope Structural Comparison"), b).toUtf8();
 }
@@ -1679,16 +1898,17 @@ QByteArray renderReport(const ReportInput &input, ReportFormat format, const Rep
 }
 
 QByteArray renderComparisonExport(const StructuralCompareResult &comparison, ReportFormat format, const QString &nameA,
-                                  const QString &nameB, const QString &shaA, const QString &shaB, QString *error)
+                                  const QString &nameB, const QString &shaA, const QString &shaB, QString *error,
+                                  const SemanticComparisonResult *semantic)
 {
     if (format == ReportFormat::Json) {
-        QJsonObject root = comparisonJson(comparison, nameA, nameB, shaA, shaB);
+        QJsonObject root = comparisonJson(comparison, nameA, nameB, shaA, shaB, semantic);
         return QJsonDocument(root).toJson(QJsonDocument::Indented);
     }
     if (format == ReportFormat::Csv)
         return comparisonCsv(comparison);
     if (format == ReportFormat::Html)
-        return comparisonHtml(comparison, nameA, nameB, shaA, shaB);
+        return comparisonHtml(comparison, nameA, nameB, shaA, shaB, semantic);
     if (error)
         *error = tr("Structural comparison export supports JSON, CSV and HTML.");
     return {};

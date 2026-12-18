@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 0.4.0 LANGUAGES CXX)
+project(FirmwareScope VERSION 0.5.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -69,6 +69,7 @@ message(STATUS "Capstone: ${FIRMWARESCOPE_CAPSTONE_LIBRARY}")
 add_library(firmware_core STATIC
     src/binary/Binary.cpp
     src/core/Guid.cpp
+    src/core/ProcessRunner.cpp
     src/core/Hash.cpp
     src/core/FormatDetection.cpp
     src/core/Diagnostics.cpp
@@ -78,11 +79,13 @@ add_library(firmware_core STATIC
     src/firmware/StructureScanner.cpp
     src/firmware/Depex.cpp
     src/acpi/Acpi.cpp
+    src/acpi/Aml.cpp
     src/executables/Executable.cpp
     src/executables/Disassembler.cpp
     src/analysis/Analysis.cpp
     src/search/Search.cpp
     src/comparison/Compare.cpp
+    src/comparison/SemanticCompare.cpp
     src/guid/GuidDatabase.cpp
     src/graph/RelationshipGraph.cpp
     src/knowledge/Knowledge.cpp
@@ -93,6 +96,8 @@ add_library(firmware_core STATIC
     src/ai/Evaluation.cpp
     src/ai/Retrieval.cpp
     src/tools/ToolManager.cpp
+    src/security/SecurityInventory.cpp
+    src/component/ComponentInventory.cpp
     src/ghidra/Ghidra.cpp
 )
 target_include_directories(firmware_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -103,6 +108,11 @@ target_link_libraries(firmware_core PUBLIC
     LibLZMA::LibLZMA
     ZLIB::ZLIB
     FirmwareScope::Capstone)
+
+qt_add_resources(firmware_core "firmwareScope_component_db"
+    PREFIX "/component-db"
+    BASE "resources/component-db"
+    FILES resources/component-db/reference-v1.json)
 
 qt_add_resources(firmware_core "firmwareScope_ghidra"
     PREFIX "/ghidra"

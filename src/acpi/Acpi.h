@@ -8,6 +8,7 @@
 #include <QStringList>
 #include <QVector>
 
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -40,6 +41,10 @@ struct AcpiTable {
     QVector<AcpiField> fields;
     QStringList amlCandidates; // heuristic static namespace/method/device name candidates
     bool amlTruncated = false;
+    // Non-owning lifetime-safe reference to the source bytes for optional external analysis.
+    // Null when the scan did not receive an owner (e.g. stack/temporary ByteSource callers).
+    std::shared_ptr<const ByteSource> source;
+    uint64_t sourceOffset = 0;
 };
 
 struct AcpiScanResult {
@@ -55,6 +60,10 @@ struct AcpiScanResult {
 /// never executed and physical table addresses in RSDT/XSDT/RSDP are never dereferenced.
 [[nodiscard]] AcpiScanResult scanAcpi(const ByteSource &source, const CancellationToken &token = {},
                                       const ProgressFn &progress = {});
+/// Same scan retaining a shared owner so discovered tables can be extracted later for ACPICA.
+[[nodiscard]] AcpiScanResult scanAcpiOwned(const std::shared_ptr<const ByteSource> &source,
+                                           const CancellationToken &token = {},
+                                           const ProgressFn &progress = {});
 
 struct FirmwareImage;
 

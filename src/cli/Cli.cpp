@@ -1,6 +1,10 @@
 #include "cli/Cli.h"
 
 #include "acpi/Acpi.h"
+#include "acpi/Aml.h"
+#include "comparison/SemanticCompare.h"
+#include "component/ComponentInventory.h"
+#include "security/SecurityInventory.h"
 #include "analysis/Analysis.h"
 #include "comparison/Compare.h"
 #include "core/Diagnostics.h"
@@ -197,6 +201,13 @@ Commands:
   report <image> --format html|json|csv|pdf|txt --output FILE [--force]
                  [--min N] [--window-size N] [--max-nodes N]
       Generate a report containing actual analysis results, provenance and limitations.
+  acpi <image> [--iasl PATH] [--no-iasl] [--json]
+      Discover ACPI tables and run optional ACPICA iasl disassembly/namespace analysis.
+  security <image> [--json]
+      Read-only UEFI security inventory (signature lists, certificates, references, capsule metadata).
+  sbom <image> [--format spdx|cyclonedx|json] [--output FILE [--force]]
+      [--component-db FILE] [--advisory-db FILE]
+      Offline component inventory and validated SPDX 2.3 / CycloneDX 1.5 SBOM export.
   doctor [--json]
       Check runtime dependencies, version metadata and optional local tools without network access.
   --help, -h                               Show this help.
@@ -657,7 +668,7 @@ int cmdValidate(OptionReader r, const QString &path)
 }
 
 int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool structural, const QString &formatStr,
-               const QString &outputPath, bool force)
+               const QString &outputPath, bool force, const QString &iaslPath = QString(), bool noIasl = false)
 {
     CliError err;
     auto sourceA = loadImage(pathA, err);
@@ -693,8 +704,39 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
             printErr(QStringLiteral("Structural comparison export supports JSON, CSV and HTML."), r.json);
             return kExitUsage;
         }
+        AcpiScanResult acpiA, acpiB;
+        AmlAnalysisResult amlA, amlB;
+        StructureScanResult structuresA, structuresB;
+        SemanticComparisonResult semantic;
+        try {
+            acpiA = scanAcpiInFirmware(*imgA, gCliToken);
+            acpiB = scanAcpiInFirmware(*imgB, gCliToken);
+            AmlAnalysisOptions amlOpts;
+            amlOpts.iaslPath = iaslPath;
+            amlOpts.useExternal = !noIasl;
+            amlA = analyzeAml(acpiA, amlOpts, gCliToken);
+            amlB = analyzeAml(acpiB, amlOpts, gCliToken);
+            structuresA = scanFirmwareStructures(*sourceA, {}, gCliToken);
+            structuresB = scanFirmwareStructures(*sourceB, {}, gCliToken);
+            SemanticComparisonInputs si;
+            si.oldImage = imgA.get();
+            si.newImage = imgB.get();
+            si.structural = &cmp;
+            si.oldAcpi = &acpiA;
+            si.newAcpi = &acpiB;
+            si.oldAml = &amlA;
+            si.newAml = &amlB;
+            si.oldStructures = &structuresA;
+            si.newStructures = &structuresB;
+            semantic = compareSemantic(si, gCliToken);
+        } catch (const Cancelled &) {
+            throw;
+        } catch (const std::exception &e) {
+            printErr(QStringLiteral("Semantic comparison failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+            return kExitCompare;
+        }
         QString exportErr;
-        const QByteArray bytes = renderComparisonExport(cmp, fmt, QFileInfo(pathA).fileName(), QFileInfo(pathB).fileName(), shaA, shaB, &exportErr);
+        const QByteArray bytes = renderComparisonExport(cmp, fmt, QFileInfo(pathA).fileName(), QFileInfo(pathB).fileName(), shaA, shaB, &exportErr, &semantic);
         if (!exportErr.isEmpty()) {
             printErr(exportErr, r.json);
             return kExitCompare;
@@ -710,6 +752,7 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
                 o.insert(QStringLiteral("output"), outputPath);
                 o.insert(QStringLiteral("format"), reportFormatKey(fmt));
                 o.insert(QStringLiteral("entries"), double(cmp.entries.size()));
+                o.insert(QStringLiteral("semantic"), semanticComparisonToJson(semantic));
                 printOut(jsonText(o));
             } else {
                 printOut(QStringLiteral("Wrote structural comparison (%1 differences) to %2").arg(cmp.entries.size()).arg(outputPath));
@@ -833,6 +876,15 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
     analysis.signatures = scanSignatures(*source, SignatureOptions{}, gCliToken);
     analysis.statistics = computeStatistics(*source, StatisticsOptions{}, gCliToken);
 
+    // Deterministic 0.5 evidence: internal AML heuristic only (no external tool dependency in a
+    // reproducible report), structural security inventory and offline component inventory.
+    AmlAnalysisOptions amlOpts;
+    amlOpts.useExternal = false;
+    const AmlAnalysisResult aml = analyzeAml(analysis.acpi, amlOpts, gCliToken);
+    const SecurityInventoryResult security = buildSecurityInventory(*analysis.image, analysis.acpi, &analysis.executables, &aml, gCliToken);
+    ComponentInventoryOptions componentOpts;
+    const ComponentInventoryResult components = analyzeComponents(*analysis.image, &analysis.acpi, &analysis.executables, &aml, &analysis.strings, componentOpts, gCliToken);
+
     ReportInput in;
     in.imageLabel = QFileInfo(path).fileName();
     in.imagePath = QFileInfo(path).absoluteFilePath();
@@ -845,6 +897,9 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
     in.signatures = &analysis.signatures;
     in.statistics = &analysis.statistics;
     in.findings = &analysis.findings;
+    in.aml = &aml;
+    in.securityInventory = &security;
+    in.components = &components;
 
     ReportFormat format = ReportFormat::Html;
     if (!formatStr.isEmpty() && !parseReportFormat(formatStr, format)) {
@@ -882,6 +937,294 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
         printOut(jsonText(o));
     } else {
         printOut(QStringLiteral("Wrote %1 report (%2 bytes) to %3").arg(reportFormatKey(format)).arg(bytes.size()).arg(QFileInfo(outputPath).absoluteFilePath()));
+    }
+    return kExitOk;
+}
+
+QJsonObject amlToJson(const AmlAnalysisResult &a)
+{
+    QJsonObject o;
+    o.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.acpi.aml-analysis.v1"));
+    o.insert(QStringLiteral("ok"), a.ok);
+    o.insert(QStringLiteral("backend"), a.backend);
+    o.insert(QStringLiteral("iaslAvailable"), a.iaslAvailable);
+    o.insert(QStringLiteral("usedExternal"), a.usedExternal);
+    o.insert(QStringLiteral("iaslVersion"), a.iaslVersion);
+    o.insert(QStringLiteral("iaslPath"), a.iaslPath);
+    o.insert(QStringLiteral("iaslSha256"), a.iaslSha256);
+    o.insert(QStringLiteral("error"), a.error);
+    o.insert(QStringLiteral("summary"), a.summary);
+    o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(a.warnings));
+    o.insert(QStringLiteral("tablesEligible"), a.tablesEligible);
+    o.insert(QStringLiteral("disassembledCount"), a.disassembledCount);
+    o.insert(QStringLiteral("fallbackCount"), a.fallbackCount);
+    o.insert(QStringLiteral("failedCount"), a.failedCount);
+    o.insert(QStringLiteral("totalAmlBytes"), static_cast<double>(a.totalAmlBytes));
+    o.insert(QStringLiteral("truncated"), a.truncated);
+    o.insert(QStringLiteral("powerManagementObjects"), QJsonArray::fromStringList(a.powerManagementObjects));
+    o.insert(QStringLiteral("securityRelatedObjects"), QJsonArray::fromStringList(a.securityRelatedObjects));
+    QJsonArray objects;
+    for (const AmlObject &obj : a.objects) {
+        QJsonObject oo;
+        oo.insert(QStringLiteral("kind"), obj.kind);
+        oo.insert(QStringLiteral("name"), obj.name);
+        oo.insert(QStringLiteral("simpleName"), obj.simpleName);
+        oo.insert(QStringLiteral("tableSignature"), obj.tableSignature);
+        oo.insert(QStringLiteral("tableIndex"), obj.tableIndex);
+        oo.insert(QStringLiteral("amlOffset"), QStringLiteral("0x%1").arg(obj.amlOffset, 0, 16));
+        oo.insert(QStringLiteral("offsetApproximate"), obj.offsetApproximate);
+        oo.insert(QStringLiteral("detail"), obj.detail);
+        oo.insert(QStringLiteral("sourceLine"), obj.sourceLine);
+        oo.insert(QStringLiteral("references"), QJsonArray::fromStringList(obj.references));
+        oo.insert(QStringLiteral("powerRelated"), obj.powerRelated);
+        oo.insert(QStringLiteral("securityRelated"), obj.securityRelated);
+        oo.insert(QStringLiteral("external"), obj.external);
+        oo.insert(QStringLiteral("fromExternalTool"), obj.fromExternalTool);
+        oo.insert(QStringLiteral("confidence"), obj.confidence);
+        objects.append(oo);
+    }
+    o.insert(QStringLiteral("objects"), objects);
+    QJsonArray refs;
+    for (const AmlCrossReference &ref : a.crossReferences) {
+        QJsonObject ro;
+        ro.insert(QStringLiteral("from"), ref.fromName);
+        ro.insert(QStringLiteral("to"), ref.toName);
+        ro.insert(QStringLiteral("fromTable"), ref.fromTable);
+        ro.insert(QStringLiteral("toTable"), ref.toTable);
+        ro.insert(QStringLiteral("kind"), ref.kind);
+        ro.insert(QStringLiteral("resolved"), ref.resolved);
+        refs.append(ro);
+    }
+    o.insert(QStringLiteral("crossReferences"), refs);
+    QJsonArray tables;
+    for (const AcpiTableDisassembly &d : a.disassemblies) {
+        QJsonObject to;
+        to.insert(QStringLiteral("tableIndex"), d.tableIndex);
+        to.insert(QStringLiteral("signature"), d.signature);
+        to.insert(QStringLiteral("oemTableId"), d.oemTableId);
+        to.insert(QStringLiteral("backend"), d.backend);
+        to.insert(QStringLiteral("status"), d.status);
+        to.insert(QStringLiteral("error"), d.error);
+        to.insert(QStringLiteral("aslSha256"), d.aslSha256);
+        to.insert(QStringLiteral("objectCount"), d.objectCount);
+        to.insert(QStringLiteral("truncated"), d.truncated);
+        to.insert(QStringLiteral("checksumValid"), d.checksumValid);
+        to.insert(QStringLiteral("derived"), d.derived);
+        to.insert(QStringLiteral("aslText"), d.aslText);
+        tables.append(to);
+    }
+    o.insert(QStringLiteral("disassemblies"), tables);
+    return o;
+}
+
+int cmdAcpi(OptionReader r, const QString &path, const QString &iaslPath, bool useExternal)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    auto analysis = runFullAnalysis(path, r, source, err, 4096, {}, 5000, true);
+    if (!analysis.image) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    AmlAnalysisOptions opts;
+    opts.iaslPath = iaslPath;
+    opts.useExternal = useExternal;
+    AmlAnalysisResult aml;
+    try {
+        aml = analyzeAml(analysis.acpi, opts, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        err = {kExitAnalysis, QStringLiteral("ACPI/AML analysis failed: %1").arg(QString::fromUtf8(e.what()))};
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.acpi.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), aml.ok);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, analysis.sha256));
+        root.insert(QStringLiteral("tableCount"), int(analysis.acpi.tables.size()));
+        root.insert(QStringLiteral("aml"), amlToJson(aml));
+        printOut(jsonText(root));
+        return aml.ok ? kExitOk : kExitAnalysis;
+    }
+    printOut(QStringLiteral("FirmwareScope ACPI/AML analysis on %1").arg(path));
+    printOut(QStringLiteral("Tables discovered: %1").arg(analysis.acpi.tables.size()));
+    printOut(aml.summary);
+    if (!aml.iaslVersion.isEmpty())
+        printOut(QStringLiteral("iASL: %1 (%2)").arg(aml.iaslVersion, aml.iaslPath));
+    for (const QString &w : aml.warnings)
+        printOut(QStringLiteral("[warning] %1").arg(w));
+    int shown = 0;
+    for (const AmlObject &obj : aml.objects) {
+        if (++shown > 60) {
+            printOut(QStringLiteral("... further namespace objects omitted from text output (use --json)"));
+            break;
+        }
+        printOut(QStringLiteral("[%1] %2 %3 · table %4 · AML offset 0x%5%6%7%8")
+                     .arg(obj.confidence, obj.kind, obj.name)
+                     .arg(obj.tableIndex)
+                     .arg(obj.amlOffset, 0, 16)
+                     .arg(obj.offsetApproximate ? QStringLiteral("~") : QString())
+                     .arg(obj.powerRelated ? QStringLiteral(" · power") : QString())
+                     .arg(obj.securityRelated ? QStringLiteral(" · security-related") : QString()));
+    }
+    return aml.ok ? kExitOk : kExitAnalysis;
+}
+
+int cmdSecurity(OptionReader r, const QString &path)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    auto analysis = runFullAnalysis(path, r, source, err, 4096, {}, 5000, true);
+    if (!analysis.image) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    AmlAnalysisOptions amlOpts;
+    AmlAnalysisResult aml;
+    try {
+        aml = analyzeAml(analysis.acpi, amlOpts, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &) {
+        aml.ok = false;
+    }
+    SecurityInventoryResult inv;
+    try {
+        inv = buildSecurityInventory(*analysis.image, analysis.acpi, &analysis.executables, &aml, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        printErr(QStringLiteral("Security inventory failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        return kExitAnalysis;
+    }
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.security.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), inv.ok);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, analysis.sha256));
+        root.insert(QStringLiteral("acpiTableCount"), int(analysis.acpi.tables.size()));
+        root.insert(QStringLiteral("amlBackend"), aml.backend);
+        root.insert(QStringLiteral("inventory"), securityInventoryToJson(inv, QFileInfo(path).fileName(), analysis.sha256));
+        printOut(jsonText(root));
+        return inv.ok ? kExitOk : kExitAnalysis;
+    }
+    printOut(QStringLiteral("FirmwareScope security inventory on %1").arg(path));
+    printOut(inv.summary);
+    if (!inv.error.isEmpty())
+        printOut(QStringLiteral("[error] %1").arg(inv.error));
+    for (const QString &w : inv.warnings)
+        printOut(QStringLiteral("[warning] %1").arg(w));
+    int shown = 0;
+    for (const SecurityInventoryItem &item : inv.items) {
+        if (++shown > 60) {
+            printOut(QStringLiteral("... further inventory items omitted from text output (use --json)"));
+            break;
+        }
+        printOut(QStringLiteral("[%1] %2 · %3 · %4 · %5")
+                     .arg(item.category, item.parseState, item.confidence, item.label.left(120), item.detail.left(160)));
+    }
+    return inv.ok ? kExitOk : kExitAnalysis;
+}
+
+int cmdSbom(OptionReader r, const QString &path, const QString &formatStr, const QString &outputPath, bool force,
+            const QString &componentDb, const QString &advisoryDb)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    auto analysis = runFullAnalysis(path, r, source, err, 4096, {}, 5000, true);
+    if (!analysis.image) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    ComponentInventoryOptions opts;
+    opts.userReferenceDbPath = componentDb;
+    opts.advisoryDbPath = advisoryDb;
+    ComponentInventoryResult inv;
+    try {
+        inv = analyzeComponents(*analysis.image, &analysis.acpi, &analysis.executables, nullptr, nullptr, opts, gCliToken);
+    } catch (const Cancelled &) {
+        throw;
+    } catch (const std::exception &e) {
+        printErr(QStringLiteral("Component inventory failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        return kExitAnalysis;
+    }
+    if (!inv.ok) {
+        printErr(inv.error.isEmpty() ? QStringLiteral("Component inventory failed.") : inv.error, r.json);
+        return kExitAnalysis;
+    }
+    const QString fmt = formatStr.trimmed().isEmpty() ? QStringLiteral("spdx") : formatStr.trimmed().toLower();
+    SbomOptions sbomOpts;
+    QByteArray document;
+    if (fmt == QStringLiteral("spdx")) {
+        document = exportSpdxSbom(inv, QFileInfo(path).fileName(), analysis.sha256, sbomOpts);
+        QString validateErr;
+        if (!validateSpdxSbom(document, &validateErr)) {
+            printErr(QStringLiteral("Generated SPDX SBOM failed internal validation: %1").arg(validateErr), r.json);
+            return kExitAnalysis;
+        }
+    } else if (fmt == QStringLiteral("cyclonedx")) {
+        document = exportCycloneDxSbom(inv, QFileInfo(path).fileName(), analysis.sha256, sbomOpts);
+        QString validateErr;
+        if (!validateCycloneDxSbom(document, &validateErr)) {
+            printErr(QStringLiteral("Generated CycloneDX SBOM failed internal validation: %1").arg(validateErr), r.json);
+            return kExitAnalysis;
+        }
+    } else if (fmt == QStringLiteral("json")) {
+        document = QJsonDocument(componentInventoryToJson(inv, QFileInfo(path).fileName(), analysis.sha256)).toJson(QJsonDocument::Indented);
+    } else {
+        printErr(QStringLiteral("Unsupported SBOM format '%1'. Use spdx, cyclonedx or json.").arg(fmt), r.json);
+        return kExitUsage;
+    }
+    if (outputPath.isEmpty()) {
+        if (r.json) {
+            QJsonObject root;
+            root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.sbom.v1"));
+            root.insert(QStringLiteral("tool"), toolObject());
+            root.insert(QStringLiteral("ok"), true);
+            root.insert(QStringLiteral("format"), fmt);
+            root.insert(QStringLiteral("summary"), componentInventorySummaryJson(inv));
+            root.insert(QStringLiteral("document"), QString::fromUtf8(document));
+            printOut(jsonText(root));
+        } else {
+            std::cout.write(document.constData(), document.size());
+            std::cout.flush();
+        }
+        return kExitOk;
+    }
+    QString writeErr;
+    if (!writeReportFile(outputPath, document, force, &writeErr)) {
+        printErr(writeErr, r.json);
+        return kExitExport;
+    }
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.sbom.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("format"), fmt);
+        root.insert(QStringLiteral("output"), QFileInfo(outputPath).absoluteFilePath());
+        root.insert(QStringLiteral("bytes"), static_cast<double>(document.size()));
+        root.insert(QStringLiteral("summary"), componentInventorySummaryJson(inv));
+        printOut(jsonText(root));
+    } else {
+        printOut(QStringLiteral("Wrote %1 %2 SBOM (%3 bytes) to %4").arg(fmt, fmt == QStringLiteral("spdx") ? QStringLiteral("SPDX 2.3") : (fmt == QStringLiteral("cyclonedx") ? QStringLiteral("CycloneDX 1.5") : QStringLiteral("component inventory")), QString::number(document.size()), QFileInfo(outputPath).absoluteFilePath()));
     }
     return kExitOk;
 }
@@ -959,7 +1302,7 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "doctor"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "doctor"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
@@ -972,12 +1315,31 @@ int runCli(int argc, char **argv)
     uint32_t windowSize = 4096;
     StringOptions stringOptions;
     QString formatStr, outputPath;
+    QString iaslPath, componentDb, advisoryDb;
+    bool noIasl = false;
     for (int i = 0; i < args.size(); ++i) {
         const QString a = args[i];
         if (a == "--json") {
             json = true;
         } else if (a == "--force") {
             force = true;
+        } else if (a == "--no-iasl") {
+            noIasl = true;
+        } else if (a == "--iasl") {
+            if (i + 1 >= args.size()) {
+                printErr(QStringLiteral("Option --iasl requires a value."), json);
+                return kExitUsage;
+            }
+            iaslPath = args[++i];
+        } else if (a == "--component-db" || a == "--advisory-db") {
+            if (i + 1 >= args.size()) {
+                printErr(QStringLiteral("Option %1 requires a value.").arg(a), json);
+                return kExitUsage;
+            }
+            if (a == "--component-db")
+                componentDb = args[++i];
+            else
+                advisoryDb = args[++i];
         } else if (a == "--structural") {
             structural = true;
         } else if (a == "--max-depth" || a == "--max-nodes" || a == "--window-size" || a == "--min" || a == "--max-results" || a == "--format" || a == "--output") {
@@ -1075,7 +1437,7 @@ int runCli(int argc, char **argv)
                 printErr(QStringLiteral("compare requires exactly two image paths."), json);
                 return kExitUsage;
             }
-            return cmdCompare(r, positionals[0], positionals[1], structural, formatStr, outputPath, force);
+            return cmdCompare(r, positionals[0], positionals[1], structural, formatStr, outputPath, force, iaslPath, noIasl);
         }
         if (command == "report") {
             if (positionals.size() != 1) {
@@ -1087,6 +1449,27 @@ int runCli(int argc, char **argv)
                 return kExitUsage;
             }
             return cmdReport(r, positionals[0], formatStr, outputPath, force, windowSize, stringOptions, maxNodes);
+        }
+        if (command == "acpi") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("acpi requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdAcpi(r, positionals[0], iaslPath, !noIasl);
+        }
+        if (command == "security") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("security requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdSecurity(r, positionals[0]);
+        }
+        if (command == "sbom") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("sbom requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdSbom(r, positionals[0], formatStr, outputPath, force, componentDb, advisoryDb);
         }
         if (command == "doctor") {
             if (!positionals.isEmpty()) {

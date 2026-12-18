@@ -1,10 +1,13 @@
 #pragma once
 
 #include "acpi/Acpi.h"
+#include "acpi/Aml.h"
+#include "component/ComponentInventory.h"
 #include "comparison/Compare.h"
 #include "core/Cancellation.h"
 #include "firmware/FirmwareParser.h"
 #include "ghidra/Ghidra.h"
+#include "security/SecurityInventory.h"
 
 #include <QHash>
 #include <QSet>
@@ -19,6 +22,9 @@ struct RelationshipGraphInputs {
     const FirmwareImage *otherImage = nullptr;
     const StructuralCompareResult *comparison = nullptr;
     const AcpiScanResult *acpi = nullptr;
+    const AmlAnalysisResult *aml = nullptr;
+    const SecurityInventoryResult *security = nullptr;
+    const ComponentInventoryResult *components = nullptr;
     const std::vector<GhidraAnalysisResult> *ghidra = nullptr;
     /// Keyed by relationship tree node id, stable key or id string -> annotation lines.
     QHash<QString, QStringList> annotations;

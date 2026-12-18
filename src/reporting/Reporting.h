@@ -1,15 +1,20 @@
 #pragma once
 
 #include "acpi/Acpi.h"
+#include "acpi/Aml.h"
+#include "component/ComponentInventory.h"
 #include "analysis/Analysis.h"
 #include "comparison/Compare.h"
 #include "core/Cancellation.h"
 #include "firmware/FirmwareParser.h"
+#include "security/SecurityInventory.h"
 
 #include <QByteArray>
 #include <QString>
 
 namespace fs {
+
+struct SemanticComparisonResult;
 
 enum class ReportFormat {
     Json,
@@ -39,6 +44,10 @@ struct ReportInput {
     const std::vector<Finding> *findings = nullptr;
     const RawCompareResult *rawCompare = nullptr;
     const StructuralCompareResult *structuralCompare = nullptr;
+    const AmlAnalysisResult *aml = nullptr;
+    const SecurityInventoryResult *securityInventory = nullptr;
+    const ComponentInventoryResult *components = nullptr;
+    const SemanticComparisonResult *semanticComparison = nullptr;
     QString comparisonNameA;
     QString comparisonNameB;
     QString comparisonShaA;
@@ -55,7 +64,8 @@ struct ReportInput {
 /// Render a structural comparison export (JSON, CSV or HTML) with source identity metadata.
 [[nodiscard]] QByteArray renderComparisonExport(const StructuralCompareResult &comparison, ReportFormat format,
                                                 const QString &nameA, const QString &nameB, const QString &shaA,
-                                                const QString &shaB, QString *error = nullptr);
+                                                const QString &shaB, QString *error = nullptr,
+                                                const SemanticComparisonResult *semantic = nullptr);
 
 /// Render an advanced revision comparison (structural + strings + imported functions) as a
 /// deterministic JSON or self-contained HTML report. Heuristics remain explicitly labeled.

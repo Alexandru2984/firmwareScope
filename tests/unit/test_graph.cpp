@@ -109,6 +109,9 @@ TEST_CASE("relationship graph builds bounded evidence, compression and inference
     QHash<const FirmwareNode *, QString> keys;
     collectIds(image->root.get(), QString(), expanded, keys);
     expanded.insert(QStringLiteral("acpi:group"));
+    expanded.insert(QStringLiteral("aml:group"));
+    expanded.insert(QStringLiteral("security:group"));
+    expanded.insert(QStringLiteral("component:group"));
 
     const FirmwareNode *filePeNode = findFile(image->root.get(), "AA000000-1111-2222-3333-444444444444");
     REQUIRE(filePeNode != nullptr);
@@ -132,13 +135,94 @@ TEST_CASE("relationship graph builds bounded evidence, compression and inference
     fnB.entry = 0x180001020;
     ghidra.functions.push_back(fnA);
     ghidra.functions.push_back(fnB);
+    ghidra.projectName = QStringLiteral("synthetic-project");
+    ghidra.payloadSha256 = QString(64, QLatin1Char('c'));
+    ghidra.cacheKey = QStringLiteral("synthetic-cache-key");
     std::vector<GhidraAnalysisResult> ghidraList{ghidra};
+
+    AmlAnalysisResult aml;
+    aml.ok = true;
+    aml.backend = QStringLiteral("synthetic-test");
+    aml.usedExternal = true;
+    AmlObject objA;
+    objA.kind = QStringLiteral("Device");
+    objA.name = QStringLiteral("\\_SB.DEV0");
+    objA.tableIndex = 0;
+    objA.tableSignature = QStringLiteral("DSDT");
+    objA.fromExternalTool = true;
+    AmlObject objB;
+    objB.kind = QStringLiteral("Method");
+    objB.name = QStringLiteral("\\_SB.DEV0.M1");
+    objB.tableIndex = 0;
+    objB.tableSignature = QStringLiteral("DSDT");
+    objB.fromExternalTool = true;
+    objB.references = QStringList{QStringLiteral("\\_SB.DEV0")};
+    aml.objects.push_back(objA);
+    aml.objects.push_back(objB);
+    AmlCrossReference xref;
+    xref.fromName = objB.name;
+    xref.toName = objA.name;
+    xref.fromTable = 0;
+    xref.toTable = 0;
+    xref.kind = QStringLiteral("uses");
+    xref.resolved = true;
+    aml.crossReferences.push_back(xref);
+
+    SecurityInventoryResult security;
+    security.ok = true;
+    SecurityInventoryItem secItem;
+    secItem.id = QStringLiteral("sec-test");
+    secItem.category = QStringLiteral("certificate");
+    secItem.label = QStringLiteral("Synthetic certificate");
+    secItem.detail = QStringLiteral("Subject CN=Synthetic test certificate");
+    secItem.parseState = QStringLiteral("parsed");
+    secItem.confidence = QStringLiteral("parsed_metadata");
+    secItem.fileGuid = QStringLiteral("DD000000-1111-2222-3333-444444444444");
+    secItem.provenance = QStringLiteral("Synthetic fixture");
+    secItem.offset = 4;
+    secItem.length = 64;
+    security.items.push_back(secItem);
+    ++security.certificateCount;
+    ++security.parsedCertificateCount;
+
+    ComponentInventoryResult components;
+    components.ok = true;
+    components.referenceDbVersion = QStringLiteral("2026.12-test");
+    ComponentEvidence cev;
+    cev.kind = QStringLiteral("string");
+    cev.detail = QStringLiteral("Synthetic component string");
+    ComponentFinding comp;
+    comp.id = QStringLiteral("comp-test");
+    comp.name = QStringLiteral("SyntheticLib");
+    comp.vendor = QStringLiteral("TestVendor");
+    comp.componentType = QStringLiteral("library");
+    comp.version = QStringLiteral("1.2.3");
+    comp.versionConfidence = QStringLiteral("confirmed");
+    comp.identificationState = QStringLiteral("confirmed_present");
+    comp.confidence = QStringLiteral("confirmed");
+    comp.evidence = QStringList{cev.detail};
+    comp.evidenceDetails.push_back(cev);
+    comp.source = QStringLiteral("builtin-reference");
+    components.components.push_back(comp);
+    ++components.confirmedCount;
+    AdvisoryMatch adv;
+    adv.advisoryId = QStringLiteral("TEST-ADV-0001");
+    adv.componentName = comp.name;
+    adv.matchedVersion = comp.version;
+    adv.matchState = QStringLiteral("confirmed_version_match");
+    adv.summary = QStringLiteral("Synthetic test advisory");
+    adv.source = QStringLiteral("offline-test-db");
+    adv.applicabilityNote = QStringLiteral("Synthetic applicability note");
+    components.advisories.push_back(adv);
 
     RelationshipGraphInputs inputs;
     inputs.image = image.get();
     inputs.otherImage = otherImage.get();
     inputs.comparison = &comparison;
     inputs.acpi = &acpi;
+    inputs.aml = &aml;
+    inputs.security = &security;
+    inputs.components = &components;
     inputs.ghidra = &ghidraList;
     inputs.imageLabel = QStringLiteral("Synthetic A");
     inputs.imageSha256 = QString(64, QLatin1Char('a'));
@@ -160,7 +244,12 @@ TEST_CASE("relationship graph builds bounded evidence, compression and inference
     REQUIRE(hasEdge(edges, QStringLiteral("imports")));
     REQUIRE(hasEdge(edges, QStringLiteral("exports")));
     REQUIRE(hasEdge(edges, QStringLiteral("ghidra-function")));
+    REQUIRE(hasEdge(edges, QStringLiteral("ghidra-artifact")));
     REQUIRE(hasEdge(edges, QStringLiteral("calls")));
+    REQUIRE(hasEdge(edges, QStringLiteral("declared-in")));
+    REQUIRE(hasEdge(edges, QStringLiteral("aml-uses")));
+    REQUIRE(hasEdge(edges, QStringLiteral("security-evidence")));
+    REQUIRE(hasEdge(edges, QStringLiteral("advisory-match")));
     REQUIRE(hasEdge(edges, QStringLiteral("annotated-by")));
     REQUIRE(hasEdge(edges, QStringLiteral("located-in")));
     REQUIRE(hasEdgePrefix(edges, QStringLiteral("revision-")));
@@ -172,6 +261,11 @@ TEST_CASE("relationship graph builds bounded evidence, compression and inference
     REQUIRE(hasNodeKind(nodes, QStringLiteral("ghidra-function")));
     REQUIRE(hasNodeKind(nodes, QStringLiteral("annotation")));
     REQUIRE(hasNodeKind(nodes, QStringLiteral("acpi-table")));
+    REQUIRE(hasNodeKind(nodes, QStringLiteral("aml-object")));
+    REQUIRE(hasNodeKind(nodes, QStringLiteral("security-certificate")));
+    REQUIRE(hasNodeKind(nodes, QStringLiteral("component")));
+    REQUIRE(hasNodeKind(nodes, QStringLiteral("advisory-match")));
+    REQUIRE(hasNodeKind(nodes, QStringLiteral("ghidra-artifact")));
     REQUIRE(hasNodeKind(nodes, QStringLiteral("image")));
 
     bool sawDerivedProvenance = false;
@@ -199,6 +293,17 @@ TEST_CASE("relationship graph builds bounded evidence, compression and inference
     REQUIRE(sawDerivedProvenance);
     REQUIRE(sawConfirmedContains);
     REQUIRE(sawInferredGhidra);
+    bool sawSecurityItem = false;
+    for (const QVariant &v : nodes) {
+        const QVariantMap n = v.toMap();
+        if (n.value(QStringLiteral("kind")).toString() == QStringLiteral("security-certificate")) {
+            sawSecurityItem = true;
+            REQUIRE_FALSE(n.value(QStringLiteral("cryptographicallyVerified")).toBool());
+            REQUIRE_FALSE(n.value(QStringLiteral("trustEstablished")).toBool());
+            REQUIRE_FALSE(n.value(QStringLiteral("runtimeConfigurationVerified")).toBool());
+        }
+    }
+    REQUIRE(sawSecurityItem);
 
     // Bounds and cancellation.
     RelationshipGraphInputs bounded = inputs;
