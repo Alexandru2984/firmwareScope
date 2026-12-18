@@ -123,7 +123,7 @@ See [docs/architecture.md](docs/architecture.md).
 - **Formatting/reproducibility**: all **78** C++/header files clang-format 18-clean; two Release build trees produced byte-identical `firmwareScope` (`5b63e2c2...`) and `firmware_workload` (`fda5883b...`) with `SOURCE_DATE_EPOCH=0`.
 - **Performance**: optimized workloads across **32/64/128/256/512 MiB** reduce peak RSS from **408.1 MiB → 284.4 MiB at 128 MiB** (32 MiB: 120.1 → 92.9 MiB) by removing full-image hash copies; heaptrack measured **8.03 MiB peak heap** at 32 MiB. See [docs/performance.md](docs/performance.md).
 - **Packaging**: CPack `FirmwareScope-0.2.0-Linux-x86_64.tar.gz` + SHA-256 verified; extracted binary prints `FirmwareScope 0.2.0`, `doctor --json` ok, desktop entry/icon validate, offscreen launch 3 s produced zero output; relocatable install CTest passed.
-- **CI**: final GitHub Actions status is recorded in [docs/testing.md](docs/testing.md) and [docs/checkpoint.md](docs/checkpoint.md).
+- **CI**: [run 50316659841](https://github.com/Alexandru2984/firmwareScope/actions/runs/50316659841) succeeded on all six jobs for code commit `8274ff6`: hygiene/clang-format, linux-debug (CTest 55 + CLI doctor smoke), linux-release (CTest 55, 32/64/128/256/512 workloads, reproducible build), sanitizers, TSan (51 tests; QtNetwork/GLib and CI QProcess TSan runtime cases excluded), fuzz-smoke. Earlier run 50315169474 passed 5/6 and exposed the CI GCC13 libtsan QProcess fork/exec CHECK; documented. Final status recorded in [docs/testing.md](docs/testing.md) and [docs/checkpoint.md](docs/checkpoint.md).
 
 ## Known limitations and blockers
 
