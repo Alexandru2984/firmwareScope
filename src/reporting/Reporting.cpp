@@ -204,11 +204,50 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
             o.insert(QStringLiteral("architectureKey"), e.archKey);
             o.insert(QStringLiteral("bits"), e.bits);
             o.insert(QStringLiteral("endianness"), e.endianness);
+            o.insert(QStringLiteral("parseStatus"), e.parseStatus);
             o.insert(QStringLiteral("entryPoint"), hexStr(e.entryPoint));
             o.insert(QStringLiteral("entryPointFileOffset"), e.entryPointOffset == kInvalidOffset ? QString() : hexStr(e.entryPointOffset));
             if (e.hasImageBase)
                 o.insert(QStringLiteral("imageBase"), hexStr(e.imageBase));
             o.insert(QStringLiteral("subsystem"), e.subsystem);
+            o.insert(QStringLiteral("subsystemValue"), int(e.subsystemRaw));
+            o.insert(QStringLiteral("machine"), int(e.machine));
+            o.insert(QStringLiteral("coffCharacteristics"), hexStr(e.coffCharacteristics));
+            o.insert(QStringLiteral("coffCharacteristicsLabels"), warningsToJson(e.coffCharacteristicsLabels));
+            o.insert(QStringLiteral("dllCharacteristics"), hexStr(e.dllCharacteristics));
+            o.insert(QStringLiteral("dllCharacteristicsLabels"), warningsToJson(e.dllCharacteristicsLabels));
+            o.insert(QStringLiteral("linkerVersion"), QStringLiteral("%1.%2").arg(e.linkerVersionMajor).arg(e.linkerVersionMinor));
+            o.insert(QStringLiteral("timeDateStamp"), hexStr(e.timeDateStamp));
+            o.insert(QStringLiteral("baseOfCode"), hexStr(e.baseOfCode));
+            o.insert(QStringLiteral("sectionAlignment"), hexStr(e.sectionAlignment));
+            o.insert(QStringLiteral("fileAlignment"), hexStr(e.fileAlignment));
+            o.insert(QStringLiteral("sizeOfImage"), hexStr(e.sizeOfImage));
+            o.insert(QStringLiteral("sizeOfHeaders"), hexStr(e.sizeOfHeaders));
+            o.insert(QStringLiteral("checksum"), hexStr(e.peChecksum));
+            o.insert(QStringLiteral("checksumVerified"), false);
+            o.insert(QStringLiteral("elfType"), int(e.elfType));
+            o.insert(QStringLiteral("elfFlags"), hexStr(e.elfFlags));
+            o.insert(QStringLiteral("elfOsAbi"), int(e.elfOsAbi));
+            o.insert(QStringLiteral("elfOsAbiLabel"), e.elfOsAbiLabel);
+            o.insert(QStringLiteral("programHeaderOffset"), hexStr(e.programHeaderOffset));
+            o.insert(QStringLiteral("programHeaderEntrySize"), int(e.programHeaderEntrySize));
+            o.insert(QStringLiteral("programHeaderCount"), int(e.programHeaderCount));
+            QJsonArray segments;
+            for (const auto &seg : e.segments) {
+                QJsonObject so;
+                so.insert(QStringLiteral("type"), int(seg.type));
+                so.insert(QStringLiteral("flags"), hexStr(seg.flags));
+                so.insert(QStringLiteral("offset"), hexStr(seg.offset));
+                so.insert(QStringLiteral("virtualAddress"), hexStr(seg.virtualAddress));
+                so.insert(QStringLiteral("fileSize"), double(seg.fileSize));
+                so.insert(QStringLiteral("memorySize"), double(seg.memorySize));
+                so.insert(QStringLiteral("alignment"), hexStr(seg.alignment));
+                so.insert(QStringLiteral("readable"), seg.readable);
+                so.insert(QStringLiteral("writable"), seg.writable);
+                so.insert(QStringLiteral("executable"), seg.executable);
+                segments.append(so);
+            }
+            o.insert(QStringLiteral("segments"), segments);
             o.insert(QStringLiteral("size"), double(e.size));
             o.insert(QStringLiteral("recognizedMagic"), e.recognizedMagic);
             o.insert(QStringLiteral("valid"), e.valid);
@@ -235,6 +274,8 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
                 io.insert(QStringLiteral("name"), imp.name);
                 io.insert(QStringLiteral("ordinal"), int(imp.ordinal));
                 io.insert(QStringLiteral("byOrdinal"), imp.byOrdinal);
+                if (imp.hasHint)
+                    io.insert(QStringLiteral("hint"), int(imp.hint));
                 imports.append(io);
             }
             o.insert(QStringLiteral("imports"), imports);
@@ -244,11 +285,20 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
                 eo.insert(QStringLiteral("name"), ex.name);
                 eo.insert(QStringLiteral("ordinal"), int(ex.ordinal));
                 eo.insert(QStringLiteral("rva"), hexStr(ex.rva));
+                if (ex.forwarder) {
+                    eo.insert(QStringLiteral("forwarder"), true);
+                    eo.insert(QStringLiteral("forwarderTarget"), ex.forwarderTarget);
+                }
                 exports.append(eo);
             }
             o.insert(QStringLiteral("exports"), exports);
             o.insert(QStringLiteral("relocationTablePresent"), e.relocationTablePresent);
             o.insert(QStringLiteral("relocationCount"), double(e.relocationCount));
+            o.insert(QStringLiteral("relocationBlockCount"), double(e.relocationBlockCount));
+            QJsonObject relocTypes;
+            for (const auto &kv : e.relocationTypeCounts)
+                relocTypes.insert(QStringLiteral("0x%1").arg(kv.first, 0, 16), double(kv.second));
+            o.insert(QStringLiteral("relocationTypes"), relocTypes);
             o.insert(QStringLiteral("debugPresent"), e.debugPresent);
             o.insert(QStringLiteral("debugEntryCount"), double(e.debugEntryCount));
             o.insert(QStringLiteral("debugReferences"), warningsToJson(e.debugReferences));

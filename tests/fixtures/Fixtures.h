@@ -37,6 +37,7 @@ QByteArray makeMadt();
 
 QByteArray makePe64();
 QByteArray makeElf64();
+QByteArray makeElf64WithRelocations();
 QByteArray makeTeImage();
 
 QByteArray makeDepex(const QList<QByteArray> &tokens);

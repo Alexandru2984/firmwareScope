@@ -545,8 +545,33 @@ void ImageDocument::selectExecutable(int modelRow)
     QVariantList fields;
     auto field = [&](const QString &name, const QString &value) { fields.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("value"), value}}); };
     field(trDoc("Format"), e.format);
+    field(trDoc("Parse status"), e.parseStatus);
     field(trDoc("Architecture"), QStringLiteral("%1 (%2-bit, %3 endian)").arg(e.arch).arg(e.bits).arg(e.endianness));
     field(trDoc("Subsystem"), e.subsystem);
+    if (e.linkerVersionMajor != 0 || e.linkerVersionMinor != 0)
+        field(trDoc("Linker version"), QStringLiteral("%1.%2").arg(e.linkerVersionMajor).arg(e.linkerVersionMinor));
+    if (e.timeDateStamp != 0)
+        field(trDoc("COFF timestamp"), formatOffset(e.timeDateStamp));
+    if (e.sectionAlignment != 0 || e.fileAlignment != 0)
+        field(trDoc("Section / file alignment"), QStringLiteral("%1 / %2").arg(formatOffset(e.sectionAlignment), formatOffset(e.fileAlignment)));
+    if (e.sizeOfImage != 0 || e.sizeOfHeaders != 0)
+        field(trDoc("Size of image / headers"), QStringLiteral("%1 / %2").arg(formatOffset(e.sizeOfImage), formatOffset(e.sizeOfHeaders)));
+    if (e.peChecksum != 0)
+        field(trDoc("PE checksum"), trDoc("%1 (not verified)").arg(formatOffset(e.peChecksum)));
+    if (!e.coffCharacteristicsLabels.isEmpty())
+        field(trDoc("COFF characteristics"), e.coffCharacteristicsLabels.join(QStringLiteral(", ")));
+    if (!e.dllCharacteristicsLabels.isEmpty())
+        field(trDoc("DLL characteristics"), e.dllCharacteristicsLabels.join(QStringLiteral(", ")));
+    if (!e.elfOsAbiLabel.isEmpty())
+        field(trDoc("ELF OS/ABI / flags"), QStringLiteral("%1 / %2").arg(e.elfOsAbiLabel, formatOffset(e.elfFlags)));
+    if (!e.segments.empty()) {
+        QStringList segTexts;
+        for (const auto &seg : e.segments)
+            segTexts << trDoc("type %1 offset %2 vaddr %3 filesz %4 memsz %5 flags %6")
+                            .arg(seg.type).arg(formatOffset(seg.offset), formatOffset(seg.virtualAddress))
+                            .arg(seg.fileSize).arg(seg.memorySize).arg(formatOffset(seg.flags));
+        field(trDoc("Program segments"), segTexts.join(QLatin1Char('\n')));
+    }
     field(trDoc("Entry point"), formatOffset(e.entryPoint));
     field(trDoc("Entry point file offset"), e.entryPointOffset == kInvalidOffset ? trDoc("Not file-backed") : formatOffset(e.entryPointOffset));
     field(trDoc("Image base"), e.hasImageBase ? formatOffset(e.imageBase) : trDoc("Not applicable"));
@@ -570,7 +595,15 @@ void ImageDocument::selectExecutable(int modelRow)
     for (size_t i = 0; i < e.exports.size() && i < 40; ++i)
         exportTexts << QStringLiteral("%1  ordinal %2  RVA %3").arg(e.exports[i].name).arg(e.exports[i].ordinal).arg(formatOffset(e.exports[i].rva));
     field(trDoc("Export list"), exportTexts.join(QLatin1Char('\n')));
-    field(trDoc("Relocations"), e.relocationTablePresent ? QString::number(e.relocationCount) : trDoc("No relocation directory"));
+    field(trDoc("Relocations"), e.relocationTablePresent
+                                    ? trDoc("%1 entries in %2 blocks").arg(e.relocationCount).arg(e.relocationBlockCount)
+                                    : trDoc("No relocation directory"));
+    if (!e.relocationTypeCounts.empty()) {
+        QStringList relocTypes;
+        for (const auto &kv : e.relocationTypeCounts)
+            relocTypes << QStringLiteral("type 0x%1: %2").arg(kv.first, 0, 16).arg(kv.second);
+        field(trDoc("Relocation types"), relocTypes.join(QStringLiteral(", ")));
+    }
     field(trDoc("Debug entries"), QString::number(e.debugEntryCount));
     field(trDoc("Certificate table"), e.hasCertificateTable
                                             ? trDoc("Present at %1 (%2 bytes) - NOT signature-verified").arg(formatOffset(e.certificateOffset)).arg(e.certificateSize)

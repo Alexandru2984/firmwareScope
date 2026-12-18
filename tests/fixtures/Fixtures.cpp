@@ -404,22 +404,26 @@ QByteArray makePe64()
     const qsizetype coff = 0x44;
     putU16(pe, coff + 0, 0x8664);
     putU16(pe, coff + 2, 2);
-    putU32(pe, coff + 4, 0);
+    putU32(pe, coff + 4, 0x12345678u); // TimeDateStamp
     putU32(pe, coff + 8, 0);
     putU32(pe, coff + 12, 0);
     putU16(pe, coff + 16, 240);
     putU16(pe, coff + 18, 0x0022);
     const qsizetype opt = 0x58;
     putU16(pe, opt + 0, 0x20B);
+    pe[opt + 2] = 14; // linker major
+    pe[opt + 3] = 30; // linker minor
     putU32(pe, opt + 4, 0x200);
     putU32(pe, opt + 8, 0x200);
     putU32(pe, opt + 16, 0x1000);
+    putU32(pe, opt + 20, 0x1000); // BaseOfCode
     putU64(pe, opt + 24, 0x180000000ULL);
     putU32(pe, opt + 32, 0x1000);
     putU32(pe, opt + 36, 0x200);
     putU32(pe, opt + 56, 0x3000);
     putU32(pe, opt + 60, 0x200);
     putU16(pe, opt + 68, 10);
+    putU16(pe, opt + 70, 0x8160); // high entropy VA, dynamic base, NX compatible, terminal server aware
     putU32(pe, opt + 108, 16);
     const qsizetype dirs = opt + 112;
     putU32(pe, dirs + 0, 0x2100);
@@ -429,6 +433,11 @@ QByteArray makePe64()
     // Directory 4 (certificate table) is at index 4 -> offset 32.
     putU32(pe, dirs + 32, 0x600);
     putU32(pe, dirs + 36, 0x10);
+    // Directory 5 (base relocations) and 6 (debug).
+    putU32(pe, dirs + 40, 0x2180);
+    putU32(pe, dirs + 44, 16);
+    putU32(pe, dirs + 48, 0x21A0);
+    putU32(pe, dirs + 52, 28);
 
     const qsizetype sec = opt + 240; // 0x148
     std::memcpy(pe.data() + sec, ".text\0\0\0", 8);
@@ -460,7 +469,7 @@ QByteArray makePe64()
     putU64(pe, 0x470, 0x2090);
     putU64(pe, 0x478, 0);
     std::memcpy(pe.data() + 0x480, "KERNEL32.dll", 13);
-    putU16(pe, 0x490, 0);
+    putU16(pe, 0x490, 42); // import hint
     std::memcpy(pe.data() + 0x492, "ExitProcess", 12); // 11 chars + NUL
 
     // Export directory at RVA 0x2100 / file 0x500.
@@ -476,6 +485,19 @@ QByteArray makePe64()
     putU16(pe, 0x550, 0);
     std::memcpy(pe.data() + 0x560, "sample.dll", 11);
     std::memcpy(pe.data() + 0x570, "DummyExport", 12);
+
+    // Base relocation directory at RVA 0x2180 / file 0x580: one block, four entries.
+    putU32(pe, 0x580, 0x1000);
+    putU32(pe, 0x584, 16);
+    putU16(pe, 0x588, 0x300A);
+    putU16(pe, 0x58A, 0x3103);
+    putU16(pe, 0x58C, 0x320A);
+    putU16(pe, 0x58E, 0x3304);
+    // Debug directory at RVA 0x21A0 / file 0x5A0 with one CodeView entry.
+    putU32(pe, 0x5A0 + 12, 2);   // IMAGE_DEBUG_TYPE_CODEVIEW
+    putU32(pe, 0x5A0 + 16, 16);  // SizeOfData
+    putU32(pe, 0x5A0 + 24, 0x5C0); // PointerToRawData
+    std::memcpy(pe.data() + 0x5C0, "RSDS1234567890AB", 16);
 
     std::memcpy(pe.data() + 0x600, "FSCERTTABLE0001", 16);
     return pe;
@@ -495,14 +517,23 @@ QByteArray makeElf64()
     putU16(elf, 18, 62);    // EM_X86_64
     putU32(elf, 20, 1);
     putU64(elf, 24, 0x401000);
-    putU64(elf, 32, 0);
+    putU64(elf, 32, 0x80); // program header table at 0x80
     putU64(elf, 40, 0x200);
     putU16(elf, 52, 64);
     putU16(elf, 54, 56);
-    putU16(elf, 56, 0);
+    putU16(elf, 56, 1);
     putU16(elf, 58, 64);
     putU16(elf, 60, 3);
     putU16(elf, 62, 2);
+    // Program header 0: PT_LOAD R|X, file 0x100, vaddr 0x401000, 7 bytes.
+    putU32(elf, 0x80 + 0, 1);
+    putU32(elf, 0x80 + 4, 5);
+    putU64(elf, 0x80 + 8, 0x100);
+    putU64(elf, 0x80 + 16, 0x401000);
+    putU64(elf, 0x80 + 24, 0x401000);
+    putU64(elf, 0x80 + 32, 7);
+    putU64(elf, 0x80 + 40, 7);
+    putU64(elf, 0x80 + 48, 0x1000);
     const unsigned char code[] = {0x31, 0xC0, 0x48, 0x83, 0xC0, 0x01, 0xC3};
     std::memcpy(elf.data() + 0x100, code, sizeof(code));
     const QByteArray names("\0.text\0.shstrtab\0", 17);
@@ -521,6 +552,32 @@ QByteArray makeElf64()
     putU64(elf, 0x280 + 24, 0x180);
     putU64(elf, 0x280 + 32, 17);
     putU64(elf, 0x280 + 48, 1);
+    return elf;
+}
+
+QByteArray makeElf64WithRelocations()
+{
+    QByteArray elf = makeElf64();
+    elf.resize(0x340);
+    // Extend .shstrtab with ".rela.text" (offset 17) and update its size.
+    std::memcpy(elf.data() + 0x180 + 17, ".rela.text", 11);
+    putU64(elf, 0x280 + 32, 28);
+    // Fourth section header: SHT_RELA at file offset 0x300, one RELATIVE relocation.
+    putU16(elf, 60, 4);
+    putU32(elf, 0x2C0 + 0, 17);
+    putU32(elf, 0x2C0 + 4, 4);
+    putU64(elf, 0x2C0 + 8, 0);
+    putU64(elf, 0x2C0 + 16, 0);
+    putU64(elf, 0x2C0 + 24, 0x300);
+    putU64(elf, 0x2C0 + 32, 24);
+    putU32(elf, 0x2C0 + 40, 0);
+    putU32(elf, 0x2C0 + 44, 1);
+    putU64(elf, 0x2C0 + 48, 8);
+    putU64(elf, 0x2C0 + 56, 24);
+    // Elf64_Rela entry 0 at 0x300: offset 0x401000, r_info = R_X86_64_RELATIVE (8), addend 0.
+    putU64(elf, 0x300 + 0, 0x401000);
+    putU64(elf, 0x300 + 8, 8);
+    putU64(elf, 0x300 + 16, 0);
     return elf;
 }
 

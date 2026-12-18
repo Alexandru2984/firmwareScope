@@ -68,6 +68,60 @@ QString subsystemLabel(uint16_t subsystem)
     }
 }
 
+QStringList coffCharacteristicLabels(uint32_t chars)
+{
+    struct Flag { uint32_t bit; const char *label; };
+    static constexpr Flag flags[] = {
+        {0x0001, "relocs stripped"}, {0x0002, "executable image"}, {0x0004, "line numbers stripped"},
+        {0x0008, "local symbols stripped"}, {0x0010, "aggressive trim"}, {0x0020, "large address aware"},
+        {0x0100, "32-bit machine"}, {0x0200, "debug stripped"}, {0x0400, "removable run from swap"},
+        {0x0800, "net run from swap"}, {0x1000, "system"}, {0x2000, "DLL"},
+        {0x4000, "up-system-only"}, {0x8000, "bytes reversed"},
+    };
+    QStringList out;
+    for (const Flag &f : flags) {
+        if ((chars & f.bit) != 0)
+            out << QString::fromLatin1(f.label);
+    }
+    return out;
+}
+
+QStringList dllCharacteristicLabels(uint16_t chars)
+{
+    struct Flag { uint16_t bit; const char *label; };
+    static constexpr Flag flags[] = {
+        {0x0020, "high entropy VA"}, {0x0040, "dynamic base / ASLR"}, {0x0080, "force integrity"},
+        {0x0100, "NX compatible"}, {0x0200, "no isolation"}, {0x0400, "no SEH"},
+        {0x0800, "no bind"}, {0x1000, "app container"}, {0x2000, "WDM driver"},
+        {0x4000, "guard CF"}, {0x8000, "terminal server aware"},
+    };
+    QStringList out;
+    for (const Flag &f : flags) {
+        if ((chars & f.bit) != 0)
+            out << QString::fromLatin1(f.label);
+    }
+    return out;
+}
+
+QString elfOsAbiLabel(uint8_t abi)
+{
+    switch (abi) {
+    case 0: return QStringLiteral("System V");
+    case 1: return QStringLiteral("HP-UX");
+    case 2: return QStringLiteral("NetBSD");
+    case 3: return QStringLiteral("Linux");
+    case 6: return QStringLiteral("Solaris");
+    case 7: return QStringLiteral("AIX");
+    case 8: return QStringLiteral("IRIX");
+    case 9: return QStringLiteral("FreeBSD");
+    case 12: return QStringLiteral("OpenBSD");
+    case 64: return QStringLiteral("ARM EABI");
+    case 97: return QStringLiteral("ARM");
+    case 255: return tr("Standalone / embedded");
+    default: return tr("ELF OS/ABI %1").arg(abi);
+    }
+}
+
 void sectionCharacteristics(ExecutableInfo &info, ExecutableSection &s, uint32_t chars, bool peStyle)
 {
     s.characteristics = chars;
@@ -112,6 +166,8 @@ void parseRelocations(ExecutableInfo &info, Bytes data, uint32_t dirRva, uint32_
     uint64_t pos = 0;
     int blocks = 0;
     uint64_t total = 0;
+    constexpr uint64_t kMaxRelocationEntries = 1'000'000;
+    bool entryCapWarned = false;
     while (pos + 8 <= dirSize && blocks < 4096) {
         token.throwIfCancelled();
         const auto off = info.rvaToOffset(uint64_t(dirRva) + pos);
@@ -119,15 +175,35 @@ void parseRelocations(ExecutableInfo &info, Bytes data, uint32_t dirRva, uint32_
             addWarningOnce(info, tr("Base relocation directory references bytes outside file-backed section data."));
             break;
         }
-        const uint64_t canRead = std::min<uint64_t>(8, data.size() - *off);
-        if (canRead < 8)
+        if (!rangeOk(*off, 8, data.size()))
             break;
         const uint32_t blockSize = loadU32(data.data() + *off + 4, Endian::Little);
-        if (blockSize < 8 || pos + blockSize > dirSize) {
+        if (blockSize < 8 || blockSize > dirSize - pos) {
             addWarningOnce(info, tr("Base relocation block at directory offset %1 has an invalid size (%2).").arg(pos).arg(blockSize));
             break;
         }
-        total += (blockSize - 8) / 2;
+        if (!rangeOk(*off, blockSize, data.size())) {
+            addWarningOnce(info, tr("Base relocation block at directory offset %1 extends outside file-backed section data.").arg(pos));
+            break;
+        }
+        const uint64_t entries = (blockSize - 8) / 2;
+        const uint64_t scanEntries = std::min<uint64_t>(entries, kMaxRelocationEntries - std::min(total, kMaxRelocationEntries));
+        for (uint64_t i = 0; i < scanEntries; ++i) {
+            if ((i & 0x3FF) == 0)
+                token.throwIfCancelled();
+            const uint16_t entry = loadU16(data.data() + *off + 8 + i * 2, Endian::Little);
+            const uint16_t type = static_cast<uint16_t>(entry & 0x000Fu);
+            info.relocationTypeCounts[type] += 1;
+        }
+        if (entries > scanEntries && !entryCapWarned) {
+            entryCapWarned = true;
+            info.truncated = true;
+            addWarningOnce(info, tr("Base relocation entry inspection exceeded %1 entries; type statistics are capped.").arg(kMaxRelocationEntries));
+        }
+        total += entries;
+        info.relocationBlockCount++;
+        if ((blockSize & 1u) != 0)
+            addWarningOnce(info, tr("Base relocation block at directory offset %1 has an odd byte size.").arg(pos));
         pos += blockSize;
         ++blocks;
     }
@@ -181,6 +257,7 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
 {
     if (data.size() < 2 || data[0] != 'M' || data[1] != 'Z')
         return false;
+    info.parseStatus = QStringLiteral("malformed");
     if (data.size() < 64) {
         info.format = QStringLiteral("PE");
         info.formatKey = QStringLiteral("pe");
@@ -199,7 +276,9 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     const uint8_t *coff = data.data() + peOff + 4;
     info.machine = loadU16(coff, Endian::Little);
     const uint16_t sectionCount = loadU16(coff + 2, Endian::Little);
+    info.timeDateStamp = loadU32(coff + 4, Endian::Little);
     info.coffCharacteristics = loadU16(coff + 18, Endian::Little);
+    info.coffCharacteristicsLabels = coffCharacteristicLabels(info.coffCharacteristics);
     const uint16_t optSize = loadU16(coff + 16, Endian::Little);
     info.sectionCount = sectionCount;
     info.arch = executableArchLabel(static_cast<uint16_t>(info.machine));
@@ -221,6 +300,7 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     const uint16_t magic = loadU16(data.data() + optOff, Endian::Little);
     const bool pe32plus = magic == 0x20B;
     if (magic != 0x10B && magic != 0x20B) {
+        info.parseStatus = QStringLiteral("unsupported");
         addWarningOnce(info, tr("Unsupported optional header magic 0x%1.").arg(magic, 4, 16, QLatin1Char('0')));
         return false;
     }
@@ -233,13 +313,40 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     info.formatKey = pe32plus ? QStringLiteral("pe32plus") : QStringLiteral("pe32");
     info.bits = pe32plus ? 64 : 32;
     info.endianness = QStringLiteral("little");
+    info.linkerVersionMajor = data[static_cast<size_t>(optOff + 2)];
+    info.linkerVersionMinor = data[static_cast<size_t>(optOff + 3)];
     info.entryPoint = loadU32(data.data() + optOff + 16, Endian::Little);
+    info.baseOfCode = loadU32(data.data() + optOff + 20, Endian::Little);
     info.imageBase = pe32plus ? loadU64(data.data() + optOff + 24, Endian::Little)
                               : uint64_t(loadU32(data.data() + optOff + 28, Endian::Little));
     info.hasImageBase = true;
-    const uint32_t sizeOfHeaders = loadU32(data.data() + optOff + 60, Endian::Little);
-    info.subsystem = subsystemLabel(loadU16(data.data() + optOff + 68, Endian::Little));
-    const uint32_t rvaCountField = loadU32(data.data() + optOff + (pe32plus ? 108 : 92), Endian::Little);
+    info.sectionAlignment = loadU32(data.data() + optOff + 32, Endian::Little);
+    info.fileAlignment = loadU32(data.data() + optOff + 36, Endian::Little);
+    info.sizeOfImage = loadU32(data.data() + optOff + 56, Endian::Little);
+    info.sizeOfHeaders = loadU32(data.data() + optOff + 60, Endian::Little);
+    info.peChecksum = loadU32(data.data() + optOff + 64, Endian::Little);
+    info.subsystemRaw = loadU16(data.data() + optOff + 68, Endian::Little);
+    info.dllCharacteristics = loadU16(data.data() + optOff + 70, Endian::Little);
+    info.dllCharacteristicsLabels = dllCharacteristicLabels(info.dllCharacteristics);
+    info.subsystem = subsystemLabel(static_cast<uint16_t>(info.subsystemRaw));
+
+    // Cross-field consistency observations (warnings, not vulnerability claims).
+    const bool isKnown32Machine = info.machine == 0x014C || info.machine == 0x01C0 || info.machine == 0x01C2
+                                  || info.machine == 0x01C4 || info.machine == 0x0162 || info.machine == 0x0166
+                                  || info.machine == 0x0168 || info.machine == 0x0169 || info.machine == 0x5032;
+    const bool isKnown64Machine = info.machine == 0x8664 || info.machine == 0xAA64 || info.machine == 0x0200
+                                  || info.machine == 0x5064;
+    if (pe32plus && isKnown32Machine)
+        addWarningOnce(info, tr("PE32+ optional header is paired with a 32-bit COFF machine value."));
+    if (!pe32plus && isKnown64Machine)
+        addWarningOnce(info, tr("PE32 optional header is paired with a 64-bit COFF machine value."));
+    if (info.fileAlignment == 0 || (info.fileAlignment & (info.fileAlignment - 1)) != 0)
+        addWarningOnce(info, tr("PE file alignment (%1) is zero or not a power of two.").arg(info.fileAlignment));
+    if (info.sectionAlignment == 0 || (info.sectionAlignment & (info.sectionAlignment - 1)) != 0)
+        addWarningOnce(info, tr("PE section alignment (%1) is zero or not a power of two.").arg(info.sectionAlignment));
+    if (info.sectionAlignment != 0 && info.fileAlignment != 0 && info.sectionAlignment < info.fileAlignment)
+        addWarningOnce(info, tr("PE section alignment is smaller than file alignment."));
+    const uint64_t rvaCountField = loadU32(data.data() + optOff + (pe32plus ? 108 : 92), Endian::Little);
     const uint64_t dirBase = optOff + minOpt;
     const uint64_t maxDirsBySize = (optSize - minOpt) / 8;
     const uint64_t dirCount = std::min<uint64_t>({uint64_t(rvaCountField), maxDirsBySize, 16});
@@ -257,7 +364,6 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     }
     info.sectionTableOffset = secTableOff;
     info.headerSize = std::min<uint64_t>(data.size(), secTableOff + uint64_t(sectionCount) * 40);
-    (void)sizeOfHeaders;
 
     info.sections.reserve(sectionCount);
     for (uint16_t i = 0; i < sectionCount; ++i) {
@@ -338,6 +444,16 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
                 ex.name = rec.name;
                 ex.ordinal = ordinalBase + rec.ordinalIndex;
                 ex.rva = loadU32(fnBytes->data(), Endian::Little);
+                const uint64_t dirEnd = uint64_t(dirs[0].rva) + dirs[0].size;
+                if (ex.rva >= dirs[0].rva && uint64_t(ex.rva) < dirEnd) {
+                    if (const auto fwdOff = info.rvaToOffset(ex.rva)) {
+                        const QString fwd = boundedCString(data, *fwdOff, 256);
+                        if (!fwd.isEmpty()) {
+                            ex.forwarder = true;
+                            ex.forwarderTarget = fwd;
+                        }
+                    }
+                }
                 info.exports.push_back(std::move(ex));
                 if (info.exports.size() >= 2048)
                     break;
@@ -406,6 +522,8 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
                         addWarningOnce(info, tr("Import name RVA 0x%1 for '%2' is not file-backed.").arg(hintNameRva, 0, 16).arg(library));
                         break;
                     }
+                    imp.hint = loadU16(nameEntry->data(), Endian::Little);
+                    imp.hasHint = true;
                     const auto strOff = info.rvaToOffset(hintNameRva + 2);
                     imp.name = strOff ? boundedCString(data, *strOff, 256) : QString();
                     if (imp.name.isEmpty())
@@ -440,6 +558,9 @@ bool parsePe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     if (dirCount > 6)
         parseDebugDirectory(info, data, dirs[6].rva, dirs[6].size, token);
 
+    if (info.entryPoint != 0 && !info.rvaToOffset(info.entryPoint))
+        addWarningOnce(info, tr("PE entry point RVA is not file-backed by a validated section."));
+    info.parseStatus = QStringLiteral("valid");
     return true;
 }
 
@@ -447,6 +568,7 @@ bool parseTe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
 {
     if (data.size() < 2 || data[0] != 'V' || data[1] != 'Z')
         return false;
+    info.parseStatus = QStringLiteral("malformed");
     info.recognizedMagic = data.size() >= 40;
     info.format = QStringLiteral("TE");
     info.formatKey = QStringLiteral("te");
@@ -464,13 +586,15 @@ bool parseTe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     info.endianness = QStringLiteral("little");
     info.entryPoint = loadU32(data.data() + 8, Endian::Little);
     const uint32_t baseOfCode = loadU32(data.data() + 12, Endian::Little);
+    info.baseOfCode = baseOfCode;
     info.imageBase = loadU64(data.data() + 16, Endian::Little);
     info.hasImageBase = true;
     const uint32_t relocRva = loadU32(data.data() + 24, Endian::Little);
     const uint32_t relocSize = loadU32(data.data() + 28, Endian::Little);
     const uint32_t debugRva = loadU32(data.data() + 32, Endian::Little);
     const uint32_t debugSize = loadU32(data.data() + 36, Endian::Little);
-    info.subsystem = subsystemLabel(data[5]);
+    info.subsystemRaw = data[5];
+    info.subsystem = subsystemLabel(static_cast<uint16_t>(info.subsystemRaw));
 
     if (sectionCount == 0 || sectionCount > 96) {
         addWarningOnce(info, tr("TE section count %1 is outside the supported range (1..96).").arg(sectionCount));
@@ -492,6 +616,8 @@ bool parseTe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     // image may pad up to the first section (SizeOfHeaders = 40 + BaseOfCode - StrippedSize),
     // but those padding bytes are not file-backed; section mapping uses adjusted section RVAs.
     (void)baseOfCode;
+    info.sectionAlignment = 0;
+    info.fileAlignment = 0;
 
     info.sections.reserve(sectionCount);
     for (uint8_t i = 0; i < sectionCount; ++i) {
@@ -531,6 +657,9 @@ bool parseTe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     info.valid = true;
     parseRelocations(info, data, relocRva, relocSize, token);
     parseDebugDirectory(info, data, debugRva, debugSize, token);
+    if (info.entryPoint != 0 && !info.rvaToOffset(info.entryPoint))
+        addWarningOnce(info, tr("TE entry point RVA is not file-backed by a validated section."));
+    info.parseStatus = QStringLiteral("valid");
     return true;
 }
 
@@ -551,6 +680,7 @@ bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     if (data.size() < 4 || std::memcmp(data.data(), "\x7F" "ELF", 4) != 0)
         return false;
     info.recognizedMagic = true;
+    info.parseStatus = QStringLiteral("malformed");
     if (data.size() < 52) {
         info.format = QStringLiteral("ELF");
         info.formatKey = QStringLiteral("elf");
@@ -559,8 +689,13 @@ bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     }
     const uint8_t cls = data[4];
     const uint8_t enc = data[5];
-    if ((cls != 1 && cls != 2) || (enc != 1 && enc != 2) || data[6] != 1) {
-        addWarningOnce(info, tr("Invalid ELF class, data encoding or identification version."));
+    if ((cls != 1 && cls != 2) || (enc != 1 && enc != 2)) {
+        info.parseStatus = QStringLiteral("unsupported");
+        addWarningOnce(info, tr("Unsupported ELF class or data encoding."));
+        return false;
+    }
+    if (data[6] != 1) {
+        addWarningOnce(info, tr("Unsupported ELF identification version."));
         return false;
     }
     const bool is64 = cls == 2;
@@ -575,6 +710,10 @@ bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     auto u64 = [&](uint64_t off) { return loadU64(data.data() + off, e); };
 
     const uint16_t type = u16(16);
+    info.elfType = type;
+    info.elfFlags = is64 ? u32(48) : u32(36);
+    info.elfOsAbi = data[7];
+    info.elfOsAbiLabel = elfOsAbiLabel(info.elfOsAbi);
     info.machine = u16(18);
     info.bits = is64 ? 64 : 32;
     info.endianness = e == Endian::Little ? QStringLiteral("little") : QStringLiteral("big");
@@ -586,6 +725,9 @@ bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     const uint16_t ehsize = u16(is64 ? 52 : 40);
     const uint16_t phentsize = u16(is64 ? 54 : 42);
     const uint16_t phnum = u16(is64 ? 56 : 44);
+    info.programHeaderOffset = phoff;
+    info.programHeaderEntrySize = phentsize;
+    info.programHeaderCount = phnum;
     const uint16_t shentsize = u16(is64 ? 58 : 46);
     uint64_t shnum = u16(is64 ? 60 : 48);
     uint64_t shstrndx = u16(is64 ? 62 : 50);
@@ -714,6 +856,42 @@ bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     }
     info.valid = true;
 
+    // Program headers/segments (bounded).
+    if (phnum > 0 && phentsize >= (is64 ? 56 : 32) && rangeOk(phoff, uint64_t(phnum) * phentsize, data.size())) {
+        const uint64_t segCount = std::min<uint64_t>(phnum, 256);
+        if (phnum > 256)
+            addWarningOnce(info, tr("ELF program header count %1 exceeds the inspection limit (256).").arg(phnum));
+        info.segments.reserve(static_cast<size_t>(segCount));
+        for (uint64_t i = 0; i < segCount; ++i) {
+            const uint64_t base = phoff + i * phentsize;
+            ExecutableSegment seg;
+            seg.type = u32(base);
+            if (is64) {
+                seg.flags = u32(base + 4);
+                seg.offset = u64(base + 8);
+                seg.virtualAddress = u64(base + 16);
+                seg.fileSize = u64(base + 32);
+                seg.memorySize = u64(base + 40);
+                seg.alignment = u64(base + 48);
+            } else {
+                seg.offset = u32(base + 4);
+                seg.virtualAddress = u32(base + 8);
+                seg.fileSize = u32(base + 16);
+                seg.memorySize = u32(base + 20);
+                seg.flags = u32(base + 24);
+                seg.alignment = u32(base + 28);
+            }
+            seg.readable = (seg.flags & 0x4u) != 0;   // PF_R
+            seg.writable = (seg.flags & 0x2u) != 0;   // PF_W
+            seg.executable = (seg.flags & 0x1u) != 0; // PF_X
+            if (seg.fileSize > 0 && !rangeOk(seg.offset, seg.fileSize, data.size())) {
+                addWarningOnce(info, tr("ELF segment %1 file range extends beyond the image.").arg(i));
+                info.truncated = true;
+            }
+            info.segments.push_back(std::move(seg));
+        }
+    }
+
     // Dynamic and static symbol tables (bounded).
     for (size_t si = 0; si < rawSections.size(); ++si) {
         const auto &rs = rawSections[si];
@@ -764,6 +942,43 @@ bool parseElf(Bytes data, ExecutableInfo &info, const CancellationToken &token)
             }
         }
     }
+
+    // Relocation sections: count total entries, parse types for a bounded prefix.
+    for (const auto &rs : rawSections) {
+        if (rs.type != 4 /* SHT_RELA */ && rs.type != 9 /* SHT_REL */)
+            continue;
+        info.relocationTablePresent = true;
+        info.relocationBlockCount++;
+        const uint64_t minEnt = rs.type == 4 ? (is64 ? 24 : 12) : (is64 ? 16 : 8);
+        const uint64_t entSize = std::max<uint64_t>(rs.entsize, minEnt);
+        const uint64_t count = rs.size / entSize;
+        if (!rangeOk(rs.offset, count * entSize, data.size())) {
+            addWarningOnce(info, tr("ELF relocation section extends outside the image."));
+            info.truncated = true;
+            continue;
+        }
+        info.relocationCount += count;
+        const uint64_t scanCount = std::min<uint64_t>(count, 65536);
+        if (count > scanCount)
+            addWarningOnce(info, tr("ELF relocation type scan was capped at %1 entries in one section.").arg(scanCount));
+        for (uint64_t i = 0; i < scanCount; ++i) {
+            if ((i & 0x3FF) == 0)
+                token.throwIfCancelled();
+            const uint64_t base = rs.offset + i * entSize;
+            uint64_t infoWord = 0;
+            if (is64) {
+                infoWord = loadU64(data.data() + base + 8, e);
+                info.relocationTypeCounts[static_cast<uint16_t>(infoWord & 0xFFFFFFFFu)] += 1;
+            } else {
+                infoWord = loadU32(data.data() + base + 4, e);
+                info.relocationTypeCounts[static_cast<uint16_t>(infoWord & 0xFFu)] += 1;
+            }
+        }
+    }
+
+    if (info.entryPoint != 0 && !info.rvaToOffset(info.entryPoint))
+        addWarningOnce(info, tr("ELF entry point is not file-backed by a validated section."));
+    info.parseStatus = QStringLiteral("valid");
     return true;
 }
 
@@ -836,8 +1051,13 @@ QString executableArchKey(uint16_t machine)
 {
     switch (machine) {
     case 0x014C: return QStringLiteral("x86");
+    case 0x0162: case 0x0166: case 0x0168: case 0x0169: return QStringLiteral("mips");
     case 0x01C0: return QStringLiteral("arm");
     case 0x01C2: case 0x01C4: return QStringLiteral("thumb");
+    case 0x01F0: case 0x01F1: return QStringLiteral("ppc");
+    case 0x0200: return QStringLiteral("ia64");
+    case 0x5032: return QStringLiteral("riscv32");
+    case 0x5064: return QStringLiteral("riscv64");
     case 0x8664: return QStringLiteral("x64");
     case 0xAA64: return QStringLiteral("arm64");
     case 0xEBC: return QStringLiteral("ebc");

@@ -385,6 +385,31 @@ TEST_CASE("PE32+, TE and ELF static executable inspection", "[executables]")
     REQUIRE(pe.hasCertificateTable);
     REQUIRE(pe.certificateOffset == 0x600);
     REQUIRE(pe.certificateSize == 0x10);
+    REQUIRE(pe.parseStatus == "valid");
+    REQUIRE(pe.linkerVersionMajor == 14);
+    REQUIRE(pe.linkerVersionMinor == 30);
+    REQUIRE(pe.timeDateStamp == 0x12345678u);
+    REQUIRE(pe.baseOfCode == 0x1000);
+    REQUIRE(pe.sectionAlignment == 0x1000);
+    REQUIRE(pe.fileAlignment == 0x200);
+    REQUIRE(pe.sizeOfImage == 0x3000);
+    REQUIRE(pe.sizeOfHeaders == 0x200);
+    REQUIRE(pe.subsystemRaw == 10);
+    REQUIRE(pe.dllCharacteristics == 0x8160);
+    REQUIRE(pe.dllCharacteristicsLabels.contains("dynamic base / ASLR"));
+    REQUIRE(pe.dllCharacteristicsLabels.contains("NX compatible"));
+    REQUIRE(pe.coffCharacteristicsLabels.contains("executable image"));
+    REQUIRE(pe.coffCharacteristicsLabels.contains("large address aware"));
+    REQUIRE(pe.imports[0].hasHint);
+    REQUIRE(pe.imports[0].hint == 42);
+    REQUIRE(pe.relocationTablePresent);
+    REQUIRE(pe.relocationBlockCount == 1);
+    REQUIRE(pe.relocationCount == 4);
+    REQUIRE(pe.relocationTypeCounts.at(10) == 2);
+    REQUIRE(pe.relocationTypeCounts.at(3) == 1);
+    REQUIRE(pe.relocationTypeCounts.at(4) == 1);
+    REQUIRE(pe.debugPresent);
+    REQUIRE(pe.debugEntryCount == 1);
     REQUIRE(pe.warnings.isEmpty());
     REQUIRE(pe.rvaToOffset(0x1000) == 0x200);
     REQUIRE(pe.rvaToOffset(0x2100) == 0x500);
@@ -421,6 +446,28 @@ TEST_CASE("PE32+, TE and ELF static executable inspection", "[executables]")
     REQUIRE(elf.sections[1].executable);
     REQUIRE(elf.sections[1].rawOffset == 0x100);
     REQUIRE_FALSE(elf.hasImageBase);
+    REQUIRE(elf.parseStatus == "valid");
+    REQUIRE(elf.elfType == 2);
+    REQUIRE(elf.elfOsAbi == 0);
+    REQUIRE(elf.elfOsAbiLabel == "System V");
+    REQUIRE(elf.segments.size() == 1);
+    REQUIRE(elf.segments[0].type == 1);
+    REQUIRE(elf.segments[0].readable);
+    REQUIRE(elf.segments[0].executable);
+    REQUIRE_FALSE(elf.segments[0].writable);
+    REQUIRE(elf.segments[0].offset == 0x100);
+    REQUIRE(elf.segments[0].fileSize == 7);
+
+    const QByteArray elfRelBytes = makeElf64WithRelocations();
+    const ExecutableInfo elfRel = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(elfRelBytes.constData()), static_cast<size_t>(elfRelBytes.size())));
+    REQUIRE(elfRel.valid);
+    REQUIRE(elfRel.sections.size() == 4);
+    REQUIRE(elfRel.sections[3].name == ".rela.text");
+    REQUIRE(elfRel.relocationTablePresent);
+    REQUIRE(elfRel.relocationBlockCount == 1);
+    REQUIRE(elfRel.relocationCount == 1);
+    REQUIRE(elfRel.relocationTypeCounts.at(8) == 1);
+    REQUIRE(elfRel.warnings.isEmpty());
 
     // Malformed inputs are rejected with warnings, never crashes.
     QByteArray badPe = peBytes;
@@ -428,15 +475,32 @@ TEST_CASE("PE32+, TE and ELF static executable inspection", "[executables]")
     const ExecutableInfo bad = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(badPe.constData()), static_cast<size_t>(badPe.size())));
     REQUIRE_FALSE(bad.valid);
     REQUIRE_FALSE(bad.recognizedMagic); // e_lfanew is unusable, so no PE signature was validated
+    REQUIRE(bad.parseStatus == "malformed");
     REQUIRE_FALSE(bad.warnings.isEmpty());
+
+    // Unsupported optional-header magic is distinct from malformed input.
+    QByteArray unsupportedPe = peBytes;
+    putU16(unsupportedPe, 0x58, 0x9999);
+    const ExecutableInfo unsupported = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(unsupportedPe.constData()), static_cast<size_t>(unsupportedPe.size())));
+    REQUIRE_FALSE(unsupported.valid);
+    REQUIRE(unsupported.recognizedMagic);
+    REQUIRE(unsupported.parseStatus == "unsupported");
+
+    QByteArray unsupportedElf = elfBytes;
+    unsupportedElf[4] = 3; // invalid ELF class
+    const ExecutableInfo unsupportedElfInfo = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(unsupportedElf.constData()), static_cast<size_t>(unsupportedElf.size())));
+    REQUIRE_FALSE(unsupportedElfInfo.valid);
+    REQUIRE(unsupportedElfInfo.parseStatus == "unsupported");
 
     QByteArray truncPe = peBytes.left(80);
     const ExecutableInfo trunc = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(truncPe.constData()), static_cast<size_t>(truncPe.size())));
     REQUIRE_FALSE(trunc.valid);
+    REQUIRE(trunc.parseStatus == "malformed");
 
     QByteArray badElf = elfBytes.left(40);
     const ExecutableInfo badElfInfo = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(badElf.constData()), static_cast<size_t>(badElf.size())));
     REQUIRE_FALSE(badElfInfo.valid);
+    REQUIRE(badElfInfo.parseStatus == "malformed");
     REQUIRE_FALSE(badElfInfo.warnings.isEmpty());
 
     // Plain MZ garbage is not a recognized executable.
@@ -445,6 +509,10 @@ TEST_CASE("PE32+, TE and ELF static executable inspection", "[executables]")
     const ExecutableInfo notPe = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(mz.constData()), static_cast<size_t>(mz.size())));
     REQUIRE_FALSE(notPe.valid);
     REQUIRE_FALSE(notPe.recognizedMagic);
+    REQUIRE(notPe.parseStatus == "malformed");
+    const ExecutableInfo empty = inspectExecutable(Bytes());
+    REQUIRE_FALSE(empty.valid);
+    REQUIRE(empty.parseStatus == "unrecognized");
 }
 
 TEST_CASE("Capstone static disassembly is architecture-aware and bounded", "[executables][disassembly]")
