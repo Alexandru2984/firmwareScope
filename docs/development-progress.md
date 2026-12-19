@@ -1,3 +1,35 @@
+# Development Progress — FirmwareScope 0.9.0
+
+## Current milestone
+
+FirmwareScope 0.9.0: offline, read-only **comparative firmware/hardware forensics workbench** built on verified 0.8.0 (`ae22b16`). Implementation, local verification, real QEMU campaign acceptance, CLI/GUI workflows, localization, documentation, packaging and checkpoint are complete; final package/CI evidence is recorded in `docs/checkpoint.md` after actual verification. All earlier capabilities, project/corpus prior data, CLI schemas/exit codes and isolation rules are preserved.
+
+## 0.9.0 implemented scope
+
+1. **HardwareScope-compatible metadata-only exchange** (`src/forensics/InteropExchange.*`, schema/fixtures): versioned contract v1.0, 10 document types, 7 domains, capability negotiation, bounded parser/validator/diagnostics/canonical digests, legacy conversion, builders/projections, CLI `interop catalog|validate|export`.
+2. **Platform forensics** (`PlatformForensics.*`): bounded snapshots, identity resolution with explanations, normalized discrepancy matrix, explicit domain separation/missing/redacted/conflicting states, CLI/UI `platform compare|resolve`.
+3. **Experiment campaigns** (`src/lab/LabCampaign.*`): validated manifests/variants, budgets pre-launch, bounded concurrency/cancellation/timeouts, deterministic cache with complete-only reuse/tamper checks, atomic persistence/reconciliation, conservative regression matrix/result comparison, corpus metadata, CLI `campaign ...`, Laboratory Campaigns tab.
+4. **Evidence integrity/redaction/bundles** (`EvidenceIntegrity.*`, `CaseWorkflow.*`): canonical manifests/digests/per-entry verification, OpenSSL EVP Ed25519 optional signatures with explicit trust separation, deterministic redaction before digests/signatures and value-free preview, portable metadata-only case bundle v2 standalone verify/inspect, transactional import and verification history.
+5. **Comparative forensics/change impact** (`ChangeImpact.*`, `CorpusForensics.cpp`, corpus schema v3): persistent cases/evidence/hypotheses/findings/links, reports JSON/Markdown/HTML, 10-domain impact projection, observation/campaign/case persistence, additive transactional migrations.
+6. **Research graph/AI/UI/CLI**: typed observation/case/evidence/hypothesis/finding/campaign graph nodes/edges, `investigation` assistant scope + 10-case `investigation-v1`, QML Investigation Workbench + Laboratory Campaigns + assistant scope, full CLI and `doctor --json` forensics section.
+7. **Reliability/tests/tools/docs**: hostile-input/validation/migration/tamper/cache/cancellation tests, fuzz coverage, 5-repeat Release forensics workload, CLI acceptance, real campaign acceptance, 6,173-message Romanian catalog, docs and packaging.
+
+## Local results (0.9.0)
+
+- Debug/Release CTest **129 passed + 1 skipped of 130**; Catch2 **123 cases / 8,638 assertions**; GUI offscreen **16 passed** including new investigation/campaign workflow; real-QEMU acceptance passed.
+- ASan+UBSan **126 passed + 1 skipped of 127** (fixed real OpenSSL BIO use-after-free); TSan **125 passed + 1 skipped of 126** (`integration:tst_ai` excluded); libFuzzer **80,953 runs / 61 s** (30 seeds) no findings; clang-format 18 clean.
+- Release forensics workload: median **883.6 ms**, CPU **882.8 ms**, peak RSS **36,640 KiB**, FDs **5→5**, DB **1,736,704 B** (`/tmp/opencode/fwload09-release.json`).
+- CLI acceptance: 8 valid/6 invalid interop fixtures, legacy conversion, import/dedupe/invalid rejection, 23-row platform matrix, 10-domain impact, reports, redacted+signed 130,725 B bundle verify/tamper/import, campaign create/plan/status/regression/compare all passed.
+- Real QEMU campaign acceptance: 3 experiments (2 executed + 1 cache hit), regression 1 config + 1 semantic difference/0 observed regression/0 failed; explicit trust block/allow; timeout cleanup 3,340 ms.
+- AI live loopback Ollama `gemma3:4b` `investigation-v1`: 10/10 citation/factual, 0 unsupported, 0 empty, 2/2 abstention matches, median 1,509 ms; `llama-server` absent/mock-only.
+- Reproducible Release A/B hashes recorded in `docs/checkpoint.md`; localization 6,173 complete. Final package/CI evidence is recorded in `docs/checkpoint.md` after actual verification.
+
+## Honest remaining boundaries
+
+HardwareScope live Rust validation, physical hardware/platform snapshots, physical-vs-virtual acceptance on real hardware, Secure Boot/TPM in-VM harness, automatic key management/trust store, arbitrary secret redaction guarantee, physical desktop/accessibility/HiDPI checks, native-speaker Romanian review, real `llama-server`, cross-host campaign stress/reproducibility, public release/license selection remain unverified/not performed. No sudo/raw devices/`/dev/mem`/flashing/untrusted firmware execution/vendor artifact commit occurred.
+
+---
+
 # Development Progress — FirmwareScope 0.8.0
 
 ## Current milestone

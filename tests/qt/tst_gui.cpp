@@ -19,6 +19,8 @@
 #include "core/Guid.h"
 #include "core/Hash.h"
 #include "lab/LabEvidence.h"
+#include "lab/LabCommon.h"
+#include "lab/LabCampaign.h"
 #include "lab/LabVirtualMachine.h"
 #include "research/CorpusIndex.h"
 
@@ -1511,6 +1513,153 @@ private slots:
         app_->labResumeExperiment();
         app_->labCancel();
         checkQml("laboratory page final");
+    }
+
+    void investigationWorkspaceAndCampaignWorkflow()
+    {
+        auto waitUntil = [](const std::function<bool()> &pred, int timeoutMs = 30000) {
+            QElapsedTimer timer;
+            timer.start();
+            while (!pred() && timer.elapsed() < timeoutMs)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            return pred();
+        };
+        auto waitIdle = [&]() {
+            return waitUntil([&]() {
+                const QString st = app_->investigationInfo().value(QStringLiteral("state")).toString();
+                return st != QStringLiteral("running");
+            },
+                             30000);
+        };
+        const QString corpusDir = temp_->filePath(QStringLiteral("gui-investigation-corpus"));
+        QString err;
+        {
+            CorpusIndex idx;
+            QVERIFY(idx.createNew(corpusDir, &err));
+            idx.close();
+        }
+        app_->investigationSetCorpus(corpusDir);
+        QVERIFY(waitIdle());
+        QCOMPARE(app_->investigationInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->investigationCreateCase(QStringLiteral("gui-case-1"), QStringLiteral("GUI forensic case"),
+                                              QStringLiteral("Synthetic GUI workflow case"), QStringLiteral("active"),
+                                              {QString(64, QLatin1Char('a'))}, {QStringLiteral("SECRET-GUI-NOTE")}));
+        QVERIFY(waitUntil([&]() {
+            return app_->investigationCaseInfo().value(QStringLiteral("case")).toMap().value(QStringLiteral("id")).toString() == QStringLiteral("gui-case-1") && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running");
+        }));
+        QCOMPARE(app_->investigationInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        app_->setCurrentPage(QStringLiteral("investigation"));
+        checkQml("investigation page empty/created case");
+
+        const QString hwFixture = QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/interop/hardware_observation.json");
+        const QString virtFixture = QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/interop/virtual_laboratory_observation.json");
+        app_->investigationImportObservation(hwFixture);
+        QVERIFY(waitUntil([&]() { return app_->investigationObservations().size() == 1 && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->investigationInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        const QString hwSha = app_->investigationObservations().first().toMap().value(QStringLiteral("sha256")).toString();
+        QCOMPARE(hwSha.size(), 64);
+        app_->investigationImportObservation(hwFixture); // deduplicated
+        QVERIFY(waitUntil([&]() { return app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->investigationObservations().size(), 1);
+        app_->investigationImportObservation(virtFixture);
+        QVERIFY(waitUntil([&]() { return app_->investigationObservations().size() == 2 && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+
+        QVERIFY(app_->investigationAddEvidence(QStringLiteral("ev-obs"), QStringLiteral("platform_inventory"), QStringLiteral("synthetic_fixture"),
+                                               QStringLiteral("Synthetic hardware observation"), hwSha, QStringLiteral("observation:") + hwSha, QStringLiteral("available")));
+        QVERIFY(waitUntil([&]() { return app_->investigationCaseInfo().value(QStringLiteral("evidence")).toList().size() == 1 && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QVERIFY(app_->investigationAddHypothesis(QStringLiteral("hyp-gui"), QStringLiteral("GUI hypothesis"),
+                                                 QStringLiteral("A synthetic observation may correlate with a revision; causation is unproven.")));
+        QVERIFY(waitUntil([&]() { return app_->investigationCaseInfo().value(QStringLiteral("hypotheses")).toList().size() == 1 && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QVERIFY(app_->investigationAddFinding(QStringLiteral("find-gui"), QStringLiteral("hyp-gui"), QStringLiteral("GUI finding"),
+                                              QStringLiteral("Observed domains differ; no cause established."), QStringLiteral("analyst_authored")));
+        QVERIFY(waitUntil([&]() { return app_->investigationCaseInfo().value(QStringLiteral("findings")).toList().size() == 1 && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QVERIFY(app_->investigationLinkEvidence(QStringLiteral("hypothesis"), QStringLiteral("hyp-gui"), QStringLiteral("ev-obs"),
+                                                QStringLiteral("supporting"), QStringLiteral("Synthetic support link")));
+        QVERIFY(waitUntil([&]() { return app_->investigationCaseInfo().value(QStringLiteral("evidenceLinks")).toList().size() == 1 && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        checkQml("investigation case with evidence/hypotheses/findings");
+
+        app_->investigationComparePlatform(QStringLiteral("observation-sha:") + hwSha, QStringLiteral("observation:") + virtFixture);
+        QVERIFY(waitUntil([&]() { return app_->investigationComparisonInfo().value(QStringLiteral("ok")).toBool() && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->investigationInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->investigationComparisonInfo().value(QStringLiteral("summary")).toMap().contains(QStringLiteral("domainRelation")));
+        checkQml("investigation platform comparison");
+
+        const QString semanticPath = temp_->filePath(QStringLiteral("gui-semantic-comparison.json"));
+        {
+            QJsonObject semantic{{QStringLiteral("schema"), QStringLiteral("firmwarescope.semantic-comparison.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("entries"), QJsonArray{QJsonObject{{QStringLiteral("componentId"), QStringLiteral("c1")}, {QStringLiteral("layer"), QStringLiteral("ffs_file")}, {QStringLiteral("name"), QStringLiteral("PlatformPei")}, {QStringLiteral("changeClass"), QStringLiteral("modified")}, {QStringLiteral("confidence"), QStringLiteral("probable")}}}}, {QStringLiteral("acpiTables"), QJsonArray{QJsonObject{{QStringLiteral("signature"), QStringLiteral("FACP")}, {QStringLiteral("oemTableId"), QStringLiteral("TEST")}, {QStringLiteral("change"), QStringLiteral("modified_payload")}, {QStringLiteral("oldLength"), 244}, {QStringLiteral("newLength"), 244}, {QStringLiteral("methodsAdded"), QJsonArray{QStringLiteral("_STA")}}, {QStringLiteral("methodsRemoved"), QJsonArray{}}}}}};
+            QVERIFY(test::writeFile(semanticPath, QJsonDocument(semantic).toJson(QJsonDocument::Indented)));
+        }
+        app_->investigationBuildImpact(semanticPath);
+        QVERIFY(waitUntil([&]() { return app_->investigationImpactInfo().value(QStringLiteral("ok")).toBool() && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QVERIFY(app_->investigationImpactInfo().value(QStringLiteral("totalRows")).toInt() >= 2);
+        checkQml("investigation change impact");
+
+        const QString reportPath = temp_->filePath(QStringLiteral("gui-case-report.md"));
+        app_->investigationGenerateReport(QStringLiteral("gui-case-1"), QStringLiteral("markdown"), reportPath, false);
+        QVERIFY(waitUntil([&]() { return app_->investigationReportInfo().value(QStringLiteral("ok")).toBool() && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QVERIFY(QFileInfo::exists(reportPath));
+        QByteArray reportBytes;
+        QVERIFY(labReadRegularFile(reportPath, 8 * 1024 * 1024, reportBytes, &err));
+        QVERIFY(reportBytes.contains("Limitations"));
+        QVERIFY(reportBytes.contains("Supporting evidence"));
+        checkQml("investigation report generated");
+
+        const QString bundlePath = temp_->filePath(QStringLiteral("gui-case-bundle.json"));
+        app_->investigationExportBundle(QStringLiteral("gui-case-1"), bundlePath, QStringLiteral("GUI synthetic bundle"), true, true, QString(), QString(), false);
+        QVERIFY(waitUntil([&]() { return QFileInfo::exists(bundlePath) && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") && !app_->investigationVerificationInfo().isEmpty(); }, 30000));
+        QVERIFY(app_->investigationVerificationInfo().value(QStringLiteral("verification")).toMap().value(QStringLiteral("integrityVerified")).toBool());
+        QVERIFY(app_->investigationVerificationInfo().value(QStringLiteral("redacted")).toBool());
+        QByteArray bundleBytes;
+        QVERIFY(labReadRegularFile(bundlePath, 64 * 1024 * 1024, bundleBytes, &err));
+        QVERIFY(!bundleBytes.contains("SECRET-GUI-NOTE"));
+        QVERIFY(bundleBytes.contains("[REDACTED:analyst_note]"));
+        app_->investigationVerifyBundle(bundlePath, QString());
+        QVERIFY(waitUntil([&]() { return app_->investigationVerificationInfo().value(QStringLiteral("bundleId")).toString().length() > 0 && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->investigationInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->investigationVerificationInfo().value(QStringLiteral("ok")).toBool());
+        checkQml("investigation bundle verified");
+
+        app_->setAiContextBudget(4096);
+        app_->askAssistant(QStringLiteral("investigation"));
+        QCOMPARE(app_->assistantContextInfo().value(QStringLiteral("scopeKey")).toString(), QStringLiteral("investigation"));
+        QVERIFY2(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 4, qPrintable(QStringLiteral("count=%1 error=%2").arg(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt()).arg(app_->assistantContextInfo().value(QStringLiteral("error")).toString())));
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+        checkQml("assistant investigation scope");
+        app_->setCurrentPage(QStringLiteral("investigation"));
+        checkQml("investigation page final");
+
+        // Campaign workspace creation and dry-run planning through the GUI controller.
+        const QString labWs = temp_->filePath(QStringLiteral("gui-campaign-workspace"));
+        app_->labSetWorkspace(labWs);
+        LabExperimentProfile profile;
+        profile.id = QStringLiteral("gui-campaign-profile");
+        profile.name = QStringLiteral("GUI campaign profile");
+        profile.firmwareCodePath = QStringLiteral("/nonexistent/gui-code.fd");
+        profile.firmwareVarsPath = QStringLiteral("/nonexistent/gui-vars.fd");
+        profile.firmwareCodeSha256 = QString(64, QLatin1Char('a'));
+        profile.firmwareVarsSha256 = QString(64, QLatin1Char('b'));
+        profile.firmwareTrustClass = QStringLiteral("trusted_system_ovmf");
+        profile.applicationPath = QStringLiteral("/nonexistent/gui-app.efi");
+        profile.applicationSha256 = QString(64, QLatin1Char('c'));
+        profile.applicationId = QStringLiteral("lab-observer-reference");
+        const QString profilePath = temp_->filePath(QStringLiteral("gui-campaign-profile.json"));
+        QVERIFY(saveLabExperimentProfileFile(profilePath, profile, false, &err));
+        app_->setCurrentPage(QStringLiteral("laboratory"));
+        QVERIFY(app_->labCreateCampaign(profilePath, QStringLiteral("gui-camp"), QStringLiteral("GUI campaign"),
+                                        QStringLiteral("reference:reference:1:256:1;instrumented:instrumented:1:256:1"),
+                                        1, 1024, 60000, true, false));
+        const QString campDir = labWs + QStringLiteral("/campaigns/gui-camp");
+        QVERIFY(QFileInfo::exists(campDir + QStringLiteral("/campaign-manifest.json")));
+        QCOMPARE(app_->labCampaignInfo().value(QStringLiteral("campaignId")).toString(), QStringLiteral("gui-camp"));
+        checkQml("laboratory campaign created");
+        app_->labRunCampaign(campDir, 1, false, true, QString());
+        QVERIFY(waitUntil([&]() { return app_->labCampaignInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") && app_->labCampaignInfo().value(QStringLiteral("state")).toString().length() > 0; }, 30000));
+        QCOMPARE(app_->labCampaignInfo().value(QStringLiteral("state")).toString(), QStringLiteral("planned"));
+        QCOMPARE(app_->labCampaignItems().size(), 2);
+        checkQml("laboratory campaign planned");
+        app_->labReconcileCampaign(campDir);
+        QVERIFY(waitUntil([&]() { return app_->labCampaignInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        checkQml("laboratory campaign final");
     }
 
     void cleanupTestCase()

@@ -205,6 +205,43 @@ def main():
         assert qr2["total"] >= 8
         report["steps"]["corpus"] = {"labRecords": qr2["total"]}
 
+        # Bounded isolated experiment campaign over trusted workspace builds, with cache reuse.
+        rc, camp_create, _, _ = run_cli(binary, [
+            "campaign", "create", "--workspace", str(ws), "--profile", prof_ref,
+            "--id", "accept-campaign", "--name", "Real QEMU campaign acceptance",
+            "--variant", "reference:reference:1:256:2",
+            "--variant", "instrumented:instrumented:1:256:1",
+            "--max-concurrency", "1", "--memory-budget-mib", "1024",
+            "--timeout-budget-ms", "120000", "--disk-budget-bytes", "268435456",
+            "--json"], timeout=60)
+        assert camp_create["ok"] is True and camp_create["campaignId"] == "accept-campaign"
+        camp_dir = ws / "campaigns" / "accept-campaign"
+        assert (camp_dir / "campaign-manifest.json").exists()
+        assert camp_create["estimate"]["experimentCount"] == 3
+        rc, camp_run, _, _ = run_cli(binary, [
+            "campaign", "run", "--workspace", str(ws), "--campaign-dir", str(camp_dir),
+            "--concurrency", "1", "--corpus", str(corpus), "--json"], timeout=180)
+        assert camp_run["ok"] is True and camp_run["state"] == "completed", camp_run.get("error")
+        assert camp_run["totalExperiments"] == 3 and camp_run["completedExperiments"] == 3
+        assert camp_run["cachedExperiments"] >= 1, "repeat reference experiment should reuse validated cache"
+        cached_items = [i for i in camp_run["items"] if i.get("cached") is True]
+        executed_items = [i for i in camp_run["items"] if i.get("executed") is True]
+        assert len(cached_items) >= 1 and len(executed_items) >= 2
+        assert all(i.get("executionMode") == "cached" for i in cached_items)
+        assert any("not a new execution" in (i.get("cacheProvenance", {}).get("note", "")) for i in cached_items)
+        assert all(i["state"] == "completed" for i in camp_run["items"])
+        rc, camp_reg, _, _ = run_cli(binary, ["campaign", "regression", "--campaign-dir", str(camp_dir), "--json"])
+        assert camp_reg["ok"] is True and camp_reg["schema"] == "firmwarescope.lab.campaign-regression.v1"
+        assert camp_reg["baselineAvailable"] is True
+        assert "limitations" in camp_reg and len(camp_reg["limitations"]) >= 2
+        report["steps"]["campaign"] = {
+            "campaignId": "accept-campaign", "state": camp_run["state"],
+            "total": camp_run["totalExperiments"], "completed": camp_run["completedExperiments"],
+            "cached": camp_run["cachedExperiments"], "executed": len(executed_items),
+            "regressionBaseline": camp_reg["baselineItemIndex"],
+            "regressionSummary": camp_reg.get("summary", {}),
+        }
+
         # Explicit trust boundary: copies of system OVMF outside system paths require an explicit
         # user trust acknowledgement at run time; the imported profile alone is not authorization.
         user_code = ws / "user-ovmf-code.fd"

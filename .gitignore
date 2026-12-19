@@ -67,6 +67,7 @@ fuzz-*
 *.json
 !CMakePresets.json
 !tests/fixtures/**/*.json
+!schemas/**/*.json
 !docs/**/*.json
 !resources/**/*.json
 /tmp/

@@ -13,11 +13,18 @@
 #include "firmware/UefiDecompress.h"
 #include "search/Search.h"
 #include "lab/LabCommon.h"
+#include "lab/LabCampaign.h"
 #include "lab/LabEvidence.h"
 #include "lab/LabVirtualMachine.h"
+#include "forensics/ChangeImpact.h"
+#include "forensics/CaseWorkflow.h"
+#include "forensics/EvidenceIntegrity.h"
+#include "forensics/InteropExchange.h"
+#include "forensics/PlatformForensics.h"
 
 #include <QCoreApplication>
 #include <QByteArray>
+#include <QJsonDocument>
 
 #include <cstddef>
 #include <cstdint>
@@ -51,6 +58,56 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         (void)fs::parseLabQmpLine(bytes.left(2048), 0, QStringLiteral("2026-12-19T00:00:00Z"));
         (void)fs::parseLabSerialTrace(bytes, 64, 128);
         (void)fs::parseLabNvramStore(bytes.left(8192), QStringLiteral("fuzz"));
+
+        // Versioned HardwareScope exchange import/validation, typed projections and redaction.
+        // Bounds (16 MiB/depth 32/60k nodes) are tighter than the fuzz input cap; no writes occur.
+        const fs::ExchangeDocument exchange = fs::parseExchangeDocument(bytes);
+        (void)fs::exchangeDocumentToJson(exchange);
+        if (exchange.ok) {
+            (void)fs::hardwareObservationFromExchange(exchange);
+            (void)fs::telemetryWindowsFromExchange(exchange);
+            (void)fs::incidentsFromExchange(exchange);
+            (void)fs::platformSnapshotFromExchange(exchange);
+            const fs::RedactionResult redacted = fs::applyRedaction(exchange.raw, fs::RedactionPolicy{});
+            (void)fs::redactionPreviewToJson(fs::previewRedaction(exchange.raw, fs::RedactionPolicy{}));
+            (void)fs::redactionPolicyToJson(fs::RedactionPolicy{});
+            if (!redacted.document.isEmpty())
+                (void)fs::parseExchangeDocument(QJsonDocument(redacted.document).toJson(QJsonDocument::Compact));
+            if (exchange.documentType == QStringLiteral("virtual_laboratory_observation"))
+                (void)fs::virtualExperimentExchangePayload(fs::LabExperimentResult{});
+        }
+        // Portable metadata-only case bundle parsing/integrity/signature verification is pure and
+        // read-only; hostile bundle shapes must never trigger file writes or crashes.
+        {
+            QString berr;
+            const fs::CaseBundleVerification bv = fs::verifyCaseBundleBytes(bytes, fs::CaseBundleVerificationOptions{}, &berr);
+            (void)fs::caseBundleVerificationToJson(bv);
+        }
+        // Evidence manifest parsing/signature verification over hostile signature metadata.
+        {
+            QString merr;
+            const fs::EvidenceManifest manifest = fs::evidenceManifestFromJson(bytes, &merr);
+            if (manifest.schema == QString::fromLatin1(fs::kEvidenceManifestSchema)) {
+                const QHash<QString, QByteArray> empty;
+                (void)fs::verifyEvidenceManifest(manifest, empty);
+                (void)fs::verifyEvidenceManifestSignature(manifest, bytes.left(4096));
+            }
+        }
+        // Campaign manifest/result parsing and bounded estimation/regression analysis from hostile JSON.
+        {
+            const QJsonDocument jd = QJsonDocument::fromJson(bytes);
+            if (jd.isObject()) {
+                QString cerr;
+                const fs::LabCampaignManifest cm = fs::labCampaignManifestFromJson(jd.object(), &cerr);
+                (void)fs::validateLabCampaignManifest(cm, &cerr);
+                (void)fs::estimateLabCampaignResources(cm, &cerr);
+                const fs::LabCampaignResult cr = fs::labCampaignResultFromJson(jd.object(), &cerr);
+                (void)fs::compareLabCampaignResults(cr, cr);
+                if (cm.schema == QString::fromLatin1(fs::kCampaignSchema) && cr.schema == QString::fromLatin1(fs::kCampaignResultSchema))
+                    (void)fs::analyzeLabCampaignRegression(cm, cr);
+                (void)fs::buildFirmwareChangeImpact(jd.object(), QString(), QString(), {}, {}, {}, {});
+            }
+        }
         auto source = std::make_shared<fs::VectorByteSource>(bytes, "fuzz-input");
 
         fs::ParseOptions options;

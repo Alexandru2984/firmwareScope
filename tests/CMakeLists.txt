@@ -127,6 +127,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
         ${CMAKE_SOURCE_DIR}/src/app/AppController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ResearchController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/LabController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/ForensicsController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
         ${CMAKE_SOURCE_DIR}/src/app/HexView.cpp

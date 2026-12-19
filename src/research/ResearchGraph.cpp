@@ -881,6 +881,196 @@ ResearchGraphResult buildResearchKnowledgeGraph(const ResearchGraphInputs &input
                     n->metadata.insert(QStringLiteral("contradictoryEvidence"), QJsonArray::fromStringList(f.contradictions.mid(0, 16)));
         }
     }
+    // 0.9.0: imported observations, investigation cases, hypotheses/findings and experiment campaigns.
+    if (corpusPtr) {
+        const QVector<CorpusObservationRecord> observations = corpusPtr->observations({}, {}, {}, 512, 0);
+        for (const CorpusObservationRecord &obs : observations) {
+            token.throwIfCancelled();
+            ResearchGraphNode on;
+            on.id = QStringLiteral("observation:") + obs.sha256;
+            on.type = obs.documentType == QStringLiteral("platform_inventory") ? QStringLiteral("hardware_platform_observation")
+                                                                               : (obs.documentType == QStringLiteral("virtual_laboratory_observation") ? QStringLiteral("virtual_laboratory_observation")
+                                                                                                                                                       : (obs.documentType == QStringLiteral("telemetry_window") ? QStringLiteral("telemetry_window_observation")
+                                                                                                                                                                                                                 : (obs.documentType == QStringLiteral("incident_summary") ? QStringLiteral("incident_summary")
+                                                                                                                                                                                                                                                                           : (obs.documentType == QStringLiteral("benchmark_metadata") ? QStringLiteral("benchmark_summary")
+                                                                                                                                                                                                                                                                                                                                       : (obs.documentType == QStringLiteral("acpi_observations") || obs.documentType == QStringLiteral("smbios_observations")
+                                                                                                                                                                                                                                                                                                                                              ? QStringLiteral("platform_observation")
+                                                                                                                                                                                                                                                                                                                                              : QStringLiteral("external_metadata_observation"))))));
+            on.label = (obs.productName.isEmpty() ? obs.documentId : obs.productName).left(200);
+            on.firmwareSha = obs.firmwareSha;
+            on.provenance = trGraph("Imported metadata-only observation document %1 (%2), source kind recorded by provenance, synthetic=%3").arg(obs.documentId.left(80), obs.documentType.left(48)).arg(obs.synthetic ? QStringLiteral("true") : QStringLiteral("false"));
+            on.evidenceClass = QStringLiteral("observed_metadata");
+            on.metadata = QJsonObject{
+                {QStringLiteral("documentSha256"), obs.sha256},
+                {QStringLiteral("documentId"), obs.documentId.left(128)},
+                {QStringLiteral("documentType"), obs.documentType.left(64)},
+                {QStringLiteral("observationDomain"), obs.observationDomain.left(96)},
+                {QStringLiteral("synthetic"), obs.synthetic},
+                {QStringLiteral("sourceId"), obs.sourceId.left(160)},
+                {QStringLiteral("manufacturer"), obs.manufacturer.left(256)},
+                {QStringLiteral("productName"), obs.productName.left(256)},
+                {QStringLiteral("boardProduct"), obs.boardProduct.left(256)},
+                {QStringLiteral("observedAt"), obs.observedAt.left(64)},
+                {QStringLiteral("firmwareSha256"), obs.firmwareSha.left(64)},
+            };
+            if (!gb.addNode(on))
+                break;
+            const QString fwId = QStringLiteral("firmware:") + obs.firmwareSha;
+            if (!obs.firmwareSha.isEmpty() && gb.hasNode(fwId))
+                gb.addEdge(on.id, fwId, QStringLiteral("references_firmware_metadata"),
+                           trGraph("Imported observation metadata records this firmware SHA-256; association is recorded metadata, not verified physical identity or execution"), QStringLiteral("observed_metadata"),
+                           QJsonObject{{QStringLiteral("firmwareSha256"), obs.firmwareSha.left(64)}});
+            const QString expNodeId = QStringLiteral("lab_experiment:") + labSafeName(obs.sourceId, 64);
+            if (obs.documentType == QStringLiteral("virtual_laboratory_observation") && gb.hasNode(expNodeId))
+                gb.addEdge(on.id, expNodeId, QStringLiteral("records_virtual_experiment"),
+                           trGraph("Virtual observation document originates from a recorded isolated virtual experiment; guest metadata remains domain-labelled"), QStringLiteral("observed_metadata"));
+        }
+        const QVector<InvestigationCaseRecord> cases = corpusPtr->investigationCases({}, {}, 256, 0);
+        for (const InvestigationCaseRecord &c : cases) {
+            token.throwIfCancelled();
+            ResearchGraphNode cn;
+            cn.id = QStringLiteral("case:") + c.id;
+            cn.type = QStringLiteral("investigation_case");
+            cn.label = c.title.left(200);
+            cn.provenance = trGraph("Analyst-authored investigation case metadata (status '%1'); not a parser fact").arg(c.status.left(32));
+            cn.evidenceClass = QStringLiteral("user_defined");
+            cn.metadata = QJsonObject{{QStringLiteral("caseId"), c.id.left(128)}, {QStringLiteral("status"), c.status.left(32)}, {QStringLiteral("description"), c.description.left(600)}, {QStringLiteral("createdAt"), c.createdAt.left(64)}, {QStringLiteral("modifiedAt"), c.modifiedAt.left(64)}};
+            if (!gb.addNode(cn))
+                break;
+            for (const QJsonValue &fv : c.metadata.value(QStringLiteral("firmwareSha256List")).toArray()) {
+                const QString fws = fv.toString();
+                const QString fwId = QStringLiteral("firmware:") + fws;
+                if (gb.hasNode(fwId))
+                    gb.addEdge(cn.id, fwId, QStringLiteral("case_references_firmware"),
+                               trGraph("Case metadata explicitly associates this firmware digest; association is user-recorded"), QStringLiteral("user_defined"));
+            }
+            const QVector<CaseEvidenceRecord> evidence = corpusPtr->caseEvidence(c.id);
+            for (const CaseEvidenceRecord &e : evidence.mid(0, 128)) {
+                const QString eid = QStringLiteral("case_evidence:") + labSafeName(c.id, 40) + QLatin1Char(':') + labSafeName(e.id, 64);
+                ResearchGraphNode en;
+                en.id = eid;
+                en.type = QStringLiteral("evidence_reference");
+                en.label = e.title.left(200);
+                en.artifactSha = e.sha256;
+                en.provenance = trGraph("Case evidence reference (%1, domain %2); availability '%3', resolved in corpus=%4; analyst/imported reference, not proof of factual correctness")
+                                    .arg(e.kind.left(48), e.domain.left(64), e.availability.left(32))
+                                    .arg(e.resolvedInCorpus ? QStringLiteral("true") : QStringLiteral("false"));
+                en.evidenceClass = QStringLiteral("observed_metadata");
+                en.metadata = QJsonObject{{QStringLiteral("evidenceId"), e.id.left(128)}, {QStringLiteral("kind"), e.kind.left(64)}, {QStringLiteral("observationDomain"), e.domain.left(96)}, {QStringLiteral("sha256"), e.sha256.left(64)}, {QStringLiteral("sourceRef"), e.sourceRef.left(256)}, {QStringLiteral("availability"), e.availability.left(32)}, {QStringLiteral("resolvedInCorpus"), e.resolvedInCorpus}, {QStringLiteral("resolutionDetail"), e.resolutionDetail.left(400)}};
+                if (!gb.addNode(en))
+                    break;
+                gb.addEdge(cn.id, eid, QStringLiteral("contains_evidence_reference"),
+                           trGraph("Evidence reference is associated with this investigation case"), QStringLiteral("user_defined"));
+                QString targetId;
+                if (!e.sha256.isEmpty()) {
+                    if (gb.hasNode(QStringLiteral("observation:") + e.sha256))
+                        targetId = QStringLiteral("observation:") + e.sha256;
+                    else if (gb.hasNode(QStringLiteral("firmware:") + e.sha256))
+                        targetId = QStringLiteral("firmware:") + e.sha256;
+                }
+                if (!targetId.isEmpty())
+                    gb.addEdge(eid, targetId, QStringLiteral("references_recorded_artifact"),
+                               trGraph("Evidence reference digest matches an indexed firmware/observation record in this corpus; availability/integrity are reported separately"), QStringLiteral("observed_metadata"));
+            }
+            const QVector<CaseHypothesisRecord> hypotheses = corpusPtr->caseHypotheses(c.id);
+            QSet<QString> hypothesisIds;
+            for (const CaseHypothesisRecord &h : hypotheses.mid(0, 128)) {
+                const QString hid = QStringLiteral("hypothesis:") + labSafeName(c.id, 40) + QLatin1Char(':') + labSafeName(h.id, 64);
+                hypothesisIds.insert(h.id);
+                ResearchGraphNode hn;
+                hn.id = hid;
+                hn.type = QStringLiteral("hypothesis");
+                hn.label = h.title.left(200);
+                hn.provenance = trGraph("Analyst-authored hypothesis (%1); distinct from established observation").arg(h.status.left(32));
+                hn.evidenceClass = QStringLiteral("user_defined");
+                hn.metadata = QJsonObject{{QStringLiteral("hypothesisId"), h.id.left(128)}, {QStringLiteral("status"), h.status.left(32)}, {QStringLiteral("statement"), h.statement.left(800)}};
+                if (!gb.addNode(hn))
+                    break;
+                gb.addEdge(cn.id, hid, QStringLiteral("contains_hypothesis"),
+                           trGraph("Hypothesis belongs to this investigation case"), QStringLiteral("user_defined"));
+            }
+            const QVector<CaseFindingRecord> findings = corpusPtr->caseFindings(c.id);
+            for (const CaseFindingRecord &f : findings.mid(0, 128)) {
+                const QString fid = QStringLiteral("finding:") + labSafeName(c.id, 40) + QLatin1Char(':') + labSafeName(f.id, 64);
+                ResearchGraphNode fn;
+                fn.id = fid;
+                fn.type = QStringLiteral("finding");
+                fn.label = f.title.left(200);
+                fn.provenance = trGraph("Case finding classification '%1' (analyst-authored or derived interpretation, not parser fact unless labelled)").arg(f.classification.left(64));
+                fn.evidenceClass = QStringLiteral("user_defined");
+                fn.metadata = QJsonObject{{QStringLiteral("findingId"), f.id.left(128)}, {QStringLiteral("classification"), f.classification.left(64)}, {QStringLiteral("statement"), f.statement.left(800)}, {QStringLiteral("hypothesisId"), f.hypothesisId.left(128)}};
+                if (!gb.addNode(fn))
+                    break;
+                gb.addEdge(cn.id, fid, QStringLiteral("contains_finding"),
+                           trGraph("Finding belongs to this investigation case"), QStringLiteral("user_defined"));
+                if (!f.hypothesisId.isEmpty() && hypothesisIds.contains(f.hypothesisId)) {
+                    const QString hid = QStringLiteral("hypothesis:") + labSafeName(c.id, 40) + QLatin1Char(':') + labSafeName(f.hypothesisId, 64);
+                    if (gb.hasNode(hid))
+                        gb.addEdge(fid, hid, QStringLiteral("evaluates_hypothesis"),
+                                   trGraph("Finding is recorded as evaluating this hypothesis"), QStringLiteral("user_defined"));
+                }
+            }
+            const QVector<CaseEvidenceLinkRecord> links = corpusPtr->caseEvidenceLinks(c.id);
+            for (const CaseEvidenceLinkRecord &l : links.mid(0, 512)) {
+                const QString eid = QStringLiteral("case_evidence:") + labSafeName(c.id, 40) + QLatin1Char(':') + labSafeName(l.evidenceId, 64);
+                const QString sid = (l.subjectKind == QStringLiteral("hypothesis") ? QStringLiteral("hypothesis:") : QStringLiteral("finding:")) + labSafeName(c.id, 40) + QLatin1Char(':') + labSafeName(l.subjectId, 64);
+                const QString et = l.relation == QStringLiteral("supporting") ? QStringLiteral("supported_by_evidence")
+                                                                              : (l.relation == QStringLiteral("contradicting") ? QStringLiteral("contradicted_by_evidence") : QStringLiteral("contextual_evidence_link"));
+                gb.addEdge(sid, eid, et,
+                           trGraph("Analyst-linked evidence (%1 relation); link is user-authored interpretation, not proof of causation or factual correctness").arg(l.relation.left(24)),
+                           QStringLiteral("user_defined"), QJsonObject{{QStringLiteral("relation"), l.relation.left(24)}, {QStringLiteral("note"), l.note.left(400)}});
+            }
+        }
+        const QVector<CorpusCampaignRecord> campaigns = corpusPtr->campaigns({}, {}, 128, 0);
+        for (const CorpusCampaignRecord &camp : campaigns) {
+            token.throwIfCancelled();
+            ResearchGraphNode cn;
+            cn.id = QStringLiteral("campaign:") + labSafeName(camp.id, 96);
+            cn.type = QStringLiteral("experiment_campaign");
+            cn.label = camp.name.left(200);
+            cn.provenance = trGraph("Recorded experiment campaign (%1) with manifest digest %2; bounded virtual observations only").arg(camp.state.left(32), camp.manifestSha256.left(16));
+            cn.evidenceClass = QStringLiteral("tool_output");
+            cn.metadata = QJsonObject{{QStringLiteral("campaignId"), camp.id.left(128)}, {QStringLiteral("state"), camp.state.left(32)}, {QStringLiteral("schema"), camp.schema.left(128)}, {QStringLiteral("manifestSha256"), camp.manifestSha256.left(64)}, {QStringLiteral("updatedAt"), camp.updatedAt.left(64)}};
+            if (!gb.addNode(cn))
+                break;
+            const QJsonArray items = camp.result.value(QStringLiteral("items")).toArray();
+            int itemCount = 0;
+            for (const QJsonValue &iv : items) {
+                if (++itemCount > 64)
+                    break;
+                const QJsonObject it = iv.toObject();
+                const QString expId = it.value(QStringLiteral("experimentId")).toString();
+                const QString labId = QStringLiteral("lab_experiment:") + labSafeName(expId, 64);
+                if (!expId.isEmpty()) {
+                    QString expNodeId = labId;
+                    if (!gb.hasNode(labId)) {
+                        expNodeId = QStringLiteral("virtual_experiment:") + labSafeName(expId, 64);
+                        ResearchGraphNode ven;
+                        ven.id = expNodeId;
+                        ven.type = QStringLiteral("virtual_experiment");
+                        ven.label = trGraph("Campaign experiment %1").arg(expId.left(100));
+                        ven.provenance = trGraph("Recorded campaign item for isolated virtual experiment; cached=%1 executionMode=%2").arg(it.value(QStringLiteral("cached")).toBool() ? QStringLiteral("true") : QStringLiteral("false"), it.value(QStringLiteral("executionMode")).toString().left(24));
+                        ven.evidenceClass = QStringLiteral("tool_output");
+                        ven.metadata = QJsonObject{{QStringLiteral("experimentId"), expId.left(160)}, {QStringLiteral("state"), it.value(QStringLiteral("state")).toString().left(32)}, {QStringLiteral("cached"), it.value(QStringLiteral("cached")).toBool(false)}, {QStringLiteral("executionMode"), it.value(QStringLiteral("executionMode")).toString().left(24)}, {QStringLiteral("firmwareCodeSha256"), it.value(QStringLiteral("firmwareCodeSha256")).toString().left(64)}};
+                        if (gb.hasNode(expNodeId) || gb.addNode(ven)) {
+                            gb.addEdge(cn.id, expNodeId, QStringLiteral("contains_experiment"),
+                                       trGraph("Campaign item references this recorded isolated experiment (cached=%1, executionMode=%2)").arg(it.value(QStringLiteral("cached")).toBool() ? QStringLiteral("true") : QStringLiteral("false"), it.value(QStringLiteral("executionMode")).toString().left(24)),
+                                       QStringLiteral("tool_output"));
+                        }
+                    } else {
+                        gb.addEdge(cn.id, labId, QStringLiteral("contains_experiment"),
+                                   trGraph("Campaign item references this recorded isolated experiment (cached=%1, executionMode=%2)").arg(it.value(QStringLiteral("cached")).toBool() ? QStringLiteral("true") : QStringLiteral("false"), it.value(QStringLiteral("executionMode")).toString().left(24)),
+                                   QStringLiteral("tool_output"));
+                    }
+                }
+                const QString fwSha = it.value(QStringLiteral("firmwareCodeSha256")).toString();
+                const QString fwId = QStringLiteral("firmware:") + fwSha;
+                if (!fwSha.isEmpty() && gb.hasNode(fwId))
+                    gb.addEdge(cn.id, fwId, QStringLiteral("campaign_firmware_metadata"),
+                               trGraph("Campaign manifest records this firmware artifact digest; virtual experiment use is isolated guest observation, not physical deployment"), QStringLiteral("observed_metadata"));
+            }
+        }
+    }
     ResearchGraphResult result = gb.finish(limitation, failResult.warnings);
     result.totalKnownFirmwares = totalFirmwares;
     if (!opts.focusNodeId.trimmed().isEmpty()) {

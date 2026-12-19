@@ -1,5 +1,11 @@
 # Third-Party Components and Provenance
 
+## 0.9.0 dependencies and provenance
+
+- No new mandatory third-party dependency was added for 0.9.0. The forensics core uses the existing Qt 6 JSON/translation facilities, SQLite via Qt `QSQLITE`, OpenSSL 3 `libcrypto` (existing EVP Ed25519/Ed25519 PEM parsing only; no new crypto library or algorithm), and existing Capstone/lzma/zlib/zstd stack. CI dependency packages are unchanged.
+- `openssl` CLI is used only by `tools/run_forensics_cli_acceptance.py` to generate an ephemeral throwaway Ed25519 test key locally; no CLI key is stored/committed and the binary does not shell out to `openssl`. No automatic key management/network trust was added.
+- Optional QEMU/OVMF/EDK II/iasl/MinGW/Ollama/Ghidra tools remain external user-provided executables with the licenses/limits documented below. No HardwareScope code, Rust crate, binary or vendor data is vendored or linked; interop fixtures are original synthetic JSON and the schema is repository-owned. No QEMU/OVMF/EDK II binaries or vendor firmware are packaged.
+
 ## 0.6.0 embedded provenance, conflicts and cross-version deltas
 
 - `analyzeEmbeddedComponents` maps embedded Linux evidence into the same component inventory model with stable `evidenceIds` linking node indexes, paths, package manifest records, ELF imported/exported symbol markers, `DT_NEEDED` libraries and static config text. Evidence details carry provenance, confidence and source path.

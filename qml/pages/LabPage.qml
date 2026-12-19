@@ -14,6 +14,24 @@ Item {
     property var comparison: app.labComparisonInfo || ({})
     property var correlation: app.labCorrelationInfo || ({})
     property var dossier: app.labDossierInfo || ({})
+    property var campaignInfo: app.labCampaignInfo || ({})
+    property var campaigns: app.labCampaigns || []
+    property var campaignItems: app.labCampaignItems || []
+    property var campaignRegression: app.labCampaignRegression || ({})
+    property string campaignProfilePath: ""
+    property string campaignId: "lab-campaign-1"
+    property string campaignName: "OVMF virtual experiment campaign"
+    property string campaignVariantSpecs: "reference:reference:1:256:2;instrumented:instrumented:1:256:1"
+    property int campaignConcurrency: 1
+    property int campaignMemoryBudget: 1024
+    property int campaignTimeoutBudget: 600000
+    property bool campaignUseCache: true
+    property bool campaignForceRerun: false
+    property bool campaignDryRun: false
+    property string campaignDir: ""
+    property string campaignCompareLeft: ""
+    property string campaignCompareRight: ""
+    property string campaignCorpusDir: ""
     property string workspaceText: app.labWorkspace || ""
     property string sourcePath: ""
     property string repositoryText: "https://github.com/tianocore/edk2.git"
@@ -60,6 +78,12 @@ Item {
             page.codePath = "/usr/share/OVMF/OVMF_CODE_4M.fd"
         if (app.labWorkspace && page.dossierOutput.length === 0)
             page.dossierOutput = app.labWorkspace + "/laboratory-dossier.json"
+        if (app.labWorkspace && page.campaignProfilePath.length === 0)
+            page.campaignProfilePath = app.labWorkspace + "/experiment-profile.json"
+        if (app.labWorkspace && page.campaignDir.length === 0)
+            page.campaignDir = app.labWorkspace + "/campaigns/" + page.campaignId
+        if (app.labWorkspace && page.campaignCorpusDir.length === 0)
+            page.campaignCorpusDir = app.labWorkspace + "/corpus"
     }
 
     Component.onCompleted: {
@@ -222,6 +246,7 @@ Item {
                         TabButton { text: qsTr("Experiment") }
                         TabButton { text: qsTr("Observations") }
                         TabButton { text: qsTr("Compare & Dossier") }
+                        TabButton { text: qsTr("Campaigns") }
                     }
 
                     StackLayout {
@@ -532,6 +557,107 @@ Item {
                                     Layout.fillWidth: true
                                     text: qsTr("Experimental firmware workflow: register trusted EDK II source → build/validate artifacts → statically analyze the artifact → isolate an experiment profile → run & capture evidence → correlate static/runtime → compare variants → export a reproducible dossier. Physical firmware development and flashing are out of scope.")
                                     color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
+                                }
+                            }
+                        }
+
+                        // Tab 4: bounded isolated experiment campaigns
+                        ScrollView {
+                            clip: true
+                            contentWidth: availableWidth
+                            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                            ColumnLayout {
+                                width: parent.width
+                                spacing: 6
+                                Text { text: qsTr("BOUNDED EXPERIMENT CAMPAIGNS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 4
+                                    TextField { Layout.fillWidth: true; text: page.campaignProfilePath; placeholderText: qsTr("Validated base experiment-profile JSON path"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignProfilePath = text }
+                                    TextField { Layout.preferredWidth: 130; text: page.campaignId; placeholderText: qsTr("Campaign id"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignId = text }
+                                    TextField { Layout.preferredWidth: 210; text: page.campaignName; placeholderText: qsTr("Campaign name"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignName = text }
+                                    TextField { Layout.preferredWidth: 70; text: page.campaignConcurrency; placeholderText: qsTr("Conc"); validator: IntValidator { bottom: 1; top: 4 } font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignConcurrency = parseInt(text) || 1 }
+                                    TextField { Layout.preferredWidth: 90; text: page.campaignMemoryBudget; placeholderText: qsTr("Mem MiB"); validator: IntValidator { bottom: 128; top: 16384 } font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignMemoryBudget = parseInt(text) || 1024 }
+                                    TextField { Layout.preferredWidth: 105; text: page.campaignTimeoutBudget; placeholderText: qsTr("Timeout ms"); validator: IntValidator { bottom: 1000; top: 172800000 } font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignTimeoutBudget = parseInt(text) || 600000 }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 4
+                                    TextField { Layout.fillWidth: true; text: page.campaignVariantSpecs; placeholderText: qsTr("Variant specs separated by ';' — label[:appVariant[:cpus[:memMiB[:repeats[:timeoutMs[:machine[:accel[:cpuModel[:entryMode]]]]]]]]]"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignVariantSpecs = text }
+                                    CheckBox { text: qsTr("Cache"); checked: page.campaignUseCache; onToggled: page.campaignUseCache = checked; font.family: app.theme.uiFont; font.pixelSize: 9; palette.windowText: app.theme.text }
+                                    CheckBox { text: qsTr("Force rerun"); checked: page.campaignForceRerun; onToggled: page.campaignForceRerun = checked; font.family: app.theme.uiFont; font.pixelSize: 9; palette.windowText: app.theme.text }
+                                    CheckBox { text: qsTr("Plan only"); checked: page.campaignDryRun; onToggled: page.campaignDryRun = checked; font.family: app.theme.uiFont; font.pixelSize: 9; palette.windowText: app.theme.text }
+                                    TechButton { text: qsTr("Create campaign"); primary: true; small: true; enabled: page.campaignProfilePath.length > 0 && page.campaignId.length > 0 && page.info.state !== "running"; onClicked: { app.labCreateCampaign(page.campaignProfilePath, page.campaignId, page.campaignName, page.campaignVariantSpecs, page.campaignConcurrency, page.campaignMemoryBudget, page.campaignTimeoutBudget, page.campaignUseCache, page.campaignForceRerun); page.campaignDir = app.labWorkspace + "/campaigns/" + page.campaignId } }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 4
+                                    TextField { Layout.fillWidth: true; text: page.campaignDir; placeholderText: qsTr("Campaign directory (workspace/campaigns/<id>)"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignDir = text }
+                                    TextField { Layout.preferredWidth: 190; text: page.campaignCorpusDir; placeholderText: qsTr("Optional corpus for campaign metadata"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignCorpusDir = text }
+                                    TechButton { text: page.campaignDryRun ? qsTr("Plan campaign") : qsTr("Run campaign"); primary: true; small: true; enabled: page.campaignDir.length > 0 && page.info.state !== "running"; onClicked: app.labRunCampaign(page.campaignDir, page.campaignConcurrency, page.campaignForceRerun, page.campaignDryRun, page.campaignCorpusDir) }
+                                    TechButton { text: qsTr("Load results"); small: true; enabled: page.campaignDir.length > 0 && page.info.state !== "running"; onClicked: app.labLoadCampaign(page.campaignDir) }
+                                    TechButton { text: qsTr("Cancel campaign"); danger: true; small: true; enabled: page.info.state === "running"; onClicked: app.labCancel() }
+                                    TechButton { text: qsTr("Reconcile interrupted"); small: true; enabled: page.campaignDir.length > 0 && page.info.state !== "running"; onClicked: app.labReconcileCampaign(page.campaignDir) }
+                                    TechButton { text: qsTr("Refresh list"); small: true; onClicked: app.labRefreshCampaigns() }
+                                }
+                                Text {
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    text: (page.campaignInfo && Object.keys(page.campaignInfo).length > 0)
+                                          ? qsTr("Campaign: %1 · state %2 · %3
+%4
+%5").arg(page.campaignInfo.campaignId || "").arg(page.campaignInfo.state || "").arg(page.clip(page.campaignInfo.message || "", 260)).arg(page.clip(page.campaignInfo.error || "", 240)).arg(page.campaignInfo.estimate ? qsTr("Estimate: %1 experiment(s), peak %2 MiB / budget %3 MiB, max duration %4 ms / budget %5 ms, disk %6 / budget %7 bytes.").arg(page.campaignInfo.estimate.experimentCount || 0).arg(page.campaignInfo.estimate.peakMemoryMiB || 0).arg(page.campaignInfo.estimate.memoryBudgetMiB || 0).arg(page.campaignInfo.estimate.estimatedMaxDurationMs || 0).arg(page.campaignInfo.estimate.timeoutBudgetMs || 0).arg(page.campaignInfo.estimate.estimatedDiskBytes || 0).arg(page.campaignInfo.estimate.diskBudgetBytes || 0) : "")
+                                          : qsTr("No campaign loaded. Campaign creation validates the base profile, bounded variants, concurrency/memory/timeout/disk budgets before execution; all experiments use existing isolated QEMU/OVMF trust and cleanup restrictions.")
+                                    color: (page.campaignInfo && page.campaignInfo.ok === false) ? app.theme.danger : app.theme.muted
+                                    font.family: app.theme.monoFont; font.pixelSize: 9
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true; Layout.preferredHeight: 96; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
+                                    ListView {
+                                        anchors.fill: parent; anchors.margins: 4; clip: true; spacing: 2
+                                        model: page.campaignItems
+                                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                                        delegate: Rectangle {
+                                            width: ListView.view.width; height: 28; radius: 3; color: app.theme.surface2
+                                            Text {
+                                                anchors.fill: parent; anchors.margins: 4; verticalAlignment: Text.AlignVCenter
+                                                text: "#" + (modelData.index !== undefined ? modelData.index : "") + " " + (modelData.variantLabel || "") + " r" + (modelData.repeatIndex || 0) + " · " + (modelData.state || "") + " · " + (modelData.executionMode || "") + (modelData.cached ? " (cached, historical)" : "") + " · markers " + (modelData.markersFound || []).join(",") + " · ACPI " + (modelData.acpiSignatures || []).length + " · SMBIOS " + (modelData.smbiosStructureTypes || []).length + " · " + (modelData.durationMs || 0) + " ms"
+                                                color: modelData.state === "completed" ? app.theme.text : app.theme.warning
+                                                font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight
+                                            }
+                                        }
+                                    }
+                                }
+                                Text {
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    text: (page.campaignRegression && Object.keys(page.campaignRegression).length > 0)
+                                          ? qsTr("Regression matrix (virtual observations only): baseline #%1 · compared %2 · no difference %3 · nondeterministic %4 · semantic difference %5 · configuration difference %6 · observed regression candidates %7 · failed %8.
+%9")
+                                            .arg((page.campaignRegression.baselineItemIndex !== undefined && page.campaignRegression.baselineItemIndex >= 0) ? page.campaignRegression.baselineItemIndex : "none")
+                                            .arg(((page.campaignRegression.summary || {}).comparedItems) || 0).arg(((page.campaignRegression.summary || {}).noObservedDifference) || 0).arg(((page.campaignRegression.summary || {}).nondeterministicDifference) || 0)
+                                            .arg(((page.campaignRegression.summary || {}).semanticDifference) || 0).arg(((page.campaignRegression.summary || {}).configurationDifference) || 0)
+                                            .arg(((page.campaignRegression.summary || {}).observedRegression) || 0).arg(((page.campaignRegression.summary || {}).failedExperiment) || 0)
+                                            .arg((page.campaignRegression.limitations || [])[0] || "")
+                                          : qsTr("Regression matrix separates semantic marker/phase/ACPI/SMBIOS/memory/NVRAM summary differences from nondeterministic timing and from configuration differences. It never claims a firmware bug or physical behavior.")
+                                    color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 4
+                                    TextField { Layout.fillWidth: true; text: page.campaignCompareLeft; placeholderText: qsTr("Left campaign directory"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignCompareLeft = text }
+                                    TextField { Layout.fillWidth: true; text: page.campaignCompareRight; placeholderText: qsTr("Right campaign directory"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignCompareRight = text }
+                                    TechButton { text: qsTr("Compare campaigns"); small: true; enabled: page.campaignCompareLeft.length > 0 && page.campaignCompareRight.length > 0 && page.info.state !== "running"; onClicked: app.labCompareCampaigns(page.campaignCompareLeft, page.campaignCompareRight) }
+                                }
+                                Text {
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    text: (page.campaignInfo && page.campaignInfo.comparison) ? qsTr("Campaign comparison: %1 · semantic differences %2 · nondeterministic %3 · configuration differences %4 · same semantic summary %5 · failed/incomplete %6. Cached items remain historical observations.").arg((page.campaignInfo.comparison.summary || {}).compared || 0).arg((page.campaignInfo.comparison.summary || {}).semanticDifference || 0).arg((page.campaignInfo.comparison.summary || {}).nondeterministicDifference || 0).arg((page.campaignInfo.comparison.summary || {}).configurationDifference || 0).arg((page.campaignInfo.comparison.summary || {}).sameSemanticSummary || 0).arg((page.campaignInfo.comparison.summary || {}).failedOrIncomplete || 0) : qsTr("No campaign comparison loaded.")
+                                    color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9
+                                }
+                                Text { text: qsTr("RECORDED CAMPAIGNS IN WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                Repeater {
+                                    model: page.campaigns
+                                    Rectangle {
+                                        Layout.fillWidth: true; height: 32; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
+                                        RowLayout { anchors.fill: parent; anchors.margins: 4; spacing: 6
+                                            Text { Layout.fillWidth: true; text: (modelData.campaignId || "") + " · " + (modelData.state || "") + " · " + (modelData.completedExperiments || 0) + "/" + (modelData.totalExperiments || 0) + " completed · failed " + (modelData.failedExperiments || 0) + " · cached " + (modelData.cachedExperiments || 0) + " · " + page.clip(modelData.campaignDir || "", 120); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                            TechButton { text: qsTr("Load"); small: true; onClicked: { page.campaignDir = modelData.campaignDir; app.labLoadCampaign(modelData.campaignDir) } }
+                                        }
+                                    }
                                 }
                             }
                         }

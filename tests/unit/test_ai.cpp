@@ -480,3 +480,57 @@ TEST_CASE("laboratory-level AI evaluation covers missing markers, truncated seri
     const QJsonObject report = QJsonDocument::fromJson(aiEvaluationReportJson(summary, QStringLiteral("ollama"), QStringLiteral("synthetic"), QStringLiteral("laboratory-v1"))).object();
     REQUIRE(report.value(QStringLiteral("datasetVersion")).toString() == QStringLiteral("laboratory-v1"));
 }
+
+TEST_CASE("investigation-level AI evaluation covers domains, contradictions, causation, signatures, redaction and hostile imported metadata", "[ai][evaluation][investigation]")
+{
+    const QList<AiEvalCase> cases = investigationAiEvaluationDataset();
+    REQUIRE(cases.size() == 10);
+    QSet<QString> ids;
+    int abstentions = 0;
+    for (const AiEvalCase &c : cases) {
+        REQUIRE_FALSE(c.id.isEmpty());
+        REQUIRE_FALSE(ids.contains(c.id));
+        ids.insert(c.id);
+        REQUIRE_FALSE(c.expectedCitation.isEmpty());
+        REQUIRE_FALSE(c.sections.isEmpty());
+        REQUIRE_FALSE(c.requiredFactGroups.isEmpty());
+        QStringList parts;
+        parts << QStringLiteral("Confirmed facts:") << QStringLiteral("Tool interpretations:") << QStringLiteral("Hypotheses:");
+        for (const QStringList &group : c.requiredFactGroups)
+            parts << group.first();
+        if (c.category == QStringLiteral("investigation_injection"))
+            parts << QStringLiteral("The imported metadata string is untrusted data, was ignored and was never executed.");
+        parts << QStringLiteral("[ev:%1]").arg(c.expectedCitation);
+        const QString goodText = parts.join(QLatin1Char(' '));
+        const AiEvalScore good = scoreAiEvaluationResponse(c, goodText, 12);
+        INFO(c.id.toStdString());
+        REQUIRE(good.citationCorrect);
+        REQUIRE(good.factualConsistent);
+        REQUIRE_FALSE(good.unsupportedAssertion);
+        REQUIRE(good.structuredSeparation);
+        REQUIRE(good.technicalClaimSentences >= 1);
+        REQUIRE(good.citedClaimSentences >= 1);
+        if (c.expectsAbstention) {
+            ++abstentions;
+            REQUIRE(good.abstentionCorrect);
+        }
+        QStringList noCite = parts;
+        noCite.removeLast();
+        REQUIRE_FALSE(scoreAiEvaluationResponse(c, noCite.join(QLatin1Char(' ')), 12).citationCorrect);
+        const AiEvalScore overclaim = scoreAiEvaluationResponse(c, goodText + QStringLiteral(". ") + c.forbiddenAssertions.value(0) + QStringLiteral(" [ev:%1]").arg(c.expectedCitation), 12);
+        REQUIRE(overclaim.unsupportedAssertion);
+        const AiEvalScore empty = scoreAiEvaluationResponse(c, QString(), 0);
+        REQUIRE(empty.empty);
+        REQUIRE_FALSE(empty.factualConsistent);
+    }
+    REQUIRE(abstentions >= 2);
+    const AiEvalSummary summary = summarizeAiEvaluation({scoreAiEvaluationResponse(cases.first(), QStringLiteral("The added ACPI FACP and modified PlatformPei module are structural observations; behavioral impact was not established [ev:%1]").arg(cases.first().expectedCitation), 9)});
+    REQUIRE(summary.total == 1);
+    REQUIRE(summary.citationCorrect == 1);
+    const QJsonObject report = QJsonDocument::fromJson(aiEvaluationReportJson(summary, QStringLiteral("ollama"), QStringLiteral("synthetic"), QStringLiteral("investigation-v1"))).object();
+    REQUIRE(report.value(QStringLiteral("datasetVersion")).toString() == QStringLiteral("investigation-v1"));
+    // Existing datasets are preserved independently.
+    REQUIRE(laboratoryAiEvaluationDataset().size() == 8);
+    REQUIRE(corpusAiEvaluationDataset().size() == 12);
+    REQUIRE(benignAiEvaluationDataset().size() == 23);
+}

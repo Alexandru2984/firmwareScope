@@ -1,3 +1,37 @@
+# Implementation Report — FirmwareScope 0.9.0
+
+## 0.9.0 implementation summary
+
+FirmwareScope 0.9.0 extends the verified 0.8.0 static/research/laboratory baseline (`ae22b16`) into an offline, evidence-driven comparative forensics platform. All 0.8.0/earlier functionality, project schema v4, existing CLI schemas/exit codes and offline/read-only boundaries are preserved.
+
+### Modules delivered
+
+| Module | Files | Responsibility |
+| --- | --- | --- |
+| Exchange contract | `src/forensics/ForensicsTypes.h`, `InteropExchange.{h,cpp}`, `schemas/interop/hardwarescope-exchange-v1.schema.json`, `tests/fixtures/interop/*` | `firmwarescope.hardwarescope.exchange.v1` envelope/10 document types/7 domains, capability negotiation, bounded validation/diagnostics, canonical JSON, legacy conversion, builders/projections, synthetic fixtures/schema |
+| Platform forensics | `src/forensics/PlatformForensics.{h,cpp}` | snapshots from exchange/lab/static/corpus, identity resolution with explanations, discrepancy matrix, domain separation, source-spec resolver |
+| Evidence integrity | `src/forensics/EvidenceIntegrity.{h,cpp}` | canonical manifests/digests/per-entry verification, OpenSSL EVP Ed25519 signing/verification, explicit trusted/known key states, deterministic redaction/preview before digests |
+| Cases/bundles/reports | `src/forensics/CaseWorkflow.{h,cpp}` | case full view/timeline, JSON/Markdown/escaped-HTML reports, portable metadata-only case bundle v2 with manifest/signature/redaction-consistent digests, standalone verify/inspect, transactional import and verification records |
+| Change impact | `src/forensics/ChangeImpact.{h,cpp}` | 10-domain structural change-impact projection over semantic comparison + deltas with explicit potential-relevance and limitations separation |
+| Persistence | `src/forensics/CorpusForensics.cpp`, `src/research/CorpusIndex.{h,cpp}` | additive transactional corpus schema v3 tables/indexes/migrations, observation dedupe/import/query/delete, campaign metadata, cases/evidence/hypotheses/findings/links, bundle verification history |
+| Campaigns | `src/lab/LabCampaign.{h,cpp}` | manifest/variant validation, resource estimates/budget guards, bounded thread scheduler/controls/cancellation/timeouts, atomic per-item persistence, deterministic cache entries with complete-only reuse/tamper checks, interruption reconciliation, regression matrix, result comparison |
+| Graph/AI/CLI | `src/research/ResearchGraph.{h,cpp}`, `src/ai/Ai.cpp`, `Evaluation.{h,cpp}`, `src/cli/ForensicsCli.{h,cpp}`, `Cli.cpp` | observation/case/evidence/hypothesis/finding/campaign graph nodes/edges; `investigation` prompts + 10-case `investigation-v1` dataset; complete CLI commands and `doctor --json` forensics capabilities |
+| GUI/QML | `src/app/ForensicsController.cpp`, `AppController.{h,cpp}`, `qml/pages/InvestigationPage.qml`, `qml/Main.qml`, `qml/pages/LabPage.qml`, `qml/pages/AssistantPage.qml` | Investigation Workbench (Cases & Evidence; Observations/Platform/Bundles), Laboratory Campaigns tab, assistant investigation scope, background jobs/cancellation/stale-result rejection |
+| Tools/tests | `tests/unit/test_forensics.cpp`, `tests/unit/test_ai.cpp`, `tests/qt/tst_gui.cpp`, `tests/fuzz/fuzz_firmware.cpp`, `tools/ForensicsWorkload.cpp`, `run_forensics_workload.py`, `run_forensics_cli_acceptance.py`, extended `run_real_qemu_acceptance.py` | unit/rubric/GUI/fuzz coverage, deterministic benchmark, synthetic/CLI acceptance and real campaign acceptance |
+
+### Local verification evidence
+
+- Debug/Release CTest **129 passed + 1 skipped of 130** each; Catch2 **123 cases / 8,638 assertions**; GUI **16 passed**; real QEMU acceptance passed.
+- ASan+UBSan **126 passed + 1 skipped of 127**; found/fixed OpenSSL private-key PEM temporary-buffer use-after-free. TSan **125 passed + 1 skipped of 126** (`integration:tst_ai` excluded, GUI off). libFuzzer **80,953 runs / 61 s**, 30 generated seeds including interop fixtures, no findings.
+- Release forensics workload median **883.6 ms**, CPU **882.8 ms**, peak RSS **36,640 KiB**, FDs 5→5, corpus DB 1,736,704 B, all invariant/cancellation checks passed.
+- Real QEMU 10.2.1/OVMF 2025.11 Release acceptance: reference/instrumented 1,421/1,436 ms, campaign 3 experiments (2 executed + 1 cached), regression classification 1 configuration + 1 semantic difference / 0 observed regression / 0 failed, explicit trust block/allow, timeout cleanup `timed_out`/`processCleanedUp=true` 3,340 ms.
+- CLI acceptance: all 8 valid/6 invalid fixtures, legacy conversion, observation import/dedupe/invalid rejection, platform 23-row matrix, impact 3 rows/10 domains, reports 11,825/9,377 B, redacted+signed bundle 130,725 B verify/inspect/tamper/import, campaign create/dry-run/status/regression/compare passed.
+- Live loopback Ollama `gemma3:4b` `investigation-v1`: 10/10 citation/factual, 0 unsupported, 0 empty, 2/2 abstention matches, median 1,509 ms.
+- Reproducible Release A/B hashes: `firmwareScope ba6cd93f17f42e3bad24663100773c7b193781f730300ee0cebdfabb15d6c5ce`, `firmware_workload 5aacb90ebc2279e5f5bc1866c73450392d1bf8b13fb89d9d2ea0ec7a7e3e45b6`, `firmware_forensics_workload c451c346f5c6b07cd23f5050154ff3d9526187a39a6251b4e7377c8209288455` (A=B, GUI ON, dependency prefix).
+- Localization **6,173 messages complete (0 unfinished)**; clang-format 18 clean. Package hash and actual remote CI run are recorded in `docs/checkpoint.md` after verification; see `docs/limitations.md` for honest boundaries.
+
+---
+
 # Implementation Report — FirmwareScope 0.8.0
 
 ## 0.8.0 implementation summary

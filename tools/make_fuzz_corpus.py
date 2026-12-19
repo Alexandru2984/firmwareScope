@@ -241,6 +241,12 @@ def main():
     hdr[4:8] = struct.pack(">I", crc)
     seeds["uimage_gzip_cpio"] = bytes(hdr) + gz
 
+    # Optional golden fixtures from the repository (exchange contracts, legacy conversion).
+    fixture_root = pathlib.Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "interop"
+    if fixture_root.is_dir():
+        for fixture in sorted(fixture_root.glob("*.json")):
+            seeds["interop_" + fixture.stem] = fixture.read_bytes()
+
     for name, data in seeds.items():
         (out / name).write_bytes(data)
     print(f"wrote {len(seeds)} fuzz seeds to {out}")

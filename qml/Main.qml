@@ -49,6 +49,7 @@ ApplicationWindow {
         { id: "components", label: qsTr("Components & SBOM"), code: "CB" },
         { id: "research", label: qsTr("Research Corpus"), code: "RS" },
         { id: "laboratory", label: qsTr("Virtual Firmware Lab"), code: "VL" },
+        { id: "investigation", label: qsTr("Investigation Workbench"), code: "IW" },
         { id: "knowledge", label: qsTr("Knowledge Explorer"), code: "KN" },
         { id: "reports", label: qsTr("Reports"), code: "RP" },
         { id: "ghidra", label: qsTr("Ghidra"), code: "GH" },
@@ -106,6 +107,7 @@ ApplicationWindow {
         case "components": return "pages/ComponentsPage.qml"
         case "research": return "pages/ResearchPage.qml"
         case "laboratory": return "pages/LabPage.qml"
+        case "investigation": return "pages/InvestigationPage.qml"
         case "knowledge": return "pages/KnowledgePage.qml"
         case "reports": return "pages/ReportsPage.qml"
         case "ghidra": return "pages/GhidraPage.qml"

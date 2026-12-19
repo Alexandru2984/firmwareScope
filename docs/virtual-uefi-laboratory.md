@@ -1,5 +1,7 @@
 # Virtual UEFI Research Laboratory (0.8.0)
 
+> **0.9.0 extension:** isolated experiment campaigns orchestrate repeated validated profiles/variants with bounded concurrency, resource budgets, deterministic cache reuse, interruption reconciliation and conservative regression matrices; see `docs/experiment-campaigns.md` and CLI `campaign ...`/Laboratory *Campaigns* tab. The 0.8.0 isolation/trust model below is unchanged. Real 0.9.0 Release acceptance added campaign creation/run (3 experiments: 2 executed + 1 cached, regression classification), explicit trust and timeout checks to `tools/run_real_qemu_acceptance.py`.
+
 FirmwareScope 0.8.0 adds an optional, offline virtual UEFI research laboratory on the verified 0.7.0 baseline (`298bacf`). It combines the existing static parsers and research corpus with managed QEMU/OVMF discovery, owner-authored UEFI laboratory applications, isolated QMP-monitored virtual-machine sessions, isolated virtual NVRAM inspection, guest-reported ACPI/SMBIOS/memory-map observations, static-to-runtime correlation, reproducible experiment comparison and metadata-only research dossiers.
 
 The laboratory **never executes proprietary or untrusted firmware**, performs no physical flashing, uses no physical device passthrough, no guest networking, no host filesystem sharing, no host EFI variable access and no privileged QEMU execution. Existing static analysis remains fully usable when QEMU, OVMF or EDK II are absent.

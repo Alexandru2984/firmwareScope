@@ -25,7 +25,8 @@ Item {
         { scope: "revision", label: qsTr("Revision comparison summary") },
         { scope: "graph", label: qsTr("Dependency node") },
         { scope: "string", label: qsTr("Selected string") },
-        { scope: "laboratory", label: qsTr("Laboratory observations") }
+        { scope: "laboratory", label: qsTr("Laboratory observations") },
+        { scope: "investigation", label: qsTr("Investigation case evidence") }
     ]
 
     PageHeader {

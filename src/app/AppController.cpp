@@ -6915,6 +6915,10 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         scopeTitle = trApp("Laboratory observations");
         return buildLaboratoryAssistantSections(QStringLiteral("laboratory"), scopeTitle, error);
     }
+    if (requestedLower == QStringLiteral("investigation")) {
+        scopeTitle = trApp("Investigation case evidence");
+        return buildInvestigationAssistantSections(scopeTitle, error);
+    }
     if (!doc || !doc->image_) {
         error = trApp("No firmware image is open.");
         return sections;
@@ -7812,11 +7816,16 @@ void AppController::askAssistant(const QString &scope)
     }
     ImageDocument *doc = activeDocument();
     const bool labScope = scope.trimmed().toLower() == QStringLiteral("laboratory");
+    const bool investigationScope = scope.trimmed().toLower() == QStringLiteral("investigation");
     QString title, error;
     QList<AiContextSection> sections;
     if (doc)
         sections = buildAssistantSections(scope, title, error);
-    else if (labScope) {
+    else if (investigationScope) {
+        sections = buildInvestigationAssistantSections(title, error);
+        labAssistantLabel_ = trApp("Investigation case evidence");
+        labAssistantSha_ = investigationArtifactSha_;
+    } else if (labScope) {
         sections = buildLaboratoryAssistantSections(scope, title, error);
         labAssistantLabel_ = trApp("Laboratory observations");
         labAssistantSha_.clear();
@@ -7969,8 +7978,10 @@ void AppController::sendAssistantMessage(const QString &text)
     }
     ImageDocument *doc = activeDocument();
     const bool labContext = assistantContextInfo_.value(QStringLiteral("scopeKey")).toString() == QStringLiteral("laboratory") || currentPage_ == QStringLiteral("laboratory");
+    const bool investigationContext = assistantContextInfo_.value(QStringLiteral("scopeKey")).toString() == QStringLiteral("investigation") || currentPage_ == QStringLiteral("investigation");
+    const bool noDocContext = labContext || investigationContext;
     const QString question = text.trimmed();
-    if (!doc && !labContext) {
+    if (!doc && !noDocContext) {
         aiLastError_ = trApp("No firmware image is open.");
         updateAssistantStatus();
         emit assistantChanged();
@@ -7988,6 +7999,8 @@ void AppController::sendAssistantMessage(const QString &text)
         QList<AiContextSection> sections;
         if (doc)
             sections = buildAssistantSections(QStringLiteral("summary"), title, error);
+        else if (investigationContext)
+            sections = buildInvestigationAssistantSections(title, error);
         else
             sections = buildLaboratoryAssistantSections(QStringLiteral("laboratory"), title, error);
         if (!error.isEmpty()) {
@@ -7996,12 +8009,12 @@ void AppController::sendAssistantMessage(const QString &text)
             emit assistantChanged();
             return;
         }
-        const QString artifactLabel = doc ? doc->name_ : trApp("Laboratory observations");
-        const QString artifactSha = doc ? doc->sha256_ : labAssistantSha_;
+        const QString artifactLabel = doc ? doc->name_ : (investigationContext ? trApp("Investigation case evidence") : trApp("Laboratory observations"));
+        const QString artifactSha = doc ? doc->sha256_ : (investigationContext ? investigationArtifactSha_ : labAssistantSha_);
         pendingCandidateSections_ = sections;
         pendingBundle_ = buildAssistantContext(title, artifactLabel, artifactSha, sections, aiContextBudget_);
         hasPendingBundle_ = true;
-        assistantContextInfo_.insert(QStringLiteral("scopeKey"), doc ? QStringLiteral("summary") : QStringLiteral("laboratory"));
+        assistantContextInfo_.insert(QStringLiteral("scopeKey"), doc ? QStringLiteral("summary") : (investigationContext ? QStringLiteral("investigation") : QStringLiteral("laboratory")));
         assistantContextInfo_.insert(QStringLiteral("scope"), title);
         assistantContextInfo_.insert(QStringLiteral("title"), title);
         assistantContextInfo_.insert(QStringLiteral("artifactLabel"), artifactLabel);
@@ -8018,9 +8031,10 @@ void AppController::sendAssistantMessage(const QString &text)
         const AiRetrievalResult retrieved = retrieveEvidenceForQuestion(question, pendingCandidateSections_, 16);
         if (!retrieved.sections.isEmpty()) {
             const QString scopeKey = assistantContextInfo_.value(QStringLiteral("scopeKey")).toString();
+            const bool isInvestigation = scopeKey == QStringLiteral("investigation");
             pendingBundle_ = buildAssistantContext(scopeKey.isEmpty() ? QStringLiteral("selected") : scopeKey,
-                                                   doc ? doc->name_ : trApp("Laboratory observations"),
-                                                   doc ? doc->sha256_ : labAssistantSha_, retrieved.sections, aiContextBudget_);
+                                                   doc ? doc->name_ : (isInvestigation ? trApp("Investigation case evidence") : trApp("Laboratory observations")),
+                                                   doc ? doc->sha256_ : (isInvestigation ? investigationArtifactSha_ : labAssistantSha_), retrieved.sections, aiContextBudget_);
             hasPendingBundle_ = true;
             assistantContextInfo_.insert(QStringLiteral("evidenceCount"), static_cast<int>(pendingBundle_.evidenceIds.size()));
             assistantContextInfo_.insert(QStringLiteral("omittedCount"), static_cast<int>(pendingBundle_.omittedIds.size()));

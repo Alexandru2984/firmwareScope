@@ -601,7 +601,7 @@ TEST_CASE("laboratory corpus metadata integrates with research corpus v2 and mig
     CorpusIndex idx;
     QString err;
     REQUIRE(idx.createNew(corpusDir, &err));
-    REQUIRE(idx.schemaVersion() == 2);
+    REQUIRE(idx.schemaVersion() == CorpusIndex::kSchemaVersion);
     const LabExperimentResult r = makeSyntheticResult(QStringLiteral("exp-corpus"), 244, {QStringLiteral("entry"), QStringLiteral("done")}, true);
     REQUIRE(indexLabExperimentInCorpus(idx, r, &err));
     QVector<CorpusLabRecord> records = idx.labRecords({}, {}, 500, 0, &err);
@@ -650,7 +650,7 @@ TEST_CASE("laboratory corpus metadata integrates with research corpus v2 and mig
     }
     CorpusIndex migrated;
     REQUIRE(migrated.open(corpusDir, &err));
-    REQUIRE(migrated.schemaVersion() == 2);
+    REQUIRE(migrated.schemaVersion() == CorpusIndex::kSchemaVersion);
     REQUIRE(migrated.labRecords({}, {}, 10, 0, &err).isEmpty());
     REQUIRE(indexLabExperimentInCorpus(migrated, r, &err));
     REQUIRE_FALSE(migrated.labRecords({}, {}, 10, 0, &err).isEmpty());

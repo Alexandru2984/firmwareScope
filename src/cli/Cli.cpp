@@ -1,6 +1,11 @@
 #include "cli/Cli.h"
 #include "cli/ResearchCli.h"
 #include "cli/LabCli.h"
+#include "cli/ForensicsCli.h"
+#include "forensics/InteropExchange.h"
+#include "forensics/EvidenceIntegrity.h"
+#include "forensics/CaseWorkflow.h"
+#include "lab/LabCampaign.h"
 #include "lab/LabTooling.h"
 
 #include "acpi/Acpi.h"
@@ -281,6 +286,13 @@ Commands:
   lab dossier inspect <dossier.json> [--json]
   lab corpus index --corpus DIR --result FILE [--json]
   lab graph --result FILE [--limit N] [--output FILE] [--json]
+  interop catalog|validate|export ...      HardwareScope-compatible exchange contract (see --help via ForensicsCli docs)
+  observation import|export|list|show|convert ...  Metadata-only hardware observation import/export
+  platform compare|resolve ...               Explainable identity/discrepancy matrix across domains
+  impact --semantic FILE ...                 Firmware change-impact projection
+  case create|list|show|update|delete|add-evidence|add-hypothesis|add-finding|link-evidence|unlink-evidence|hypothesis-status|timeline|report|bundle ...
+  campaign create|run|status|list|reconcile|regression|compare ...
+  evidence digest FILE [--json]
       Isolated virtual UEFI laboratory: managed QEMU/OVMF/EDK II tools, owner-authored lab applications,
       trusted OVMF profiles, QMP/serial capture, NVRAM/ACPI/SMBIOS/memory observations, dossiers (no vendor firmware execution).
   research query <corpusDir> <queryKind> <value> [filters] [--approximate] [--json]
@@ -2278,6 +2290,22 @@ int cmdDoctor(OptionReader r)
         root.insert(QStringLiteral("managedToolsRegistryOk"), tools.registryOk);
         root.insert(QStringLiteral("managedToolsError"), tools.error);
         root.insert(QStringLiteral("managedTools"), QJsonArray::fromVariantList(tools.toVariantList()));
+        root.insert(QStringLiteral("forensics"), QJsonObject{
+                                                     {QStringLiteral("schema"), QStringLiteral("firmwarescope.forensics.doctor.v1")},
+                                                     {QStringLiteral("exchangeContract"), QStringLiteral("firmwarescope.hardwarescope.exchange.v1")},
+                                                     {QStringLiteral("exchangeContractVersion"), 1},
+                                                     {QStringLiteral("exchangeDocumentTypes"), QJsonArray::fromStringList(exchangeSupportedDocumentTypes())},
+                                                     {QStringLiteral("observationDomains"), QJsonArray::fromStringList(observationDomains())},
+                                                     {QStringLiteral("corpusSchemaVersion"), CorpusIndex::kSchemaVersion},
+                                                     {QStringLiteral("evidenceManifestSchema"), QString::fromLatin1(kEvidenceManifestSchema)},
+                                                     {QStringLiteral("evidenceSignatureAlgorithm"), QStringLiteral("ed25519")},
+                                                     {QStringLiteral("caseBundleSchema"), QString::fromLatin1(kInvestigationBundleSchema)},
+                                                     {QStringLiteral("campaignSchema"), QString::fromLatin1(kCampaignSchema)},
+                                                     {QStringLiteral("campaignMaxExperiments"), 64},
+                                                     {QStringLiteral("campaignMaxConcurrency"), 4},
+                                                     {QStringLiteral("exchangeMaxBytes"), 16 * 1024 * 1024},
+                                                     {QStringLiteral("bundleMaxBytes"), 64 * 1024 * 1024},
+                                                 });
         root.insert(QStringLiteral("laboratory"), QJsonObject{
                                                       {QStringLiteral("schema"), QStringLiteral("firmwarescope.lab.doctor.v1")},
                                                       {QStringLiteral("qemuAvailable"), labQemu.found},
@@ -2349,13 +2377,16 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "lab"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
     }
     if (command == "lab")
         return runLabCli(command, args);
+    if (command == "interop" || command == "observation" || command == "platform" || command == "impact" ||
+        command == "case" || command == "campaign" || command == "evidence")
+        return runForensicsCli(command, args);
     if (command == "corpus" || command == "research" || command == "similar" || command == "function-compare" ||
         command == "lineage" || command == "fs-diff" || command == "sbom-diff" || command == "source-match" ||
         command == "graph" || command == "dossier") {

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 0.8.0 LANGUAGES CXX)
+project(FirmwareScope VERSION 0.9.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -137,6 +137,13 @@ add_library(firmware_core STATIC
     src/lab/LabEvidence.cpp
     src/lab/LabVirtualMachine.cpp
     src/lab/LabEdk2.cpp
+    src/lab/LabCampaign.cpp
+    src/forensics/InteropExchange.cpp
+    src/forensics/PlatformForensics.cpp
+    src/forensics/EvidenceIntegrity.cpp
+    src/forensics/ChangeImpact.cpp
+    src/forensics/CorpusForensics.cpp
+    src/forensics/CaseWorkflow.cpp
 )
 target_include_directories(firmware_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_definitions(firmware_core PUBLIC FIRMWARESCOPE_VERSION="${PROJECT_VERSION}")
@@ -168,7 +175,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lab/uefi/lab_observer.c")
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/cli/Cli.cpp")
-    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp src/cli/LabCli.cpp)
+    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp src/cli/LabCli.cpp src/cli/ForensicsCli.cpp)
     target_link_libraries(firmware_cli PUBLIC firmware_core)
     target_compile_options(firmware_cli PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 endif()
@@ -179,6 +186,7 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
         src/app/AppController.cpp
         src/app/ResearchController.cpp
         src/app/LabController.cpp
+        src/app/ForensicsController.cpp
         src/app/ImageDocument.cpp
         src/app/Models.cpp
         src/app/HexView.cpp
@@ -250,6 +258,12 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/WorkloadBenchmark.cpp")
     add_executable(firmware_workload tools/WorkloadBenchmark.cpp)
     target_link_libraries(firmware_workload PRIVATE firmware_core)
     target_compile_options(firmware_workload PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/ForensicsWorkload.cpp" AND TARGET firmware_core)
+    add_executable(firmware_forensics_workload tools/ForensicsWorkload.cpp)
+    target_link_libraries(firmware_forensics_workload PRIVATE firmware_core)
+    target_compile_options(firmware_forensics_workload PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 endif()
 
 if(FIRMWARESCOPE_BUILD_TESTS)

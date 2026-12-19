@@ -22,6 +22,7 @@
 #include "lab/LabVirtualMachine.h"
 #include "projects/ProjectStore.h"
 
+#include <QJsonObject>
 #include <QObject>
 
 #include <atomic>
@@ -638,6 +639,18 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantMap labComparisonInfo READ labComparisonInfo NOTIFY labComparisonChanged)
     Q_PROPERTY(QVariantMap labCorrelationInfo READ labCorrelationInfo NOTIFY labComparisonChanged)
     Q_PROPERTY(QVariantMap labDossierInfo READ labDossierInfo NOTIFY labDossierChanged)
+    Q_PROPERTY(QVariantMap investigationInfo READ investigationInfo NOTIFY investigationChanged)
+    Q_PROPERTY(QVariantList investigationCases READ investigationCases NOTIFY investigationChanged)
+    Q_PROPERTY(QVariantMap investigationCaseInfo READ investigationCaseInfo NOTIFY investigationChanged)
+    Q_PROPERTY(QVariantList investigationObservations READ investigationObservations NOTIFY investigationChanged)
+    Q_PROPERTY(QVariantMap investigationComparisonInfo READ investigationComparisonInfo NOTIFY investigationChanged)
+    Q_PROPERTY(QVariantMap investigationImpactInfo READ investigationImpactInfo NOTIFY investigationChanged)
+    Q_PROPERTY(QVariantMap investigationVerificationInfo READ investigationVerificationInfo NOTIFY investigationChanged)
+    Q_PROPERTY(QVariantMap investigationReportInfo READ investigationReportInfo NOTIFY investigationChanged)
+    Q_PROPERTY(QVariantMap labCampaignInfo READ labCampaignInfo NOTIFY labCampaignChanged)
+    Q_PROPERTY(QVariantList labCampaigns READ labCampaigns NOTIFY labCampaignChanged)
+    Q_PROPERTY(QVariantList labCampaignItems READ labCampaignItems NOTIFY labCampaignChanged)
+    Q_PROPERTY(QVariantMap labCampaignRegression READ labCampaignRegression NOTIFY labCampaignChanged)
 
 public:
     explicit AppController(QObject *parent = nullptr);
@@ -874,6 +887,18 @@ public:
     QVariantMap labComparisonInfo() const { return labComparisonInfo_; }
     QVariantMap labCorrelationInfo() const { return labCorrelationInfo_; }
     QVariantMap labDossierInfo() const { return labDossierInfo_; }
+    QVariantMap investigationInfo() const { return investigationInfo_; }
+    QVariantList investigationCases() const { return investigationCases_; }
+    QVariantMap investigationCaseInfo() const { return investigationCaseInfo_; }
+    QVariantList investigationObservations() const { return investigationObservations_; }
+    QVariantMap investigationComparisonInfo() const { return investigationComparisonInfo_; }
+    QVariantMap investigationImpactInfo() const { return investigationImpactInfo_; }
+    QVariantMap investigationVerificationInfo() const { return investigationVerificationInfo_; }
+    QVariantMap investigationReportInfo() const { return investigationReportInfo_; }
+    QVariantMap labCampaignInfo() const { return labCampaignInfo_; }
+    QVariantList labCampaigns() const { return labCampaigns_; }
+    QVariantList labCampaignItems() const { return labCampaignItems_; }
+    QVariantMap labCampaignRegression() const { return labCampaignRegression_; }
 
     // Virtual UEFI laboratory workspace actions.
     Q_INVOKABLE void labSetWorkspace(const QString &path);
@@ -901,6 +926,40 @@ public:
     Q_INVOKABLE void labIndexResultToCorpus(const QString &resultPath, const QString &corpusDir);
     Q_INVOKABLE void labRecoverWorkspace();
     QList<AiContextSection> buildLaboratoryAssistantSections(const QString &scope, QString &scopeTitle, QString &error);
+    QList<AiContextSection> buildInvestigationAssistantSections(QString &scopeTitle, QString &error);
+
+    // Persistent investigation workbench and comparative forensics.
+    Q_INVOKABLE void investigationSetCorpus(const QString &path);
+    Q_INVOKABLE void investigationRefresh(const QString &status = {}, const QString &text = {});
+    Q_INVOKABLE bool investigationCreateCase(const QString &id, const QString &title, const QString &description,
+                                             const QString &status, const QStringList &firmwareShas, const QStringList &notes);
+    Q_INVOKABLE void investigationOpenCase(const QString &id);
+    Q_INVOKABLE bool investigationUpdateCaseStatus(const QString &id, const QString &status);
+    Q_INVOKABLE void investigationImportObservation(const QString &filePath);
+    Q_INVOKABLE bool investigationAddEvidence(const QString &id, const QString &kind, const QString &domain, const QString &title,
+                                              const QString &sha256, const QString &sourceRef, const QString &availability);
+    Q_INVOKABLE bool investigationAddHypothesis(const QString &id, const QString &title, const QString &statement);
+    Q_INVOKABLE bool investigationAddFinding(const QString &id, const QString &hypothesisId, const QString &title,
+                                             const QString &statement, const QString &classification);
+    Q_INVOKABLE bool investigationLinkEvidence(const QString &subjectKind, const QString &subjectId, const QString &evidenceId,
+                                               const QString &relation, const QString &note);
+    Q_INVOKABLE void investigationComparePlatform(const QString &leftSpec, const QString &rightSpec);
+    Q_INVOKABLE void investigationBuildImpact(const QString &semanticJsonPath);
+    Q_INVOKABLE void investigationExportBundle(const QString &caseId, const QString &outputPath, const QString &title,
+                                               bool redact, bool redactNotes, const QString &signKeyPath, const QString &signerId,
+                                               bool overwrite);
+    Q_INVOKABLE void investigationVerifyBundle(const QString &bundlePath, const QString &trustedKeySha256);
+    Q_INVOKABLE void investigationGenerateReport(const QString &caseId, const QString &format, const QString &outputPath, bool overwrite);
+    Q_INVOKABLE void investigationCampaignRefresh();
+
+    // Experiment campaigns integrated with the Virtual Firmware Lab workspace.
+    Q_INVOKABLE bool labCreateCampaign(const QString &profilePath, const QString &id, const QString &name, const QString &variantSpecs,
+                                       int maxConcurrency, int memoryBudgetMiB, qint64 timeoutBudgetMs, bool useCache, bool forceRerun);
+    Q_INVOKABLE void labRunCampaign(const QString &campaignDir, int concurrency, bool forceRerun, bool dryRun, const QString &corpusDir);
+    Q_INVOKABLE void labLoadCampaign(const QString &campaignDir);
+    Q_INVOKABLE void labCompareCampaigns(const QString &leftDir, const QString &rightDir);
+    Q_INVOKABLE void labReconcileCampaign(const QString &campaignDir);
+    Q_INVOKABLE void labRefreshCampaigns();
 
     // Research corpus and dossier workspace.
     Q_INVOKABLE void researchCreateCorpusDialog();
@@ -1183,6 +1242,8 @@ signals:
     void labExperimentChanged();
     void labComparisonChanged();
     void labDossierChanged();
+    void investigationChanged();
+    void labCampaignChanged();
 
 private:
     ImageDocument *documentAt(int index) const;
@@ -1450,6 +1511,27 @@ private:
     QList<QVariantMap> labChatHistory_;
     QString labAssistantLabel_;
     QString labAssistantSha_;
+    // Investigation workbench state.
+    QString investigationCorpusDir_;
+    QVariantMap investigationInfo_;
+    QVariantList investigationCases_;
+    QVariantMap investigationCaseInfo_;
+    QVariantList investigationObservations_;
+    QVariantMap investigationComparisonInfo_;
+    QVariantMap investigationImpactInfo_;
+    QVariantMap investigationVerificationInfo_;
+    QVariantMap investigationReportInfo_;
+    QString investigationCaseId_;
+    QString investigationArtifactSha_;
+    QJsonObject investigationComparisonJson_;
+    QJsonObject investigationImpactJson_;
+
+    // Experiment campaign workspace state.
+    QVariantMap labCampaignInfo_;
+    QVariantList labCampaigns_;
+    QVariantList labCampaignItems_;
+    QVariantMap labCampaignRegression_;
+    QString labCampaignDir_;
 
     // Ephemeral selection / context state.
     int selectedAcpiIndex_ = -1;

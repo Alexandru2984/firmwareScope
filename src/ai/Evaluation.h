@@ -83,6 +83,11 @@ struct AiEvalSummary {
 /// observations, hostile serial text, virtual-vs-physical hardware boundaries and abstention.
 [[nodiscard]] QList<AiEvalCase> laboratoryAiEvaluationDataset();
 
+/// Investigation-level research questions: cross-domain evidence, physical/virtual separation,
+/// identity ambiguity, correlation vs causation, integrity/signature vs factual correctness,
+/// redaction/unavailable evidence, unsupported compatibility claims and hostile imported metadata.
+[[nodiscard]] QList<AiEvalCase> investigationAiEvaluationDataset();
+
 /// Combined regression dataset (benign-v4 cases retained plus corpus-level cases).
 [[nodiscard]] QList<AiEvalCase> combinedAiEvaluationDataset();
 

@@ -1,5 +1,9 @@
 # Building and Development
 
+## 0.9.0 build/tooling note
+
+No new mandatory build dependency was added for 0.9.0 (existing Qt 6 + SQLite/Capstone/lzma/zlib/zstd/OpenSSL 3 stack suffices). A new optional benchmark executable `firmware_forensics_workload` is built from `tools/ForensicsWorkload.cpp` when `firmware_core` exists; it generates synthetic metadata only in a temporary/caller-provided directory and is invoked by `tools/run_forensics_workload.py`. `tools/run_forensics_cli_acceptance.py` requires Python 3 and local `openssl` CLI only for ephemeral Ed25519 test-key generation. Localization source-coverage checks include new forensics translation helpers/contexts; CI package list and test presets are unchanged. See `docs/testing.md` for sanitizer/fuzz/acceptance commands.
+
 ## 0.8.0 dependencies, laboratory tooling and localization note
 
 No new mandatory third-party dependency was added for 0.8.0; the existing Qt 6/SQLite/Capstone/lzma/zlib/zstd/OpenSSL stack builds the static workspace and laboratory core. The optional virtual laboratory additionally discovers local user-space tools at runtime and never downloads/installs them:

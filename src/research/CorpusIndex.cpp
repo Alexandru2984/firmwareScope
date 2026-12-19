@@ -460,15 +460,71 @@ bool CorpusIndex::createSchema(QString *error)
         QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lab_kind ON lab_records(kind)"),
         QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lab_firmware ON lab_records(firmware_sha)"),
         QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lab_experiment ON lab_records(experiment_id)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS hardware_observations ("
+                       "sha256 TEXT PRIMARY KEY, document_id TEXT NOT NULL, document_type TEXT NOT NULL, observation_domain TEXT NOT NULL, "
+                       "schema_name TEXT NOT NULL, synthetic INTEGER NOT NULL DEFAULT 0, source_id TEXT NOT NULL DEFAULT '', "
+                       "manufacturer TEXT NOT NULL DEFAULT '', product_name TEXT NOT NULL DEFAULT '', board_product TEXT NOT NULL DEFAULT '', "
+                       "firmware_sha TEXT NOT NULL DEFAULT '', observed_at TEXT NOT NULL DEFAULT '', imported_at TEXT NOT NULL, "
+                       "document_json TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}')"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_obs_type ON hardware_observations(document_type)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_obs_domain ON hardware_observations(observation_domain)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_obs_firmware ON hardware_observations(firmware_sha)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS experiment_campaigns ("
+                       "id TEXT PRIMARY KEY, schema TEXT NOT NULL, name TEXT NOT NULL, state TEXT NOT NULL, workspace TEXT NOT NULL DEFAULT '', "
+                       "created_at TEXT NOT NULL, updated_at TEXT NOT NULL, manifest_sha256 TEXT NOT NULL DEFAULT '', "
+                       "manifest_json TEXT NOT NULL, result_json TEXT NOT NULL DEFAULT '{}', metadata_json TEXT NOT NULL DEFAULT '{}')"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_campaign_state ON experiment_campaigns(state)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS campaign_experiment_links ("
+                       "campaign_id TEXT NOT NULL REFERENCES experiment_campaigns(id) ON DELETE CASCADE, item_index INTEGER NOT NULL, "
+                       "experiment_id TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT '', cached INTEGER NOT NULL DEFAULT 0, "
+                       "result_sha256 TEXT NOT NULL DEFAULT '', profile_id TEXT NOT NULL DEFAULT '', firmware_sha TEXT NOT NULL DEFAULT '', "
+                       "PRIMARY KEY(campaign_id, item_index))"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_campaign_links_exp ON campaign_experiment_links(experiment_id)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_campaign_links_fw ON campaign_experiment_links(firmware_sha)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS investigation_cases ("
+                       "id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', "
+                       "created_at TEXT NOT NULL, modified_at TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}')"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_status ON investigation_cases(status)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_modified ON investigation_cases(modified_at)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS case_evidence ("
+                       "id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES investigation_cases(id) ON DELETE CASCADE, kind TEXT NOT NULL, "
+                       "domain TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', sha256 TEXT NOT NULL DEFAULT '', "
+                       "source_ref TEXT NOT NULL DEFAULT '', availability TEXT NOT NULL DEFAULT 'available', metadata_json TEXT NOT NULL DEFAULT '{}', "
+                       "created_at TEXT NOT NULL DEFAULT '')"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_evidence_case ON case_evidence(case_id)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_evidence_sha ON case_evidence(sha256)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_evidence_domain ON case_evidence(domain)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS case_hypotheses ("
+                       "id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES investigation_cases(id) ON DELETE CASCADE, title TEXT NOT NULL, "
+                       "statement TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'proposed', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, "
+                       "metadata_json TEXT NOT NULL DEFAULT '{}')"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_hyp_case ON case_hypotheses(case_id)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS case_findings ("
+                       "id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES investigation_cases(id) ON DELETE CASCADE, "
+                       "hypothesis_id TEXT NOT NULL DEFAULT '', title TEXT NOT NULL, statement TEXT NOT NULL, "
+                       "classification TEXT NOT NULL DEFAULT 'analyst_authored', created_at TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}')"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_finding_case ON case_findings(case_id)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS case_evidence_links ("
+                       "subject_kind TEXT NOT NULL, subject_id TEXT NOT NULL, evidence_id TEXT NOT NULL REFERENCES case_evidence(id) ON DELETE CASCADE, "
+                       "relation TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', "
+                       "PRIMARY KEY(subject_kind, subject_id, evidence_id, relation))"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_links_subject ON case_evidence_links(subject_kind, subject_id)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_links_evidence ON case_evidence_links(evidence_id)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS bundle_verifications ("
+                       "id TEXT PRIMARY KEY, case_id TEXT NOT NULL DEFAULT '', bundle_sha256 TEXT NOT NULL, schema_name TEXT NOT NULL, "
+                       "integrity_status TEXT NOT NULL, signature_status TEXT NOT NULL, signer_status TEXT NOT NULL, verified_at TEXT NOT NULL, "
+                       "verification_json TEXT NOT NULL DEFAULT '{}')"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_bundle_case ON bundle_verifications(case_id)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_bundle_sha ON bundle_verifications(bundle_sha256)"),
         QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_id', 'firmwarescope.research-corpus.v1')"),
-        QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_version', '2')"),
-        QStringLiteral("PRAGMA user_version = 2"),
+        QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_version', '3')"),
+        QStringLiteral("PRAGMA user_version = 3"),
     };
     for (const QString &sql : statements) {
         if (!exec(sql, error))
             return false;
     }
-    schemaVersion_ = 2;
+    schemaVersion_ = 3;
     return true;
 }
 
@@ -600,6 +656,89 @@ bool CorpusIndex::open(const QString &rootDirectory, QString *error)
             return false;
         }
         version = 2;
+    }
+    if (version == 2) {
+        // Additive migration from 0.8 corpus schema v2 to 0.9 schema v3: observations, cases,
+        // campaign records and bundle verifications. Existing firmware/lab rows are untouched.
+        if (!db_.transaction()) {
+            setError(error, trCorpus("Cannot start corpus v2 to v3 migration transaction: %1").arg(db_.lastError().text()));
+            close();
+            return false;
+        }
+        const QStringList migration = {
+            QStringLiteral("CREATE TABLE IF NOT EXISTS hardware_observations ("
+                           "sha256 TEXT PRIMARY KEY, document_id TEXT NOT NULL, document_type TEXT NOT NULL, observation_domain TEXT NOT NULL, "
+                           "schema_name TEXT NOT NULL, synthetic INTEGER NOT NULL DEFAULT 0, source_id TEXT NOT NULL DEFAULT '', "
+                           "manufacturer TEXT NOT NULL DEFAULT '', product_name TEXT NOT NULL DEFAULT '', board_product TEXT NOT NULL DEFAULT '', "
+                           "firmware_sha TEXT NOT NULL DEFAULT '', observed_at TEXT NOT NULL DEFAULT '', imported_at TEXT NOT NULL, "
+                           "document_json TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}')"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_obs_type ON hardware_observations(document_type)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_obs_domain ON hardware_observations(observation_domain)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_obs_firmware ON hardware_observations(firmware_sha)"),
+            QStringLiteral("CREATE TABLE IF NOT EXISTS experiment_campaigns ("
+                           "id TEXT PRIMARY KEY, schema TEXT NOT NULL, name TEXT NOT NULL, state TEXT NOT NULL, workspace TEXT NOT NULL DEFAULT '', "
+                           "created_at TEXT NOT NULL, updated_at TEXT NOT NULL, manifest_sha256 TEXT NOT NULL DEFAULT '', "
+                           "manifest_json TEXT NOT NULL, result_json TEXT NOT NULL DEFAULT '{}', metadata_json TEXT NOT NULL DEFAULT '{}')"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_campaign_state ON experiment_campaigns(state)"),
+            QStringLiteral("CREATE TABLE IF NOT EXISTS campaign_experiment_links ("
+                           "campaign_id TEXT NOT NULL REFERENCES experiment_campaigns(id) ON DELETE CASCADE, item_index INTEGER NOT NULL, "
+                           "experiment_id TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT '', cached INTEGER NOT NULL DEFAULT 0, "
+                           "result_sha256 TEXT NOT NULL DEFAULT '', profile_id TEXT NOT NULL DEFAULT '', firmware_sha TEXT NOT NULL DEFAULT '', "
+                           "PRIMARY KEY(campaign_id, item_index))"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_campaign_links_exp ON campaign_experiment_links(experiment_id)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_campaign_links_fw ON campaign_experiment_links(firmware_sha)"),
+            QStringLiteral("CREATE TABLE IF NOT EXISTS investigation_cases ("
+                           "id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', "
+                           "created_at TEXT NOT NULL, modified_at TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}')"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_status ON investigation_cases(status)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_modified ON investigation_cases(modified_at)"),
+            QStringLiteral("CREATE TABLE IF NOT EXISTS case_evidence ("
+                           "id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES investigation_cases(id) ON DELETE CASCADE, kind TEXT NOT NULL, "
+                           "domain TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', sha256 TEXT NOT NULL DEFAULT '', "
+                           "source_ref TEXT NOT NULL DEFAULT '', availability TEXT NOT NULL DEFAULT 'available', metadata_json TEXT NOT NULL DEFAULT '{}', "
+                           "created_at TEXT NOT NULL DEFAULT '')"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_evidence_case ON case_evidence(case_id)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_evidence_sha ON case_evidence(sha256)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_evidence_domain ON case_evidence(domain)"),
+            QStringLiteral("CREATE TABLE IF NOT EXISTS case_hypotheses ("
+                           "id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES investigation_cases(id) ON DELETE CASCADE, title TEXT NOT NULL, "
+                           "statement TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'proposed', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, "
+                           "metadata_json TEXT NOT NULL DEFAULT '{}')"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_hyp_case ON case_hypotheses(case_id)"),
+            QStringLiteral("CREATE TABLE IF NOT EXISTS case_findings ("
+                           "id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES investigation_cases(id) ON DELETE CASCADE, "
+                           "hypothesis_id TEXT NOT NULL DEFAULT '', title TEXT NOT NULL, statement TEXT NOT NULL, "
+                           "classification TEXT NOT NULL DEFAULT 'analyst_authored', created_at TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}')"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_finding_case ON case_findings(case_id)"),
+            QStringLiteral("CREATE TABLE IF NOT EXISTS case_evidence_links ("
+                           "subject_kind TEXT NOT NULL, subject_id TEXT NOT NULL, evidence_id TEXT NOT NULL REFERENCES case_evidence(id) ON DELETE CASCADE, "
+                           "relation TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', "
+                           "PRIMARY KEY(subject_kind, subject_id, evidence_id, relation))"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_links_subject ON case_evidence_links(subject_kind, subject_id)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_case_links_evidence ON case_evidence_links(evidence_id)"),
+            QStringLiteral("CREATE TABLE IF NOT EXISTS bundle_verifications ("
+                           "id TEXT PRIMARY KEY, case_id TEXT NOT NULL DEFAULT '', bundle_sha256 TEXT NOT NULL, schema_name TEXT NOT NULL, "
+                           "integrity_status TEXT NOT NULL, signature_status TEXT NOT NULL, signer_status TEXT NOT NULL, verified_at TEXT NOT NULL, "
+                           "verification_json TEXT NOT NULL DEFAULT '{}')"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_bundle_case ON bundle_verifications(case_id)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_bundle_sha ON bundle_verifications(bundle_sha256)"),
+            QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_version', '3')"),
+            QStringLiteral("PRAGMA user_version = 3"),
+        };
+        for (const QString &sql : migration) {
+            if (!exec(sql, error)) {
+                db_.rollback();
+                close();
+                return false;
+            }
+        }
+        if (!db_.commit()) {
+            setError(error, trCorpus("Cannot commit corpus v2 to v3 migration: %1").arg(db_.lastError().text()));
+            db_.rollback();
+            close();
+            return false;
+        }
+        version = 3;
     }
     if (version != kSchemaVersion) {
         setError(error, trCorpus("Unsupported corpus schema version %1 / identifier '%2' (expected %3 / %4).")
@@ -806,6 +945,10 @@ CorpusSummary CorpusIndex::summary(QString *error) const
     s.symbolCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM symbols")));
     s.stringCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM strings")));
     s.genealogyLinkCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM genealogy_explicit")));
+    s.observationCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM hardware_observations")));
+    s.caseCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM investigation_cases")));
+    s.campaignCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM experiment_campaigns")));
+    s.bundleVerificationCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM bundle_verifications")));
     s.artifactMetadataBytes = scalar(QStringLiteral("SELECT COALESCE(SUM(LENGTH(metadata_json)), 0) FROM artifact_occurrences"));
     const QFileInfo dbfi(databasePath_);
     s.databaseSizeBytes = dbfi.exists() ? dbfi.size() : 0;
@@ -1243,6 +1386,10 @@ QJsonObject corpusSummaryToJson(const CorpusSummary &s)
     o.insert(QStringLiteral("symbolCount"), s.symbolCount);
     o.insert(QStringLiteral("stringCount"), s.stringCount);
     o.insert(QStringLiteral("genealogyLinkCount"), s.genealogyLinkCount);
+    o.insert(QStringLiteral("observationCount"), s.observationCount);
+    o.insert(QStringLiteral("caseCount"), s.caseCount);
+    o.insert(QStringLiteral("campaignCount"), s.campaignCount);
+    o.insert(QStringLiteral("bundleVerificationCount"), s.bundleVerificationCount);
     o.insert(QStringLiteral("artifactMetadataBytes"), static_cast<double>(s.artifactMetadataBytes));
     o.insert(QStringLiteral("databaseSizeBytes"), static_cast<double>(s.databaseSizeBytes));
     o.insert(QStringLiteral("truncated"), s.truncated);
@@ -1300,6 +1447,36 @@ QJsonObject corpusQueryResultToJson(const CorpusQueryResult &r)
         for (const CorpusLabRecord &r2 : r.labRecords)
             arr.append(corpusLabRecordToJson(r2));
         o.insert(QStringLiteral("labRecords"), arr);
+    } else if (r.mode == QStringLiteral("observations")) {
+        QJsonArray arr;
+        for (const CorpusObservationRecord &r2 : r.observations)
+            arr.append(corpusObservationToJson(r2));
+        o.insert(QStringLiteral("observations"), arr);
+    } else if (r.mode == QStringLiteral("cases")) {
+        QJsonArray arr;
+        for (const InvestigationCaseRecord &r2 : r.cases)
+            arr.append(investigationCaseToJson(r2));
+        o.insert(QStringLiteral("cases"), arr);
+    } else if (r.mode == QStringLiteral("case_evidence")) {
+        QJsonArray arr;
+        for (const CaseEvidenceRecord &r2 : r.caseEvidence)
+            arr.append(caseEvidenceToJson(r2));
+        o.insert(QStringLiteral("caseEvidence"), arr);
+        QJsonArray harr, farr, larr;
+        for (const CaseHypothesisRecord &h : r.caseHypotheses)
+            harr.append(caseHypothesisToJson(h));
+        for (const CaseFindingRecord &f : r.caseFindings)
+            farr.append(caseFindingToJson(f));
+        for (const CaseEvidenceLinkRecord &l : r.caseEvidenceLinks)
+            larr.append(caseEvidenceLinkToJson(l));
+        o.insert(QStringLiteral("hypotheses"), harr);
+        o.insert(QStringLiteral("findings"), farr);
+        o.insert(QStringLiteral("evidenceLinks"), larr);
+    } else if (r.mode == QStringLiteral("campaigns")) {
+        QJsonArray arr;
+        for (const CorpusCampaignRecord &r2 : r.campaigns)
+            arr.append(corpusCampaignToJson(r2));
+        o.insert(QStringLiteral("campaigns"), arr);
     } else {
         QJsonArray arr;
         for (const CorpusArtifactRecord &a : r.artifacts)
@@ -1330,7 +1507,9 @@ CorpusQueryResult CorpusIndex::query(const CorpusQuery &query, QString *error, c
     }
     const bool knownMode = res.mode == QStringLiteral("artifacts") || res.mode == QStringLiteral("components") ||
                            res.mode == QStringLiteral("symbols") || res.mode == QStringLiteral("strings") ||
-                           res.mode == QStringLiteral("firmwares") || res.mode == QStringLiteral("lab");
+                           res.mode == QStringLiteral("firmwares") || res.mode == QStringLiteral("lab") ||
+                           res.mode == QStringLiteral("observations") || res.mode == QStringLiteral("cases") ||
+                           res.mode == QStringLiteral("case_evidence") || res.mode == QStringLiteral("campaigns");
     if (!knownMode) {
         res.error = trCorpus("Unsupported corpus query mode '%1'.").arg(res.mode.left(40));
         setError(error, res.error);
@@ -1361,6 +1540,111 @@ CorpusQueryResult CorpusIndex::query(const CorpusQuery &query, QString *error, c
         res.total = filtered.size();
         res.labRecords = filtered.mid(res.offset, res.limit);
         res.hasMore = res.offset + res.labRecords.size() < res.total;
+        res.ok = true;
+        return res;
+    }
+    if (res.mode == QStringLiteral("observations")) {
+        QString lerr;
+        QVector<CorpusObservationRecord> all = observations(query.documentType, query.kind, query.text, 5000, 0, &lerr);
+        if (!lerr.isEmpty()) {
+            res.error = lerr;
+            setError(error, res.error);
+            return res;
+        }
+        QVector<CorpusObservationRecord> filtered;
+        for (const CorpusObservationRecord &o : all) {
+            token.throwIfCancelled();
+            if (!query.observationDomain.trimmed().isEmpty() && o.observationDomain != query.observationDomain.trimmed())
+                continue;
+            if (!query.firmwareSha.trimmed().isEmpty() && o.firmwareSha.compare(query.firmwareSha.trimmed(), Qt::CaseInsensitive) != 0)
+                continue;
+            if (!query.sha256.trimmed().isEmpty() && o.sha256.compare(query.sha256.trimmed(), Qt::CaseInsensitive) != 0)
+                continue;
+            filtered.append(o);
+        }
+        res.total = filtered.size();
+        res.observations = filtered.mid(res.offset, res.limit);
+        res.hasMore = res.offset + res.observations.size() < res.total;
+        res.ok = true;
+        return res;
+    }
+    if (res.mode == QStringLiteral("cases")) {
+        QString lerr;
+        QVector<InvestigationCaseRecord> all = investigationCases(query.status, query.text, 5000, 0, &lerr);
+        if (!lerr.isEmpty()) {
+            res.error = lerr;
+            setError(error, res.error);
+            return res;
+        }
+        QVector<InvestigationCaseRecord> filtered;
+        for (const InvestigationCaseRecord &c : all) {
+            token.throwIfCancelled();
+            if (!query.firmwareSha.trimmed().isEmpty()) {
+                QStringList fws;
+                for (const QJsonValue &v : c.metadata.value(QStringLiteral("firmwareSha256List")).toArray())
+                    fws.append(v.toString());
+                if (!fws.contains(query.firmwareSha.trimmed().toLower()))
+                    continue;
+            }
+            filtered.append(c);
+        }
+        res.total = filtered.size();
+        res.cases = filtered.mid(res.offset, res.limit);
+        res.hasMore = res.offset + res.cases.size() < res.total;
+        res.ok = true;
+        return res;
+    }
+    if (res.mode == QStringLiteral("case_evidence")) {
+        if (query.caseId.trimmed().isEmpty()) {
+            res.error = trCorpus("case_evidence query mode requires a caseId filter.");
+            setError(error, res.error);
+            return res;
+        }
+        QString lerr;
+        QVector<CaseEvidenceRecord> all = caseEvidence(query.caseId.trimmed(), &lerr);
+        if (!lerr.isEmpty()) {
+            res.error = lerr;
+            setError(error, res.error);
+            return res;
+        }
+        QVector<CaseEvidenceRecord> filtered;
+        for (const CaseEvidenceRecord &e : all) {
+            token.throwIfCancelled();
+            if (!query.observationDomain.trimmed().isEmpty() && e.domain != query.observationDomain.trimmed())
+                continue;
+            if (!query.kind.trimmed().isEmpty() && e.kind != query.kind.trimmed())
+                continue;
+            if (!query.sha256.trimmed().isEmpty() && e.sha256.compare(query.sha256.trimmed(), Qt::CaseInsensitive) != 0)
+                continue;
+            filtered.append(e);
+        }
+        res.total = filtered.size();
+        res.caseEvidence = filtered.mid(res.offset, res.limit);
+        res.caseHypotheses = caseHypotheses(query.caseId.trimmed());
+        res.caseFindings = caseFindings(query.caseId.trimmed());
+        res.caseEvidenceLinks = caseEvidenceLinks(query.caseId.trimmed());
+        res.hasMore = res.offset + res.caseEvidence.size() < res.total;
+        res.ok = true;
+        return res;
+    }
+    if (res.mode == QStringLiteral("campaigns")) {
+        QString lerr;
+        QVector<CorpusCampaignRecord> all = campaigns(query.status, query.text, 5000, 0, &lerr);
+        if (!lerr.isEmpty()) {
+            res.error = lerr;
+            setError(error, res.error);
+            return res;
+        }
+        QVector<CorpusCampaignRecord> filtered;
+        for (const CorpusCampaignRecord &c : all) {
+            token.throwIfCancelled();
+            if (!query.campaignId.trimmed().isEmpty() && c.id != query.campaignId.trimmed())
+                continue;
+            filtered.append(c);
+        }
+        res.total = filtered.size();
+        res.campaigns = filtered.mid(res.offset, res.limit);
+        res.hasMore = res.offset + res.campaigns.size() < res.total;
         res.ok = true;
         return res;
     }

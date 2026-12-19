@@ -1,5 +1,32 @@
 # Performance Measurements
 
+## 0.9.0 forensics workload measurements (local, Release)
+
+Environment: same Linux host/GCC 15.2 Release environment as 0.8.0; `tools/run_forensics_workload.py --binary build/release/firmware_forensics_workload --repeat 5 --warmup 1` generated 300 unique synthetic observations, 40 cases with 160 evidence records/160 links, 120 platform pairs, 60 impact builds, 12 signed/redacted bundles and 40 cache/regression cycles in a private temporary directory. Values are median/min/max single-host observations; raw JSON `/tmp/opencode/fwload09-release.json` outside repository.
+
+| Operation | Median | Min–max | Notes |
+| --- | ---: | ---: | --- |
+| Whole workload wall / CPU | 883.6 ms / 882.8 ms | 871.2–911.7 / 869.5–910.5 | includes corpus/case/report/bundle/campaign work |
+| Peak RSS | 36,640 KiB | 36,176–37,028 | includes Qt/OpenSSL/SQLite process baseline |
+| Open FDs / corpus DB | 5→5 / 1,736,704 B | identical | no descriptor leak; schema v3 DB |
+| 200 exchange validations | 21.5 ms | 20.6–22.7 | bounded metadata-only parse/validate |
+| 300 observation imports unique | 67.1 ms | 63.8–67.5 | inserts/dedupe metadata only |
+| 300 observation dedupe passes | 33.5 ms | 33.1–35.1 | no duplicate rows |
+| 40 cases/160 evidence/hypotheses/findings/links | 14.6 ms | 14.3–15.2 | transactional SQLite writes |
+| 60 case list queries | 5.1 ms | 5.0–5.3 | 2,400 rows total |
+| 12 full case views | 5.0 ms | 4.9–5.3 | includes timeline/resolution |
+| 12 reports | 5.8 ms | 5.7–6.0 | Markdown+HTML render |
+| 120 platform comparisons | 23.8 ms | 23.5–24.7 | 2,760 matrix rows |
+| 60 change-impact builds | 7.2 ms | 7.2–7.5 | 4,980 rows total |
+| Research graph build | 7.0 ms | 6.8–7.4 | 500 nodes/340 edges (bounded caps) |
+| 12 redacted+signed bundle exports | 184.2 ms | 181.8–187.2 | average 230,112 B, Ed25519 + canonical manifest |
+| 60 bundle verifications | 444.5 ms | 437.4–462.9 | integrity + signature + trust check |
+| 40 cache write/read pairs | 6.2 ms | 6.1–6.7 | integrity/digest revalidated |
+| 40 regression+comparison cycles | 52.5 ms | 51.9–56.4 | 800 comparisons |
+| Pre-cancelled exchange parse / import | 0.072 ms / 0.037 ms | 0.070–0.076 / 0.035–0.041 | rejected with no partial record |
+
+CLI/report acceptance (Release) also produced 23-row platform matrix, 3-row impact, 130,725-byte signed/redacted bundle and HTML/Markdown reports (11,825/9,377 B). Real QEMU campaign acceptance ran 3 experiments in the workspace with 2 executed + 1 cached; see `docs/experiment-campaigns.md`. These are single-host synthetic metadata benchmarks, not vendor/real hardware or cross-host performance claims; physical desktop/HiDPI/screen-reader timing remains unmeasured.
+
 ## 0.8.0 laboratory measurements (local, Release single-run)
 
 Environment: Linux host, GCC 15.2 Release `build/release/firmwareScope`, Qt 6.10.2, QEMU 10.2.1 (`q35`, `tcg`, `qemu64`, 1 CPU, 256 MiB, no network/USB/host sharing, seccomp sandbox supported/used), system OVMF `2025.11-3ubuntu7.4` (`OVMF_CODE_4M.fd` SHA-256 `0d362a7d…f3730`, `OVMF_VARS_4M.fd` SHA-256 `5d2ac383…5d1e`), workspace on `/tmp/opencode/lab-bench`, MinGW-w64 app toolchain. Values are single-run wall time and `/usr/bin/time` peak RSS (KiB) including CLI startup; they are local observations, not cross-host guarantees. Raw JSON: `/tmp/opencode/lab-bench-measurements.json` (outside repository).

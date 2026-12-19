@@ -20,7 +20,7 @@ struct ResearchGraphNode {
     QString type; // firmware | firmware_revision | device_model | container | filesystem | executable | function |
         // component | source_reference | certificate | acpi_object | finding | analysis_artifact | artifact |
         // lab_experiment | lab_application | lab_marker | lab_acpi_observation | lab_smbios_observation | lab_nvram_change |
-        // lab_memory_region | lab_qmp_event | lab_firmware
+        // lab_memory_region | lab_qmp_event | lab_firmware | hardware_platform_observation | hardware_observation | virtual_laboratory_observation | telemetry_window_observation | incident_summary | benchmark_summary | external_metadata_observation | platform_observation | investigation_case | evidence_reference | hypothesis | finding | experiment_campaign
     QString label;
     QString firmwareSha;
     QString artifactSha;
@@ -39,7 +39,7 @@ struct ResearchGraphEdge {
         // represents_revision | associated_with_device_model | has_analysis_artifact | observed_together |
         // executed_in | observed_at_runtime | instrumentation_event | runtime_acpi_observation |
         // runtime_smbios_observation | runtime_nvram_change | runtime_memory_observation | qmp_lifecycle_event |
-        // host_measurement_of | static_firmware_runtime_correlation
+        // host_measurement_of | static_firmware_runtime_correlation | references_firmware_metadata | records_virtual_experiment | case_references_firmware | contains_evidence_reference | references_recorded_artifact | contains_hypothesis | contains_finding | evaluates_hypothesis | supported_by_evidence | contradicted_by_evidence | contextual_evidence_link | contains_experiment | campaign_firmware_metadata
     QString provenance;
     QString evidenceClass; // authoritative_structural | observed_metadata | tool_output | heuristic | user_defined | reference
     bool authoritative = false;

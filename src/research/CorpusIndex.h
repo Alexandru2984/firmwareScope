@@ -181,6 +181,99 @@ struct CorpusLabRecord {
     QJsonObject metadata;
 };
 
+struct CorpusObservationRecord {
+    QString sha256; // canonical document digest (dedupe key)
+    QString documentId;
+    QString documentType;
+    QString observationDomain;
+    QString schema;
+    bool synthetic = false;
+    QString sourceId;
+    QString manufacturer;
+    QString productName;
+    QString boardProduct;
+    QString firmwareSha;
+    QString observedAt;
+    QString importedAt;
+    QJsonObject metadata;
+};
+
+struct CorpusCampaignRecord {
+    QString id;
+    QString schema;
+    QString name;
+    QString state;
+    QString workspace;
+    QString createdAt;
+    QString updatedAt;
+    QString manifestSha256;
+    QJsonObject manifest;
+    QJsonObject result;
+    QJsonObject metadata;
+};
+
+struct InvestigationCaseRecord {
+    QString id;
+    QString title;
+    QString description;
+    QString status; // open | active | on_hold | resolved | closed | archived
+    QString createdAt;
+    QString modifiedAt;
+    QJsonObject metadata;
+};
+
+struct CaseEvidenceRecord {
+    QString id;
+    QString caseId;
+    QString kind;
+    QString domain;
+    QString title;
+    QString description;
+    QString sha256;
+    QString sourceRef;
+    QString availability; // available | missing | redacted | superseded | unresolved_in_corpus | unverifiable
+    QJsonObject metadata;
+    QString createdAt;
+    bool resolvedInCorpus = false;
+    QString resolutionDetail;
+};
+
+struct CaseHypothesisRecord {
+    QString id;
+    QString caseId;
+    QString title;
+    QString statement;
+    QString status; // proposed | supported | contradicted | inconclusive | rejected | open
+    QString createdAt;
+    QString updatedAt;
+    QJsonObject metadata;
+};
+
+struct CaseFindingRecord {
+    QString id;
+    QString caseId;
+    QString hypothesisId;
+    QString title;
+    QString statement;
+    QString classification; // analyst_authored | derived_from_evidence | parser_fact | hypothesis_evaluation
+    QString createdAt;
+    QJsonObject metadata;
+};
+
+struct CaseEvidenceLinkRecord {
+    QString subjectKind; // hypothesis | finding
+    QString subjectId;
+    QString evidenceId;
+    QString relation; // supporting | contradicting | contextual
+    QString note;
+    QString caseId;
+    QString evidenceTitle;
+    QString evidenceDomain;
+    QString evidenceAvailability;
+    QString evidenceSha256;
+    QString createdAt;
+};
+
 struct CorpusQuery {
     QString mode; // artifacts (default) | components | symbols | strings | firmwares | lab
     QString text; // case-insensitive substring search across indexed fields
@@ -207,6 +300,14 @@ struct CorpusQuery {
     QString libraryName;
     QString acpiMethod;
     QString symbol;
+    QString caseId;
+    QString subjectKind;
+    QString subjectId;
+    QString relation;
+    QString status;
+    QString documentType;
+    QString observationDomain;
+    QString campaignId;
     bool unresolvedOnly = false;
     bool includeReferences = false;
     int limit = 200;
@@ -227,6 +328,13 @@ struct CorpusQueryResult {
     QVector<CorpusSymbolRecord> symbols;
     QVector<CorpusStringRecord> strings;
     QVector<CorpusLabRecord> labRecords;
+    QVector<CorpusObservationRecord> observations;
+    QVector<CorpusCampaignRecord> campaigns;
+    QVector<InvestigationCaseRecord> cases;
+    QVector<CaseEvidenceRecord> caseEvidence;
+    QVector<CaseHypothesisRecord> caseHypotheses;
+    QVector<CaseFindingRecord> caseFindings;
+    QVector<CaseEvidenceLinkRecord> caseEvidenceLinks;
 };
 
 struct CorpusSummary {
@@ -245,6 +353,10 @@ struct CorpusSummary {
     int symbolCount = 0;
     int stringCount = 0;
     int genealogyLinkCount = 0;
+    int observationCount = 0;
+    int caseCount = 0;
+    int campaignCount = 0;
+    int bundleVerificationCount = 0;
     qint64 artifactMetadataBytes = 0;
     qint64 databaseSizeBytes = 0;
     bool truncated = false;
@@ -270,7 +382,7 @@ struct CorpusVerifyResult {
 /// separate instances sequentially from workers.
 class CorpusIndex {
 public:
-    static constexpr int kSchemaVersion = 2;
+    static constexpr int kSchemaVersion = 3;
     static constexpr const char *kDatabaseFileName = "corpus.sqlite";
     static constexpr const char *kSchemaId = "firmwarescope.research-corpus.v1";
 
@@ -340,6 +452,58 @@ public:
     bool integrityCheck(QString *error = nullptr) const;
     int cleanupOrphanedContents(QString *error = nullptr);
 
+    // 0.9.0: metadata-only external observations, portable cases, experiment campaigns and bundle verifications.
+    bool importObservationBytes(const QByteArray &exchangeBytes, bool *inserted = nullptr, QString *error = nullptr,
+                                const CancellationToken &token = {});
+    [[nodiscard]] QVector<CorpusObservationRecord> observations(const QString &documentType = QString(), const QString &domain = QString(),
+                                                                const QString &text = QString(), int limit = 200, int offset = 0,
+                                                                QString *error = nullptr) const;
+    [[nodiscard]] std::optional<CorpusObservationRecord> observation(const QString &sha256, QString *error = nullptr) const;
+    [[nodiscard]] QByteArray observationDocumentBytes(const QString &sha256, QString *error = nullptr) const;
+    bool deleteObservation(const QString &sha256, QString *error = nullptr);
+
+    bool upsertCampaign(const CorpusCampaignRecord &record, QString *error = nullptr);
+    [[nodiscard]] std::optional<CorpusCampaignRecord> campaign(const QString &id, QString *error = nullptr) const;
+    [[nodiscard]] QVector<CorpusCampaignRecord> campaigns(const QString &state = QString(), const QString &text = QString(), int limit = 200,
+                                                          int offset = 0, QString *error = nullptr) const;
+
+    bool addInvestigationCase(const InvestigationCaseRecord &record, QString *error = nullptr);
+    bool updateInvestigationCase(const QString &id, const QString &title, const QString &description, const QString &status,
+                                 const QJsonObject &metadata, QString *error = nullptr);
+    [[nodiscard]] std::optional<InvestigationCaseRecord> investigationCase(const QString &id, QString *error = nullptr) const;
+    [[nodiscard]] QVector<InvestigationCaseRecord> investigationCases(const QString &status = QString(), const QString &text = QString(),
+                                                                      int limit = 200, int offset = 0, QString *error = nullptr) const;
+    bool deleteInvestigationCase(const QString &id, QString *error = nullptr);
+
+    bool addCaseEvidence(const CaseEvidenceRecord &record, QString *error = nullptr);
+    [[nodiscard]] QVector<CaseEvidenceRecord> caseEvidence(const QString &caseId, QString *error = nullptr) const;
+    [[nodiscard]] std::optional<CaseEvidenceRecord> caseEvidenceItem(const QString &evidenceId, QString *error = nullptr) const;
+    bool deleteCaseEvidence(const QString &evidenceId, QString *error = nullptr);
+
+    bool addCaseHypothesis(const CaseHypothesisRecord &record, QString *error = nullptr);
+    bool updateCaseHypothesisStatus(const QString &id, const QString &status, QString *error = nullptr);
+    [[nodiscard]] QVector<CaseHypothesisRecord> caseHypotheses(const QString &caseId, QString *error = nullptr) const;
+    bool deleteCaseHypothesis(const QString &id, QString *error = nullptr);
+
+    bool addCaseFinding(const CaseFindingRecord &record, QString *error = nullptr);
+    [[nodiscard]] QVector<CaseFindingRecord> caseFindings(const QString &caseId, QString *error = nullptr) const;
+    bool deleteCaseFinding(const QString &id, QString *error = nullptr);
+
+    bool addCaseEvidenceLink(const CaseEvidenceLinkRecord &link, QString *error = nullptr);
+    bool removeCaseEvidenceLink(const QString &subjectKind, const QString &subjectId, const QString &evidenceId, const QString &relation,
+                                QString *error = nullptr);
+    [[nodiscard]] QVector<CaseEvidenceLinkRecord> caseEvidenceLinks(const QString &caseId, const QString &subjectId = QString(),
+                                                                    QString *error = nullptr) const;
+
+    bool importCaseBundleTransaction(const QJsonObject &bundle, const QJsonObject &verification, const QString &bundleSha256,
+                                     QJsonObject *importedOut = nullptr, QString *error = nullptr);
+
+    bool recordBundleVerification(const QString &id, const QString &caseId, const QString &bundleSha256, const QString &schemaName,
+                                  const QString &integrityStatus, const QString &signatureStatus, const QString &signerStatus,
+                                  const QString &verifiedAt, const QJsonObject &verificationJson, QString *error = nullptr);
+    [[nodiscard]] QJsonObject bundleVerifications(const QString &caseId = QString(), int limit = 200, QString *error = nullptr) const;
+    bool deleteBundleVerification(const QString &id, QString *error = nullptr);
+
 private:
     bool openConnection(const QString &databasePath, bool create, QString *error);
     bool exec(const QString &sql, QString *error, const QVariantList &binds = {}) const;
@@ -370,5 +534,12 @@ private:
 [[nodiscard]] QJsonObject corpusSummaryToJson(const CorpusSummary &summary);
 [[nodiscard]] QJsonObject corpusVerifyToJson(const CorpusVerifyResult &verify);
 [[nodiscard]] QJsonObject corpusQueryResultToJson(const CorpusQueryResult &result);
+[[nodiscard]] QJsonObject corpusObservationToJson(const CorpusObservationRecord &record);
+[[nodiscard]] QJsonObject corpusCampaignToJson(const CorpusCampaignRecord &record);
+[[nodiscard]] QJsonObject investigationCaseToJson(const InvestigationCaseRecord &record);
+[[nodiscard]] QJsonObject caseEvidenceToJson(const CaseEvidenceRecord &record);
+[[nodiscard]] QJsonObject caseHypothesisToJson(const CaseHypothesisRecord &record);
+[[nodiscard]] QJsonObject caseFindingToJson(const CaseFindingRecord &record);
+[[nodiscard]] QJsonObject caseEvidenceLinkToJson(const CaseEvidenceLinkRecord &record);
 
 } // namespace fs
