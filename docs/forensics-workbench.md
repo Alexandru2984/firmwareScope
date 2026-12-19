@@ -1,5 +1,11 @@
 # Comparative Forensics Workbench (0.9.0)
 
+## 1.0.0-rc.1 extensions
+
+Preserved all 0.9 forensic workflows; added investigation templates (`CaseTemplates`, CLI `case templates`/`--template`, QML selector), workspace health/backup/restore with project/corpus/settings metadata, global search direct case/evidence/corpus navigation, and knowledge indexing coverage for ACPI/AML/components/embedded/executables. Evidence availability/hypothesis/finding separation unchanged; no fabricated evidence from templates. Candidate Release CLI/GUI acceptance and unit totals are recorded in `docs/checkpoint.md`.
+
+
+
 FirmwareScope 0.9.0 builds on the verified 0.8.0 static/research/laboratory baseline with an offline, evidence-driven comparative forensics workbench: persistent investigation cases, evidence/hypothesis/finding/link tracking, cross-domain platform discrepancy analysis, firmware change-impact projections, deterministic reports, portable metadata-only case bundles and typed research-graph integration. Core implementation is in `src/forensics/*`, `src/research/CorpusIndex.*` (additive schema v3), `src/cli/ForensicsCli.cpp`, `src/app/ForensicsController.cpp` and `qml/pages/InvestigationPage.qml`; existing static analysis, research corpus, laboratory, project schema v4 and CLI schemas/exit codes are preserved.
 
 ## Corpus schema v3 and cases

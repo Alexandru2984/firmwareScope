@@ -1464,24 +1464,24 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
     const QString analysisId = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss")) + QLatin1Char('-') + payloadSha256.left(12) + QLatin1Char('-') + QUuid::createUuid().toString(QUuid::Id128).left(8);
     const QString projectsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/projects"));
     const QString payloadsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/payloads"));
-    const QString scriptsRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/scripts"));
-    const QString runtimeRoot = QDir(baseDir).absoluteFilePath(QStringLiteral("ghidra/runtime"));
+    const QString projectDir = QDir(projectsRoot).absoluteFilePath(analysisId);
+    const QString payloadDir = QDir(payloadsRoot).absoluteFilePath(analysisId);
+    // Every analysis gets its own script/runtime/home/cache/temp directories. Concurrent
+    // Ghidra batch workers must not share mutable settings or write the same script path.
+    const QString scriptsRoot = QDir(projectDir).absoluteFilePath(QStringLiteral("scripts"));
+    const QString runtimeRoot = QDir(projectDir).absoluteFilePath(QStringLiteral("runtime"));
     const QString runtimeHome = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("home"));
     const QString runtimeConfig = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("config"));
     const QString runtimeCache = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("cache"));
     const QString runtimeData = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("data"));
     const QString runtimeTmp = QDir(runtimeRoot).absoluteFilePath(QStringLiteral("tmp"));
-    for (const QString &d : {projectsRoot, payloadsRoot, scriptsRoot, runtimeRoot, runtimeHome, runtimeConfig, runtimeCache, runtimeData, runtimeTmp}) {
+    for (const QString &d : {projectsRoot, payloadsRoot, projectDir, payloadDir, scriptsRoot, runtimeRoot, runtimeHome, runtimeConfig, runtimeCache, runtimeData, runtimeTmp}) {
         if (!QDir().mkpath(d))
             return finishError(tr("Cannot create application-owned Ghidra directory: %1").arg(d));
         const QFileInfo di(d);
         if (di.isSymLink() || !di.isDir())
             return finishError(tr("Application-owned Ghidra path is not a safe directory: %1").arg(d));
     }
-    const QString projectDir = QDir(projectsRoot).absoluteFilePath(analysisId);
-    const QString payloadDir = QDir(payloadsRoot).absoluteFilePath(analysisId);
-    if (!QDir().mkpath(projectDir) || !QDir().mkpath(payloadDir))
-        return finishError(tr("Cannot create isolated Ghidra project directories."));
     const QString projectName = QStringLiteral("FirmwareScope_") + payloadSha256.left(12);
     const QString scriptPath = QDir(scriptsRoot).absoluteFilePath(QStringLiteral("FirmwareScopeExport.java"));
     const QString exportPath = QDir(projectDir).absoluteFilePath(QStringLiteral("ghidra-export.json"));

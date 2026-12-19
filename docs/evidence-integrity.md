@@ -1,5 +1,11 @@
 # Evidence Integrity, Signatures, Redaction and Portable Case Bundles (0.9.0)
 
+## 1.0.0-rc.1 verification status
+
+Contract/schema behavior is unchanged and preserved in 1.0.0-rc.1. Workspace backup manifest integrity is a separate mechanism (not a portable case bundle/signature): `workspace verify` checks manifest/component SHA-256 + SQLite integrity, while `case bundle verify` keeps manifest integrity, Ed25519 signature validity, explicit signer trust and factual correctness separate. Release candidate CLI acceptance re-verified signed/redacted bundle export/verify/inspect/tamper/import/overwrite and metadata-only workspace backup/restore with new 1.0 tests; no production key material exists in the repository.
+
+
+
 FirmwareScope 0.9.0 separates four distinct questions: manifest/content **integrity**, cryptographic **signature validity**, **signer trust** and **factual correctness**. None is inferred from another. Implementation: `src/forensics/EvidenceIntegrity.{h,cpp}` (canonical manifests, Ed25519, redaction) and `src/forensics/CaseWorkflow.{h,cpp}` (case bundles, verification/import). Only OpenSSL EVP is used (`ed25519`); no other signature algorithm is claimed.
 
 ## Canonical manifests

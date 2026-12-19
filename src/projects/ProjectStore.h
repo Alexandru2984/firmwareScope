@@ -101,6 +101,14 @@ struct ProjectKnowledgePage {
     bool hasMore = false;
 };
 
+struct ProjectAnnotationHit {
+    QString kind; // image | note | bookmark | guid_label | saved_search | profile | artifact_version | comparison
+    QString id;
+    QString imageSha;
+    QString title;
+    QString snippet;
+};
+
 struct ProjectAnalysisHistory {
     qint64 id = 0;
     QString imageSha;
@@ -166,6 +174,9 @@ public:
     /// Create a database at a specific schema version (used by migration tests/tools).
     bool createDatabase(const QString &path, int schemaVersion, QString *error = nullptr);
     bool open(const QString &path, QString *error = nullptr);
+    /// Open an existing current-schema project without migrations or writes. Used by read-only
+    /// inspection/search/backup. Older schemas require a writable open to migrate.
+    bool openReadOnly(const QString &path, QString *error = nullptr);
     void close();
     [[nodiscard]] bool isOpen() const noexcept { return open_; }
     [[nodiscard]] QString path() const { return path_; }
@@ -209,6 +220,10 @@ public:
     /// imported functions/symbols/references, annotations and findings.
     [[nodiscard]] ProjectKnowledgePage searchKnowledge(const ProjectKnowledgeQuery &query,
                                                        QString *error = nullptr) const;
+    /// Bounded SQL search across project images, notes, bookmarks, GUID labels, saved searches,
+    /// profiles, artifact versions and comparison history. Metadata/annotations only.
+    [[nodiscard]] QVector<ProjectAnnotationHit> searchAnnotations(const QString &text, int limit = 100, int offset = 0,
+                                                                  QString *error = nullptr) const;
     [[nodiscard]] QHash<QString, qint64> knowledgeCounts(const QString &imageSha = {}, QString *error = nullptr) const;
     bool clearKnowledge(const QString &imageSha, QString *error = nullptr);
 
@@ -254,7 +269,7 @@ public:
     bool importManifest(const QString &manifestPath, const QString &newProjectPath, QString *error = nullptr);
 
 private:
-    bool openConnection(const QString &path, QString *error);
+    bool openConnection(const QString &path, QString *error, bool readOnly = false);
     bool applyMigrations(QString *error, int targetVersion = kSchemaVersion);
     bool exec(const QString &sql, QString *error, const QVariantList &binds = {}) const;
     bool insertImageInternal(const ProjectImage &image, QString *error, qint64 *idOut);

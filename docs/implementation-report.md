@@ -1,4 +1,12 @@
-# Implementation Report — FirmwareScope 0.9.0
+# Implementation Report — FirmwareScope 1.0.0-rc.1
+
+## 1.0.0-rc.1 implementation summary
+
+Prepared on verified 0.9.0 baseline (`665fcae`/code `f925a22`) as a release candidate. New `src/workspace/{WorkspaceTools,GlobalSearch,DemoWorkspace}.{h,cpp}`, `src/forensics/CaseTemplates.{h,cpp}`, `src/app/WorkspaceController.cpp`, QML `GlobalSearchOverlay`/`OnboardingOverlay` plus Main/Reports/Investigation/Settings integration; read-only project/corpus open/search/snapshot extensions; knowledge index ACPI/AML/components/embedded coverage; workspace backup/verify/transactional restore/health CLI+GUI; onboarding/demo/global search/templates/history; dependency inventory manifest/CycloneDX generator; bounded endurance workload; security fixes and hardening (restore paths, settings secret false-positive, symlink checks, CLI dispatch, localization context). Version/display/package set to 1.0.0-rc.1; new English user/tutorial/troubleshooting/platform/dependency/cli/developer/security-audit/release-readiness docs and Romanian catalog 6,542 complete messages. Tests expanded in `test_workspace.cpp`, `tst_gui.cpp`, CLI acceptance, fuzz harness, packaging self-test. Local verification is complete and recorded in `docs/checkpoint.md`/`docs/release-readiness.md`; final 1.0.0 is NOT claimed while external/owner gates remain open.
+
+
+
+# Historical Implementation Report — FirmwareScope 0.9.0
 
 ## 0.9.0 implementation summary
 

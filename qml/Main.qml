@@ -58,6 +58,7 @@ ApplicationWindow {
     ]
     property bool dockOpen: true
     property int dockTab: 0
+    property bool globalSearchOpen: false
 
     Shortcut { sequences: [StandardKey.Open]; onActivated: app.openImageDialog() }
     Shortcut { sequence: "Ctrl+W"; onActivated: if (app.imageCount > 0) app.closeImage(app.activeImageIndex) }
@@ -68,24 +69,15 @@ ApplicationWindow {
     Shortcut { sequence: "F5"; onActivated: app.refreshBaseline() }
     Shortcut { sequence: "F1"; onActivated: app.currentPage = "settings" }
     Shortcut { sequence: "Ctrl+R"; onActivated: app.currentPage = "relationships" }
+    Shortcut { sequence: "Ctrl+Shift+F"; onActivated: { win.globalSearchOpen = true; app.performGlobalSearch(app.globalSearchQuery, app.globalSearchScope, 0) } }
     Shortcut { sequence: "Ctrl+Tab"; onActivated: if (app.imageCount > 1) app.activeImageIndex = (app.activeImageIndex + 1) % app.imageCount }
     Shortcut {
         sequence: "Alt+Right"
-        onActivated: {
-            var found = -1
-            for (var i = 0; i < navItems.length; ++i)
-                if (navItems[i].id === app.currentPage) found = i
-            app.currentPage = navItems[(found + 1) % navItems.length].id
-        }
+        onActivated: { if (app.canNavigateForward) app.navigateForward(); else { var found = -1; for (var i = 0; i < navItems.length; ++i) if (navItems[i].id === app.currentPage) found = i; app.currentPage = navItems[(found + 1) % navItems.length].id } }
     }
     Shortcut {
         sequence: "Alt+Left"
-        onActivated: {
-            var found = -1
-            for (var i = 0; i < navItems.length; ++i)
-                if (navItems[i].id === app.currentPage) found = i
-            app.currentPage = navItems[(found <= 0 ? navItems.length : found) - 1].id
-        }
+        onActivated: { if (app.canNavigateBack) app.navigateBack(); else { var found = -1; for (var i = 0; i < navItems.length; ++i) if (navItems[i].id === app.currentPage) found = i; app.currentPage = navItems[(found <= 0 ? navItems.length : found) - 1].id } }
     }
 
     function pageSource(id) {
@@ -441,6 +433,9 @@ ApplicationWindow {
                         primary: true
                         onClicked: app.openImageDialog()
                     }
+                    TechButton { small: true; text: qsTr("Back"); enabled: app.canNavigateBack; onClicked: app.navigateBack() }
+                    TechButton { small: true; text: qsTr("Forward"); enabled: app.canNavigateForward; onClicked: app.navigateForward() }
+                    TechButton { small: true; text: qsTr("Search"); onClicked: { win.globalSearchOpen = true; app.performGlobalSearch(app.globalSearchQuery, app.globalSearchScope, 0) } }
                     Rectangle { width: 1; height: 26; color: app.theme.border }
                     ListView {
                         id: tabList
@@ -854,5 +849,21 @@ ApplicationWindow {
                 }
             }
         }
+    }
+
+    // 1.0 global search and first-run overlays (native QML, no web runtime).
+    GlobalSearchOverlay {
+        id: globalSearchOverlay
+        anchors.fill: parent
+        z: 300
+        shown: win.globalSearchOpen
+        onCloseRequested: win.globalSearchOpen = false
+    }
+    OnboardingOverlay {
+        id: onboardingOverlay
+        anchors.fill: parent
+        z: 250
+        shown: app.onboardingRequired
+        onCloseRequested: app.dismissOnboarding()
     }
 }

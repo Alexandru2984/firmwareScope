@@ -408,6 +408,9 @@ bool AppController::researchCreateCorpusAtPath(const QString &directory)
     }
     const bool changed = researchCorpusDir_ != idx.rootPath();
     researchCorpusDir_ = idx.rootPath();
+    saveSetting(QStringLiteral("workspace/lastCorpus"), researchCorpusDir_);
+    refreshLastWorkspaceInfo();
+    emit onboardingChanged();
     if (changed) {
         researchQueryRows_.clear();
         researchQueryMeta_.clear();

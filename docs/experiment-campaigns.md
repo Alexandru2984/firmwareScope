@@ -1,5 +1,11 @@
 # Isolated Experiment Campaigns and Regression Matrices (0.9.0)
 
+## 1.0.0-rc.1 verification status
+
+Campaign implementation/isolation restrictions are preserved unchanged. Release candidate real QEMU 10.2.1/system OVMF 2025.11 acceptance re-verified reference/instrumented runs, campaign creation with 3 experiments (2 executed + 1 cache hit), regression classification (1 configuration + 1 semantic difference, 0 observed regressions, 0 failures), explicit trust block/allow and timeout cleanup (3,324 ms, `timed_out`, `processCleanedUp=true`). Workspace backup intentionally excludes external lab workspace/campaign files unless indexed into corpus metadata; see limitations. No KVM/other arch/physical hardware claim.
+
+
+
 FirmwareScope 0.9.0 orchestrates repeatable isolated QEMU/OVMF experiments across owner-trusted workspace builds through `src/lab/LabCampaign.{h,cpp}` and CLI `campaign ...` / QML Laboratory *Campaigns* tab. It preserves the 0.8.0 fixed non-networked QEMU isolation model: no arbitrary extra QEMU arguments, no network/USB/host-sharing/passthrough/display, no physical hardware, no firmware flashing, no privileged execution; profiles are still validated against system/local-build/explicit-user trust rules and imported profiles never authorize execution.
 
 ## Manifest and variants

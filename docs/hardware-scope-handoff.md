@@ -1,5 +1,11 @@
 # HardwareScope Handoff: Metadata-Only Interoperability Package (0.9.0)
 
+## 1.0.0-rc.1 frozen handoff update
+
+The contract v1 handoff is now frozen for the 1.0 release series with the same artifact set plus `tests/fixtures/interop/expected-validation.json` (per-fixture validity/documentType/fromLegacySchema/expected diagnostic code for all 15 cases) and updated synthetic producer/parser metadata `1.0.0-rc.1`. The latest Release CLI acceptance re-verified 8 valid + 1 legacy + 6 invalid fixtures, observation import/dedupe/invalid rejection and workspace backup/restore/search/template workflows. **No actual HardwareScope Rust application/export/import artifacts were supplied; live round-trip gate remains pending and is not claimed.** The handoff remains independently implementable from `docs/interoperability.md`, the schema projection and fixtures without knowledge of C++ internals.
+
+
+
 This handoff is for an independent HardwareScope implementer or reviewer. FirmwareScope did not modify, link, vendor or depend on HardwareScope, and no live HardwareScope Rust application was available for round-trip testing in this environment. Everything below is an independently implementable contract with repository-owned fixtures and local acceptance evidence.
 
 ## Artifacts to consume

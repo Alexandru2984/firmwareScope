@@ -1,5 +1,11 @@
 # Investigation Bundles
 
+## 1.0.0-rc.1 extension status
+
+Portable case bundle v2 behavior is preserved/frozen for 1.0 with additional regression/CLI/GUI acceptance coverage; workspace backup is a separate metadata-only directory+manifest mechanism (not a bundle/archive and never a signed authenticity claim). No owner signing key or public bundle storage/release exists.
+
+
+
 ## 0.9.0 extension: portable case bundles (`firmwarescope.investigation.bundle.v2`)
 
 `case bundle export --corpus DIR --case ID --output FILE` produces a single bounded metadata-only JSON portable case bundle (format version 2, schema `firmwarescope.investigation.bundle.v2`) with case metadata, evidence availability, hypotheses, findings, evidence links, deterministic report summary, optional platform comparisons/change impact/experiment comparisons, embedded metadata-only observation/experiment/campaign sections, canonical manifest over metadata sections, redaction summary, limitations and optional Ed25519 signature. No firmware bytes, raw serial logs, NVRAM values, private keys, host credentials or archive/compression are included (`metadataOnly=true`, `containsFirmwareBytes=false`, `containsPrivateKeys` absent/false). Redaction runs before manifest/signature generation; when redaction changes an embedded observation document, observation/evidence digests are deterministically adjusted and flagged (`digestAdjustedForRedaction`/`redactedContentDigest`), with an adjustment count in the redaction summary so evidence resolution stays consistent without retaining the redacted value. Bundle `verify` and `inspect` are pure read-only operations and work standalone (no `--corpus` required); trust requires explicit `--trusted-key-sha256` and optional `--require-signature`/`--require-trusted-signer`. Bundle `import` verifies first, refuses invalid/tampered/duplicate/untrusted-required bundles before mutation, imports observation metadata transactionally (deduplicated), preserves case/evidence/hypothesis/finding/link records and records verification history (`bundle_verifications`). Unit and CLI acceptance tests cover redaction-before-digest, key-material absence, unknown/known-untrusted/trusted signer states, tamper detection, standalone verify/inspect, transactional import and duplicate refusal. See `docs/evidence-integrity.md` for full semantics and limits.

@@ -1,5 +1,11 @@
 # Local AI Assistant
 
+## 1.0.0-rc.1 status
+
+The assistant remains optional, explicit, loopback-only and non-executing. Existing datasets `benign-v4` (23), `corpus-v1` (12), `laboratory-v1` (8) and `investigation-v1` (10) are preserved unchanged. Final candidate Release live loopback Ollama `gemma3:4b` `investigation-v1` measurement: **10/10 citation-correct, 10/10 factual-consistent, 0 unsupported assertions, 0 empty, 2/2 abstention matches**, latency min/median/max/mean **1,245/1,691/4,982/1,970.2 ms**; 3 uncited-claim responses were flagged by the deterministic audit (local report `/tmp/firmwarescope-ai-eval-ollama-20261219-160254.json`, not committed). Deterministic citation/phrase rubric is not semantic entailment; `llama-server` remains absent/mock-only. No AI runtime is required for 1.0 workflows and no model/credential is bundled.
+
+
+
 ## 0.9.0 additions: investigation-level scope and `investigation-v1`
 
 - Added an explicit **`investigation`** assistant scope built only from bounded case/platform/observation/campaign metadata already loaded in the Investigation workspace (no tools, QMP, CLI, filesystem writes or execution authority). The scope carries case metadata, evidence availability (including missing/redacted), hypotheses/findings/links, platform discrepancy summaries, change-impact limitations and campaign summaries; raw firmware bytes/private keys/secrets are never included. Ask without an open document is supported when investigation records are loaded.

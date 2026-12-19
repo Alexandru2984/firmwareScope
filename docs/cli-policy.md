@@ -1,0 +1,44 @@
+# CLI Reference, Output Policy and Stability Contract
+
+FirmwareScope is headless-capable: CLI subcommands run with `QCoreApplication` and never require a GUI/QML initialization, desktop session or network. JSON goes to stdout; human diagnostics/errors go to stderr. `--json` emits one machine-readable JSON object for success (stdout) and `{"ok":false,"error":"..."}` to stderr on failure. Never parse human-mode text for automation.
+
+## Exit codes
+
+| Code | Meaning |
+| ---: | --- |
+| 0 | Success |
+| 2 | Input/open/validation failure (missing/unsafe file, invalid document, refused overwrite target as input-side failure where applicable) |
+| 3 | Analysis/experiment/forensics operation failed or returned unhealthy/diagnostic findings |
+| 4 | Comparison could not complete |
+| 5 | Output/export write failure, including no-clobber refusal without `--force` |
+| 64 | Usage error (unknown command/option, missing required argument) |
+| 130 | Cancelled by SIGINT/SIGTERM/pre-cancelled operation |
+
+`workspace health` returns `0` only when inspection completes and `healthy=true`; completed inspection with findings returns `3` while still printing structured diagnostics. `workspace verify`/`restore` return nonzero for invalid/tampered backups or existing targets. Cancellation writes a structured error and exits `130`; partial results are not published.
+
+## Command families and output schemas
+
+The complete option help is printed by `firmwareScope --help` and command-family help (`interop`, `workspace`, `case`, `campaign`, etc.). All commands accept bounded arguments; paths are regular-file checked for sensitive reads, JSON outputs include `"tool"` (`name`, `version`, optional `parserVersion`) and a schema identifier.
+
+| Family | Commands | Representative schemas |
+| --- | --- | --- |
+| Static analysis | `inspect`, `hash`, `strings`, `entropy`, `validate`, `compare`, `compare-exec`, `formats`, `embedded`, `embedded-analyze`, `extract-embedded`, `embedded-components`, `component-diff`, `deps`, `acpi`, `security`, `sbom`, `report` | `firmwarescope.cli.inspect.v1`, `firmwarescope.cli.compare.v1`, `firmwarescope.cli.acpi.v1`, etc. |
+| Bundles/verification | `bundle export|inspect`, `verify cert|pkcs7|image`, `report`, `dossier export|inspect` | `firmwarescope.investigation-bundle.v1`, `firmwarescope.report.v1`, `firmwarescope.research-dossier.v1` |
+| Research corpus | `corpus ...`, `research query`, `similar`, `function-compare`, `lineage`, `fs-diff`, `sbom-diff`, `source-match`, `graph`, `dossier` | existing 0.7/0.8 schemas preserved; corpus v3 additive fields |
+| Virtual lab | `lab tools|ovmf|toolchain|source|build|build-compare|profile|run|status|recover|cancel|logs|replay|observe|correlate|export|compare|graph|dossier|corpus` | `firmwarescope.lab.*`, existing schemas preserved |
+| 0.9 interop/forensics | `interop catalog|validate|export`, `observation import|export|list|show|convert`, `platform compare|resolve`, `impact`, `case ...` (incl. bundle), `campaign ...`, `evidence digest` | `firmwarescope.cli.*`, `firmwarescope.hardwarescope.exchange.v1`, `firmwarescope.platform.discrepancy-matrix.v1`, `firmwarescope.change-impact.v1`, etc. |
+| 1.0 workspace/tools | `workspace demo|health|backup|verify|restore`, `search`, `case templates [--id ID]`, `case create --template ID|--template-file FILE`, `doctor --json` extended with dependency/forensics/lab data | `firmwarescope.workspace-health.v1`, `firmwarescope.workspace-backup.v1`, `firmwarescope.workspace-backup-result.v1`, `firmwarescope.workspace-backup-verification.v1`, `firmwarescope.workspace-restore-result.v1`, `firmwarescope.global-search.v1`, `firmwarescope.cli.case-templates.v1`, `firmwarescope.synthetic-demo-workspace.v1` |
+
+`doctor --json` performs only local discovery/probes (no requests to remote hosts) and is safe for automated environment diagnostics.
+
+## 1.0 compatibility policy
+
+- Existing 0.7/0.8/0.9 CLI command names, option names and documented JSON fields in the above families remain compatible for the 1.0 series. Additive fields/schemas are allowed; removing/renaming fields or changing exit semantics requires a major-version/documentation migration.
+- Schema identifiers are versioned (`*.v1`, `*.v2`, etc.). Experimental/opt-in gates are explicit (e.g., live AI eval env vars; `integration:real_ghidra_acceptance` skip 77); skipped/mock outcomes are not validation.
+- JSON numbers are finite; string fields are bounded; arrays/collections have explicit caps. Human formatting/ordering may improve without breaking JSON consumers.
+- CLI never executes imported firmware, never opens raw devices and never sends data to non-loopback endpoints. `--force` only permits overwriting explicit output files; it never bypasses workspace restore/import target no-clobber or trust checks.
+- Use `tools/run_forensics_cli_acceptance.py` and documented tutorials as executable CLI examples. Shell commands in docs are examples for the user's terminal, not instructions for FirmwareScope to execute content.
+
+## Determinism and locale
+
+JSON output is deterministic for fixed inputs (sorted/ordered queries, canonical digests for evidence/interop). Human UI strings are localized; JSON schema keys/error codes remain stable ASCII identifiers. Timestamps, where recorded, are UTC ISO-8601 with explicit `Z`. Local path fields appear only where a user requested a path; share reports/bundles deliberately as they may contain local metadata unless redacted.

@@ -1,5 +1,13 @@
 # Roadmap
 
+## 1.0.0-rc.1 delivered / remaining external gates
+
+Delivered in 1.0.0-rc.1 on verified 0.9.0 (`665fcae`): workspace health/backup/verify/transactional restore with migration-only-restored-copy and no-clobber/symlink hardening; unified global search overlay + corpus/knowledge extensions (ACPI/AML/components/embedded/packages/executables); first-run onboarding + synthetic demo; persisted last-workspace hints; back/forward navigation history; investigation templates + custom template loading; dependency inventory/CycloneDX BOM + self-test; bounded endurance workload; expanded unit/CLI/GUI tests/fuzz paths; release-candidate version/docs/security audit/release-readiness checklist; Linux packaging smoke evidence.
+
+Remaining gates (not implementation-only): live compatible HardwareScope Rust artifact round trip; owner project license selection, signing key and public distribution authorization; native Romanian linguistic review; physical desktop/keyboard/screen-reader/multi-monitor/HiDPI manual acceptance. Optional future work: full OVMF Secure Boot/TPM policy harness, KVM/other architecture/QEMU version support, additional package formats/platforms, real `llama-server` validation, cross-host campaign/reproducibility studies. None is claimed now.
+
+
+
 ## 0.9.0 delivered / follow-ups
 
 Delivered in 0.9.0 (on verified 0.8.0 baseline `ae22b16`): HardwareScope-compatible metadata-only exchange contract/schema/fixtures/legacy conversion/capability negotiation; platform identity/discrepancy matrices with domain separation; isolated experiment campaigns with budgets/concurrency/cache/reconciliation/regression/comparison; canonical evidence manifests/Ed25519 signatures/explicit trust separation/deterministic pre-digest redaction; portable metadata-only case bundles with standalone verify/inspect and transactional import; additive corpus schema v3 observations/campaigns/cases/evidence/hypotheses/findings/links/bundle-verification records; 10-domain firmware change-impact projection; deterministic JSON/Markdown/HTML case reports; typed graph extensions; full CLI and native QML Investigation Workbench + Laboratory Campaigns UI + assistant `investigation` scope; `investigation-v1` AI dataset/live loopback measurement; synthetic/CLI/real-QEMU campaign acceptance, benchmark workload, extended fuzz coverage and localization/docs/package/CI evidence.

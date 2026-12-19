@@ -1,6 +1,9 @@
 #pragma once
 
+#include "acpi/Acpi.h"
+#include "acpi/Aml.h"
 #include "analysis/Analysis.h"
+#include "component/ComponentInventory.h"
 #include "executables/Executable.h"
 #include "firmware/FirmwareParser.h"
 #include "ghidra/Ghidra.h"
@@ -22,6 +25,11 @@ struct KnowledgeBuildInput {
     const std::vector<Finding> *findings = nullptr;
     const StringScanResult *strings = nullptr;
     const std::vector<GhidraAnalysisResult> *ghidraAnalyses = nullptr;
+    const AcpiScanResult *acpi = nullptr;
+    const AmlAnalysisResult *aml = nullptr;
+    const ComponentInventoryResult *components = nullptr;
+    const EmbeddedImageResult *embedded = nullptr;
+    const EmbeddedAnalysisResult *embeddedAnalysis = nullptr;
 };
 
 struct KnowledgeBuildResult {

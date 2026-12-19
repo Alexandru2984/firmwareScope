@@ -1,4 +1,21 @@
-# Development Progress — FirmwareScope 0.9.0
+# Development Progress — FirmwareScope 1.0.0-rc.1
+
+## Current milestone
+
+FirmwareScope **1.0.0-rc.1** release-candidate preparation on verified 0.9.0 (`665fcae`). Implementation of workspace tools/search/onboarding/templates/backup-restore, hardening, tests, benchmarks/endurance, dependency inventory and documentation and local verification/package smoke are complete; remote CI evidence is recorded in `docs/checkpoint.md`. External/owner gates remain open (live HardwareScope Rust round-trip, project license/signing/public distribution, native Romanian review, physical desktop/accessibility/HiDPI). Final 1.0.0 is intentionally not promoted yet; exact final results are in `docs/checkpoint.md` and `docs/release-readiness.md`.
+
+## Candidate implemented scope
+
+1. `WorkspaceTools`: read-only SQLite/reference health, read-only `VACUUM INTO` project/corpus snapshots, metadata-only backup manifest/digests, sanitized settings, verify, transactional restore/migration only restored copies, no-clobber/symlink/staging failure cleanup; CLI/GUI/Reports integration/tests.
+2. `GlobalSearch`/knowledge extensions: bounded combined search with exact/substring labels, corpus artifacts/components/symbols + cases/observations/campaigns/lab, project knowledge ACPI/AML/components/embedded/executables, background/cancellation/read-only; Ctrl+Shift+F overlay and navigation.
+3. Onboarding/demo/navigation: first-run overlay, clearly labelled synthetic demo workspace generator (FV/project/corpus/template case), explicit last-workspace reopen hints, back/forward page history, settings reset; QML warning gate coverage.
+4. Investigation templates: five built-in guidance templates + validated custom JSON, no fabricated evidence/hypotheses/findings, CLI/UI/unit coverage.
+5. Dependency/release tooling: direct-dependency manifest, CycloneDX BOM generator/self-test, bounded endurance workload, release-candidate metadata `1.0.0-rc.1`, docs/security audit/release-readiness/owner acceptance checklist.
+6. Verified existing 0.7–0.9 static/research/lab/forensics/AI behavior preserved; see final test/acceptance evidence in checkpoint.
+
+
+
+# Historical Development Progress — FirmwareScope 0.9.0
 
 ## Current milestone
 

@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 0.9.0 LANGUAGES CXX)
+project(FirmwareScope VERSION 1.0.0 LANGUAGES CXX)
+set(FIRMWARESCOPE_DISPLAY_VERSION "1.0.0-rc.1" CACHE STRING "Release candidate / display/package version")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -144,9 +145,13 @@ add_library(firmware_core STATIC
     src/forensics/ChangeImpact.cpp
     src/forensics/CorpusForensics.cpp
     src/forensics/CaseWorkflow.cpp
+    src/forensics/CaseTemplates.cpp
+    src/workspace/WorkspaceTools.cpp
+    src/workspace/GlobalSearch.cpp
+    src/workspace/DemoWorkspace.cpp
 )
 target_include_directories(firmware_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_compile_definitions(firmware_core PUBLIC FIRMWARESCOPE_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(firmware_core PUBLIC FIRMWARESCOPE_VERSION="${FIRMWARESCOPE_DISPLAY_VERSION}")
 target_compile_options(firmware_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 target_link_libraries(firmware_core PUBLIC
     Qt6::Core Qt6::Gui Qt6::Sql Qt6::Network
@@ -187,6 +192,7 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
         src/app/ResearchController.cpp
         src/app/LabController.cpp
         src/app/ForensicsController.cpp
+        src/app/WorkspaceController.cpp
         src/app/ImageDocument.cpp
         src/app/Models.cpp
         src/app/HexView.cpp
@@ -235,7 +241,7 @@ if(FIRMWARESCOPE_PROJECT_LICENSE AND FIRMWARESCOPE_METADATA_LICENSE)
         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_appstream_metainfo.py"
                 --project-license "${FIRMWARESCOPE_PROJECT_LICENSE}"
                 --metadata-license "${FIRMWARESCOPE_METADATA_LICENSE}"
-                --version "${PROJECT_VERSION}"
+                --version "${FIRMWARESCOPE_DISPLAY_VERSION}"
                 --output "${_appstream_out}"
         RESULT_VARIABLE _appstream_result)
     if(NOT _appstream_result EQUAL 0)
@@ -266,6 +272,12 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/ForensicsWorkload.cpp" AND TARGET f
     target_compile_options(firmware_forensics_workload PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/EnduranceWorkload.cpp" AND TARGET firmware_core)
+    add_executable(firmware_endurance tools/EnduranceWorkload.cpp)
+    target_link_libraries(firmware_endurance PRIVATE firmware_core)
+    target_compile_options(firmware_endurance PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+endif()
+
 if(FIRMWARESCOPE_BUILD_TESTS)
     enable_testing()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
@@ -277,8 +289,8 @@ if(UNIX AND NOT APPLE)
     set(CPACK_PACKAGE_NAME "FirmwareScope")
     set(CPACK_PACKAGE_VENDOR "FirmwareScope")
     set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Offline, read-only firmware analysis workstation")
-    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-    set(CPACK_PACKAGE_FILE_NAME "FirmwareScope-${PROJECT_VERSION}-Linux-${CMAKE_SYSTEM_PROCESSOR}")
+    set(CPACK_PACKAGE_VERSION "${FIRMWARESCOPE_DISPLAY_VERSION}")
+    set(CPACK_PACKAGE_FILE_NAME "FirmwareScope-${FIRMWARESCOPE_DISPLAY_VERSION}-Linux-${CMAKE_SYSTEM_PROCESSOR}")
     set(CPACK_GENERATOR "TGZ")
     set(CPACK_PACKAGE_CHECKSUM "SHA256")
     set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")

@@ -328,6 +328,240 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "documentType": {
+            "const": "acpi_observations"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observationDomain": {
+            "enum": [
+              "static_artifact",
+              "physical_hardware_observation",
+              "virtual_machine_configuration",
+              "virtual_runtime_observation",
+              "synthetic_fixture",
+              "external_tool_result"
+            ]
+          },
+          "payload": {
+            "required": [
+              "tables"
+            ],
+            "properties": {
+              "tables": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 128,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "signature"
+                  ],
+                  "properties": {
+                    "signature": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9_]{1,4}$"
+                    },
+                    "length": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1048576
+                    },
+                    "checksumValid": {
+                      "type": "boolean"
+                    },
+                    "source": {
+                      "type": "string",
+                      "maxLength": 128
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "documentType": {
+            "const": "smbios_observations"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observationDomain": {
+            "enum": [
+              "static_artifact",
+              "physical_hardware_observation",
+              "virtual_machine_configuration",
+              "virtual_runtime_observation",
+              "synthetic_fixture",
+              "external_tool_result"
+            ]
+          },
+          "payload": {
+            "required": [
+              "structures"
+            ],
+            "properties": {
+              "structures": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 256,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "length": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 65535
+                    },
+                    "strings": {
+                      "type": "array",
+                      "maxItems": 256,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 256
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "documentType": {
+            "const": "firmware_revision_observations"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observationDomain": {
+            "enum": [
+              "static_artifact",
+              "physical_hardware_observation",
+              "virtual_runtime_observation",
+              "synthetic_fixture",
+              "external_tool_result"
+            ]
+          },
+          "payload": {
+            "required": [
+              "revisions"
+            ],
+            "properties": {
+              "revisions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 128,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "firmwareSha256",
+                    "observedAt"
+                  ],
+                  "properties": {
+                    "firmwareSha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "observedAt": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+                    },
+                    "id": {
+                      "type": "string",
+                      "maxLength": 128
+                    },
+                    "firmwareRevision": {
+                      "type": "string",
+                      "maxLength": 128
+                    },
+                    "versionLabel": {
+                      "type": "string",
+                      "maxLength": 128
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "documentType": {
+            "const": "benchmark_metadata"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observationDomain": {
+            "enum": [
+              "physical_hardware_observation",
+              "virtual_runtime_observation",
+              "synthetic_fixture",
+              "external_tool_result"
+            ]
+          },
+          "payload": {
+            "required": [
+              "id",
+              "name",
+              "startedAt"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "startedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+              },
+              "windows": {
+                "type": "array",
+                "maxItems": 128
+              },
+              "metrics": {
+                "type": "array",
+                "maxItems": 128
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "x-firmwarescope-contract": {
@@ -338,6 +572,8 @@
     "unknownOptionalFields": "preserve/ignore with warning",
     "maxBytes": 16777216,
     "maxDepth": 32,
-    "maxNodes": 60000
+    "maxNodes": 60000,
+    "frozenFor": "1.0.x",
+    "domainSemantics": "Observation domains are never relabeled; synthetic provenance cannot claim physical_hardware_observation."
   }
 }

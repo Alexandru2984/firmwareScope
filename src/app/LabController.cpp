@@ -155,6 +155,9 @@ void AppController::labSetWorkspace(const QString &path)
     }
     labWorkspace_ = QDir(dir).absolutePath();
     labInfo_.insert(QStringLiteral("workspace"), labWorkspace_);
+    saveSetting(QStringLiteral("workspace/lastLabWorkspace"), labWorkspace_);
+    refreshLastWorkspaceInfo();
+    emit onboardingChanged();
     emit labChanged();
 }
 

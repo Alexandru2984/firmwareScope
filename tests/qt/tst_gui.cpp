@@ -1662,6 +1662,123 @@ private slots:
         checkQml("laboratory campaign final");
     }
 
+    void workspaceBackupSearchOnboardingAndTemplatesWorkflow()
+    {
+        auto waitUntil = [](const std::function<bool()> &pred, int timeoutMs = 30000) {
+            QElapsedTimer timer;
+            timer.start();
+            while (!pred() && timer.elapsed() < timeoutMs)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            return pred();
+        };
+        // First-run reset and synthetic demo creation are explicit and safe.
+        app_->resetOnboarding();
+        QVERIFY(app_->onboardingRequired());
+        app_->setCurrentPage(QStringLiteral("overview"));
+        checkQml("onboarding overlay visible");
+        const QString demoDir = temp_->filePath(QStringLiteral("gui-synthetic-demo"));
+        const QVariantMap demo = app_->onboardingCreateDemoAtPath(demoDir);
+        const bool demoOk = demo.value(QStringLiteral("ok")).toBool();
+        const QString demoError = demo.value(QStringLiteral("error")).toString();
+        QVERIFY2(demoOk, qPrintable(demoError));
+        const QString demoProject = demo.value(QStringLiteral("projectPath")).toString();
+        const QString demoFirmware = demo.value(QStringLiteral("firmwarePath")).toString();
+        const QString demoCorpus = demo.value(QStringLiteral("corpusDir")).toString();
+        QVERIFY(demo.value(QStringLiteral("synthetic")).toBool());
+        QVERIFY(QFileInfo::exists(demoProject));
+        QVERIFY(QFileInfo::exists(demoFirmware));
+        QVERIFY(QFileInfo::exists(demoCorpus));
+        QVERIFY(app_->openProjectAtPath(demoProject));
+        QVERIFY(!app_->onboardingRequired());
+        QVERIFY(waitUntil([&]() { return app_->imageCount() >= 1 && app_->activeDocument() != nullptr; }, 30000));
+        QVERIFY(waitUntil([&]() { return app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        checkQml("synthetic demo workspace opened");
+
+        // Unified global search over project and corpus metadata with bounded background job.
+        app_->performGlobalSearch(QStringLiteral("Synthetic"), QStringLiteral("all"), 0);
+        QVERIFY(waitUntil([&]() {
+            const QString st = app_->globalSearchInfo().value(QStringLiteral("state")).toString();
+            return st == QStringLiteral("done") || st == QStringLiteral("failed") || st == QStringLiteral("cancelled");
+        },
+                          30000));
+        QCOMPARE(app_->globalSearchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY2(app_->globalSearchResults().size() >= 1, "global search returned no results for synthetic demo metadata");
+        bool sawObservationOrCase = false;
+        for (const QVariant &v : app_->globalSearchResults()) {
+            const QVariantMap r = v.toMap();
+            if (r.value(QStringLiteral("category")).toString() == QStringLiteral("observation_reference") || r.value(QStringLiteral("category")).toString() == QStringLiteral("investigation_case"))
+                sawObservationOrCase = true;
+            QVERIFY(r.contains(QStringLiteral("matchType")));
+        }
+        QVERIFY(sawObservationOrCase);
+        app_->openGlobalSearchResult(0);
+        checkQml("global search result opening");
+
+        // Template-seeded case contains guidance only; no fabricated evidence/findings.
+        app_->investigationSetCorpus(demo.value(QStringLiteral("corpusDir")).toString());
+        QVERIFY(waitUntil([&]() { return app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QVERIFY(app_->investigationCreateCaseWithTemplate(QStringLiteral("gui-template-case"), QStringLiteral("GUI template case"), QString(),
+                                                          QStringLiteral("open"), {demo.value(QStringLiteral("firmwareSha256")).toString()}, {}, QStringLiteral("firmware-revision-review")));
+        QVERIFY(waitUntil([&]() { return app_->investigationCaseInfo().value(QStringLiteral("case")).toMap().value(QStringLiteral("id")).toString() == QStringLiteral("gui-template-case") && app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        const QVariantMap caseMeta = app_->investigationCaseInfo().value(QStringLiteral("case")).toMap().value(QStringLiteral("metadata")).toMap();
+        QCOMPARE(caseMeta.value(QStringLiteral("templateId")).toString(), QStringLiteral("firmware-revision-review"));
+        QVERIFY(caseMeta.value(QStringLiteral("templateChecklist")).toList().size() >= 3);
+        QVERIFY(app_->investigationCaseInfo().value(QStringLiteral("hypotheses")).toList().isEmpty());
+        QVERIFY(app_->investigationCaseInfo().value(QStringLiteral("findings")).toList().isEmpty());
+        app_->setCurrentPage(QStringLiteral("investigation"));
+        checkQml("investigation template case");
+        QVERIFY(!app_->investigationTemplates().isEmpty());
+
+        // Back/forward workspace navigation history.
+        app_->setCurrentPage(QStringLiteral("overview"));
+        app_->setCurrentPage(QStringLiteral("reports"));
+        QVERIFY(app_->canNavigateBack());
+        app_->navigateBack();
+        QCOMPARE(app_->currentPage(), QStringLiteral("overview"));
+        QVERIFY(app_->canNavigateForward());
+        app_->navigateForward();
+        QCOMPARE(app_->currentPage(), QStringLiteral("reports"));
+        checkQml("navigation back forward");
+
+        // Workspace health, metadata-only backup, verification and restore into separate location.
+        app_->workspaceInspectHealth(false);
+        QVERIFY(waitUntil([&]() { return app_->workspaceInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QCOMPARE(app_->workspaceInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QCOMPARE(app_->workspaceInfo().value(QStringLiteral("healthy")).toBool(), true);
+        checkQml("workspace health");
+        const QString backupDir = temp_->filePath(QStringLiteral("gui-workspace-backup"));
+        app_->workspaceBackupToPath(backupDir, true, true);
+        QVERIFY(waitUntil([&]() { return app_->workspaceInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QVERIFY2(app_->workspaceInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done"),
+                 qPrintable(app_->workspaceInfo().value(QStringLiteral("message")).toString()));
+        QVERIFY(QFileInfo::exists(backupDir + QStringLiteral("/manifest.json")));
+        QCOMPARE(app_->workspaceInfo().value(QStringLiteral("metadataOnly")).toBool(), true);
+        checkQml("workspace backup");
+        app_->workspaceVerifyBackup(backupDir);
+        QVERIFY(waitUntil([&]() { return app_->workspaceInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QCOMPARE(app_->workspaceInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QCOMPARE(app_->workspaceInfo().value(QStringLiteral("valid")).toBool(), true);
+        checkQml("workspace backup verified");
+        const QString restoredDir = temp_->filePath(QStringLiteral("gui-workspace-restored"));
+        app_->workspaceRestoreBackup(backupDir, restoredDir);
+        QVERIFY(waitUntil([&]() { return app_->workspaceInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QVERIFY2(app_->workspaceInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done"),
+                 qPrintable(app_->workspaceInfo().value(QStringLiteral("message")).toString()));
+        const QString restoredProject = app_->workspaceInfo().value(QStringLiteral("restoredProjectPath")).toString();
+        QVERIFY(QFileInfo::exists(restoredProject));
+        QVERIFY(QFileInfo::exists(restoredDir + QStringLiteral("/corpus/corpus.sqlite")));
+        QVERIFY(QFileInfo::exists(restoredDir + QStringLiteral("/settings.json")));
+        QVERIFY(app_->openProjectAtPath(restoredProject));
+        checkQml("workspace restored project opened");
+
+        app_->resetOnboarding();
+        QVERIFY(app_->onboardingRequired());
+        app_->completeOnboarding();
+        QVERIFY(!app_->onboardingRequired());
+        app_->setCurrentPage(QStringLiteral("settings"));
+        checkQml("settings final");
+    }
+
     void cleanupTestCase()
     {
         engine_.reset();

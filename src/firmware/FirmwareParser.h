@@ -16,7 +16,7 @@
 
 namespace fs {
 
-inline constexpr const char *kParserVersion = "0.9.0";
+inline constexpr const char *kParserVersion = "1.0.0-rc.1";
 
 enum class NodeType {
     Image,

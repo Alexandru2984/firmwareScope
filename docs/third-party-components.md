@@ -1,5 +1,11 @@
 # Third-Party Components and Provenance
 
+## 1.0.0-rc.1 dependency inventory and distribution status
+
+No new mandatory/bundled third-party component or license was added. `resources/dependency-inventory/direct-v1.json` + `tools/generate_dependency_inventory.py` generate deterministic CycloneDX 1.5 BOM `docs/dependency-inventory.cdx.json` with explicit direct-only/transitive-limitation notes; CTest `packaging:dependency-inventory` self-tests it. External QEMU/OVMF/EDK II/Ghidra/JDK/ACPICA/MinGW/Ollama remain user-provided unbundled tools. FirmwareScope itself has no selected project license; no public distribution/signing/publication occurred. See `docs/dependency-inventory.md`.
+
+
+
 ## 0.9.0 dependencies and provenance
 
 - No new mandatory third-party dependency was added for 0.9.0. The forensics core uses the existing Qt 6 JSON/translation facilities, SQLite via Qt `QSQLITE`, OpenSSL 3 `libcrypto` (existing EVP Ed25519/Ed25519 PEM parsing only; no new crypto library or algorithm), and existing Capstone/lzma/zlib/zstd stack. CI dependency packages are unchanged.

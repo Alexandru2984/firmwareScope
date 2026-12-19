@@ -1,5 +1,13 @@
 # Building and Development
 
+## 1.0.0-rc.1 version, dependency inventory and packaging notes
+
+- Display/package version is `1.0.0-rc.1` while CMake project numeric base remains `1.0.0`; `FIRMWARESCOPE_DISPLAY_VERSION` feeds compile definition, AppStream generator invocation and CPack filename/version. Do not promote to final `1.0.0` until owner/external gates in `docs/release-readiness.md` close.
+- No new mandatory dependency. New optional build targets: `firmware_endurance` from `tools/EnduranceWorkload.cpp`; existing `firmware_forensics_workload`; optional Python tools `generate_dependency_inventory.py`, `run_workspace_endurance.py`. Local dependency/Ghidra/iasl/QEMU paths are user-provided and never auto-installed.
+- Linux x86_64 package is CPack TGZ via `tools/package_linux.sh`; no `.deb`/`.rpm`/Flatpak/AppImage is implemented or claimed. Use `cmake --install build/release --prefix "$HOME/.local"` for rootless install and manually remove only chosen files if uninstalling; keep user data/backups until verified. Dependency inventory/SBOM: `python3 tools/generate_dependency_inventory.py --output docs/dependency-inventory.cdx.json` (or `--self-test`). See `docs/dependency-inventory.md`, `docs/platform-support.md`, `docs/release-readiness.md`.
+
+
+
 ## 0.9.0 build/tooling note
 
 No new mandatory build dependency was added for 0.9.0 (existing Qt 6 + SQLite/Capstone/lzma/zlib/zstd/OpenSSL 3 stack suffices). A new optional benchmark executable `firmware_forensics_workload` is built from `tools/ForensicsWorkload.cpp` when `firmware_core` exists; it generates synthetic metadata only in a temporary/caller-provided directory and is invoked by `tools/run_forensics_workload.py`. `tools/run_forensics_cli_acceptance.py` requires Python 3 and local `openssl` CLI only for ephemeral Ed25519 test-key generation. Localization source-coverage checks include new forensics translation helpers/contexts; CI package list and test presets are unchanged. See `docs/testing.md` for sanitizer/fuzz/acceptance commands.

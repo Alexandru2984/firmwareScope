@@ -1,0 +1,604 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:4a0fb1bc-05c9-e875-9a0f-117ee626fce6",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-19T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "FirmwareScope dependency inventory generator",
+          "version": "1.0.0-rc.1"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "firmwarescope-application",
+      "name": "FirmwareScope",
+      "version": "1.0.0-rc.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "No project license selected; owner decision required"
+          }
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "firmwarescope:declaredComponents",
+        "value": "17"
+      },
+      {
+        "name": "firmwarescope:requiredRuntimeDirectComponents",
+        "value": "7"
+      },
+      {
+        "name": "firmwarescope:manifestCoverage",
+        "value": "direct dependencies only; curated; transitive unresolved"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "dep-1",
+      "name": "Qt 6",
+      "version": "6.10.2 locally verified; minimum 6.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-only / GPL-3.0-only / commercial (Qt Company)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "required runtime/build (Core, Gui, Sql, Network; Widgets, Qml, Quick, Concurrent for GUI; Test for tests)"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "system packages, not bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dep-2",
+      "name": "SQLite",
+      "version": "3.46.1 via Qt QSQLITE locally",
+      "licenses": [
+        {
+          "license": {
+            "name": "Public Domain"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "required runtime SQLite engine for project/corpus/CI persistence"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "system package via Qt SQL driver, not bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dep-3",
+      "name": "Capstone",
+      "version": "5.x system library (local 5.0.x)",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "required runtime disassembly engine"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "system package libcapstone-dev/libcapstone5, not bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dep-4",
+      "name": "XZ Utils liblzma",
+      "version": "5.8.3 locally",
+      "licenses": [
+        {
+          "license": {
+            "name": "Public Domain / 0BSD"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "required runtime bounded LZMA GUID-defined decoding"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "system package, not bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dep-5",
+      "name": "zlib",
+      "version": "1.3.1 locally",
+      "licenses": [
+        {
+          "license": {
+            "name": "Zlib"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "required runtime bounded AMD ZLIB GUID-defined decoding"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "system package, not bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dep-6",
+      "name": "OpenSSL libcrypto",
+      "version": "3.5.5 locally",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "required runtime explicit-anchor X.509/PKCS#7 verification and optional Ed25519 evidence signatures; no TLS server/client feature"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "system package libssl-dev/libssl3t64, not bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dep-7",
+      "name": "Zstandard libzstd",
+      "version": "system development/runtime library",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause / GPL-2.0-only dual"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "required runtime bounded Zstd compressed payload/wrapper decoding"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "system package, not bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dep-8",
+      "name": "Catch2",
+      "version": "v3.8.1 when fetched; system package preferred",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSL-1.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "test-only framework; not linked into release application"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "system package or FetchContent at configure time when absent (never packaged)"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dep-9",
+      "name": "Python 3",
+      "version": "3.12+ deployment tooling",
+      "licenses": [
+        {
+          "license": {
+            "name": "PSF-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "build/packaging/localization/benchmark/acceptance tooling only; not required at runtime"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "system interpreter"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dep-10",
+      "name": "QEMU (optional)",
+      "version": "10.2.1 locally validated",
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-2.0-only"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "optional explicit isolated virtual laboratory execution of trusted OVMF/owner-authored artifacts"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "external user-installed executable, never bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dep-11",
+      "name": "OVMF (optional)",
+      "version": "2025.11 system package locally validated",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause-Patent"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "optional trusted UEFI firmware executed only inside isolated local QEMU laboratory"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "external system package or explicit user-trusted local build, never bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dep-12",
+      "name": "EDK II BaseTools/source (optional)",
+      "version": "user-prepared external snapshot",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause-Patent (plus third-party subcomponents outside this repository)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "optional user-owned OVMF/Shell build workflow input, never downloaded or bundled"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "external user-prepared tree"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dep-13",
+      "name": "ACPICA iasl (optional)",
+      "version": "external user-provided executable",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause (ACPICA)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "optional external ACPI ASL/AML analysis backend with documented fallback"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "external user-installed executable, never bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dep-14",
+      "name": "Ghidra (optional)",
+      "version": "12.2 locally validated with compatible JDK; other supported lines per docs",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "optional headless external analysis and batch provider"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "external user-installed distribution, never downloaded or bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dep-15",
+      "name": "OpenJDK runtime (optional)",
+      "version": "17/21/25 depending on Ghidra line; 25 locally for Ghidra 12.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-2.0-with-classpath-exception"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "optional external Java runtime required by Ghidra only"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "external system/user runtime, never bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dep-16",
+      "name": "MinGW-w64 cross toolchain (optional)",
+      "version": "x86_64-w64-mingw32-gcc (external package)",
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-3.0-or-later with GCC Runtime Library Exception and supporting tool licenses"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "optional owner-authored lab UEFI application build toolchain"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "external system package, never bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dep-17",
+      "name": "Ollama / llama.cpp-compatible local server (optional)",
+      "version": "user-selected local runtime; Ollama gemma3:4b measured locally; llama-server not installed",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT (Ollama/llama.cpp projects; verify user's installed distribution)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "firmwarescope:role",
+          "value": "optional loopback-only local AI inference; explicitly configured, never started or downloaded by FirmwareScope"
+        },
+        {
+          "name": "firmwarescope:distribution",
+          "value": "external user-installed runtime, never bundled"
+        },
+        {
+          "name": "firmwarescope:bundled",
+          "value": "false"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "dep-1",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-2",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-3",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-4",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-5",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-6",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-7",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-8",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-9",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-10",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-11",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-12",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-13",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-14",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-15",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-16",
+      "dependsOn": []
+    },
+    {
+      "ref": "dep-17",
+      "dependsOn": []
+    },
+    {
+      "ref": "firmwarescope-application",
+      "dependsOn": [
+        "dep-1",
+        "dep-2",
+        "dep-3",
+        "dep-4",
+        "dep-5",
+        "dep-6",
+        "dep-7",
+        "dep-8",
+        "dep-9",
+        "dep-10",
+        "dep-11",
+        "dep-12",
+        "dep-13",
+        "dep-14",
+        "dep-15",
+        "dep-16",
+        "dep-17"
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "name": "firmwarescope:limitations",
+      "value": "This BOM inventories direct build/runtime/optional dependencies from the curated local manifest and does not resolve every transitive package or transitive license. | Optional QEMU, OVMF, EDK II source/BaseTools, ACPICA iasl, Ghidra, JDK, MinGW-w64 and Ollama/llama.cpp are external user-provided tools and are never bundled. | FirmwareScope itself has no selected project license; no license decision is implied by this inventory."
+    }
+  ]
+}

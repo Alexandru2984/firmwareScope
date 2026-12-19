@@ -2761,6 +2761,18 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Investigation Workbench</source>
             <translation>Investigativ Workbench</translation>
         </message>
+        <message>
+            <source>Back</source>
+            <translation>Înapoi</translation>
+        </message>
+        <message>
+            <source>Forward</source>
+            <translation>Înainte</translation>
+        </message>
+        <message>
+            <source>Search</source>
+            <translation>Căutare</translation>
+        </message>
     </context>
     <context>
         <name>OverviewPage</name>
@@ -3480,6 +3492,102 @@ Confidence: %3 · %4</source>
             <source>State: %1</source>
             <translation>Stare: %1</translation>
         </message>
+        <message>
+            <source>Back up workspace…</source>
+            <translation>Salvează spațiul de lucru…</translation>
+        </message>
+        <message>
+            <source>Backup: %1 · manifest SHA-256: %2</source>
+            <translation>Backup: %1 · manifest SHA-256: %2</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>Corpus: %1 (schema v%2, migrated=%3)</source>
+            <translation>Corpus: %1 (schema v%2, migrat=%3)</translation>
+        </message>
+        <message>
+            <source>Create consistent metadata-only snapshots of the open project and/or selected research corpus plus a SHA-256 manifest and optional non-secret settings. Firmware artifact bytes, raw logs, NVRAM values and private keys are never copied. Health inspection and backup verification are read-only; restore always creates a brand-new directory and never deletes the original workspace or backup.</source>
+            <translation>Creați imagini consistente doar cu metadate ale proiectului deschis și/sau al corpului de cercetare selectat, plus un manifest SHA-256 și setări opționale ne-secrete. Byte-urile artefactelor firmware-ului, jurnalele brute, valorile NVRAM și cheile private nu sunt copiate. Inspecția sănătății și verificarea backup-urilor sunt read-only; restaurarea creează întotdeauna un director nou și nu șterge spațiul de lucru original sau backup-ul.</translation>
+        </message>
+        <message>
+            <source>Error: %1</source>
+            <translation>Eroare: %1</translation>
+        </message>
+        <message>
+            <source>Errors: %1</source>
+            <translation>Erori: %1</translation>
+        </message>
+        <message>
+            <source>Health: findings require review; no data was modified.</source>
+            <translation>Starea de sănătate: necesită revizuire; nu au fost modificate date.</translation>
+        </message>
+        <message>
+            <source>Health: no structural issues detected.</source>
+            <translation>Starea de sănătate: nu au fost detectate probleme structurale.</translation>
+        </message>
+        <message>
+            <source>Inspect workspace health</source>
+            <translation>Inspectați starea spațiului de lucru</translation>
+        </message>
+        <message>
+            <source>Inspecting…</source>
+            <translation>Inspectare...</translation>
+        </message>
+        <message>
+            <source>No workspace operation has been run in this session.</source>
+            <translation>Nicio operație de spațiu de lucru nu a fost executată în această sesiune.</translation>
+        </message>
+        <message>
+            <source>Operation: %1 · State: %2</source>
+            <translation>Operație: %1 · Stare: %2</translation>
+        </message>
+        <message>
+            <source>Project: %1 (schema v%2, migrated=%3)</source>
+            <translation>Proiect: %1 (schema v%2, migrat=%3)</translation>
+        </message>
+        <message>
+            <source>Redacted: yes (explicit markers before digest/signature)</source>
+            <translation>Redus: da (marcatori expliciți înainte de digest/semnătură)</translation>
+        </message>
+        <message>
+            <source>Restore to new workspace…</source>
+            <translation>Restaurare în spațiu de lucru nou…</translation>
+        </message>
+        <message>
+            <source>Restored target: %1</source>
+            <translation>Restaurat țintă: %1</translation>
+        </message>
+        <message>
+            <source>Valid: %1 · manifest SHA-256: %2</source>
+            <translation>Valid: %1 · SHA-256 manifest: %2</translation>
+        </message>
+        <message>
+            <source>Verify backup…</source>
+            <translation>Verificați backup-ul…</translation>
+        </message>
+        <message>
+            <source>Verify image SHA-256 digests (bounded)</source>
+            <translation>Verificați digesturile SHA-256 ale imaginii (limitată)</translation>
+        </message>
+        <message>
+            <source>WORKSPACE BACKUP &amp; HEALTH (METADATA ONLY)</source>
+            <translation>LUCRĂRI DE BACKUP ȘI SЪTĂTATE (METADATE NUMAI)</translation>
+        </message>
+        <message>
+            <source>Warnings: %1</source>
+            <translation>Atenționări: %1</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>da</translation>
+        </message>
     </context>
     <context>
         <name>SecurityPage</name>
@@ -3881,6 +3989,50 @@ Roata mouse-ului în graficele de relații și dependențe: zoom; tragere: panor
         <message>
             <source>version unknown</source>
             <translation>versiune necunoscută</translation>
+        </message>
+        <message>
+            <source>Ctrl+O: open image
+Ctrl+W: close active image tab
+Ctrl+Tab: switch image tab
+Ctrl+Shift+F: global evidence search
+Ctrl+E: Firmware Explorer
+Ctrl+H: Hex Viewer
+Ctrl+K: Knowledge Explorer
+Ctrl+B: Assistant
+Ctrl+R: Relationship Graph
+F5: refresh baseline review
+F1: Settings and this shortcut list
+Alt+Left / Alt+Right: navigate back/forward through workspace history
+Up/Down/Left/Right in Firmware Explorer: move tree selection and expand/collapse
+Enter or Space on focused buttons: activate control
+Mouse wheel in relationship and dependency graphs: zoom; drag: pan; double-click: expand/collapse</source>
+            <translation>Ctrl+O: deschide imagine
+Ctrl+W: închide tab-ul imaginii active
+Ctrl+Tab: comută tab-ul imaginii
+Ctrl+Shift+F: căutare globală de dovezi
+Ctrl+E: Firmware Explorer
+Ctrl+H: Hex Viewer
+Ctrl+K: Knowledge Explorer
+Ctrl+B: Assistant
+Ctrl+R: Grafic de relații
+F5: reîncarcă revizuirea bazei de date
+F1: Setări și această listă de comenzi
+Alt+Stânga / Alt+Dreapta: navighează înapoi/înainte prin istoricul spațiului de lucru
+Sus/Jos/La Stânga/La Dreapta în Firmware Explorer: mută selecția arborelui și extinde/restrânge
+Tastează sau Spațiu pe butoanele evidențiate: activează controlul
+Roata mouse-ului în graficele de relații și dependențe: zoină; trage: plasează; dublu click: extinde/restrângere</translation>
+        </message>
+        <message>
+            <source>Onboarding preference is stored locally; resetting never deletes project/corpus data.</source>
+            <translation>Preferința de onboarding este stocată local; resetarea nu șterge datele proiectului/corpurilor.</translation>
+        </message>
+        <message>
+            <source>Open workspace backup &amp; health</source>
+            <translation>Deschide copia de siguranță a spațiului de lucru &amp; sănătatea</translation>
+        </message>
+        <message>
+            <source>Show first-run welcome</source>
+            <translation>Afișează ecranul de bun venit pentru prima rulare</translation>
         </message>
     </context>
     <context>
@@ -8559,6 +8711,22 @@ Secțiunile de expresie de dependență DXE și MM sunt decodificate static; nu 
         <message>
             <source>Project import failed and was rolled back: %1</source>
             <translation>Importul proiectului a eșuat și a fost anulat: %1</translation>
+        </message>
+        <message>
+            <source>Annotation search text exceeds 200 characters.</source>
+            <translation>Textul de căutare al annotației depășește 200 de caractere.</translation>
+        </message>
+        <message>
+            <source>Project file does not exist, is not a regular file or is a symbolic link: %1</source>
+            <translation>Fișierul proiectului nu există, nu este un fișier obișnuit sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Project schema version %1 requires a writable open/migration to version %2; read-only access was not granted.</source>
+            <translation>Schema proiectului versiunea %1 necesită o scriere/migrare către versiunea %2; accesul read-only nu a fost acordat.</translation>
+        </message>
+        <message>
+            <source>Restore target parent directory is a symbolic link: %1</source>
+            <translation>Directorul țintă părinte este un link simbolic: %1</translation>
         </message>
     </context>
     <context>
@@ -13820,6 +13988,266 @@ Text (date neîncrezute din imagine): %4</translation>
             <source>Writing bundle atomically and recording verification history…</source>
             <translation>Scrierea ambalajului atomic și înregistrarea istoricului de verificare…</translation>
         </message>
+        <message>
+            <source>; more available</source>
+            <translation>; mai multe disponibile</translation>
+        </message>
+        <message>
+            <source>Backup destination is empty.</source>
+            <translation>Destinația de copie de siguranță este goală.</translation>
+        </message>
+        <message>
+            <source>Backup manifest and component database integrity verified.</source>
+            <translation>Manifestul de copie de siguranță și baza de date a componentelor au fost verificate pentru integritate.</translation>
+        </message>
+        <message>
+            <source>Backup verification cancelled.</source>
+            <translation>Verificarea copierii de siguranță a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Backup verification reported problems; no files were modified.</source>
+            <translation>Verificarea copierii de siguranță a raportat probleme; niciun fișier nu a fost modificat.</translation>
+        </message>
+        <message>
+            <source>Backup verified and restored into new workspace %1. The original backup was not modified; firmware images remain external and may need relinking.</source>
+            <translation>Backup-ul a fost verificat și restaurat în spațiul de lucru nou %1. Fișierele originale de firmware au rămas externe și pot avea nevoie de relegare.</translation>
+        </message>
+        <message>
+            <source>Cannot create synthetic demo workspace: %1</source>
+            <translation>Nu se poate crea spațiul de lucru demo sintetic: %1</translation>
+        </message>
+        <message>
+            <source>Checking manifest structure and component hashes…</source>
+            <translation>Verificarea structurii manifestului și a hash-urilor componentelor…</translation>
+        </message>
+        <message>
+            <source>Create workspace backup</source>
+            <translation>Creează o copie de siguranță a spațiului de lucru</translation>
+        </message>
+        <message>
+            <source>Created clearly labelled synthetic demo workspace at %1. No vendor firmware or real hardware data is included.</source>
+            <translation>A fost creat un spațiu de lucru demonstrativ sintetic, etichetat clar la %1. Nu sunt incluse firmware-uri sau date reale de la furnizor.</translation>
+        </message>
+        <message>
+            <source>Created investigation case %1 from template %2 (guidance only; no findings fabricated).</source>
+            <translation>A fost creat cazul de investigație %1 din șablonul %2 (orientare exclusiv; nu sunt fabricate concluzii).</translation>
+        </message>
+        <message>
+            <source>Creating consistent metadata-only snapshots and backup manifest…</source>
+            <translation>Se creează snapshot-uri consistente doar cu metadate și manifest de backup…</translation>
+        </message>
+        <message>
+            <source>Demo workspace path is empty.</source>
+            <translation>Cale pentru spațiul de lucru Demo este goală.</translation>
+        </message>
+        <message>
+            <source>Enter text to search indexed project and corpus metadata.</source>
+            <translation>Introdu text pentru a căuta metadate și corpus indexate.</translation>
+        </message>
+        <message>
+            <source>Found %1 result(s)%2.</source>
+            <translation>Găsit %1 rezultat(uri)%2.</translation>
+        </message>
+        <message>
+            <source>Global search cancelled.</source>
+            <translation>Căutarea globală anulată.</translation>
+        </message>
+        <message>
+            <source>Global search failed.</source>
+            <translation>Căutarea globală eșuată.</translation>
+        </message>
+        <message>
+            <source>Global search: %1</source>
+            <translation>Căutare globală: %1</translation>
+        </message>
+        <message>
+            <source>Inspecting workspace integrity and verifying image digests read-only…</source>
+            <translation>Inspectarea integrității spațiului de lucru și verificarea digestelor de imagine în modul read-only…</translation>
+        </message>
+        <message>
+            <source>Inspecting workspace integrity read-only…</source>
+            <translation>Inspectarea integrității spațiului de lucru în modul read-only…</translation>
+        </message>
+        <message>
+            <source>Metadata-only workspace backup created at %1. Firmware payloads were not copied.</source>
+            <translation>Rezerva spațiului de lucru doar cu metadate creată la %1. Pachetele firmware nu au fost copiate.</translation>
+        </message>
+        <message>
+            <source>No available last workspace path was found.</source>
+            <translation>Nu a fost găsit niciun path de ultim spațiu de lucru.</translation>
+        </message>
+        <message>
+            <source>No investigation corpus directory is selected.</source>
+            <translation>Nicio directoare a corpului de cercetare a proiectului nu a fost selectată.</translation>
+        </message>
+        <message>
+            <source>No project or corpus is available to back up.</source>
+            <translation>Nu există niciun proiect sau corp disponibil pentru backup.</translation>
+        </message>
+        <message>
+            <source>No project or corpus is selected.</source>
+            <translation>Niciun proiect sau corp nu este selectat.</translation>
+        </message>
+        <message>
+            <source>Open a project or select a corpus before creating a workspace backup.</source>
+            <translation>Deschide un proiect sau selectează o corpus înainte de a crea o copie de siguranță a spațiului de lucru.</translation>
+        </message>
+        <message>
+            <source>Open a project or select a corpus before health inspection.</source>
+            <translation>Deschide un proiect sau selectează o corpus înainte de inspecția de sănătate.</translation>
+        </message>
+        <message>
+            <source>Open an existing FirmwareScope project</source>
+            <translation>Deschide un proiect FirmwareScope existent</translation>
+        </message>
+        <message>
+            <source>Opened global search result</source>
+            <translation>Rezultat de căutare global deschis</translation>
+        </message>
+        <message>
+            <source>Opening selected project/corpus read-only…</source>
+            <translation>Se deschide proiectul/corpus selectat în modul de citire…</translation>
+        </message>
+        <message>
+            <source>Optional safe synthetic demonstration workspace (clearly labelled synthetic; cannot be re-runnable on existing files)</source>
+            <translation>Spațiu de lucru sintetic sigur și demonstrativ opțional (clar etichetat ca fiind sintetic; nu poate fi reluat pe fișiere existente)</translation>
+        </message>
+        <message>
+            <source>Restore workspace backup</source>
+            <translation>Backup al spațiului de lucru restaurat</translation>
+        </message>
+        <message>
+            <source>Running read-only SQLite and reference checks…</source>
+            <translation>Rulează SQLite read-only și verificări de referință…</translation>
+        </message>
+        <message>
+            <source>Search completed.</source>
+            <translation>Căutarea finalizată.</translation>
+        </message>
+        <message>
+            <source>Search text exceeds 200 characters.</source>
+            <translation>Cauta textul depaseste 200 de caractere.</translation>
+        </message>
+        <message>
+            <source>Search text is too long.</source>
+            <translation>Cauta textul este prea lung.</translation>
+        </message>
+        <message>
+            <source>Searching bounded project/corpus metadata…</source>
+            <translation>Cauta metadate limitate ale proiectului/corpurilor…</translation>
+        </message>
+        <message>
+            <source>Searching indexed entities, annotations, cases and observations…</source>
+            <translation>Cauta entitati, notiuni, cazuri si observatii indexate…</translation>
+        </message>
+        <message>
+            <source>Select a workspace backup directory to verify.</source>
+            <translation>Selecteaza o directie de backup a spatiului de lucru pentru verificare.</translation>
+        </message>
+        <message>
+            <source>Select both a backup directory and a new restore destination.</source>
+            <translation>Selecteaza atat o directie de backup cat si o destinatie noua de restaurare.</translation>
+        </message>
+        <message>
+            <source>Select parent directory for metadata-only workspace backup</source>
+            <translation>Selecteaza directorul parinte pentru backup-ul doar al metadatelor</translation>
+        </message>
+        <message>
+            <source>Select parent directory for restored workspace</source>
+            <translation>Selectă directorul părinte pentru spațiul de lucru restaurat</translation>
+        </message>
+        <message>
+            <source>Select parent directory for synthetic demo workspace</source>
+            <translation>Selectă directorul părinte pentru spațiul de lucru demo sintetic</translation>
+        </message>
+        <message>
+            <source>Select workspace backup directory to restore</source>
+            <translation>Selectați directorul de backup al spațiului de lucru pentru a restaura</translation>
+        </message>
+        <message>
+            <source>Select workspace backup directory to verify</source>
+            <translation>Selectați directorul de backup al spațiului de lucru pentru a verifica</translation>
+        </message>
+        <message>
+            <source>Snapshotting databases read-only and computing SHA-256 digests…</source>
+            <translation>Capturarea bazelor de date în modul read-only și calcularea SHA-256…</translation>
+        </message>
+        <message>
+            <source>Synthetic demo was created, but the demo project could not be opened.</source>
+            <translation>A fost creat un demo sintetic, dar proiectul demo nu a putut fi deschis.</translation>
+        </message>
+        <message>
+            <source>The last corpus could not be reopened: %1</source>
+            <translation>Corpul anterior nu putea fi redeschis: %1</translation>
+        </message>
+        <message>
+            <source>The last project could not be reopened: %1</source>
+            <translation>Proiectul anterior nu putea fi redeschis: %1</translation>
+        </message>
+        <message>
+            <source>Unknown investigation template '%1'.</source>
+            <translation>Șablonul de investigație necunoscut '%1'.</translation>
+        </message>
+        <message>
+            <source>Use global search to query indexed metadata and annotations.</source>
+            <translation>Utilizați căutarea globală pentru a interoga metadate și anotații indexate.</translation>
+        </message>
+        <message>
+            <source>Verify workspace backup</source>
+            <translation>Verificați backup-ul spațiului de lucru</translation>
+        </message>
+        <message>
+            <source>Verifying backup and restoring into a new destination directory (backup is never modified)…</source>
+            <translation>Verificarea backup-ului și restaurarea într-un nou director de destinație (backup-ul nu este niciodată modificat)…</translation>
+        </message>
+        <message>
+            <source>Verifying backup before restore…</source>
+            <translation>Verificarea backup-ului înainte de restaurare…</translation>
+        </message>
+        <message>
+            <source>Verifying backup manifest, digests and SQLite integrity read-only…</source>
+            <translation>Verificarea manifestului backup-ului, a digestelor și integritatea SQLite read-only…</translation>
+        </message>
+        <message>
+            <source>Workspace backup cancelled.</source>
+            <translation>Backup-ul spațiului de lucru a fost anulat.</translation>
+        </message>
+        <message>
+            <source>Workspace backup failed: %1</source>
+            <translation>Backup-ul spațiului de lucru a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Workspace health inspection</source>
+            <translation>Inspecția sănătății spațiului de lucru</translation>
+        </message>
+        <message>
+            <source>Workspace health inspection cancelled.</source>
+            <translation>Inspecția de stare a spațiului de lucru a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Workspace health inspection completed with findings; review warnings/errors. No data was modified or discarded.</source>
+            <translation>Inspecția de stare a spațiului de lucru s-a încheiat cu constatări; revizuiți avertismentele/erorile. Niciun date nu a fost modificat sau aruncat.</translation>
+        </message>
+        <message>
+            <source>Workspace health inspection completed: no structural issues detected.</source>
+            <translation>Inspecția de stare a spațiului de lucru s-a încheiat: nicio problemă structurală detectată.</translation>
+        </message>
+        <message>
+            <source>Workspace operation cancelled. No source data was changed.</source>
+            <translation>Operațiunea spațiului de lucru a fost anulată. Niciun date sursă nu a fost schimbat.</translation>
+        </message>
+        <message>
+            <source>Workspace restore cancelled.</source>
+            <translation>Restaurarea spațiului de lucru a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Workspace restore failed: %1</source>
+            <translation>Restaurarea spațiului de lucru eșuată: %1</translation>
+        </message>
+        <message>
+            <source>Workspace tools are read-only until you explicitly create a backup or restore into a new directory.</source>
+            <translation>Instrumentele spațiului de lucru sunt read-only până când nu creezi explicit o copie de rezervă sau restaurezi într-un nou director.</translation>
+        </message>
     </context>
     <context>
         <name>ImageDocument</name>
@@ -18655,6 +19083,54 @@ Sursă: %4 · original: %5</translation>
         <message>
             <source>case_evidence query mode requires a caseId filter.</source>
             <translation>Modul de interogare case_evidence necesită un filtru caseId.</translation>
+        </message>
+        <message>
+            <source>A read-only corpus cannot be used as a backup source through this method.</source>
+            <translation>Un corpus de citire doar nu poate fi utilizat ca sursă de backup prin această metodă.</translation>
+        </message>
+        <message>
+            <source>Backup destination directory does not exist or is a symbolic link: %1</source>
+            <translation>Directoriul de destinație pentru copie de siguranță nu există sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Backup destination path is empty or invalid.</source>
+            <translation>Calea de destinație a copierii de siguranță este goală sau invalidă.</translation>
+        </message>
+        <message>
+            <source>Cannot restrict corpus backup file permissions.</source>
+            <translation>Nu pot restricționa permisiunile fișierului backup corpus.</translation>
+        </message>
+        <message>
+            <source>Case search failed: %1</source>
+            <translation>Căutarea cazurilor eșuată: %1</translation>
+        </message>
+        <message>
+            <source>Case search query could not be prepared: %1</source>
+            <translation>Interogarea de căutare a cazurilor nu putea fi pregătită: %1</translation>
+        </message>
+        <message>
+            <source>Case search text exceeds 200 characters.</source>
+            <translation>Textul de căutare al cazurilor depășește 200 de caractere.</translation>
+        </message>
+        <message>
+            <source>Corpus backup did not produce a regular file.</source>
+            <translation>Backup-ul corpus-ului nu a produs un fișier regulat.</translation>
+        </message>
+        <message>
+            <source>Corpus backup failed: %1</source>
+            <translation>Backup-ul corpus-ului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus schema version %1 requires a writable open/migration to version %2; read-only access was not granted.</source>
+            <translation>Versiunea schemei corpusului %1 necesită o deschidere/migrare scrisă către versiunea %2; accesul read-only nu a fost acordat.</translation>
+        </message>
+        <message>
+            <source>Refusing to overwrite existing backup path: %1</source>
+            <translation>Refuzul de a suprascrie calea existentă de backup: %1</translation>
+        </message>
+        <message>
+            <source>Unsupported case search kind '%1'.</source>
+            <translation>Tipul de căutare globală '%1' nu este suportat.</translation>
         </message>
     </context>
     <context>
@@ -24434,6 +24910,18 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Working: %1</source>
             <translation>Funcționând: %1</translation>
         </message>
+        <message>
+            <source>CASE TEMPLATE (GUIDANCE ONLY; NEVER FABRICATES FINDINGS)</source>
+            <translation>ȘEBUC TEMPLU (Ghiduri doar; NU inventa rezultate)</translation>
+        </message>
+        <message>
+            <source>Investigation template</source>
+            <translation>Șablon de investigație</translation>
+        </message>
+        <message>
+            <source>Templates add a checklist and suggested questions to case metadata only; evidence, hypotheses and findings remain analyst-authored.</source>
+            <translation>Șabloanele adaugă o listă de verificare și întrebări sugerate doar în metadatele cazului; dovezile, ipotezele și constatările rămân autorizate de analist.</translation>
+        </message>
     </context>
     <context>
         <name>LabCampaign</name>
@@ -25055,6 +25543,1040 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>Virtual machine configuration/guest metadata is never equated with physical hardware measurements. Redacted, inferred, conflicting and unavailable fields are represented explicitly.</source>
             <translation>Configurația mașinii virtuale/metadatele guest nu sunt echivalate cu măsurătorile hardware-ului fizic. Câmpurile redactate, inferate, contradictorii și indisponibile sunt reprezentate explicit.</translation>
+        </message>
+    </context>
+    <context>
+        <name>CaseTemplates</name>
+        <message>
+            <source>Add evidence references only from authorized/read-only sources.</source>
+            <translation>Adăugați referințe la dovezi doar din surse autorizate/de citire doar.</translation>
+        </message>
+        <message>
+            <source>Are observed differences configuration-related, nondeterministic or semantic?</source>
+            <translation>Sunt diferențele observate legate de configurație, nondeterministe sau semantice?</translation>
+        </message>
+        <message>
+            <source>Attach experiment results via explicit metadata references; never execute untrusted firmware.</source>
+            <translation>Atașați rezultatele experimentelor prin referințe explicite de metadata; nu rulați niciodată firmware neîncrezător.</translation>
+        </message>
+        <message>
+            <source>Blank investigation</source>
+            <translation>Investigație goală</translation>
+        </message>
+        <message>
+            <source>Cannot apply an invalid investigation template.</source>
+            <translation>Nu se poate aplica un șablon de investigare invalid.</translation>
+        </message>
+        <message>
+            <source>Case metadata is too large to apply the template.</source>
+            <translation>Metadatele cazului sunt prea mari pentru a aplica șabloanul.</translation>
+        </message>
+        <message>
+            <source>Compare imported physical hardware observations, virtual-runtime observations and static metadata with explicit observation domains and unresolved discrepancies.</source>
+            <translation>Comparați observațiile hardware fizice importate, observațiile virtual-runtime și metadatele statice cu domeniile de observație explicite și discrepanțele nerezolvate.</translation>
+        </message>
+        <message>
+            <source>Compare two or more firmware revisions using static semantic comparison, impact projection and explicit supporting/contradicting evidence without asserting behavior or vulnerability.</source>
+            <translation>Comparați două sau mai multe revizii ale firmware-ului folosind compararea semantică statică, proiectarea impactului și dovezi explicite de susținere/contracarare fără a afirma comportamentul sau vulnerabilitatea.</translation>
+        </message>
+        <message>
+            <source>Could differences be explained by virtual/configuration domains rather than hardware defects?</source>
+            <translation>Pot fi explicați diferențele de domenii virtuale/de configurare în loc de defecte hardware?</translation>
+        </message>
+        <message>
+            <source>Did the experiment complete with trusted artifacts and verified cleanup?</source>
+            <translation>Experimentul s-a finalizat cu artefacte de încredere și curățare verificată?</translation>
+        </message>
+        <message>
+            <source>Distinguish virtual-runtime observations from static and physical observations.</source>
+            <translation>Distinge observațiile virtuale-runtime de observațiile statice și fizice.</translation>
+        </message>
+        <message>
+            <source>Do the sources describe the same platform identity or only similar names?</source>
+            <translation>Sursele descriu aceeași identitate a platformei sau doar nume similare?</translation>
+        </message>
+        <message>
+            <source>Document alternative explanations and missing evidence.</source>
+            <translation>Documentează explicații alternative și dovezi lipsă.</translation>
+        </message>
+        <message>
+            <source>Document missing, redacted or unavailable references explicitly.</source>
+            <translation>Documentează referințele lipsă, șterse sau indisponibile explicit.</translation>
+        </message>
+        <message>
+            <source>Does temporal proximity establish causation (why or why not)?</source>
+            <translation>Est temporalitatea o cauză (de ce sau de ce nu)?</translation>
+        </message>
+        <message>
+            <source>Firmware revision review</source>
+            <translation>Revizuirea versiunii firmware</translation>
+        </message>
+        <message>
+            <source>Generate/import a semantic or structural comparison JSON as evidence.</source>
+            <translation>Generați/imporțiți un JSON de comparație semantică sau structurală ca dovadă.</translation>
+        </message>
+        <message>
+            <source>Hardware/platform discrepancy check</source>
+            <translation>Verificare de discrepanță hardware/platformă</translation>
+        </message>
+        <message>
+            <source>Import validated metadata-only exchange observations with explicit provenance/domain.</source>
+            <translation>Import observatii cu metadate validate doar, cu proveniență/domeniu explicit.</translation>
+        </message>
+        <message>
+            <source>Incident metadata review</source>
+            <translation>Revizuirea metadatelor incidentului</translation>
+        </message>
+        <message>
+            <source>Label any causal claim as unconfirmed until controlled evidence exists.</source>
+            <translation>Etichetați orice afirmație cauzală ca fiind neconfirmată până când există dovezi controlate.</translation>
+        </message>
+        <message>
+            <source>Link each hypothesis to supporting and contradicting evidence.</source>
+            <translation>Leaga fiecare ipoteză cu dovezi de susținere și contrare.</translation>
+        </message>
+        <message>
+            <source>Mark physical, virtual, synthetic and analyst domains separately.</source>
+            <translation>Marchează domeniile fizice, virtuale, sintetice și ale analistului separat.</translation>
+        </message>
+        <message>
+            <source>Physical hardware observations were not collected by FirmwareScope. Imported metadata is untrusted and does not establish compatibility or hardware fault.</source>
+            <translation>Observațiile hardware fizice nu au fost colectate de FirmwareScope. Metadatele importate sunt neîncrezătoare și nu stabilesc compatibilitatea sau defecțiunea hardware.</translation>
+        </message>
+        <message>
+            <source>Record confirmed structural deltas separately from potential functional relevance.</source>
+            <translation>Diferențele structurale confirmate sunt înregistrate separat de relevanța funcțională potențială.</translation>
+        </message>
+        <message>
+            <source>Record discrepancies as unresolved observations, not defects.</source>
+            <translation>Înregistrați discrepanțele ca observații nerezolvate, nu ca defecte.</translation>
+        </message>
+        <message>
+            <source>Record incident/reference identifiers and observed timestamps.</source>
+            <translation>Înregistrați identificatorii evenimentului/referinței și timestamp-urile observate.</translation>
+        </message>
+        <message>
+            <source>Record the case scope and explicit source artifact SHA-256 references.</source>
+            <translation>Înregistrați domeniul de aplicare al cazului și referințele SHA-256 explicite ale artefactelor sursă.</translation>
+        </message>
+        <message>
+            <source>Record trusted artifact provenance and experiment/campaign identifiers.</source>
+            <translation>Înregistrați proveniența artefactelor de încredere și identificatorii experimentului/campaniei.</translation>
+        </message>
+        <message>
+            <source>Reference each firmware revision by SHA-256 and source provenance.</source>
+            <translation>Se referă la fiecare revizuire a firmware-ului prin SHA-256 și proveniența sursei.</translation>
+        </message>
+        <message>
+            <source>Resolve platform identity from strong fields; never infer from product names alone.</source>
+            <translation>Identifică platforma din câmpuri puternice; nu infiera niciodată din nume de produse singure.</translation>
+        </message>
+        <message>
+            <source>Review analyst-supplied incident metadata and timeline references while avoiding claims that temporal correlation proves causation.</source>
+            <translation>Analizează metadatele incidentelor furnizate de analiști și referințele cronologice, evitând afirmațiile că corelația temporală dovedește cauzalitate.</translation>
+        </message>
+        <message>
+            <source>Review cache reuse, regression classification and explicit isolation limitations.</source>
+            <translation>Analizează reutilizarea cache-ului, clasificarea regresiei și limitările explicite de izolare.</translation>
+        </message>
+        <message>
+            <source>Review trusted isolated QEMU/OVMF virtual experiments and campaigns, separating guest/virtual observations from physical hardware and checking artifact trust/provenance.</source>
+            <translation>Analizează experimentele virtuale și campaniile QEMU/OVMF în stare de încredere, separate observațiile oaspei/virtuale de hardware-ul fizic și verifică încrederea/proveniența artefactlor.</translation>
+        </message>
+        <message>
+            <source>Separate confirmed structural observations from hypotheses.</source>
+            <translation>Separați observațiile structurale confirmate de ipoteze.</translation>
+        </message>
+        <message>
+            <source>Start an analyst-driven investigation from explicitly supplied metadata/evidence only. No findings, hypotheses or evidence are pre-populated.</source>
+            <translation>Începeți o investigație condusă de analist doar pe baza metadatei/evidențelor furnizate explicit. Niciun rezultat, ipoteză sau evidență nu este preîncărcat.</translation>
+        </message>
+        <message>
+            <source>State missing observations, parser limits and unproven behavioral impact.</source>
+            <translation>Indicați observațiile lipsă, limitele parser-ului și impactul potențial neprobabil al comportamentului.</translation>
+        </message>
+        <message>
+            <source>Structural changes do not prove vulnerability, vendor intent, behavior, compatibility or improved performance. No hypothesis or finding is created automatically.</source>
+            <translation>Modificările structurale nu demonstrează vulnerabilitate, intenția furnizorului, comportament, compatibilitate sau performanță îmbunătățită. Nicio ipoteză sau rezultat nu este creat automat.</translation>
+        </message>
+        <message>
+            <source>Template JSON exceeds bounded depth, node, key or string limits.</source>
+            <translation>Fișierul JSON de șablon depășește limita de adâncime, nod, cheie sau lungimea string-ului.</translation>
+        </message>
+        <message>
+            <source>Template JSON exceeds the 256 KiB bound.</source>
+            <translation>Fișierul JSON de șablon depășește pragul de 256 KiB.</translation>
+        </message>
+        <message>
+            <source>Template contains too many checklist/question/limitation entries.</source>
+            <translation>Șablonul conține prea multe înregistrări din lista de verificare/întrebări/limitări.</translation>
+        </message>
+        <message>
+            <source>Template description exceeds its bound.</source>
+            <translation>Descrierea șablonului depășește limita sa.</translation>
+        </message>
+        <message>
+            <source>Template file is not a valid JSON object: %1</source>
+            <translation>Fișierul șablon nu este un obiect JSON valid: %1</translation>
+        </message>
+        <message>
+            <source>Template guidance is not evidence. Evidence, hypotheses and findings remain analyst-authored and must be linked explicitly.</source>
+            <translation>Ghidul de șabloan nu este dovezda. Dovezile, ipotezele și constatările rămân autorizate de analist și trebuie să fie legate explicit.</translation>
+        </message>
+        <message>
+            <source>Template identifier is missing or contains unsupported characters.</source>
+            <translation>Identificatorul de șablon lipsește sau conține caractere neacceptate.</translation>
+        </message>
+        <message>
+            <source>Template metadata exceeds its bound.</source>
+            <translation>Metadatele șablonului depășesc limita sa.</translation>
+        </message>
+        <message>
+            <source>Template scope exceeds its bound.</source>
+            <translation>Scopul șablonului depășește limita sa.</translation>
+        </message>
+        <message>
+            <source>Template title is missing or exceeds its bound.</source>
+            <translation>Titlul șablonului lipsește sau depășește limita sa.</translation>
+        </message>
+        <message>
+            <source>Template version is missing or exceeds its bound.</source>
+            <translation>Versiunea șablonului lipsește sau depășește limita sa.</translation>
+        </message>
+        <message>
+            <source>Temporal ordering/correlation recorded in metadata does not prove causation. No root cause or compromise is fabricated by this template.</source>
+            <translation>Ordinea temporală/corelația înregistrată în metadate nu dovedește cauzalitate. Nicio cauză rădăcină sau compromis nu este inventat de acest șablon.</translation>
+        </message>
+        <message>
+            <source>Unsupported investigation template format version.</source>
+            <translation>Versiunea formatului șablon de investigație nu este suportată.</translation>
+        </message>
+        <message>
+            <source>Unsupported investigation template schema.</source>
+            <translation>Schema șablonului de investigație nu este suportată.</translation>
+        </message>
+        <message>
+            <source>Virtual laboratory experiment review</source>
+            <translation>Revizuire experimente în laborator virtual</translation>
+        </message>
+        <message>
+            <source>Virtualization is not an absolute isolation proof. Virtual laboratory results cover only validated configurations and owner-trusted artifacts.</source>
+            <translation>Virtualizarea nu este o izolare absolută dovedită. Rezultatele din laboratorul virtual acoperă doar configurațiile validate și artefactele de încredere a proprietarului.</translation>
+        </message>
+        <message>
+            <source>What additional evidence would test each hypothesis?</source>
+            <translation>Ce dovezi suplimentare ar testa fiecare ipoteză?</translation>
+        </message>
+        <message>
+            <source>What evidence contradicts a suggested explanation?</source>
+            <translation>Ce dovezi contrazic o explicație sugerată?</translation>
+        </message>
+        <message>
+            <source>What evidence is available, missing or redacted?</source>
+            <translation>Ce dovezi sunt disponibile, lipsesc sau au fost șterse?</translation>
+        </message>
+        <message>
+            <source>Which conclusions remain unproven?</source>
+            <translation>Care concluzii rămân neprobate?</translation>
+        </message>
+        <message>
+            <source>Which facts are directly observed versus analyst interpretation?</source>
+            <translation>Care fapte sunt observate direct versus interpretarea analistului?</translation>
+        </message>
+        <message>
+            <source>Which fields are conflicting, missing, redacted or unavailable?</source>
+            <translation>Care câmpuri sunt conflictuale, lipsă, șterse sau indisponibile?</translation>
+        </message>
+        <message>
+            <source>Which items are only potential relevance flags requiring investigation?</source>
+            <translation>Ce elemente sunt doar marcaje potențiale de relevanță care necesită investigație?</translation>
+        </message>
+        <message>
+            <source>Which observations are virtual guest/QEMU metadata rather than physical hardware?</source>
+            <translation>Ce observații sunt metadata ale oaspeților virtuali/QEMU în loc de hardware fizic?</translation>
+        </message>
+        <message>
+            <source>Which structural changes are confirmed by parser evidence?</source>
+            <translation>Ce modificări structurale sunt confirmate de dovezile parserului?</translation>
+        </message>
+    </context>
+    <context>
+        <name>DemoWorkspace</name>
+        <message>
+            <source>Cannot add synthetic demo evidence reference: %1</source>
+            <translation>Nu se poate adăuga referință la demo-ul sintetic: %1</translation>
+        </message>
+        <message>
+            <source>Cannot apply synthetic demo template: %1</source>
+            <translation>Nu se poate aplica șablonul demo sintetic: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create '%1': %2</source>
+            <translation>Nu se poate crea '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot create synthetic demo case: %1</source>
+            <translation>Nu se poate crea cazul demo sintetic: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create synthetic demo corpus: %1</source>
+            <translation>Nu se poate crea corpusul demo sintetic: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create synthetic demo project: %1</source>
+            <translation>Nu se poate crea proiectul demo sintetic: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create synthetic demo workspace directory: %1</source>
+            <translation>Nu se poate crea directorul de lucru demo sintetic: %1</translation>
+        </message>
+        <message>
+            <source>Cannot flush '%1': %2</source>
+            <translation>Nu se poate descărca '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot import synthetic demo observation: %1</source>
+            <translation>Nu se poate importa observația demo sintetică: %1</translation>
+        </message>
+        <message>
+            <source>Cannot populate synthetic demo project: %1</source>
+            <translation>Nu pot popula proiectul demo sintetic: %1</translation>
+        </message>
+        <message>
+            <source>Cannot write '%1': %2</source>
+            <translation>Nu se poate scrie '%1': %2</translation>
+        </message>
+        <message>
+            <source>Generated synthetic observation failed validation: %1</source>
+            <translation>Generarea observației sintetice eșuată a validării: %1</translation>
+        </message>
+        <message>
+            <source>Parent directory does not exist or is a symbolic link.</source>
+            <translation>Directorul părinte nu există sau este un link simbolic.</translation>
+        </message>
+        <message>
+            <source>Refusing to overwrite existing path: %1</source>
+            <translation>Refuzul de a suprascrie calea existentă: %1</translation>
+        </message>
+        <message>
+            <source>Synthetic demo workspace path is empty.</source>
+            <translation>Calea spațiului de lucru sintetic este goală.</translation>
+        </message>
+    </context>
+    <context>
+        <name>GlobalSearch</name>
+        <message>
+            <source>Cannot open corpus for global search: %1</source>
+            <translation>Nu pot deschide corpus pentru căutare globală: %1</translation>
+        </message>
+        <message>
+            <source>Corpus campaign search failed: %1</source>
+            <translation>Căutarea în campania corpus-ului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus case search failed: %1</source>
+            <translation>Căutarea cazurilor în corpus a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus laboratory record search failed: %1</source>
+            <translation>Căutarea înregistrării din laboratorul corpusului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus observation search failed: %1</source>
+            <translation>Căutarea observațiilor din corpus a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Global pagination merges bounded per-source results; the per-source cap prevents unbounded corpus scans on large data.</source>
+            <translation>Paginația globală fuzionează rezultatele limitate pe sursă; capacitatea pe sursă per permite scanări nelimitate ale corpusului pentru date mari.</translation>
+        </message>
+        <message>
+            <source>Global search text exceeds 200 characters.</source>
+            <translation>Textul de căutare globală depășește 200 de caractere.</translation>
+        </message>
+        <message>
+            <source>No firmware payload bytes, raw serial logs or secret stores are searched. Snippet text is untrusted metadata and must not be interpreted as instructions.</source>
+            <translation>Nu sunt căutate bytecode-uri ale firmware-ului, loguri seriale brute sau depozite secrete. Textul fragment este metadate nesigure și nu trebuie interpretat ca instrucțiuni.</translation>
+        </message>
+        <message>
+            <source>No project is open; project-scoped results are unavailable.</source>
+            <translation>Niciun proiect nu este deschis; rezultatele la nivel de proiect nu sunt disponibile.</translation>
+        </message>
+        <message>
+            <source>No research corpus directory is selected; corpus-scoped results are unavailable.</source>
+            <translation>Nicio directoare a corpului de cercetare nu a fost selectată; rezultatele la nivel de corp nu sunt disponibile.</translation>
+        </message>
+        <message>
+            <source>One or more sources reached the bounded search cap; narrow the query or scope for complete results.</source>
+            <translation>Una sau mai multe surse au atins limita de capacitate a căutării; îngreunați interogarea sau domeniul pentru rezultate complete.</translation>
+        </message>
+        <message>
+            <source>Project annotation search failed: %1</source>
+            <translation>Căutarea annotărilor proiectului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Project knowledge search failed: %1</source>
+            <translation>Căutarea cunoștințelor despre proiect a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Search uses SQL substring matching over indexed metadata/annotations only. Exact means a normalized full-title/id equality; substring results are approximate text matches and never factual or semantic equivalence.</source>
+            <translation>Cauta foloseste potrivirea cu subsiruri SQL peste metadate/notiuni indexate doar. Exact inseamna o egalitate a titlului/id complet normalizat; rezultatele cu subsiruri sunt potriviri aproximative de text si nu echivalente factuale sau semantice.</translation>
+        </message>
+        <message>
+            <source>Unsupported global search scope '%1'.</source>
+            <translation>Scopul de căutare globală '%1' nu este suportat.</translation>
+        </message>
+        <message>
+            <source>Corpus %1 search failed: %2</source>
+            <translation>Căutarea corpusului %1 a eșuat: %2</translation>
+        </message>
+        <message>
+            <source>Corpus artifact search failed: %1</source>
+            <translation>Căutarea artefactlor corpusului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus component search failed: %1</source>
+            <translation>Căutarea componentelor corpusului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus symbol search failed: %1</source>
+            <translation>Căutarea simbolurilor corpusului a eșuat: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>GlobalSearchOverlay</name>
+        <message>
+            <source> · more results available</source>
+            <translation> · mai multe rezultate disponibile</translation>
+        </message>
+        <message>
+            <source>All scopes</source>
+            <translation>Toate scope-urile</translation>
+        </message>
+        <message>
+            <source>Campaigns</source>
+            <translation>Campanii</translation>
+        </message>
+        <message>
+            <source>Cancel search</source>
+            <translation>Anulează căutarea</translation>
+        </message>
+        <message>
+            <source>Clear</source>
+            <translation>Șterge</translation>
+        </message>
+        <message>
+            <source>Close (Esc)</source>
+            <translation>Închide (Esc)</translation>
+        </message>
+        <message>
+            <source>Corpus observations</source>
+            <translation>Observații din corpus</translation>
+        </message>
+        <message>
+            <source>Ctrl+Shift+F · Esc closes</source>
+            <translation>Ctrl+Shift+F · Esc închide</translation>
+        </message>
+        <message>
+            <source>EXACT</source>
+            <translation>EXACT</translation>
+        </message>
+        <message>
+            <source>Enter a query and press Search. Only indexed metadata/annotations are searched; no firmware payloads or network access.</source>
+            <translation>Intră cu o interogare și apasă pe Caută. Se caută doar metadate/anotații indexate; nu sunt analizate pachetele firmware sau accesul la rețea.</translation>
+        </message>
+        <message>
+            <source>GLOBAL EVIDENCE SEARCH</source>
+            <translation>CĂUTARE GLOBALĂ DE DOVADAȘI</translation>
+        </message>
+        <message>
+            <source>Global search text</source>
+            <translation>Textul de căutare globală</translation>
+        </message>
+        <message>
+            <source>Investigation cases</source>
+            <translation>Cazuri de investigație</translation>
+        </message>
+        <message>
+            <source>Laboratory records</source>
+            <translation>Înregistrări din laborator</translation>
+        </message>
+        <message>
+            <source>Next page</source>
+            <translation>Pagina următoare</translation>
+        </message>
+        <message>
+            <source>No result rows yet. Search results clearly distinguish exact title/identifier equality from substring matches and never imply factual equivalence.</source>
+            <translation>Nu există încă rânduri de rezultate. Rezultatele căutării disting clar egalitatea exactă a titlului/identificatorului de la potriviri substring și niciodată nu implică echivalență factuală.</translation>
+        </message>
+        <message>
+            <source>Previous page</source>
+            <translation>Pagina anterioară</translation>
+        </message>
+        <message>
+            <source>Project annotations</source>
+            <translation>Annotări ale proiectului</translation>
+        </message>
+        <message>
+            <source>Project knowledge</source>
+            <translation>Cunoștințe despre proiect</translation>
+        </message>
+        <message>
+            <source>Returned %1 result(s) · exact %2 · substring %3%4</source>
+            <translation>Returnat %1 rezultat(uri) · exact %2 · subșir %3%4</translation>
+        </message>
+        <message>
+            <source>SUBSTRING</source>
+            <translation>SUBSTRING</translation>
+        </message>
+        <message>
+            <source>Search</source>
+            <translation>Căutare</translation>
+        </message>
+        <message>
+            <source>Search cancelled.</source>
+            <translation>Căutarea anulată.</translation>
+        </message>
+        <message>
+            <source>Search failed: %1</source>
+            <translation>Căutarea eșuată: %1</translation>
+        </message>
+        <message>
+            <source>Search identifiers, names, paths, notes, cases, evidence, observations, campaigns… (200 chars max)</source>
+            <translation>Cauta identificatori, nume, fisiere, note, cazuri, probe, observatii, campanii… (200 caractere max)</translation>
+        </message>
+        <message>
+            <source>Search indexed project metadata, annotations, corpus observations, cases and campaigns</source>
+            <translation>Cauta metadate de proiect indexate, notiuni, observatii din corpul de date, cazuri si campanii</translation>
+        </message>
+        <message>
+            <source>Search scope</source>
+            <translation>Cauta intervalul</translation>
+        </message>
+        <message>
+            <source>Searching… %1</source>
+            <translation>Cauta… %1</translation>
+        </message>
+        <message>
+            <source>Corpus records</source>
+            <translation>Înregistrări corpus</translation>
+        </message>
+        <message>
+            <source>Software components</source>
+            <translation>Componente software</translation>
+        </message>
+        <message>
+            <source>Symbols</source>
+            <translation>Simboluri</translation>
+        </message>
+    </context>
+    <context>
+        <name>OnboardingOverlay</name>
+        <message>
+            <source>1. Open a firmware/binary image or create a project (Ctrl+O, or Project tabs).</source>
+            <translation>1. Deschide o imagine firmware/binary sau creează un proiect (Ctrl+O, sau tab-urile Proiect).</translation>
+        </message>
+        <message>
+            <source>2. Explore parsed structures, strings, ACPI/AML, executables, embedded filesystems and security inventory; optional tools stay explicit.</source>
+            <translation>2. Explorați structurile parseate, șirurile de caractere, ACPI/AML, executabilele, sistemele de fișiere încorporate și inventarul de securitate; instrumentele opționale rămân explicite.</translation>
+        </message>
+        <message>
+            <source>3. Create or open a research corpus and investigation case for evidence-linked work; preserve limitations and missing evidence.</source>
+            <translation>3. Creați sau deschideți un corpus de cercetare și un caz de investigație pentru munca legată de dovezi; păstrați limitările și probele lipsă.</translation>
+        </message>
+        <message>
+            <source>4. Use the virtual laboratory only with trusted OVMF and owner-authored artifacts; no proprietary firmware execution or host sharing is permitted.</source>
+            <translation>4. Utilizați doar laboratorul virtual cu OVMF de încredere și artefacte create de proprietarul acestuia; nu este permis rularea firmware-ului proprietar sau partajarea gazdei.</translation>
+        </message>
+        <message>
+            <source>5. Back up metadata workspaces via Reports → Workspace Backup &amp; Health; verify backups before restoring to a new destination. Firmware images remain external.</source>
+            <translation>5. Faceți copii de rezervă ale spațiilor de lucru din metadata prin Raport → Copie de Siguranță &amp; Sănătate a Spațiilor de Lucru; verificați copiile de siguranță înainte de a le restaura într-o nouă locație. Imaginile firmware-ului rămân externe.</translation>
+        </message>
+        <message>
+            <source>All workspace data stays local under your configured application/storage paths. Optional AI requires an explicit loopback-only endpoint and model; no cloud connection is made. Romanian translations are machine-assisted and should be reviewed by a native speaker.</source>
+            <translation>Toate datele spațiilor de lucru rămân locale în funcție de căile configurate ale aplicației/stocării dvs. AI-ul opțional necesită un endpoint numai cu buclă și model explicit; nu se face nicio conexiune la cloud. Traducerile în română sunt asistate de mașină și ar trebui revizuite de un vorbitor nativ.</translation>
+        </message>
+        <message>
+            <source>Continue offline</source>
+            <translation>Continuă offline</translation>
+        </message>
+        <message>
+            <source>Create safe synthetic demo…</source>
+            <translation>Creați o demonstrație sintetică sigură…</translation>
+        </message>
+        <message>
+            <source>FirmwareScope works without an account, telemetry, network service or local AI runtime. Firmware artifacts are treated as hostile input and opened read-only; the application never flashes hardware, accesses raw devices, executes imported firmware or uploads files. Optional external tools are user-provided and never downloaded automatically.</source>
+            <translation>FirmwareScope funcționează fără cont, telemetrie, serviciu de rețea sau rulare locală AI. Artefactele firmware sunt tratate ca input ostil și deschise în modul citire-doar; aplicația nu flash-uiește hardware-ul, nu accesează dispozitive brute, nu execută firmware importat sau nu încarcă fișiere. Instrumente externe opționale sunt furnizate de utilizator și niciodată nu sunt descărcate automat.</translation>
+        </message>
+        <message>
+            <source>GET STARTED</source>
+            <translation>ÎNCEPE</translation>
+        </message>
+        <message>
+            <source>Last saved workspace (metadata only; not reopened automatically): %1</source>
+            <translation>Ultima salvare a spațiului de lucru (metadate doar; nu s-a redeschis automat): %1</translation>
+        </message>
+        <message>
+            <source>Offline, read-only firmware research and forensic investigation</source>
+            <translation>Cercetare offline, read-only a firmware-ului și investigație forensică</translation>
+        </message>
+        <message>
+            <source>Open Settings</source>
+            <translation>Deschide Setările</translation>
+        </message>
+        <message>
+            <source>Open image…</source>
+            <translation>Deschide imaginea…</translation>
+        </message>
+        <message>
+            <source>Open project…</source>
+            <translation>Deschide proiectul…</translation>
+        </message>
+        <message>
+            <source>Open/create research corpus…</source>
+            <translation>Deschide/creează corpul de cercetare…</translation>
+        </message>
+        <message>
+            <source>Reopen last workspace</source>
+            <translation>Redeschide ultima salvare a spațiului de lucru</translation>
+        </message>
+        <message>
+            <source>WELCOME TO FIRMWARESCOPE</source>
+            <translation>BINEVINDUT LA FIRMWARESCOPE</translation>
+        </message>
+    </context>
+    <context>
+        <name>WorkspaceTools</name>
+        <message>
+            <source>%1 component SHA-256 does not match the manifest (backup was modified or corrupted).</source>
+            <translation>%1 component SHA-256 nu corespunde cu manifestul (backup-ul a fost modificat sau corupt).</translation>
+        </message>
+        <message>
+            <source>%1 component database validation failed: %2</source>
+            <translation>%1 component bază de date invalidată: %2</translation>
+        </message>
+        <message>
+            <source>%1 component directory is missing or unsafe.</source>
+            <translation>%1 component director lipsesc sau este nesigur.</translation>
+        </message>
+        <message>
+            <source>%1 component schema version %2 is not supported.</source>
+            <translation>%1 component versiunea schemei %2 nu este suportată.</translation>
+        </message>
+        <message>
+            <source>%1 component schema version differs from the manifest.</source>
+            <translation>%1 component versiunea schemei diferă de manifest.</translation>
+        </message>
+        <message>
+            <source>%1 component size does not match the manifest.</source>
+            <translation>%1 component dimensiune nu corespunde cu manifestul.</translation>
+        </message>
+        <message>
+            <source>%1 component: %2</source>
+            <translation>%1 component: %2</translation>
+        </message>
+        <message>
+            <source>%1 indexed firmware source file(s) could not be hashed (size/read limit).</source>
+            <translation>%1 fișiere sursă firmware indexate nu au putut fi hash-uite (limită de dimensiune/citire).</translation>
+        </message>
+        <message>
+            <source>%1 indexed firmware source path(s) are missing or unavailable.</source>
+            <translation>%1 căi surse firmware indexate lipsesc sau nu sunt disponibile.</translation>
+        </message>
+        <message>
+            <source>%1 indexed firmware source path(s) changed size/digest.</source>
+            <translation>%1 căi surse firmware indexate s-au modificat dimensiunea/digestul.</translation>
+        </message>
+        <message>
+            <source>Backup directory is missing or unsafe.</source>
+            <translation>Directorul de copie de siguranță lipsește sau este nesigur.</translation>
+        </message>
+        <message>
+            <source>Backup directory is missing, not a directory or is a symbolic link: %1</source>
+            <translation>Directorul de copie de siguranță lipsește, nu este un director sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Backup manifest is not valid JSON: %1</source>
+            <translation>Manifestul de copie de siguranță nu este un JSON valid: %1</translation>
+        </message>
+        <message>
+            <source>Backup note exceeds 2048 characters.</source>
+            <translation>Notă de copiere de siguranță depășește 2048 de caractere.</translation>
+        </message>
+        <message>
+            <source>Backup parent directory is invalid.</source>
+            <translation>Directorul părinte este invalid.</translation>
+        </message>
+        <message>
+            <source>Cannot close '%1': %2</source>
+            <translation>Nu se poate închide '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot close target '%1': %2</source>
+            <translation>Nu se poate închide ținta '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot create backup staging directory.</source>
+            <translation>Nu se poate crea directorul de staging pentru backup.</translation>
+        </message>
+        <message>
+            <source>Cannot create directory '%1': %2</source>
+            <translation>Nu se poate crea directorul '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot create file '%1': %2</source>
+            <translation>Nu se poate crea fișierul '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot create restore staging directory.</source>
+            <translation>Nu se poate crea directorul de restaurare temporar.</translation>
+        </message>
+        <message>
+            <source>Cannot create target '%1': %2</source>
+            <translation>Nu se poate crea ținta '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot flush '%1': %2</source>
+            <translation>Nu se poate descărca '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot flush target '%1': %2</source>
+            <translation>Nu se poate descărca ținta '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot inspect corpus tables: %1</source>
+            <translation>Nu pot inspecta tabelele corpus: %1</translation>
+        </message>
+        <message>
+            <source>Cannot inspect project tables: %1</source>
+            <translation>Nu pot inspecta tabelele proiectului: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open database '%1' read-only: %2</source>
+            <translation>Nu pot deschide baza de date '%1' în modul citire-doar: %2</translation>
+        </message>
+        <message>
+            <source>Cannot open regular file '%1': %2</source>
+            <translation>Nu se poate deschide fișierul obișnuit '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot open source file '%1': %2</source>
+            <translation>Nu pot deschide fișierul sursă '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot publish restored workspace atomically: %1</source>
+            <translation>Nu pot publica spațiul de lucru restaurat atomic: %1</translation>
+        </message>
+        <message>
+            <source>Cannot publish workspace backup atomically: %1</source>
+            <translation>Nu pot publica backup-ul spațiului de lucru atomic: %1</translation>
+        </message>
+        <message>
+            <source>Cannot read '%1': %2</source>
+            <translation>Nu pot citi '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot read database schema version: %1</source>
+            <translation>Nu pot citi versiunea schemei bazei de date: %1</translation>
+        </message>
+        <message>
+            <source>Cannot read source '%1': %2</source>
+            <translation>Nu pot citi sursa '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot restrict snapshot file permissions.</source>
+            <translation>Nu se pot restricționa permisiunile fișierului snapshot.</translation>
+        </message>
+        <message>
+            <source>Cannot write '%1': %2</source>
+            <translation>Nu se poate scrie '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot write target '%1': %2</source>
+            <translation>Nu se poate scrie ținta '%1': %2</translation>
+        </message>
+        <message>
+            <source>Consistent database snapshot failed: %1</source>
+            <translation>Eșecul consistent al snapshot-ului bazei de date: %1</translation>
+        </message>
+        <message>
+            <source>Corpus component database name is missing or unsupported.</source>
+            <translation>Numele bazei de date a componentelor corpus-ului lipsește sau nu este suportat.</translation>
+        </message>
+        <message>
+            <source>Corpus component directory is unsafe.</source>
+            <translation>Directorul componentelor corpus-ului este nesigur.</translation>
+        </message>
+        <message>
+            <source>Corpus component has an unexpected schema identifier.</source>
+            <translation>Componenta corpus-ului are un identificator de schemă neașteptat.</translation>
+        </message>
+        <message>
+            <source>Corpus database corpus.sqlite is missing, not a regular file or a symbolic link.</source>
+            <translation>Baza de date a corpus-ului corpus.sqlite lipsește, nu este un fișier regulat sau un link simbolic.</translation>
+        </message>
+        <message>
+            <source>Corpus database health check failed: %1</source>
+            <translation>Verificarea stării bazei de date a corpus-ului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Corpus directory is missing, not a directory or a symbolic link.</source>
+            <translation>Directorul corpus-ului lipsește, nu este un director sau un link simbolic.</translation>
+        </message>
+        <message>
+            <source>Corpus directory is missing, not a directory or a symbolic link: %1</source>
+            <translation>Directorul corpusului lipsește, nu este un director sau un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Corpus schema identifier does not match FirmwareScope research corpus v%1.</source>
+            <translation>Identificatorul schemei corpusului nu corespunde corpului de cercetare FirmwareScope v%1.</translation>
+        </message>
+        <message>
+            <source>Corpus schema version %1 is unsupported (current %2).</source>
+            <translation>Versiunea schemei corpusului %1 este neacceptată (actualul %2).</translation>
+        </message>
+        <message>
+            <source>Corpus uses schema v%1; a writable open/restore will migrate it to v%2.</source>
+            <translation>Corpusul folosește schema v%1; o deschidere/restaurare scrisă îl va migra la v%2.</translation>
+        </message>
+        <message>
+            <source>Database snapshot did not produce a regular non-empty file.</source>
+            <translation>Snapshot-ul bazei de date nu a produs un fișier regulat, nevid. </translation>
+        </message>
+        <message>
+            <source>Database source is empty or exceeds the 512 MiB backup snapshot bound: %1</source>
+            <translation>Baza de date sursă este goală sau depășește limita de 512 MiB a snapshot-ului de backup: %1</translation>
+        </message>
+        <message>
+            <source>Database source is missing, not a regular file or is a symbolic link: %1</source>
+            <translation>Sursa bazei de date lipsește, nu este un fișier regulat sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Directory path is empty or invalid.</source>
+            <translation>Calea directoarei este goală sau invalidă.</translation>
+        </message>
+        <message>
+            <source>File '%1' exceeded the bounded size limit while reading.</source>
+            <translation>Fișierul '%1' a depășit limita de dimensiune specificată în timpul citirii.</translation>
+        </message>
+        <message>
+            <source>File '%1' exceeds the bounded size limit.</source>
+            <translation>Fișierul '%1' depășește limita de dimensiune specificată.</translation>
+        </message>
+        <message>
+            <source>File '%1' exceeds the in-memory read bound.</source>
+            <translation>Fișierul '%1' depășește limita de citire în memorie.</translation>
+        </message>
+        <message>
+            <source>File path is empty or invalid.</source>
+            <translation>Calea fișierului este goală sau invalidă.</translation>
+        </message>
+        <message>
+            <source>Manifest component '%1' has a missing or invalid SHA-256.</source>
+            <translation>Componenta manifest '%1' are un SHA-256 lipsă sau invalid.</translation>
+        </message>
+        <message>
+            <source>Manifest component '%1' has an invalid size.</source>
+            <translation>Componenta manifest '%1' are o dimensiune invalidă.</translation>
+        </message>
+        <message>
+            <source>Manifest component '%1' has an unsafe or missing path.</source>
+            <translation>Componenta manifest '%1' are o cale nesigură sau lipsă.</translation>
+        </message>
+        <message>
+            <source>Manifest component '%1' is missing its schema version.</source>
+            <translation>Componenta manifest '%1' este lipsită de versiunea schemei.</translation>
+        </message>
+        <message>
+            <source>Manifest component '%1' must be an object.</source>
+            <translation>Componenta manifest '%1' trebuie să fie un obiect.</translation>
+        </message>
+        <message>
+            <source>Manifest is missing required component '%1'.</source>
+            <translation>Manifestul lipsește componenta necesară '%1'.</translation>
+        </message>
+        <message>
+            <source>Missing corpus schema identifier.</source>
+            <translation>Identificatorul schemei corpus lipsesc.</translation>
+        </message>
+        <message>
+            <source>No workspace source was specified.</source>
+            <translation>Nu a fost specificat un spațiu de lucru sursă.</translation>
+        </message>
+        <message>
+            <source>Parent directory does not exist, is not a directory or is a symbolic link: %1</source>
+            <translation>Directorul părinte nu există, nu este un director sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Path is not a regular file: %1</source>
+            <translation>Calea nu este un fișier obișnuit: %1</translation>
+        </message>
+        <message>
+            <source>Project database health check failed: %1</source>
+            <translation>Verificarea sănătății bazei de date a proiectului a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Project path is missing, not a regular file or a symbolic link.</source>
+            <translation>Calea proiectului lipsește, nu este un fișier obișnuit sau un link simbolic.</translation>
+        </message>
+        <message>
+            <source>Project path is missing, not a regular file or a symbolic link: %1</source>
+            <translation>Calea proiectului lipsește, nu este un fișier obișnuit sau un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Project schema version %1 is unsupported (current %2).</source>
+            <translation>Versiunea schemei proiectului %1 este neacceptată (actuala %2).</translation>
+        </message>
+        <message>
+            <source>Project uses schema v%1; a writable open/restore will migrate it to v%2.</source>
+            <translation>Proiectul folosește schema v%1; o salvare/restaurare activabilă va migra către v%2.</translation>
+        </message>
+        <message>
+            <source>Refusing to overwrite existing path: %1</source>
+            <translation>Refuzul de a suprascrie calea existentă: %1</translation>
+        </message>
+        <message>
+            <source>Refusing to overwrite existing restore target: %1</source>
+            <translation>Refuzul de a suprascrie ținta de restaurare existentă: %1</translation>
+        </message>
+        <message>
+            <source>Refusing to overwrite existing workspace backup path: %1</source>
+            <translation>Refuzul de a suprascrie calea de backup a spațiului de lucru existent: %1</translation>
+        </message>
+        <message>
+            <source>Refusing to overwrite snapshot destination: %1</source>
+            <translation>Refuzul de a suprascrie destinația snapshot-ului: %1</translation>
+        </message>
+        <message>
+            <source>Restore target directory is empty.</source>
+            <translation>Directorul țintă de restaurare este gol.</translation>
+        </message>
+        <message>
+            <source>Restore target parent is unsafe.</source>
+            <translation>Parintele țintii de restaurare este nesigur.</translation>
+        </message>
+        <message>
+            <source>Restored corpus failed validation/migration: %1</source>
+            <translation>Corpul restaurat a eșuat validarea/migrarea: %1</translation>
+        </message>
+        <message>
+            <source>Restored project failed validation/migration: %1</source>
+            <translation>Proiectul restaurat a eșuat validarea/migrarea: %1</translation>
+        </message>
+        <message>
+            <source>SQLite quick_check reported: %1</source>
+            <translation>SQLite quick_check a raportat: %1</translation>
+        </message>
+        <message>
+            <source>Sanitized workspace settings exceed the 64 KiB bound.</source>
+            <translation>Setările spațiului de lucru sanitizat depășesc limita de 64 KiB.</translation>
+        </message>
+        <message>
+            <source>Settings component has an invalid SHA-256.</source>
+            <translation>Componenta Settings are un SHA-256 invalid.</translation>
+        </message>
+        <message>
+            <source>Settings component has an invalid file name.</source>
+            <translation>Componenta Settings are un nume de fișier invalid.</translation>
+        </message>
+        <message>
+            <source>Settings component has an invalid size.</source>
+            <translation>Componenta Settings are o dimensiune invalidă.</translation>
+        </message>
+        <message>
+            <source>Source exceeded the bounded copy limit: %1</source>
+            <translation>Sursa a depășit limita de copiere admisă: %1</translation>
+        </message>
+        <message>
+            <source>Source file exceeds the bounded copy limit: %1</source>
+            <translation>Fișierul sursă depășește limita de copiere admisă: %1</translation>
+        </message>
+        <message>
+            <source>Source is not a regular file: %1</source>
+            <translation>Sursa nu este un fișier obișnuit: %1</translation>
+        </message>
+        <message>
+            <source>Specify at least one project or corpus path for health inspection.</source>
+            <translation>Specificați cel puțin o cale de proiect sau corpus pentru inspecție.</translation>
+        </message>
+        <message>
+            <source>Unsafe or missing corpus directory.</source>
+            <translation>Directoriu de corp nesigur sau lipsă.</translation>
+        </message>
+        <message>
+            <source>Unsafe or missing project file.</source>
+            <translation>Fișier de proiect nesigur sau lipsă.</translation>
+        </message>
+        <message>
+            <source>Unsupported workspace backup format version.</source>
+            <translation>Versiunea formatului de backup al spațiului de lucru nu este suportată.</translation>
+        </message>
+        <message>
+            <source>Unsupported workspace backup schema.</source>
+            <translation>Schema de backup a spațiului de lucru nu este suportată.</translation>
+        </message>
+        <message>
+            <source>Workspace backup contains neither a project nor a corpus.</source>
+            <translation>Backup-ul spațiului de lucru conține niciun proiect sau corpus.</translation>
+        </message>
+        <message>
+            <source>Workspace backup destination directory is empty.</source>
+            <translation>Directorul de destinație al backup-ului spațiului de lucru este gol.</translation>
+        </message>
+        <message>
+            <source>Workspace backup manifest must declare containsFirmwareBytes=false.</source>
+            <translation>Manifestul backup-ului spațiului de lucru trebuie să declare containsFirmwareBytes=false.</translation>
+        </message>
+        <message>
+            <source>Workspace backup manifest must declare containsPrivateKeys=false.</source>
+            <translation>Manifestul backup-ului spațiului de lucru trebuie să declare containsPrivateKeys=false.</translation>
+        </message>
+        <message>
+            <source>Workspace backup requires a project file or a corpus directory.</source>
+            <translation>Backup-ul spațiului de lucru necesită un fișier de proiect sau un director de corpus.</translation>
+        </message>
+        <message>
+            <source>Workspace settings contain a forbidden or oversized key: '%1'.</source>
+            <translation>Setările spațiului de lucru conțin o cheie interzisă sau supra dimensiune: '%1'.</translation>
+        </message>
+        <message>
+            <source>Workspace settings contain an unsupported value type.</source>
+            <translation>Setările spațiului de lucru conțin un tip de valoare neacceptat.</translation>
+        </message>
+        <message>
+            <source>Workspace settings exceed the 64 KiB bound.</source>
+            <translation>Setările spațiului de lucru depășesc limita de 64 KiB.</translation>
+        </message>
+        <message>
+            <source>Workspace settings exceed the bounded JSON depth.</source>
+            <translation>Setările spațiului de lucru depășesc adâncimea JSON limitată.</translation>
+        </message>
+        <message>
+            <source>Workspace settings exceed the bounded JSON node limit.</source>
+            <translation>Setările spațiului de lucru depășesc limita nodurilor JSON limitată.</translation>
+        </message>
+        <message>
+            <source>Workspace settings object has too many keys.</source>
+            <translation>Obiectul setărilor spațiului de lucru are prea multe chei.</translation>
+        </message>
+        <message>
+            <source>Workspace settings string exceeds its bound.</source>
+            <translation>Setările spațiului de lucru depășesc limita lor.</translation>
+        </message>
+        <message>
+            <source>settings component SHA-256 does not match the manifest.</source>
+            <translation>SHA-256 al componentului de setări nu corespunde manifestului.</translation>
+        </message>
+        <message>
+            <source>settings component is not valid sanitized settings JSON: %1</source>
+            <translation>Componentul de setări nu este un JSON valid de setări sanitizate: %1</translation>
+        </message>
+        <message>
+            <source>settings component size does not match the manifest.</source>
+            <translation>Dimensiunea componentului de setări nu corespunde manifestului.</translation>
+        </message>
+        <message>
+            <source>settings component: %1</source>
+            <translation>Componentul de setări: %1</translation>
         </message>
     </context>
 </TS>

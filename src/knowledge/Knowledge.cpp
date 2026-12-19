@@ -244,6 +244,205 @@ void addExecutables(const KnowledgeBuildInput &input, KnowledgeBuildResult &resu
     }
 }
 
+void addAcpiAndAml(const KnowledgeBuildInput &input, KnowledgeBuildResult &result, int maxEntities)
+{
+    if (input.acpi) {
+        int count = 0;
+        for (const AcpiTable &t : input.acpi->tables) {
+            if (count >= 128)
+                break;
+            QJsonObject payload;
+            payload.insert(QStringLiteral("signature"), t.signature);
+            payload.insert(QStringLiteral("oemTableId"), t.oemTableId);
+            payload.insert(QStringLiteral("revision"), static_cast<int>(t.revision));
+            payload.insert(QStringLiteral("length"), static_cast<double>(t.declaredLength));
+            payload.insert(QStringLiteral("checksumValid"), t.checksumValid);
+            payload.insert(QStringLiteral("derived"), t.derived);
+            payload.insert(QStringLiteral("provenance"), t.provenance);
+            payload.insert(QStringLiteral("offset"), hexOffset(t.offset));
+            payload.insert(QStringLiteral("physicalOffset"), hexOffset(t.physicalOffset));
+            payload.insert(QStringLiteral("logicalOffset"), hexOffset(t.logicalOffset));
+            payload.insert(QStringLiteral("navTarget"), QStringLiteral("acpi:%1").arg(count));
+            ProjectKnowledgeEntity e;
+            e.imageSha = input.imageSha.toLower();
+            e.kind = QStringLiteral("acpi_table");
+            e.stableKey = QStringLiteral("acpi-table:%1:%2").arg(count).arg(t.signature);
+            e.name = (t.signature + QStringLiteral(" ") + t.oemTableId).trimmed();
+            QString search = QStringLiteral("%1 %2 %3 %4 %5 %6 %7")
+                                 .arg(t.signature, t.oemId, t.oemTableId, t.creatorId, t.summary, t.provenance, t.amlCandidates.join(QLatin1Char(' ')));
+            for (const AcpiField &f : t.fields)
+                search += QLatin1Char(' ') + f.name + QLatin1Char('=') + f.value;
+            e.searchText = search.left(8192);
+            e.payloadJson = jsonCompact(payload);
+            if (appendEntity(result, maxEntities, std::move(e)))
+                ++result.analysisEntities;
+            ++count;
+        }
+        if (input.acpi->tables.size() > static_cast<size_t>(count))
+            result.truncated = true;
+    }
+    if (input.aml) {
+        int count = 0;
+        for (const AmlObject &o : input.aml->objects) {
+            if (count >= 1200)
+                break;
+            QJsonObject payload;
+            payload.insert(QStringLiteral("kind"), o.kind);
+            payload.insert(QStringLiteral("name"), o.name);
+            payload.insert(QStringLiteral("tableSignature"), o.tableSignature);
+            payload.insert(QStringLiteral("tableIndex"), o.tableIndex);
+            payload.insert(QStringLiteral("amlOffset"), QString::number(o.amlOffset));
+            payload.insert(QStringLiteral("confidence"), o.confidence);
+            payload.insert(QStringLiteral("external"), o.external);
+            payload.insert(QStringLiteral("fromExternalTool"), o.fromExternalTool);
+            payload.insert(QStringLiteral("powerRelated"), o.powerRelated);
+            payload.insert(QStringLiteral("securityRelated"), o.securityRelated);
+            payload.insert(QStringLiteral("detail"), o.detail.left(512));
+            payload.insert(QStringLiteral("navTarget"), QStringLiteral("acpi:%1").arg(o.tableIndex));
+            ProjectKnowledgeEntity e;
+            e.imageSha = input.imageSha.toLower();
+            e.kind = QStringLiteral("acpi_object");
+            e.stableKey = QStringLiteral("acpi-object:%1:%2:%3").arg(o.tableIndex).arg(o.kind, o.name).left(200);
+            e.name = (o.kind + QStringLiteral(" ") + (o.name.isEmpty() ? o.simpleName : o.name)).trimmed().left(512);
+            e.searchText = (o.kind + QLatin1Char(' ') + o.name + QLatin1Char(' ') + o.simpleName + QLatin1Char(' ') + o.tableSignature + QLatin1Char(' ') +
+                            o.detail + QLatin1Char(' ') + o.sourceLine + QLatin1Char(' ') + o.references.join(QLatin1Char(' ')))
+                               .left(8192);
+            e.payloadJson = jsonCompact(payload);
+            if (appendEntity(result, maxEntities, std::move(e)))
+                ++result.analysisEntities;
+            ++count;
+        }
+        if (input.aml->objects.size() > count)
+            result.truncated = true;
+    }
+}
+
+void addComponentsAndEmbedded(const KnowledgeBuildInput &input, KnowledgeBuildResult &result, int maxEntities)
+{
+    if (input.components) {
+        int count = 0;
+        for (const ComponentFinding &c : input.components->components) {
+            if (count >= 256)
+                break;
+            QJsonObject payload;
+            payload.insert(QStringLiteral("id"), c.id);
+            payload.insert(QStringLiteral("vendor"), c.vendor);
+            payload.insert(QStringLiteral("componentType"), c.componentType);
+            payload.insert(QStringLiteral("version"), c.version);
+            payload.insert(QStringLiteral("versionConfidence"), c.versionConfidence);
+            payload.insert(QStringLiteral("identificationState"), c.identificationState);
+            payload.insert(QStringLiteral("confidence"), c.confidence);
+            payload.insert(QStringLiteral("conflictDetected"), c.conflictDetected);
+            payload.insert(QStringLiteral("sourcePaths"), QJsonArray::fromStringList(c.sourcePaths));
+            payload.insert(QStringLiteral("navTarget"), QStringLiteral("component:%1").arg(c.id));
+            ProjectKnowledgeEntity e;
+            e.imageSha = input.imageSha.toLower();
+            e.kind = QStringLiteral("component");
+            e.stableKey = QStringLiteral("component:%1").arg(c.id).left(200);
+            e.name = (c.name + (c.version.isEmpty() ? QString() : QStringLiteral(" ") + c.version)).trimmed();
+            e.searchText = (c.id + QLatin1Char(' ') + c.name + QLatin1Char(' ') + c.vendor + QLatin1Char(' ') + c.componentType + QLatin1Char(' ') +
+                            c.version + QLatin1Char(' ') + c.identificationState + QLatin1Char(' ') + c.confidence + QLatin1Char(' ') +
+                            c.evidence.join(QLatin1Char(' ')) + QLatin1Char(' ') + c.sourcePaths.join(QLatin1Char(' ')) + QLatin1Char(' ') +
+                            c.conflicts.join(QLatin1Char(' ')) + QLatin1Char(' ') + c.provenanceSummary)
+                               .left(8192);
+            e.payloadJson = jsonCompact(payload);
+            if (appendEntity(result, maxEntities, std::move(e)))
+                ++result.analysisEntities;
+            ++count;
+        }
+        if (input.components->components.size() > count)
+            result.truncated = true;
+    }
+    if (input.embedded) {
+        int count = 0;
+        for (const EmbeddedNode &n : input.embedded->nodes) {
+            if (count >= 1500)
+                break;
+            if (n.path.isEmpty() && n.name.isEmpty())
+                continue;
+            QJsonObject payload;
+            payload.insert(QStringLiteral("nodeIndex"), n.index);
+            payload.insert(QStringLiteral("path"), n.path);
+            payload.insert(QStringLiteral("formatId"), n.formatId);
+            payload.insert(QStringLiteral("fileType"), n.fileType);
+            payload.insert(QStringLiteral("size"), static_cast<double>(n.size));
+            payload.insert(QStringLiteral("derived"), n.derived);
+            payload.insert(QStringLiteral("provenance"), n.provenance);
+            payload.insert(QStringLiteral("navTarget"), QStringLiteral("embedded:%1").arg(n.index));
+            ProjectKnowledgeEntity e;
+            e.imageSha = input.imageSha.toLower();
+            e.kind = QStringLiteral("embedded_path");
+            e.stableKey = QStringLiteral("embedded:%1:%2").arg(n.index).arg(n.path.left(120));
+            e.name = n.path.isEmpty() ? n.name : n.path;
+            e.searchText = (n.path + QLatin1Char(' ') + n.name + QLatin1Char(' ') + n.formatId + QLatin1Char(' ') + n.fileType + QLatin1Char(' ') +
+                            n.description + QLatin1Char(' ') + n.provenance + QLatin1Char(' ') + n.sha256)
+                               .left(8192);
+            e.payloadJson = jsonCompact(payload);
+            if (appendEntity(result, maxEntities, std::move(e)))
+                ++result.analysisEntities;
+            ++count;
+        }
+        if (input.embedded->nodes.size() > count)
+            result.truncated = true;
+    }
+    if (input.embeddedAnalysis) {
+        int count = 0;
+        for (const EmbeddedPackageRecord &pkg : input.embeddedAnalysis->packages) {
+            if (count >= 400)
+                break;
+            QJsonObject payload;
+            payload.insert(QStringLiteral("nodeIndex"), pkg.nodeIndex);
+            payload.insert(QStringLiteral("path"), pkg.sourcePath);
+            payload.insert(QStringLiteral("manager"), pkg.manager);
+            payload.insert(QStringLiteral("name"), pkg.name);
+            payload.insert(QStringLiteral("version"), pkg.version);
+            payload.insert(QStringLiteral("architecture"), pkg.architecture);
+            payload.insert(QStringLiteral("status"), pkg.status);
+            payload.insert(QStringLiteral("navTarget"), QStringLiteral("embedded:%1").arg(pkg.nodeIndex));
+            ProjectKnowledgeEntity e;
+            e.imageSha = input.imageSha.toLower();
+            e.kind = QStringLiteral("embedded_package");
+            e.stableKey = QStringLiteral("embedded-package:%1:%2:%3").arg(pkg.manager, pkg.name, pkg.version).left(200);
+            e.name = (pkg.name + (pkg.version.isEmpty() ? QString() : QStringLiteral(" ") + pkg.version)).trimmed();
+            e.searchText = (pkg.name + QLatin1Char(' ') + pkg.version + QLatin1Char(' ') + pkg.manager + QLatin1Char(' ') + pkg.sourcePath + QLatin1Char(' ') +
+                            pkg.depends + QLatin1Char(' ') + pkg.evidence.join(QLatin1Char(' ')))
+                               .left(8192);
+            e.payloadJson = jsonCompact(payload);
+            if (appendEntity(result, maxEntities, std::move(e)))
+                ++result.analysisEntities;
+            ++count;
+        }
+        int execCount = 0;
+        for (const EmbeddedExecutable &exe : input.embeddedAnalysis->executables) {
+            if (execCount >= 300)
+                break;
+            QJsonObject payload;
+            payload.insert(QStringLiteral("nodeIndex"), exe.nodeIndex);
+            payload.insert(QStringLiteral("path"), exe.path);
+            payload.insert(QStringLiteral("format"), exe.format);
+            payload.insert(QStringLiteral("arch"), exe.arch);
+            payload.insert(QStringLiteral("soname"), exe.soname);
+            payload.insert(QStringLiteral("sha256"), exe.sha256);
+            payload.insert(QStringLiteral("navTarget"), QStringLiteral("embedded:%1").arg(exe.nodeIndex));
+            ProjectKnowledgeEntity e;
+            e.imageSha = input.imageSha.toLower();
+            e.kind = QStringLiteral("embedded_executable");
+            e.stableKey = QStringLiteral("embedded-executable:%1").arg(exe.nodeIndex);
+            e.name = exe.path.isEmpty() ? exe.soname : exe.path;
+            e.searchText = (exe.path + QLatin1Char(' ') + exe.format + QLatin1Char(' ') + exe.arch + QLatin1Char(' ') + exe.soname + QLatin1Char(' ') +
+                            exe.sha256 + QLatin1Char(' ') + exe.needed.join(QLatin1Char(' ')) + QLatin1Char(' ') +
+                            exe.importedSymbols.join(QLatin1Char(' ')) + QLatin1Char(' ') + exe.exportedSymbols.join(QLatin1Char(' ')))
+                               .left(8192);
+            e.payloadJson = jsonCompact(payload);
+            if (appendEntity(result, maxEntities, std::move(e)))
+                ++result.analysisEntities;
+            ++execCount;
+        }
+        if (input.embeddedAnalysis->packages.size() > count || input.embeddedAnalysis->executables.size() > execCount)
+            result.truncated = true;
+    }
+}
+
 void addGhidraAnalyses(const KnowledgeBuildInput &input, KnowledgeBuildResult &result, int maxEntities)
 {
     if (!input.ghidraAnalyses)
@@ -391,6 +590,8 @@ KnowledgeBuildResult buildKnowledgeEntities(const KnowledgeBuildInput &input, in
     addStrings(input, result, cap);
     addFindings(input, result, cap);
     addExecutables(input, result, cap);
+    addAcpiAndAml(input, result, cap);
+    addComponentsAndEmbedded(input, result, cap);
     addGhidraAnalyses(input, result, cap);
     result.ok = true;
     return result;

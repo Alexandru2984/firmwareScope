@@ -1,5 +1,16 @@
 # Known Limitations and Non-Goals
 
+## 1.0.0-rc.1 limitations (current)
+
+- **Release status**: `1.0.0-rc.1`, not final public 1.0.0. No project license, production signing key, public package release or distribution authorization exists. External HardwareScope Rust round trip, physical desktop/accessibility/HiDPI acceptance and native Romanian linguistic review remain pending owner/external gates. See `docs/release-readiness.md`.
+- **Workspace backup/recovery**: backups cover selected project DB, corpus DB and optional sanitized non-secret settings only. Firmware payloads, raw logs, NVRAM values, lab workspace campaign directories outside corpus metadata, private keys and host credentials are excluded. Manifest/digests/SQLite checks provide integrity, not authenticity/signature or off-host durability. Restored images must be relinked if paths moved; redaction/export review remains human.
+- **Search/knowledge**: SQL substring matching over indexed metadata is bounded, not semantic search/factual proof; project firmware entities require indexing the active image and corpus entities require an indexed corpus. Per-source caps may truncate broad queries; exact means normalized title/id equality only. No raw firmware byte scanning or remote search.
+- **Templates/onboarding**: built-in templates provide guidance/questions only and never populate evidence/hypotheses/findings; custom templates are local user JSON. Synthetic demo data is not real hardware/firmware and must not be cited as external evidence. Onboarding is local QSettings; last workspace paths are hints, never auto-opened.
+- **Existing boundaries retained**: HardwareScope live integration pending (synthetic fixtures/schema only); platform/exchange synthetic acceptance reports `synthetic_mixed`; no physical hardware observations; deterministic redaction pattern-based; no production keys/trust store; QEMU lab only validated x86_64 10.2.1 TCG trusted OVMF/owner apps; no KVM/other arch/network/USB/passthrough/host sharing/proprietary firmware execution; no multi-day stability claim (bounded endurance measurement only); forensics/AI/redaction metrics are single-host/rubric-based and not guarantees.
+- **Platform**: verified Linux x86_64 only; Windows/macOS/ARM unverified/unsupported (see `docs/platform-support.md`). Physical screen-reader/multi-monitor/scaling checks and native Romanian terminology review remain manual. No `llama-server`, no new vendor artifact commit, no sudo/raw devices/`/dev/mem`/flashing occurred.
+
+
+
 ## 0.9.0 limitations (current)
 
 - **Interoperability**: HardwareScope was not available as a Rust application; exchange compatibility was validated only against repository-owned synthetic fixtures, the JSON Schema projection and FirmwareScope's C++ validator. No live HardwareScope import/export round trip, real hardware snapshot or vendor observation was tested. The JSON Schema is a documented projection; C++ semantic validation is authoritative.

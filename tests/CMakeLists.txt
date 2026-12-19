@@ -99,6 +99,7 @@ add_executable(firmware_tests
     unit/test_embedded.cpp
     unit/test_crypto.cpp
     unit/test_forensics.cpp
+    unit/test_workspace.cpp
     unit/test_research.cpp
     unit/test_lab.cpp
     integration/test_workflows.cpp
@@ -128,6 +129,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
         ${CMAKE_SOURCE_DIR}/src/app/ResearchController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/LabController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ForensicsController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/WorkspaceController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
         ${CMAKE_SOURCE_DIR}/src/app/HexView.cpp
@@ -172,6 +174,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME packaging:appstream-generator
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/generate_appstream_metainfo.py" --self-test)
     set_tests_properties(packaging:appstream-generator PROPERTIES TIMEOUT 60)
+    add_test(NAME packaging:dependency-inventory
+             COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/generate_dependency_inventory.py" --self-test)
+    set_tests_properties(packaging:dependency-inventory PROPERTIES TIMEOUT 30)
     add_test(NAME packaging:ghidra-portable-installer
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/test_ghidra_portable.py")
     set_tests_properties(packaging:ghidra-portable-installer PROPERTIES TIMEOUT 60)

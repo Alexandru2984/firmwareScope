@@ -1,5 +1,15 @@
 # Architecture
 
+## 1.0.0-rc.1 additions: workspace tools, search, templates and onboarding
+
+- `src/workspace/WorkspaceTools.{h,cpp}`: read-only SQLite health (`quick_check`, foreign-key check, schema/migration-needed reporting, bounded indexed-image checks/digest option), read-only `VACUUM INTO` consistent snapshots, metadata-only backup directory with manifest/component digests and sanitized settings, independent read-only verification, transactional restore into a brand-new directory with migrations only on restored copies, no-clobber/symlink/staging hardening.
+- `src/workspace/GlobalSearch.{h,cpp}` + `src/knowledge/Knowledge.{h,cpp}` extensions: bounded global search merging project knowledge/annotations, corpus artifacts/components/symbols/observations/cases/campaigns/lab records; knowledge index now includes ACPI/AML objects, components, embedded paths/packages/executables; exact/substring labels; background worker/read-only connections; no firmware-payload search.
+- `src/workspace/DemoWorkspace.{h,cpp}` + `src/forensics/CaseTemplates.{h,cpp}`: clearly labelled synthetic demo workspace generator and reusable investigation guidance templates (checklist/questions only; no fabricated evidence/hypotheses/findings).
+- `src/app/WorkspaceController.cpp`, `qml/components/{GlobalSearchOverlay,OnboardingOverlay}.qml`, QML `Main/Reports/Investigation/Settings` updates: onboarding, Ctrl+Shift+F global search, workspace health/backup/verify/restore panel, template selector, back/forward navigation history, persisted last-workspace hints and reset-onboarding controls; QML warning gate covers new workflow.
+- `src/projects/ProjectStore.*`, `src/research/CorpusIndex.*`, `src/forensics/CorpusForensics.cpp`: read-only current-schema opens (`openReadOnly`), annotation search, corpus case deep search, corpus database snapshot, backup parent-symlink checks, schema v3 semantics/compatibility preserved. `src/cli/ForensicsCli.*`, `Cli.cpp`, `main.cpp`: `workspace demo|health|backup|verify|restore`, `search`, `case templates`/`--template`, explicit CLI dispatch/help; dependency inventory tool/manifest/BOM; endurance workload and docs.
+
+
+
 ## 0.9.0 additions: comparative forensics workbench
 
 - `src/forensics/ForensicsTypes.h`, `InteropExchange.{h,cpp}`: metadata-only HardwareScope exchange contract (`firmwarescope.hardwarescope.exchange.v1`, 10 document types, 7 domains), bounded parser/validator with structured diagnostics/negotiation/canonical JSON/digests, legacy 0.8.0 virtual-observation conversion, builders/typed projections and `schemas/interop/hardwarescope-exchange-v1.schema.json` plus fixtures under `tests/fixtures/interop/`.

@@ -1,5 +1,14 @@
 # Security Model
 
+## 1.0.0-rc.1 workspace, search and distribution boundaries
+
+- **Read-only diagnostics and metadata-only backup**: workspace health/search/verify use read-only SQLite connections (`QSQLITE_OPEN_READONLY`, query-only) and reject symlink paths; project/corpus snapshots use read-only `VACUUM INTO` into a new staging directory and never copy firmware payloads, raw serial logs, NVRAM values, private keys or host credentials. Settings inclusion rejects secret-like keys/oversized/deep JSON while permitting documented bounded numeric limits; no automatic secret extraction.
+- **Transactional restore and no-clobber**: restore verifies the manifest/component SHA-256 digests and SQLite integrity before touching disk, creates a fresh 0700 staging directory, validates/migrates only restored copies, and atomically renames to a brand-new target. Existing targets, symlinks/symlinked parents and tampered/unsafe backups are rejected; failure removes only its staging directory; source/backup are never modified or deleted. Firmware images remain external read-only paths and require explicit relinking.
+- **Search/template/onboarding safety**: global search is bounded by query length, per-source row caps and SQL LIKE escaping, runs in a background job with cancellation/stale-result guards, and never searches raw firmware bytes, secret stores or external hosts. Templates are bounded JSON/guidance only and never fabricate evidence/hypotheses/findings; demo generation refuses existing paths and labels all files synthetic. Onboarding requires no account/network/AI and never auto-reopens last workspaces.
+- **Distribution/dependency**: no new mandatory dependency or bundled external tool; dependency manifest/self-test and CycloneDX BOM are offline/curated. No project license/public release/key/signing decision made. Tests use ephemeral throwaway keys outside the repository; release artifacts have checksums but no production signature/authenticity claim. Physical desktop/accessibility, native Romanian review and live HardwareScope round-trip remain explicit external/owner gates.
+
+
+
 ## 0.9.0 forensics boundaries
 
 - **Metadata-only exchange**: the HardwareScope-compatible contract accepts only bounded JSON metadata (16 MiB/32-depth/60k-nodes/64 KiB strings), never firmware bytes/raw serial logs/NVRAM values/private keys/host credentials. Parsers never execute content, never probe the host/network, never infer host data and never write files during validation. Unknown required capabilities/major versions/domains/duplicate IDs/broken references/unsafe shapes reject before any import. Synthetic provenance cannot be relabelled as a physical hardware observation; virtual/static/physical/analyst/external data remain explicitly domain-labelled.

@@ -339,10 +339,17 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         textFormat: Text.PlainText
-                        text: qsTr("Ctrl+O: open image\nCtrl+W: close active image tab\nCtrl+Tab: switch image tab\nCtrl+E: Firmware Explorer\nCtrl+H: Hex Viewer\nCtrl+K: Knowledge Explorer\nCtrl+B: Assistant\nCtrl+R: Relationship Graph\nF5: refresh baseline review\nF1: Settings and this shortcut list\nAlt+Left / Alt+Right: previous or next workspace page\nUp/Down/Left/Right in Firmware Explorer: move tree selection and expand/collapse\nEnter or Space on focused buttons: activate control\nMouse wheel in relationship and dependency graphs: zoom; drag: pan; double-click: expand/collapse")
+                        text: qsTr("Ctrl+O: open image\nCtrl+W: close active image tab\nCtrl+Tab: switch image tab\nCtrl+Shift+F: global evidence search\nCtrl+E: Firmware Explorer\nCtrl+H: Hex Viewer\nCtrl+K: Knowledge Explorer\nCtrl+B: Assistant\nCtrl+R: Relationship Graph\nF5: refresh baseline review\nF1: Settings and this shortcut list\nAlt+Left / Alt+Right: navigate back/forward through workspace history\nUp/Down/Left/Right in Firmware Explorer: move tree selection and expand/collapse\nEnter or Space on focused buttons: activate control\nMouse wheel in relationship and dependency graphs: zoom; drag: pan; double-click: expand/collapse")
                         color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.Wrap; lineHeight: 1.25
                     }
                     Text { Layout.fillWidth: true; text: qsTr("Accessibility design uses native Qt controls, explicit keyboard focus, textual alternatives for painted graphs, plain-text rendering of untrusted firmware strings and high-DPI-friendly layouts. Physical desktop screen-reader and display-scaling verification is a manual checklist item in docs/accessibility.md and is not claimed as automated."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        TechButton { small: true; text: qsTr("Show first-run welcome"); onClicked: { app.resetOnboarding(); app.currentPage = "overview" } }
+                        TechButton { small: true; text: qsTr("Open workspace backup & health"); onClicked: app.currentPage = "reports" }
+                        Item { Layout.fillWidth: true }
+                        Text { text: qsTr("Onboarding preference is stored locally; resetting never deletes project/corpus data."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                    }
                 }
             }
 

@@ -1184,6 +1184,7 @@ AppController::AppController(QObject *parent)
     updateInspector();
     checkGhidraInstallation();
     refreshManagedTools();
+    initializeWorkspaceFeatures();
 }
 
 AppController::~AppController()
@@ -1211,6 +1212,8 @@ void AppController::loadSettings()
     inspectorWidth_ = std::clamp(settings_.value(QStringLiteral("ui/inspectorWidth"), 342).toInt(), 260, 620);
     dockHeight_ = std::clamp(settings_.value(QStringLiteral("ui/dockHeight"), 164).toInt(), 72, 340);
     aiProvider_ = settings_.value(QStringLiteral("ai/provider"), QStringLiteral("ollama")).toString();
+    if (aiProvider_ != QStringLiteral("ollama") && aiProvider_ != QStringLiteral("llamacpp"))
+        aiProvider_ = QStringLiteral("ollama");
     aiEndpoint_ = settings_.value(QStringLiteral("ai/endpoint"), QStringLiteral("http://127.0.0.1:11434")).toString();
     aiModelName_ = settings_.value(QStringLiteral("ai/model"), QString()).toString();
     aiContextBudget_ = std::clamp(settings_.value(QStringLiteral("ai/contextBudget"), 4096).toInt(), 64, 32768);
@@ -3332,6 +3335,7 @@ void AppController::setCurrentPage(const QString &page)
         return;
     }
     currentPage_ = page;
+    recordPageVisit(page);
     emit currentPageChanged();
     if (page == QStringLiteral("assistant"))
         updateAssistantStatus();
@@ -8785,6 +8789,16 @@ bool AppController::indexDocumentKnowledge(ImageDocument *doc, bool announce)
         input.findings = &doc->findings_;
     if (doc->stringsReady)
         input.strings = &doc->strings_;
+    if (!doc->acpi_.tables.empty())
+        input.acpi = &doc->acpi_;
+    if (doc->aml_.ok || !doc->aml_.objects.isEmpty())
+        input.aml = &doc->aml_;
+    if (doc->componentInventory_.ok)
+        input.components = &doc->componentInventory_;
+    if (doc->embedded_.ok)
+        input.embedded = &doc->embedded_;
+    if (doc->embeddedAnalysis_.ok)
+        input.embeddedAnalysis = &doc->embeddedAnalysis_;
     const bool includeGhidra = !doc->ghidraAnalyses_.empty();
     if (includeGhidra)
         input.ghidraAnalyses = &doc->ghidraAnalyses_;
@@ -8882,6 +8896,21 @@ void AppController::navigateKnowledgeRow(int row)
             setCurrentPage(QStringLiteral("executables"));
             selectExecutableRow(index);
         }
+        return;
+    }
+    if (target.startsWith(QStringLiteral("acpi:"))) {
+        const int row = target.mid(5).toInt();
+        setCurrentPage(QStringLiteral("acpi"));
+        if (row >= 0)
+            selectAcpiRow(row);
+        return;
+    }
+    if (target.startsWith(QStringLiteral("embedded:"))) {
+        setCurrentPage(QStringLiteral("embedded"));
+        return;
+    }
+    if (target.startsWith(QStringLiteral("component:"))) {
+        setCurrentPage(QStringLiteral("components"));
         return;
     }
     if (target.startsWith(QStringLiteral("ghidra:function:")) || target.startsWith(QStringLiteral("ghidra:symbol:"))) {
@@ -9144,6 +9173,9 @@ bool AppController::openProjectAtPath(const QString &path)
     setProjectStatus(status);
     recordTimeline(QStringLiteral("project"), trApp("Opened project %1").arg(QFileInfo(path).fileName()),
                    trApp("%1 image(s) · schema v%2").arg(cachedProjectImages_.size()).arg(opened->store->schemaVersion()));
+    saveSetting(QStringLiteral("workspace/lastProject"), opened->store->path());
+    refreshLastWorkspaceInfo();
+    emit onboardingChanged();
     updateInspector();
     return true;
 }

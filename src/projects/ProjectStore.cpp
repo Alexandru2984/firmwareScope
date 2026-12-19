@@ -34,7 +34,7 @@ std::atomic<quint64> gConnectionCounter{0};
 
 QString tr(const char *text)
 {
-    return QCoreApplication::translate("ProjectStore", text);
+    return QCoreApplication::translate("fs::ProjectStore", text);
 }
 
 QString nowIso()
@@ -96,12 +96,14 @@ ProjectStore::~ProjectStore()
     close();
 }
 
-bool ProjectStore::openConnection(const QString &path, QString *error)
+bool ProjectStore::openConnection(const QString &path, QString *error, bool readOnly)
 {
     if (open_)
         close();
     connectionName_ = QStringLiteral("firmwarescope_project_%1").arg(++gConnectionCounter);
     db_ = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName_);
+    if (readOnly)
+        db_.setConnectOptions(QStringLiteral("QSQLITE_OPEN_READONLY"));
     db_.setDatabaseName(path);
     if (!db_.open()) {
         const QString err = db_.lastError().text();
@@ -112,12 +114,10 @@ bool ProjectStore::openConnection(const QString &path, QString *error)
         return false;
     }
     QSqlQuery q(db_);
-    const QStringList pragmas = {
-        QStringLiteral("PRAGMA foreign_keys = ON"),
-        QStringLiteral("PRAGMA busy_timeout = 5000"),
-        QStringLiteral("PRAGMA journal_mode = WAL"),
-        QStringLiteral("PRAGMA synchronous = NORMAL"),
-    };
+    const QStringList pragmas = readOnly
+                                    ? QStringList{QStringLiteral("PRAGMA foreign_keys = ON"), QStringLiteral("PRAGMA busy_timeout = 5000"), QStringLiteral("PRAGMA query_only = ON")}
+                                    : QStringList{QStringLiteral("PRAGMA foreign_keys = ON"), QStringLiteral("PRAGMA busy_timeout = 5000"),
+                                                  QStringLiteral("PRAGMA journal_mode = WAL"), QStringLiteral("PRAGMA synchronous = NORMAL")};
     for (const QString &p : pragmas) {
         if (!q.exec(p)) {
             setError(error, tr("Cannot configure project database: %1").arg(q.lastError().text()));
@@ -412,6 +412,42 @@ bool ProjectStore::open(const QString &path, QString *error)
         close();
         return false;
     }
+    return true;
+}
+
+bool ProjectStore::openReadOnly(const QString &path, QString *error)
+{
+    const QFileInfo fi(path);
+    if (!fi.exists() || fi.isSymLink() || !fi.isFile()) {
+        setError(error, tr("Project file does not exist, is not a regular file or is a symbolic link: %1").arg(path));
+        return false;
+    }
+    if (!openConnection(fi.absoluteFilePath(), error, true))
+        return false;
+    int version = 0;
+    {
+        QSqlQuery q(db_);
+        if (!q.exec(QStringLiteral("PRAGMA user_version")) || !q.next()) {
+            setError(error, tr("Cannot read project schema version: %1").arg(q.lastError().text()));
+            close();
+            return false;
+        }
+        version = q.value(0).toInt();
+    }
+    if (version <= 0) {
+        setError(error, tr("This SQLite database is not a FirmwareScope project (schema version is missing)."));
+        close();
+        return false;
+    }
+    if (version != kSchemaVersion) {
+        setError(error, tr("Project schema version %1 requires a writable open/migration to version %2; read-only access was not granted.")
+                            .arg(version)
+                            .arg(kSchemaVersion));
+        close();
+        return false;
+    }
+    schemaVersion_ = version;
+    path_ = fi.absoluteFilePath();
     return true;
 }
 
@@ -1155,6 +1191,89 @@ ProjectKnowledgePage ProjectStore::searchKnowledge(const ProjectKnowledgeQuery &
     return page;
 }
 
+QVector<ProjectAnnotationHit> ProjectStore::searchAnnotations(const QString &text, int limit, int offset, QString *error) const
+{
+    QVector<ProjectAnnotationHit> out;
+    if (!open_) {
+        setError(error, tr("No project is open."));
+        return out;
+    }
+    const QString needle = text.trimmed();
+    if (needle.size() > 200) {
+        setError(error, tr("Annotation search text exceeds 200 characters."));
+        return out;
+    }
+    const int lim = std::clamp(limit <= 0 ? 100 : limit, 1, 500);
+    const int off = std::clamp(offset, 0, 100000);
+    QString escaped;
+    escaped.reserve(needle.size() + 8);
+    for (const QChar c : needle) {
+        if (c == QLatin1Char('\\') || c == QLatin1Char('%') || c == QLatin1Char('_'))
+            escaped.append(QLatin1Char('\\'));
+        escaped.append(c);
+    }
+    const QString pattern = QLatin1Char('%') + escaped + QLatin1Char('%');
+    struct Branch {
+        QString select;
+        QString haystack;
+    };
+    const QVector<Branch> branches = {
+        {QStringLiteral("SELECT 'image', CAST(i.id AS TEXT), i.sha256, i.label, i.path FROM images i"),
+         QStringLiteral("i.label || ' ' || i.path || ' ' || i.sha256 || ' ' || i.status")},
+        {QStringLiteral("SELECT 'note', CAST(n.id AS TEXT), COALESCE(i.sha256, ''), n.node_key, n.text FROM notes n LEFT JOIN images i ON i.id = n.image_id"),
+         QStringLiteral("n.node_key || ' ' || n.text")},
+        {QStringLiteral("SELECT 'bookmark', CAST(b.id AS TEXT), COALESCE(i.sha256, ''), b.label, b.node_key FROM bookmarks b LEFT JOIN images i ON i.id = b.image_id"),
+         QStringLiteral("b.label || ' ' || b.node_key")},
+        {QStringLiteral("SELECT 'guid_label', CAST(g.id AS TEXT), '', g.guid, g.label || ' - ' || g.source FROM guid_labels g"),
+         QStringLiteral("g.guid || ' ' || g.label || ' ' || g.source")},
+        {QStringLiteral("SELECT 'saved_search', CAST(s.id AS TEXT), '', s.name, s.query || ' - ' || s.mode FROM saved_searches s"),
+         QStringLiteral("s.name || ' ' || s.query || ' ' || s.mode")},
+        {QStringLiteral("SELECT 'profile', CAST(p.id AS TEXT), '', p.name, p.kind || ' - ' || p.payload_json FROM profiles p"),
+         QStringLiteral("p.name || ' ' || p.kind || ' ' || p.payload_json")},
+        {QStringLiteral("SELECT 'artifact_version', CAST(v.id AS TEXT), v.sha256, v.artifact_name, v.note FROM artifact_versions v"),
+         QStringLiteral("v.artifact_name || ' ' || v.sha256 || ' ' || v.note")},
+        {QStringLiteral("SELECT 'comparison', CAST(c.id AS TEXT), c.old_sha256, c.mode, c.new_sha256 || ' - ' || c.summary_json FROM comparison_history c"),
+         QStringLiteral("c.old_sha256 || ' ' || c.new_sha256 || ' ' || c.mode || ' ' || c.summary_json")},
+    };
+    QStringList selects;
+    QVariantList binds;
+    for (const Branch &b : branches) {
+        QString q = b.select;
+        if (!needle.isEmpty()) {
+            q += QStringLiteral(" WHERE (") + b.haystack + QStringLiteral(") LIKE ? ESCAPE '\\'");
+            binds.append(pattern);
+        }
+        selects.append(q);
+    }
+    const QString sql = selects.join(QStringLiteral(" UNION ALL ")) +
+                        QStringLiteral(" ORDER BY 1, 2 LIMIT ? OFFSET ?");
+    QSqlQuery q(db_);
+    if (!q.prepare(sql)) {
+        setError(error, q.lastError().text());
+        return out;
+    }
+    for (const QVariant &v : binds)
+        q.addBindValue(v);
+    q.addBindValue(lim);
+    q.addBindValue(off);
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return out;
+    }
+    while (q.next()) {
+        ProjectAnnotationHit h;
+        h.kind = q.value(0).toString();
+        h.id = q.value(1).toString();
+        h.imageSha = q.value(2).toString();
+        h.title = q.value(3).toString().left(512);
+        h.snippet = q.value(4).toString().left(1024);
+        out.append(h);
+    }
+    if (error)
+        error->clear();
+    return out;
+}
+
 QHash<QString, qint64> ProjectStore::knowledgeCounts(const QString &imageSha, QString *error) const
 {
     QHash<QString, qint64> counts;
@@ -1728,8 +1847,8 @@ bool ProjectStore::backupProject(const QString &destinationPath, QString *error)
         return false;
     }
     const QFileInfo parent(dest.absolutePath());
-    if (!parent.exists() || !parent.isDir()) {
-        setError(error, tr("Backup destination directory does not exist: %1").arg(dest.absolutePath()));
+    if (!parent.exists() || !parent.isDir() || parent.isSymLink()) {
+        setError(error, tr("Backup destination directory does not exist or is a symbolic link: %1").arg(dest.absolutePath()));
         return false;
     }
     QString escaped = dest.absoluteFilePath();
@@ -1769,8 +1888,12 @@ bool ProjectStore::restoreBackup(const QString &backupPath, const QString &newPr
         setError(error, tr("Refusing to overwrite existing restore target: %1").arg(newProjectPath));
         return false;
     }
-    if (!dest.absoluteDir().exists()) {
-        setError(error, tr("Restore target directory does not exist: %1").arg(dest.absolutePath()));
+    if (!dest.absoluteDir().exists() || dest.absoluteDir().absolutePath() != QFileInfo(dest.absolutePath()).canonicalFilePath()) {
+        if (!dest.absoluteDir().exists()) {
+            setError(error, tr("Restore target directory does not exist: %1").arg(dest.absolutePath()));
+            return false;
+        }
+        setError(error, tr("Restore target parent directory is a symbolic link: %1").arg(dest.absolutePath()));
         return false;
     }
     const QByteArray srcEncoded = QFile::encodeName(src.absoluteFilePath());

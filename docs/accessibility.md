@@ -1,5 +1,12 @@
 # Accessibility, High-DPI and Manual Desktop Checklist
 
+## 1.0.0-rc.1 accessibility updates
+
+- Global search overlay opened with Ctrl+Shift+F: accessible search text/scope controls, Esc closes, Tab focus order, exact/substring text badges (not color-only), result rows exposed as ListItem with names; onboarding overlay uses native focusable buttons/check label, Esc/Continue offline, no color-only status; back/forward navigation accessible top-bar buttons + Alt+Left/Right history; workspace backup/health panel uses textual state/errors/warnings; template selector labeled.
+- Offscreen QML warning-gate tests include onboarding/search/workspace/template/navigation workflow. Physical keyboard-only traversal, screen-reader announcements, multi-monitor, real dialog focus and 100/150/200% HiDPI remain manual acceptance (not automated claims).
+
+
+
 ## 0.7.0 accessibility notes (Research workspace)
 
 - The Research page uses native controls for corpus selection/creation, queries, evidence lists, filters, dossier authoring/export/inspection and textual node/result lists; the knowledge graph reuses the native `RelationshipGraphView` and its accessible node-list pattern. Offscreen QML warning tests exercise the page/workflow; physical desktop, screen-reader and HiDPI checks remain manual with no automated certification.

@@ -748,9 +748,9 @@ TEST_CASE("real Ghidra headless acceptance with benign compiled ELF", "[integrat
     REQUIRE_FALSE(fresh.sections.empty());
     REQUIRE(QFileInfo::exists(fresh.logPath));
     REQUIRE(QFileInfo(fresh.projectDir).isDir());
-    // Ghidra's user config/cache/temp must stay in the app-owned runtime tree.
-    REQUIRE(QFileInfo::exists(QDir(appData).absoluteFilePath(QStringLiteral("ghidra/runtime/config"))));
-    REQUIRE(QFileInfo::exists(QDir(appData).absoluteFilePath(QStringLiteral("ghidra/runtime/tmp"))));
+    // Ghidra's user config/cache/temp must stay in the per-analysis app-owned runtime tree.
+    REQUIRE(QFileInfo::exists(QDir(fresh.projectDir).absoluteFilePath(QStringLiteral("runtime/config"))));
+    REQUIRE(QFileInfo::exists(QDir(fresh.projectDir).absoluteFilePath(QStringLiteral("runtime/tmp"))));
     REQUIRE(fresh.cacheKey.size() == 64);
 
     auto findFunction = [&](const QString &name) -> const GhidraFunction * {

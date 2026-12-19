@@ -603,6 +603,88 @@ QVector<CorpusCampaignRecord> CorpusIndex::campaigns(const QString &state, const
     return out;
 }
 
+QVector<CorpusCaseSearchRecord> CorpusIndex::searchCaseRecords(const QString &text, const QString &kind, int limit, int offset,
+                                                               QString *error) const
+{
+    QVector<CorpusCaseSearchRecord> out;
+    if (!open_) {
+        setErr(error, trCorpusF("Corpus is not open."));
+        return out;
+    }
+    const QString needle = text.trimmed();
+    if (needle.size() > 200) {
+        setErr(error, trCorpusF("Case search text exceeds 200 characters."));
+        return out;
+    }
+    const QString kindFilter = kind.trimmed();
+    static const QSet<QString> kinds = {QStringLiteral("investigation_case"), QStringLiteral("case_evidence"), QStringLiteral("case_hypothesis"),
+                                        QStringLiteral("case_finding"), QStringLiteral("case_evidence_link")};
+    if (!kindFilter.isEmpty() && !kinds.contains(kindFilter)) {
+        setErr(error, trCorpusF("Unsupported case search kind '%1'.").arg(kindFilter.left(64)));
+        return out;
+    }
+    const int lim = std::clamp(limit <= 0 ? 100 : limit, 1, 500);
+    const int off = std::clamp(offset, 0, 100000);
+    const QString pattern = likeEscape(needle);
+    QStringList branches;
+    QVariantList binds;
+    auto addBranch = [&](const QString &kindName, const QString &selectColumns, const QString &fromWhere, const QString &haystack) {
+        if (!kindFilter.isEmpty() && kindFilter != kindName)
+            return;
+        QString b = QStringLiteral("SELECT '") + kindName + QStringLiteral("' AS kind, ") + selectColumns + QStringLiteral(" FROM ") +
+                    fromWhere;
+        if (!needle.isEmpty()) {
+            b += QStringLiteral(" WHERE (") + haystack + QStringLiteral(") LIKE ? ESCAPE '\\'");
+            binds.append(pattern);
+        }
+        branches.append(b);
+    };
+    addBranch(QStringLiteral("investigation_case"), QStringLiteral("id AS case_id, id AS record_id, title AS title, description AS snippet"),
+              QStringLiteral("investigation_cases"),
+              QStringLiteral("id || ' ' || title || ' ' || description || ' ' || status || ' ' || metadata_json"));
+    addBranch(QStringLiteral("case_evidence"), QStringLiteral("case_id, id AS record_id, title AS title, (kind || ' - ' || domain || ' - ' || availability || ' - ' || description || ' - ' || source_ref) AS snippet"),
+              QStringLiteral("case_evidence"),
+              QStringLiteral("id || ' ' || case_id || ' ' || kind || ' ' || domain || ' ' || title || ' ' || description || ' ' || source_ref || ' ' || availability || ' ' || metadata_json"));
+    addBranch(QStringLiteral("case_hypothesis"), QStringLiteral("case_id, id AS record_id, title AS title, (statement || ' - ' || status) AS snippet"),
+              QStringLiteral("case_hypotheses"),
+              QStringLiteral("id || ' ' || case_id || ' ' || title || ' ' || statement || ' ' || status || ' ' || metadata_json"));
+    addBranch(QStringLiteral("case_finding"), QStringLiteral("case_id, id AS record_id, title AS title, (statement || ' - ' || classification) AS snippet"),
+              QStringLiteral("case_findings"),
+              QStringLiteral("id || ' ' || case_id || ' ' || hypothesis_id || ' ' || title || ' ' || statement || ' ' || classification || ' ' || metadata_json"));
+    addBranch(QStringLiteral("case_evidence_link"),
+              QStringLiteral("e.case_id AS case_id, (l.subject_kind || ':' || l.subject_id || '->' || l.evidence_id || ':' || l.relation) AS record_id, l.relation AS title, (l.note || ' - ' || l.subject_kind || ' ' || l.subject_id || ' evidence ' || l.evidence_id) AS snippet"),
+              QStringLiteral("case_evidence_links l JOIN case_evidence e ON e.id = l.evidence_id"),
+              QStringLiteral("l.subject_kind || ' ' || l.subject_id || ' ' || l.evidence_id || ' ' || l.relation || ' ' || l.note || ' ' || e.case_id || ' ' || e.title"));
+    if (branches.isEmpty())
+        return out;
+    const QString sql = branches.join(QStringLiteral(" UNION ALL ")) + QStringLiteral(" ORDER BY kind, case_id, record_id LIMIT ? OFFSET ?");
+    QSqlQuery q(db_);
+    if (!q.prepare(sql)) {
+        setErr(error, trCorpusF("Case search query could not be prepared: %1").arg(q.lastError().text()));
+        return out;
+    }
+    for (const QVariant &b : binds)
+        q.addBindValue(b);
+    q.addBindValue(lim);
+    q.addBindValue(off);
+    if (!q.exec()) {
+        setErr(error, trCorpusF("Case search failed: %1").arg(q.lastError().text()));
+        return out;
+    }
+    while (q.next()) {
+        CorpusCaseSearchRecord r;
+        r.kind = q.value(0).toString();
+        r.caseId = q.value(1).toString();
+        r.id = q.value(2).toString();
+        r.title = q.value(3).toString().left(512);
+        r.snippet = q.value(4).toString().left(2048);
+        out.append(r);
+    }
+    if (error)
+        error->clear();
+    return out;
+}
+
 bool CorpusIndex::addInvestigationCase(const InvestigationCaseRecord &record, QString *error)
 {
     if (!open_) {

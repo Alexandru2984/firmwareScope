@@ -21,6 +21,7 @@ Item {
     property string caseStatus: "open"
     property string caseFirmwareShas: ""
     property string caseNotes: ""
+    property string templateId: "blank"
     property string evidenceId: "ev-1"
     property string evidenceKind: "firmware_artifact"
     property string evidenceDomain: "static_artifact"
@@ -151,12 +152,25 @@ Item {
                         }
                     }
                     RowLayout {
+                        Layout.fillWidth: true; spacing: 6
+                        Text { text: qsTr("CASE TEMPLATE (GUIDANCE ONLY; NEVER FABRICATES FINDINGS)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                        ComboBox {
+                            Layout.preferredWidth: 280
+                            model: app.investigationTemplates
+                            textRole: "title"
+                            currentIndex: 0
+                            onActivated: { page.templateId = model[index].id || "blank"; if (page.caseDescription.length === 0) page.caseDescription = model[index].description || "" }
+                            Accessible.name: qsTr("Investigation template")
+                        }
+                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Templates add a checklist and suggested questions to case metadata only; evidence, hypotheses and findings remain analyst-authored."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                    }
+                    RowLayout {
                         Layout.fillWidth: true; spacing: 4
                         TextField { Layout.preferredWidth: 120; text: page.caseIdField; placeholderText: qsTr("Case id"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.caseIdField = text }
                         TextField { Layout.preferredWidth: 190; text: page.caseTitle; placeholderText: qsTr("Case title"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.caseTitle = text }
                         TextField { Layout.fillWidth: true; text: page.caseDescription; placeholderText: qsTr("Description (untrusted analyst text)"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.caseDescription = text }
                         TextField { Layout.preferredWidth: 130; text: page.caseFirmwareShas; placeholderText: qsTr("Firmware SHA-256 (comma)"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.caseFirmwareShas = text }
-                        TechButton { text: qsTr("Create case"); primary: true; small: true; enabled: page.info.corpusDir !== undefined && page.caseIdField.length > 0 && page.caseTitle.length > 0 && page.info.state !== "running"; onClicked: app.investigationCreateCase(page.caseIdField, page.caseTitle, page.caseDescription, page.caseStatus, page.caseFirmwareShas.length > 0 ? page.caseFirmwareShas.split(",").map(function(s){ return s.trim() }).filter(function(s){ return s.length > 0 }) : [], page.caseNotes.length > 0 ? [page.caseNotes] : []) }
+                        TechButton { text: qsTr("Create case"); primary: true; small: true; enabled: page.info.corpusDir !== undefined && page.caseIdField.length > 0 && page.caseTitle.length > 0 && page.info.state !== "running"; onClicked: app.investigationCreateCaseWithTemplate(page.caseIdField, page.caseTitle, page.caseDescription, page.caseStatus, page.caseFirmwareShas.length > 0 ? page.caseFirmwareShas.split(",").map(function(s){ return s.trim() }).filter(function(s){ return s.length > 0 }) : [], page.caseNotes.length > 0 ? [page.caseNotes] : [], page.templateId) }
                     }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }

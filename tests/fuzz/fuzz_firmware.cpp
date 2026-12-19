@@ -18,9 +18,11 @@
 #include "lab/LabVirtualMachine.h"
 #include "forensics/ChangeImpact.h"
 #include "forensics/CaseWorkflow.h"
+#include "forensics/CaseTemplates.h"
 #include "forensics/EvidenceIntegrity.h"
 #include "forensics/InteropExchange.h"
 #include "forensics/PlatformForensics.h"
+#include "workspace/WorkspaceTools.h"
 
 #include <QCoreApplication>
 #include <QByteArray>
@@ -106,6 +108,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                 if (cm.schema == QString::fromLatin1(fs::kCampaignSchema) && cr.schema == QString::fromLatin1(fs::kCampaignResultSchema))
                     (void)fs::analyzeLabCampaignRegression(cm, cr);
                 (void)fs::buildFirmwareChangeImpact(jd.object(), QString(), QString(), {}, {}, {}, {});
+                fs::InvestigationTemplate tpl;
+                (void)fs::investigationTemplateFromJson(jd.object(), tpl);
+                QJsonObject sanitized;
+                (void)fs::sanitizeWorkspaceSettings(jd.object(), sanitized);
             }
         }
         auto source = std::make_shared<fs::VectorByteSource>(bytes, "fuzz-input");

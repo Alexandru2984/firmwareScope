@@ -94,7 +94,7 @@ struct ComponentInventoryOptions {
 
 struct SbomOptions {
     QString timestamp; // empty = SOURCE_DATE_EPOCH or current UTC
-    QString toolVersion = QStringLiteral("0.9.0");
+    QString toolVersion = QStringLiteral("1.0.0-rc.1");
     bool includeReferences = true;
     bool includeUnknown = true;
 };

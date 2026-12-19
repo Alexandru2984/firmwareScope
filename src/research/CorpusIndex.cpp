@@ -333,12 +333,14 @@ bool CorpusIndex::exec(const QString &sql, QString *error, const QVariantList &b
     return true;
 }
 
-bool CorpusIndex::openConnection(const QString &databasePath, bool create, QString *error)
+bool CorpusIndex::openConnection(const QString &databasePath, bool create, QString *error, bool readOnly)
 {
     if (open_)
         close();
     connectionName_ = QStringLiteral("firmwarescope_corpus_%1").arg(++gCorpusConnectionCounter);
     db_ = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName_);
+    if (readOnly)
+        db_.setConnectOptions(QStringLiteral("QSQLITE_OPEN_READONLY"));
     db_.setDatabaseName(databasePath);
     if (!db_.open()) {
         const QString err = db_.lastError().text();
@@ -349,12 +351,11 @@ bool CorpusIndex::openConnection(const QString &databasePath, bool create, QStri
         return false;
     }
     QSqlQuery q(db_);
-    const QStringList pragmas = {
-        QStringLiteral("PRAGMA foreign_keys = ON"),
-        QStringLiteral("PRAGMA busy_timeout = 5000"),
-        QStringLiteral("PRAGMA journal_mode = WAL"),
-        QStringLiteral("PRAGMA synchronous = NORMAL"),
-    };
+    const QStringList pragmas = readOnly
+                                    ? QStringList{QStringLiteral("PRAGMA foreign_keys = ON"), QStringLiteral("PRAGMA busy_timeout = 5000"),
+                                                  QStringLiteral("PRAGMA query_only = ON")}
+                                    : QStringList{QStringLiteral("PRAGMA foreign_keys = ON"), QStringLiteral("PRAGMA busy_timeout = 5000"),
+                                                  QStringLiteral("PRAGMA journal_mode = WAL"), QStringLiteral("PRAGMA synchronous = NORMAL")};
     for (const QString &p : pragmas) {
         if (!q.exec(p)) {
             setError(error, trCorpus("Cannot configure corpus database: %1").arg(q.lastError().text()));
@@ -367,6 +368,7 @@ bool CorpusIndex::openConnection(const QString &databasePath, bool create, QStri
         (void)::chmod(enc.constData(), 0600);
     }
     open_ = true;
+    readOnly_ = readOnly;
     return true;
 }
 
@@ -380,6 +382,7 @@ void CorpusIndex::close()
         connectionName_.clear();
     }
     open_ = false;
+    readOnly_ = false;
     schemaVersion_ = 0;
     rootPath_.clear();
     databasePath_.clear();
@@ -576,6 +579,110 @@ bool CorpusIndex::createNew(const QString &rootDirectory, QString *error)
     }
     rootPath_ = root;
     databasePath_ = dbPath;
+    return true;
+}
+
+bool CorpusIndex::openReadOnly(const QString &rootDirectory, QString *error)
+{
+    const QString trimmed = rootDirectory.trimmed();
+    if (trimmed.isEmpty()) {
+        setError(error, trCorpus("Corpus root directory path is empty."));
+        return false;
+    }
+    const QFileInfo rootInfo(trimmed);
+    if (!rootInfo.exists() || rootInfo.isSymLink() || !rootInfo.isDir()) {
+        setError(error, trCorpus("Corpus root is missing, not a directory or is a symbolic link: %1").arg(trimmed));
+        return false;
+    }
+    const QString root = rootInfo.absoluteFilePath();
+    const QString dbPath = QDir(root).filePath(QString::fromLatin1(kDatabaseFileName));
+    const QFileInfo dbInfo(dbPath);
+    if (!dbInfo.exists() || dbInfo.isSymLink() || !dbInfo.isFile()) {
+        setError(error, trCorpus("Corpus database is missing, not a regular file or is a symbolic link: %1").arg(dbPath));
+        return false;
+    }
+    if (!openConnection(dbPath, false, error, true))
+        return false;
+    int version = -1;
+    QString schemaId;
+    {
+        QSqlQuery q(db_);
+        if (!q.exec(QStringLiteral("PRAGMA user_version")) || !q.next()) {
+            setError(error, trCorpus("Cannot read corpus schema version: %1").arg(q.lastError().text()));
+            close();
+            return false;
+        }
+        version = q.value(0).toInt();
+        QSqlQuery mq(db_);
+        if (!mq.exec(QStringLiteral("SELECT value FROM corpus_meta WHERE key='schema_id'")) || !mq.next()) {
+            setError(error, trCorpus("Database is not a FirmwareScope research corpus (missing schema identifier)."));
+            close();
+            return false;
+        }
+        schemaId = mq.value(0).toString();
+    }
+    if (schemaId != QString::fromLatin1(kSchemaId)) {
+        setError(error, trCorpus("Unsupported corpus schema identifier '%1' (expected '%2').").arg(schemaId.left(64), QString::fromLatin1(kSchemaId)));
+        close();
+        return false;
+    }
+    if (version != kSchemaVersion) {
+        setError(error, trCorpus("Corpus schema version %1 requires a writable open/migration to version %2; read-only access was not granted.").arg(version).arg(kSchemaVersion));
+        close();
+        return false;
+    }
+    schemaVersion_ = version;
+    rootPath_ = root;
+    databasePath_ = dbPath;
+    return true;
+}
+
+bool CorpusIndex::backupDatabase(const QString &destinationPath, QString *error) const
+{
+    if (!open_) {
+        setError(error, trCorpus("Corpus is not open."));
+        return false;
+    }
+    if (readOnly_) {
+        setError(error, trCorpus("A read-only corpus cannot be used as a backup source through this method."));
+        return false;
+    }
+    const QString destTrimmed = destinationPath.trimmed();
+    if (destTrimmed.isEmpty() || destTrimmed.contains(QChar('\0'))) {
+        setError(error, trCorpus("Backup destination path is empty or invalid."));
+        return false;
+    }
+    const QFileInfo dest(destTrimmed);
+    if (dest.exists() || dest.isSymLink()) {
+        setError(error, trCorpus("Refusing to overwrite existing backup path: %1").arg(destTrimmed));
+        return false;
+    }
+    const QFileInfo parent(dest.absolutePath());
+    if (!parent.exists() || !parent.isDir() || parent.isSymLink()) {
+        setError(error, trCorpus("Backup destination directory does not exist or is a symbolic link: %1").arg(dest.absolutePath()));
+        return false;
+    }
+    QString escaped = dest.absoluteFilePath();
+    escaped.replace(QLatin1Char('\''), QStringLiteral("''"));
+    QSqlQuery q(db_);
+    if (!q.exec(QStringLiteral("VACUUM INTO '%1'").arg(escaped))) {
+        setError(error, trCorpus("Corpus backup failed: %1").arg(q.lastError().text()));
+        QFile::remove(dest.absoluteFilePath());
+        return false;
+    }
+    const QFileInfo written(dest.absoluteFilePath());
+    if (!written.exists() || !written.isFile() || written.isSymLink() || written.size() == 0) {
+        QFile::remove(dest.absoluteFilePath());
+        setError(error, trCorpus("Corpus backup did not produce a regular file."));
+        return false;
+    }
+    if (::chmod(QFile::encodeName(written.absoluteFilePath()).constData(), 0600) != 0) {
+        QFile::remove(dest.absoluteFilePath());
+        setError(error, trCorpus("Cannot restrict corpus backup file permissions."));
+        return false;
+    }
+    if (error)
+        error->clear();
     return true;
 }
 

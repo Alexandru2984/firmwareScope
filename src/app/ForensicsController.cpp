@@ -129,6 +129,10 @@ void AppController::investigationSetCorpus(const QString &path)
 {
     const QString trimmed = path.trimmed();
     investigationCorpusDir_ = trimmed.isEmpty() ? QString() : QDir(trimmed).absolutePath();
+    if (!investigationCorpusDir_.isEmpty()) {
+        saveSetting(QStringLiteral("workspace/lastCorpus"), investigationCorpusDir_);
+        refreshLastWorkspaceInfo();
+    }
     investigationInfo_ = mapWithState(QStringLiteral("idle"), trForensics("Investigation corpus selected."));
     investigationInfo_.insert(QStringLiteral("corpusDir"), investigationCorpusDir_);
     investigationCases_.clear();

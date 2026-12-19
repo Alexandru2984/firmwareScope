@@ -651,6 +651,18 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantList labCampaigns READ labCampaigns NOTIFY labCampaignChanged)
     Q_PROPERTY(QVariantList labCampaignItems READ labCampaignItems NOTIFY labCampaignChanged)
     Q_PROPERTY(QVariantMap labCampaignRegression READ labCampaignRegression NOTIFY labCampaignChanged)
+    // 1.0 workspace tools, global search, templates and first-run onboarding.
+    Q_PROPERTY(QVariantMap workspaceInfo READ workspaceInfo NOTIFY workspaceChanged)
+    Q_PROPERTY(QVariantList globalSearchResults READ globalSearchResults NOTIFY globalSearchChanged)
+    Q_PROPERTY(QVariantMap globalSearchInfo READ globalSearchInfo NOTIFY globalSearchChanged)
+    Q_PROPERTY(QString globalSearchQuery READ globalSearchQuery NOTIFY globalSearchChanged)
+    Q_PROPERTY(QString globalSearchScope READ globalSearchScope NOTIFY globalSearchChanged)
+    Q_PROPERTY(QVariantList investigationTemplates READ investigationTemplates NOTIFY investigationChanged)
+    Q_PROPERTY(QVariantMap onboardingInfo READ onboardingInfo NOTIFY onboardingChanged)
+    Q_PROPERTY(bool onboardingRequired READ onboardingRequired NOTIFY onboardingChanged)
+    Q_PROPERTY(QVariantMap lastWorkspaceInfo READ lastWorkspaceInfo NOTIFY onboardingChanged)
+    Q_PROPERTY(bool canNavigateBack READ canNavigateBack NOTIFY navigationHistoryChanged)
+    Q_PROPERTY(bool canNavigateForward READ canNavigateForward NOTIFY navigationHistoryChanged)
 
 public:
     explicit AppController(QObject *parent = nullptr);
@@ -899,6 +911,17 @@ public:
     QVariantList labCampaigns() const { return labCampaigns_; }
     QVariantList labCampaignItems() const { return labCampaignItems_; }
     QVariantMap labCampaignRegression() const { return labCampaignRegression_; }
+    QVariantMap workspaceInfo() const { return workspaceInfo_; }
+    QVariantList globalSearchResults() const { return globalSearchResults_; }
+    QVariantMap globalSearchInfo() const { return globalSearchInfo_; }
+    QString globalSearchQuery() const { return globalSearchQuery_; }
+    QString globalSearchScope() const { return globalSearchScope_; }
+    QVariantList investigationTemplates() const { return investigationTemplates_; }
+    QVariantMap onboardingInfo() const { return onboardingInfo_; }
+    bool onboardingRequired() const { return !onboardingCompleted_ && !onboardingDismissed_; }
+    QVariantMap lastWorkspaceInfo() const { return lastWorkspaceInfo_; }
+    bool canNavigateBack() const { return pageHistoryIndex_ > 0; }
+    bool canNavigateForward() const { return pageHistoryIndex_ >= 0 && pageHistoryIndex_ + 1 < pageHistory_.size(); }
 
     // Virtual UEFI laboratory workspace actions.
     Q_INVOKABLE void labSetWorkspace(const QString &path);
@@ -960,6 +983,31 @@ public:
     Q_INVOKABLE void labCompareCampaigns(const QString &leftDir, const QString &rightDir);
     Q_INVOKABLE void labReconcileCampaign(const QString &campaignDir);
     Q_INVOKABLE void labRefreshCampaigns();
+
+    // 1.0 global search, workspace backup/restore/health, templates, onboarding and history.
+    Q_INVOKABLE void performGlobalSearch(const QString &query, const QString &scope = QStringLiteral("all"), int offset = 0);
+    Q_INVOKABLE void openGlobalSearchResult(int row);
+    Q_INVOKABLE void clearGlobalSearch();
+    Q_INVOKABLE void workspaceInspectHealth(bool verifyDigests = false);
+    Q_INVOKABLE void workspaceBackupToPath(const QString &outputDir, bool includeCorpus = true, bool includeSettings = true);
+    Q_INVOKABLE void workspaceBackupDialog();
+    Q_INVOKABLE void workspaceVerifyBackup(const QString &backupDir);
+    Q_INVOKABLE void workspaceVerifyBackupDialog();
+    Q_INVOKABLE void workspaceRestoreBackup(const QString &backupDir, const QString &targetDir);
+    Q_INVOKABLE void workspaceRestoreBackupDialog();
+    Q_INVOKABLE void workspaceCancel();
+    Q_INVOKABLE bool investigationCreateCaseWithTemplate(const QString &id, const QString &title, const QString &description,
+                                                         const QString &status, const QStringList &firmwareShas, const QStringList &notes,
+                                                         const QString &templateId);
+    Q_INVOKABLE QVariantMap onboardingCreateDemoAtPath(const QString &path);
+    Q_INVOKABLE void onboardingCreateDemoDialog();
+    Q_INVOKABLE void onboardingOpenExistingProjectDialog();
+    Q_INVOKABLE void completeOnboarding();
+    Q_INVOKABLE void dismissOnboarding();
+    Q_INVOKABLE void resetOnboarding();
+    Q_INVOKABLE bool reopenLastWorkspace();
+    Q_INVOKABLE void navigateBack();
+    Q_INVOKABLE void navigateForward();
 
     // Research corpus and dossier workspace.
     Q_INVOKABLE void researchCreateCorpusDialog();
@@ -1244,6 +1292,10 @@ signals:
     void labDossierChanged();
     void investigationChanged();
     void labCampaignChanged();
+    void workspaceChanged();
+    void globalSearchChanged();
+    void onboardingChanged();
+    void navigationHistoryChanged();
 
 private:
     ImageDocument *documentAt(int index) const;
@@ -1261,6 +1313,10 @@ private:
     void saveSetting(const QString &key, const QVariant &value);
     AiSettings currentAiSettings() const;
     void updateAssistantStatus();
+    void initializeWorkspaceFeatures();
+    QVariantMap workspaceSettingsSnapshot() const;
+    void refreshLastWorkspaceInfo();
+    void recordPageVisit(const QString &page);
     void appendAssistantMessage(const QString &role, const QString &text, const QString &model, const QString &evidenceJson = {},
                                 const QString &invalidJson = {}, const QString &status = QStringLiteral("done"));
     QList<AiContextSection> buildAssistantSections(const QString &scope, QString &scopeTitle, QString &error);
@@ -1617,6 +1673,23 @@ private:
     void rebuildDocFindings(ImageDocument *doc);
     void setStatusText(const QString &text);
     int selectedGhidraCompareRow_ = -1;
+
+    // 1.0 workspace tools, global search, templates, onboarding and navigation history.
+    QVariantList globalSearchResults_;
+    QVariantMap globalSearchInfo_;
+    QString globalSearchQuery_;
+    QString globalSearchScope_ = QStringLiteral("all");
+    int globalSearchGeneration_ = 0;
+    int workspaceGeneration_ = 0;
+    QVariantList investigationTemplates_;
+    QVariantMap workspaceInfo_;
+    QVariantMap onboardingInfo_;
+    bool onboardingCompleted_ = false;
+    bool onboardingDismissed_ = false;
+    QVariantMap lastWorkspaceInfo_;
+    QStringList pageHistory_;
+    int pageHistoryIndex_ = -1;
+    bool suppressPageHistory_ = false;
 };
 
 } // namespace fs

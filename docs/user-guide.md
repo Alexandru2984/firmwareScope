@@ -1,0 +1,102 @@
+# FirmwareScope 1.0.0-rc.1 User Guide
+
+FirmwareScope is an offline-first, read-only native desktop and CLI workbench for static firmware analysis, embedded filesystem inspection, comparative research, isolated virtual UEFI experiments, evidence-driven forensic investigations and metadata-only interoperability.
+
+**Version status:** `1.0.0-rc.1` is a release candidate. External gates (live HardwareScope round trip, owner license/signing/distribution decisions, native Romanian review, physical desktop/accessibility acceptance) remain open; see [release-readiness.md](release-readiness.md). Do not present it as a final 1.0.0 public release until those gates are resolved.
+
+## Safety boundary
+
+- Firmware images and all imported content are hostile input: opened read-only, parsed with checked arithmetic/bounds, never mounted, executed, flashed or uploaded.
+- No raw device, SPI, `/dev/mem`, host EFI variable, boot-configuration, privileged package or `sudo` operation exists.
+- The optional virtual laboratory runs only trusted OVMF and owner-authored workspace-built artifacts inside a fixed, locally isolated QEMU invocation (`q35`/`tcg`, no network, no USB, no host sharing, no device passthrough, no display). Virtualization is not a certified security boundary.
+- Optional external tools (QEMU, OVMF, EDK II, ACPICA `iasl`, Ghidra/Java, MinGW-w64, local Ollama/llama.cpp) are never downloaded, installed, started or bundled by FirmwareScope.
+
+## Installation and first launch
+
+Supported verified environment: Linux x86_64 (local Ubuntu 24.04+/Qt 6.10.2, GCC 15.2 Release; CI Ubuntu 24.04 packages). Other platforms are honest evaluation states in [platform-support.md](platform-support.md).
+
+From source:
+
+```sh
+cmake --preset release
+cmake --build --preset release
+QT_QPA_PLATFORM=offscreen ctest --preset release --output-on-failure
+```
+
+Run `build/release/firmwareScope` for the native GUI or `firmwareScope --help` for the CLI. A packaged release archive is built by `tools/package_linux.sh build/release DIR`; it installs under `usr/` and contains documentation, desktop entry, original SVG icon and the executable. Use `cmake --install build/release --prefix "$HOME/.local"` for a rootless local install; remove files only from the chosen prefix, never from system paths. There is no automatic uninstaller that deletes user data; remove the installed prefix files and application data separately after backup.
+
+On first launch (or after **Settings → Show first-run welcome**), a local onboarding panel explains offline/read-only behavior and offers:
+
+- Open image, open project, open/create research corpus;
+- **Create safe synthetic demo…** — creates a clearly labelled synthetic demo workspace (firmware volume, project, corpus, template-seeded case) under a new directory you choose;
+- Reopen last saved workspace (paths are never reopened automatically);
+- Continue offline. No account, telemetry, network connection or AI runtime is required.
+
+## Main workspaces
+
+| Workspace | Purpose |
+| --- | --- |
+| Overview | Active image identity, summary counts, baseline analysis state and quick links |
+| Firmware Explorer | Parsed UEFI/FV/capsule trees, structure metadata, bookmarks/notes and evidence navigation |
+| Embedded & Filesystems | Bounded embedded image/filesystem tree, Linux executable/package/config analysis and safe metadata-only extraction |
+| Hex Viewer | Read-only byte ranges; distinguishes original physical offsets from derived/decompressed streams |
+| Binary Compare | Raw and structural/semantic comparison of open images or project history |
+| Executables / Disassembly | PE32/PE32+/TE/ELF metadata and bounded Capstone disassembly |
+| ACPI Explorer | Static ACPI table discovery/checksum validation, optional ACPICA `iasl` analysis and AML namespace interpretation with limitations |
+| Dependency Graph / Relationships | Typed dependency and cross-evidence graph views with provenance/truncation reporting |
+| Entropy / Strings | Bounded statistical/entropy and string extraction |
+| Security Review / Security Inventory | Evidence-based structural findings, bounded security inventory, optional certificate/pkcs7 verification with explicit anchors |
+| Components & SBOM | Offline component inventory and SPDX 2.3 / CycloneDX 1.5 export; identifications are evidence levels, not vulnerability or license conclusions |
+| Research Corpus | Persistent metadata-only corpus, similarity/function comparison, lineage, filesystem/SBOM evolution, provenance, graph and dossier export |
+| Virtual Firmware Lab | Managed QEMU/OVMF/EDK II discovery and trust, lab app builds, isolated experiments, observations, correlation, comparison, dossiers and Campaigns tab |
+| Investigation Workbench | Persistent cases, evidence availability, hypotheses/findings/links, platform discrepancy matrices, change-impact, reports and portable bundles |
+| Knowledge Explorer | Indexed project entities and annotations with evidence navigation; cross-project search |
+| Reports | Deterministic report/export preview, investigation bundle, project manifests, workspace backup/health and export history |
+| Settings | Theme/language/hex defaults, layout presets, managed tools, Ghidra, loopback AI, keyboard/accessibility and onboarding reset |
+
+## Projects, bookmarks, notes and presets
+
+Create or open a project (`.fsproj`, SQLite project schema v4) from the project tabs bar or **Reports → Project Manifests**. Firmware images are referenced by path and SHA-256; bytes are never copied into SQLite. Add images, verify/relink changed paths, remove records, and use firmware tree nodes to persist bookmarks/notes. Project manifests (`Export project manifest…` / `Import manifest as new project…`) carry metadata/annotations/profiles/history only and always import to a brand-new path; firmware must be relinked if moved.
+
+Sidebar/inspector/dock geometry and up to 32 named layout presets persist locally through QSettings. Last project/corpus/lab paths are remembered as hints for explicit reopen; they are never reopened or modified silently.
+
+## Unified global search
+
+Press **Ctrl+Shift+F** or the top-bar **Search** button. Scopes include all, project knowledge, project annotations, corpus records (artifacts/executables), components, symbols, observations, cases, campaigns and laboratory records. Results are bounded/batched and explicitly labeled **EXACT** (normalized title/identifier equality) or **SUBSTRING** (approximate text match). No firmware payloads, raw serial logs, secret stores or network sources are searched. Selecting a result opens the project image/entity, investigation case or corpus workspace where applicable. Search queries run in a background job with cancellation/stale-result protection and never mutate the databases.
+
+## Evidence navigation, bookmarks and notes
+
+Selecting a firmware tree node, finding, ACPI table, executable, string, embedded node, graph node or knowledge entity updates the inspector and navigates to its source range where one exists. Original-image offsets and derived/decompressed extents are labelled separately; unavailable or moved evidence is reported rather than guessed. Bookmarks, notes, GUID labels, saved queries, artifact versions, profiles and comparison/export records persist per project; project notes are never automatically inserted into reports/bundles unless explicitly included/processed by the chosen workflow.
+
+## Research corpus and investigations
+
+`Research Corpus` and `Investigation Workbench` share the persistent metadata-only corpus (`corpus.sqlite`, schema v3, additive migration from v1/v2 on open). Create a corpus, index read-only firmware metadata, query artifacts/components/symbols/strings, run similarity/lineage/evolution/provenance/graph/dossier operations, and create investigation cases. Investigation evidence availability (`available`, `missing`, `redacted`, `superseded`, `unresolved_in_corpus`, `unverifiable`) is explicit; missing/redacted data is never fabricated. Built-in and custom JSON templates seed checklist/questions/template metadata only—never evidence, hypotheses or findings. A case timeline, hypotheses, findings and supporting/contradicting/contextual evidence links are analyst-authored interpretation, distinct from parser facts. Deterministic JSON/Markdown/escaped-HTML reports always include scope, evidence identities/provenance/availability, limitations and verification history.
+
+## HardwareScope exchange observations
+
+`interop validate/catalog/export` and `observation import/list/show/export/convert` handle `firmwarescope.hardwarescope.exchange.v1` metadata-only documents (10 types, 7 explicit observation domains, bounded 16 MiB/depth 32/60k nodes). Synthetic fixtures and golden expectations live in `tests/fixtures/interop/`; see [interoperability.md](interoperability.md) and [hardware-scope-handoff.md](hardware-scope-handoff.md). No live HardwareScope Rust application is available locally; that cross-application gate remains pending. Physical and virtual observations are never relabeled as each other.
+
+## Evidence integrity, redaction and bundles
+
+`case bundle export` creates a single metadata-only JSON case bundle (format version 2, manifest digests and optional Ed25519 signature). Redaction (`--redact`, `--redact-notes`, plus explicit policy flags) runs before canonical digest/signature generation using `[REDACTED:<category>]` markers; previews never show original values. `case bundle verify` and `inspect` are standalone read-only operations; explicit trusted public-key SHA-256 digests are required for signer trust. Integrity, signature validity, signer trust and factual correctness are separate states. `case bundle import` verifies first, refuses tampered/duplicate/untrusted-required bundles and imports transactionally with verification history. Ed25519 keys for tests are generated ephemerally outside the repository; no automatic production key management or trust store exists.
+
+## Workspace backup, restoration and health
+
+Open **Reports → Workspace Backup & Health** or use CLI:
+
+```sh
+firmwareScope workspace health --project FILE [--corpus DIR] [--verify-digests] --json
+firmwareScope workspace backup --output NEW_BACKUP_DIR --project FILE [--corpus DIR] [--settings FILE] [--note T] --json
+firmwareScope workspace verify BACKUP_DIR --json
+firmwareScope workspace restore BACKUP_DIR NEW_TARGET_DIR --json
+```
+
+- Health inspection is read-only: SQLite quick/foreign-key checks, schema identity/migration-needed reporting, counts, missing/changed indexed image references and optional bounded SHA-256 verification. It never repairs or deletes records.
+- Backup snapshots project/corpus SQLite databases read-only with `VACUUM INTO` into a new directory, writes `manifest.json` with schema versions/sizes/component SHA-256 and optional sanitized non-secret `settings.json`. Firmware payloads, raw serial logs, NVRAM values and private keys are never copied. Secret-like setting keys are rejected (bounded settings allow known numeric limit keys such as `ai/maxTokens`).
+- Verification rechecks manifest structure, SHA-256 digests, SQLite quick/foreign-key checks and schema identity read-only.
+- Restore verifies the backup first, refuses existing targets or tampered backups, restores into a new staging directory, runs project/corpus migrations only on the restored copies, and atomically publishes the new directory. Failure removes only the staging copy; the original workspace/backup is never modified or deleted. Firmware images remain external and may need relinking.
+- Limits: lab workspaces/campaign files outside indexed corpus metadata are not automatically included; external original images are never copied. A backup is integrity-checked metadata, not a signature/authentication statement; use explicit checksums and your own storage protection.
+
+## Settings and troubleshooting
+
+AI is optional and loopback-only; no model is required. External tools are configured by explicit paths and validated. `firmwareScope doctor --json` reports runtime, managed-tool registry, optional laboratory tools and forensics capabilities. See [troubleshooting.md](troubleshooting.md), [tutorials.md](tutorials.md), [limitations.md](limitations.md), [security-model.md](security-model.md) and [cli-policy.md](cli-policy.md).

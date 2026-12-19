@@ -337,6 +337,14 @@ struct CorpusQueryResult {
     QVector<CaseEvidenceLinkRecord> caseEvidenceLinks;
 };
 
+struct CorpusCaseSearchRecord {
+    QString kind; // investigation_case | case_evidence | case_hypothesis | case_finding | case_evidence_link
+    QString caseId;
+    QString id;
+    QString title;
+    QString snippet;
+};
+
 struct CorpusSummary {
     bool ok = false;
     QString error;
@@ -395,6 +403,12 @@ public:
     /// existing database; never overwrites.
     bool createNew(const QString &rootDirectory, QString *error = nullptr);
     bool open(const QString &rootDirectory, QString *error = nullptr);
+    /// Open an existing current-schema corpus without migrations, cleanup or writes. Used by
+    /// read-only global search, health inspection and backup verification. Rejects older schemas
+    /// with an explicit migration-required error rather than modifying the database.
+    bool openReadOnly(const QString &rootDirectory, QString *error = nullptr);
+    /// Consistent SQLite snapshot of the open corpus database to a new destination file (0600).
+    bool backupDatabase(const QString &destinationPath, QString *error = nullptr) const;
     void close();
     [[nodiscard]] bool isOpen() const noexcept { return open_; }
     [[nodiscard]] QString rootPath() const { return rootPath_; }
@@ -466,6 +480,10 @@ public:
     [[nodiscard]] std::optional<CorpusCampaignRecord> campaign(const QString &id, QString *error = nullptr) const;
     [[nodiscard]] QVector<CorpusCampaignRecord> campaigns(const QString &state = QString(), const QString &text = QString(), int limit = 200,
                                                           int offset = 0, QString *error = nullptr) const;
+    /// Bounded text search across investigation case metadata, evidence, hypotheses, findings and
+    /// evidence links. Returns metadata/snippets only, never executes or interprets text.
+    [[nodiscard]] QVector<CorpusCaseSearchRecord> searchCaseRecords(const QString &text, const QString &kind = QString(),
+                                                                    int limit = 100, int offset = 0, QString *error = nullptr) const;
 
     bool addInvestigationCase(const InvestigationCaseRecord &record, QString *error = nullptr);
     bool updateInvestigationCase(const QString &id, const QString &title, const QString &description, const QString &status,
@@ -505,7 +523,7 @@ public:
     bool deleteBundleVerification(const QString &id, QString *error = nullptr);
 
 private:
-    bool openConnection(const QString &databasePath, bool create, QString *error);
+    bool openConnection(const QString &databasePath, bool create, QString *error, bool readOnly = false);
     bool exec(const QString &sql, QString *error, const QVariantList &binds = {}) const;
     bool createSchema(QString *error);
     bool applyMetadataUpdate(const QString &sha256, const CorpusAddOptions &options, bool replaceFields, QString *error);
@@ -520,6 +538,7 @@ private:
     QString rootPath_;
     QString databasePath_;
     bool open_ = false;
+    bool readOnly_ = false;
     int schemaVersion_ = 0;
 };
 

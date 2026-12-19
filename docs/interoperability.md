@@ -1,5 +1,11 @@
 # HardwareScope Interoperability (Exchange Contract v1)
 
+## 1.0.0-rc.1 freeze status
+
+The v1 contract semantics, schema projection, golden fixtures and invalid-case expectations are **frozen for the 1.0 series** (additive optional changes only under minor-version policy; breaking changes require a new version). New golden expected-validation metadata: `tests/fixtures/interop/expected-validation.json` (8 valid new-format + 1 valid legacy conversion + 6 invalid fixtures with expected diagnostic codes). Fixture producer/parser versions updated to `1.0.0-rc.1`; legacy historical example remains `0.8.0`. Cross-application live Rust acceptance remains **pending external HardwareScope artifacts**; synthetic fixture/schema/validator acceptance is not live runtime verification.
+
+
+
 FirmwareScope 0.9.0 defines a versioned, metadata-only, read/write-file exchange boundary for static firmware identity, platform inventory, ACPI/SMBIOS observations, firmware revisions, virtual laboratory observations, telemetry windows, benchmark metadata, incident summaries and evidence references. It is implemented independently in `src/forensics/InteropExchange.{h,cpp}` and does **not** modify, link to or depend on HardwareScope. No HardwareScope Rust application was available in this environment; all acceptance was performed against repository-owned synthetic fixtures and the JSON Schema, not against a real HardwareScope build.
 
 ## Contract identity and files

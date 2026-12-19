@@ -13,6 +13,11 @@
 #include "lab/LabCommon.h"
 #include "lab/LabEvidence.h"
 #include "lab/LabVirtualMachine.h"
+#include "forensics/CaseTemplates.h"
+#include "projects/ProjectStore.h"
+#include "workspace/GlobalSearch.h"
+#include "workspace/WorkspaceTools.h"
+#include "workspace/DemoWorkspace.h"
 #include "research/CorpusIndex.h"
 
 #include <QCoreApplication>
@@ -634,6 +639,27 @@ int runCase(const ParsedArgs &cli)
         outJson(o);
         return v.ok ? kOk : kInput;
     }
+    if (sub == QStringLiteral("templates")) {
+        const QString requestedId = cli.last(QStringLiteral("--id"));
+        QJsonArray templates;
+        if (!requestedId.isEmpty()) {
+            const auto t = investigationTemplateById(requestedId);
+            if (!t)
+                return fail(QStringLiteral("Unknown built-in investigation template '%1'.").arg(requestedId.left(80)), cli.json, kInput);
+            templates.append(investigationTemplateToJson(*t));
+        } else {
+            for (const InvestigationTemplate &t : builtInInvestigationTemplates())
+                templates.append(investigationTemplateToJson(t));
+        }
+        outJson(QJsonObject{{QStringLiteral("ok"), true},
+                            {QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.case-templates.v1")},
+                            {QStringLiteral("count"), templates.size()},
+                            {QStringLiteral("templates"), templates},
+                            {QStringLiteral("fabricatedEvidence"), false},
+                            {QStringLiteral("limitations"), QJsonArray{QStringLiteral("Templates contain checklist guidance and questions only; applying a template never creates evidence, hypotheses or findings.")}},
+                            {QStringLiteral("tool"), toolObj()}});
+        return kOk;
+    }
     const QString corpusDir = cli.last(QStringLiteral("--corpus"));
     CorpusIndex corpus;
     QString err;
@@ -669,6 +695,26 @@ int runCase(const ParsedArgs &cli)
                 a.append(p);
                 meta.insert(QStringLiteral("projectPaths"), a);
             }
+        const QString templateId = cli.last(QStringLiteral("--template"));
+        const QString templateFile = cli.last(QStringLiteral("--template-file"));
+        if (!templateId.isEmpty() && !templateFile.isEmpty())
+            return fail(QStringLiteral("Specify only one of --template or --template-file."), cli.json, kUsage);
+        if (!templateId.isEmpty() || !templateFile.isEmpty()) {
+            InvestigationTemplate t;
+            if (!templateFile.isEmpty()) {
+                if (!loadInvestigationTemplateFile(templateFile, t, &err))
+                    return fail(err, cli.json, kInput);
+            } else {
+                const auto found = investigationTemplateById(templateId);
+                if (!found)
+                    return fail(QStringLiteral("Unknown built-in investigation template '%1'.").arg(templateId.left(80)), cli.json, kInput);
+                t = *found;
+            }
+            c.metadata = meta;
+            if (!applyInvestigationTemplateToCase(t, c, &err))
+                return fail(err, cli.json, kInput);
+            meta = c.metadata;
+        }
         c.metadata = meta;
         if (!corpus.addInvestigationCase(c, &err))
             return fail(err, cli.json, kInput);
@@ -1184,6 +1230,131 @@ int runEvidence(const ParsedArgs &cli)
     return fail(QStringLiteral("Unknown evidence subcommand '%1'.").arg(sub.left(40)), cli.json, kUsage);
 }
 
+int runWorkspace(const ParsedArgs &cli)
+{
+    if (cli.positional.isEmpty())
+        return fail(QStringLiteral("workspace requires a subcommand: health|backup|verify|restore."), cli.json, kUsage);
+    const QString sub = cli.positional.first();
+    QString err;
+    if (sub == QStringLiteral("demo")) {
+        const QString outDir = cli.last(QStringLiteral("--output"));
+        if (outDir.trimmed().isEmpty())
+            return fail(QStringLiteral("workspace demo requires --output DIR (brand-new path)."), cli.json, kUsage);
+        const QJsonObject created = createSyntheticDemoWorkspace(outDir, &err);
+        if (!created.value(QStringLiteral("ok")).toBool()) {
+            if (cli.json)
+                outJson(created);
+            return fail(err.isEmpty() ? QStringLiteral("Cannot create synthetic demo workspace.") : err, cli.json, kInput);
+        }
+        QJsonObject o = created;
+        o.insert(QStringLiteral("tool"), toolObj());
+        outJson(o);
+        return kOk;
+    }
+    if (sub == QStringLiteral("health")) {
+        const QString project = cli.last(QStringLiteral("--project"));
+        const QString corpus = cli.last(QStringLiteral("--corpus"));
+        if (project.trimmed().isEmpty() && corpus.trimmed().isEmpty())
+            return fail(QStringLiteral("workspace health requires --project FILE and/or --corpus DIR."), cli.json, kUsage);
+        const QJsonObject report = inspectWorkspaceHealth(project, corpus, cli.flag(QStringLiteral("--verify-digests")), &err);
+        if (!report.value(QStringLiteral("ok")).toBool()) {
+            if (cli.json)
+                outJson(report);
+            return fail(err.isEmpty() ? QStringLiteral("Workspace health inspection failed.") : err, cli.json, kInput);
+        }
+        outJson(report);
+        return report.value(QStringLiteral("healthy")).toBool() ? kOk : kAnalysis;
+    }
+    if (sub == QStringLiteral("backup")) {
+        const QString outDir = cli.last(QStringLiteral("--output"));
+        if (outDir.trimmed().isEmpty())
+            return fail(QStringLiteral("workspace backup requires --output DIR."), cli.json, kUsage);
+        WorkspaceBackupOptions opts;
+        opts.projectPath = cli.last(QStringLiteral("--project"));
+        opts.corpusDir = cli.last(QStringLiteral("--corpus"));
+        opts.note = cli.last(QStringLiteral("--note"));
+        const QString settingsPath = cli.last(QStringLiteral("--settings"));
+        if (!settingsPath.isEmpty()) {
+            QJsonObject settings;
+            if (!readJsonFile(settingsPath, settings, &err, 256 * 1024))
+                return fail(err, cli.json, kInput);
+            opts.settings = settings;
+        }
+        const QJsonObject result = createWorkspaceBackup(outDir, opts, &err);
+        if (!result.value(QStringLiteral("ok")).toBool()) {
+            if (cli.json)
+                outJson(result);
+            return fail(err.isEmpty() ? QStringLiteral("Workspace backup failed.") : err, cli.json, kInput);
+        }
+        QJsonObject o = result;
+        o.insert(QStringLiteral("tool"), toolObj());
+        outJson(o);
+        return kOk;
+    }
+    if (sub == QStringLiteral("verify")) {
+        const QString backupDir = cli.positional.value(1);
+        if (backupDir.isEmpty())
+            return fail(QStringLiteral("workspace verify requires BACKUP_DIR."), cli.json, kUsage);
+        const QJsonObject result = verifyWorkspaceBackup(backupDir, &err);
+        QJsonObject o = result;
+        o.insert(QStringLiteral("tool"), toolObj());
+        outJson(o);
+        return result.value(QStringLiteral("ok")).toBool() && result.value(QStringLiteral("valid")).toBool() ? kOk : kInput;
+    }
+    if (sub == QStringLiteral("restore")) {
+        const QString backupDir = cli.positional.value(1);
+        const QString targetDir = cli.positional.value(2);
+        if (backupDir.isEmpty() || targetDir.isEmpty())
+            return fail(QStringLiteral("workspace restore requires BACKUP_DIR TARGET_DIR."), cli.json, kUsage);
+        const QJsonObject result = restoreWorkspaceBackup(backupDir, targetDir, &err);
+        QJsonObject o = result;
+        o.insert(QStringLiteral("tool"), toolObj());
+        if (!result.value(QStringLiteral("ok")).toBool()) {
+            if (cli.json)
+                outJson(o);
+            return fail(err.isEmpty() ? QStringLiteral("Workspace restore failed.") : err, cli.json, kInput);
+        }
+        outJson(o);
+        return kOk;
+    }
+    return fail(QStringLiteral("Unknown workspace subcommand '%1'.").arg(sub.left(40)), cli.json, kUsage);
+}
+
+int runGlobalSearch(const ParsedArgs &cli)
+{
+    const QString text = cli.positional.join(QLatin1Char(' ')).trimmed();
+    if (text.isEmpty())
+        return fail(QStringLiteral("search requires non-empty query text."), cli.json, kUsage);
+    GlobalSearchQuery q;
+    q.text = text;
+    q.scope = cli.last(QStringLiteral("--scope"), QStringLiteral("all"));
+    bool limitOk = true, offsetOk = true;
+    q.limit = cli.has(QStringLiteral("--limit")) ? cli.last(QStringLiteral("--limit")).toInt(&limitOk) : 50;
+    q.offset = cli.has(QStringLiteral("--offset")) ? cli.last(QStringLiteral("--offset")).toInt(&offsetOk) : 0;
+    if (!limitOk || !offsetOk)
+        return fail(QStringLiteral("search --limit and --offset must be integers."), cli.json, kUsage);
+    const QString projectPath = cli.last(QStringLiteral("--project"));
+    const QString corpusDir = cli.last(QStringLiteral("--corpus"));
+    ProjectStore project;
+    QString err;
+    if (!projectPath.isEmpty()) {
+        if (!project.openReadOnly(projectPath, &err))
+            return fail(err, cli.json, kInput);
+    }
+    const QJsonObject result = searchWorkspace(projectPath.isEmpty() ? nullptr : &project, corpusDir, q, &err);
+    if (!projectPath.isEmpty())
+        project.close();
+    if (!result.value(QStringLiteral("ok")).toBool()) {
+        if (cli.json)
+            outJson(result);
+        return fail(err.isEmpty() ? QStringLiteral("Global search failed.") : err, cli.json, kInput);
+    }
+    QJsonObject o = result;
+    o.insert(QStringLiteral("tool"), toolObj());
+    outJson(o);
+    return kOk;
+}
+
 } // namespace
 
 const char *forensicsCliHelp()
@@ -1232,7 +1403,14 @@ const char *forensicsCliHelp()
            "  campaign status|list --workspace DIR [--campaign ID] [--json]\n"
            "  campaign reconcile --campaign-dir DIR [--json]\n"
            "  campaign regression --campaign-dir DIR [--json]\n"
-           "  campaign compare LEFT_RESULT.json RIGHT_RESULT.json [--json]\n";
+           "  campaign compare LEFT_RESULT.json RIGHT_RESULT.json [--json]\n"
+           "  case templates [--id ID] [--json]\n"
+           "  workspace demo --output NEW_DIR [--json]\n"
+           "  workspace health --project FILE [--corpus DIR] [--verify-digests] [--json]\n"
+           "  workspace backup --output DIR [--project FILE] [--corpus DIR] [--settings FILE] [--note T] [--json]\n"
+           "  workspace verify BACKUP_DIR [--json]\n"
+           "  workspace restore BACKUP_DIR TARGET_DIR [--json]\n"
+           "  search QUERY... [--project FILE] [--corpus DIR] [--scope S] [--limit N] [--offset N] [--json]\n";
 }
 
 int runForensicsCli(const QString &command, const QStringList &args)
@@ -1258,13 +1436,16 @@ int runForensicsCli(const QString &command, const QStringList &args)
         QStringLiteral("--manifest"), QStringLiteral("--profile"), QStringLiteral("--variant"), QStringLiteral("--max-concurrency"),
         QStringLiteral("--memory-budget-mib"), QStringLiteral("--timeout-budget-ms"), QStringLiteral("--disk-budget-bytes"),
         QStringLiteral("--campaign-dir"), QStringLiteral("--qemu"), QStringLiteral("--trust-firmware"), QStringLiteral("--concurrency"),
-        QStringLiteral("--min-free-disk-bytes"), QStringLiteral("--campaign"), QStringLiteral("--trusted-key-sha256"), QStringLiteral("--known-key-sha256")};
+        QStringLiteral("--min-free-disk-bytes"), QStringLiteral("--campaign"), QStringLiteral("--trusted-key-sha256"), QStringLiteral("--known-key-sha256"),
+        QStringLiteral("--project"), QStringLiteral("--settings"), QStringLiteral("--template"), QStringLiteral("--template-file"),
+        QStringLiteral("--scope"), QStringLiteral("--offset")};
     const QSet<QString> flags = {
         QStringLiteral("--force"), QStringLiteral("--json"), QStringLiteral("--no-acpi-iasl"), QStringLiteral("--redact"),
         QStringLiteral("--redact-notes"), QStringLiteral("--redact-telemetry-values"), QStringLiteral("--redact-software"),
         QStringLiteral("--no-redact-paths"), QStringLiteral("--no-redact-serial"), QStringLiteral("--no-redact-hostnames"),
         QStringLiteral("--yes"), QStringLiteral("--require-signature"), QStringLiteral("--require-trusted-signer"),
-        QStringLiteral("--no-cache"), QStringLiteral("--force-rerun"), QStringLiteral("--dry-run"), QStringLiteral("--trust-user-firmware")};
+        QStringLiteral("--no-cache"), QStringLiteral("--force-rerun"), QStringLiteral("--dry-run"), QStringLiteral("--trust-user-firmware"),
+        QStringLiteral("--verify-digests")};
     if (!parseArgs(args, valueOpts, flags, cli, &err))
         return fail(err, false, kUsage);
     // Preserve explicit --json inside parse since flag set is checked before assignment.
@@ -1287,6 +1468,10 @@ int runForensicsCli(const QString &command, const QStringList &args)
         return runCampaign(cli);
     if (command == QStringLiteral("evidence"))
         return runEvidence(cli);
+    if (command == QStringLiteral("workspace"))
+        return runWorkspace(cli);
+    if (command == QStringLiteral("search"))
+        return runGlobalSearch(cli);
     return fail(QStringLiteral("Unknown forensics command."), cli.json, kUsage);
 }
 

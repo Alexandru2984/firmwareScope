@@ -55,6 +55,10 @@ def main():
         assert len(f["exchangeDocumentTypes"]) == 10 and "virtual_runtime_observation" in f["observationDomains"]
         report["steps"]["doctor"] = {"exchangeVersion": f["exchangeContractVersion"], "corpusSchemaVersion": f["corpusSchemaVersion"]}
 
+        expected_validation = json.loads((FIX / "expected-validation.json").read_text())
+        assert expected_validation["contract"] == "firmwarescope.hardwarescope.exchange.v1"
+        assert len(expected_validation["cases"]) == 15
+        assert sum(1 for c in expected_validation["cases"] if c["valid"]) == 9
         rc, cat, _, _ = run(binary, ["interop", "catalog", "--json"])
         assert cat["ok"] is True and cat["contract"] == "firmwarescope.hardwarescope.exchange.v1"
         for name in ["hardware_observation.json", "telemetry_window.json", "benchmark_metadata.json",
@@ -261,6 +265,51 @@ def main():
         assert ccmp["ok"] is True and ccmp["summary"]["compared"] == 2
         report["steps"]["campaign"] = {"created": True, "plannedExperimentCount": 2, "dryRunExecuted": 0, "statusListed": True}
         report["steps"]["corpus"] = {"schemaVersion": 3, "observations": 2, "cases": 1}
+
+        # 1.0 workspace tools, onboarding demo, global search and investigation templates.
+        rc, templates, _, _ = run(binary, ["case", "templates", "--json"])
+        assert templates["ok"] is True and templates["count"] >= 5 and templates["fabricatedEvidence"] is False
+        assert any(t["id"] == "firmware-revision-review" for t in templates["templates"])
+        rc, tc, _, _ = run(binary, ["case", "create", "--corpus", str(corpus), "--id", "case-template-cli", "--title", "Template CLI case",
+                                    "--status", "open", "--template", "firmware-revision-review", "--json"])
+        assert tc["ok"] is True
+        tc_meta = tc["case"]["metadata"]
+        assert tc_meta["templateId"] == "firmware-revision-review"
+        assert len(tc_meta["templateChecklist"]) >= 3 and tc_meta["template"]["fabricatedEvidence"] is False
+        rc, tc_show, _, _ = run(binary, ["case", "show", "--corpus", str(corpus), "--case", "case-template-cli", "--json"])
+        assert tc_show["ok"] is True and len(tc_show["hypotheses"]) == 0 and len(tc_show["findings"]) == 0
+
+        demo_dir = ws / "synthetic-demo"
+        rc, demo, _, _ = run(binary, ["workspace", "demo", "--output", str(demo_dir), "--json"])
+        assert demo["ok"] is True and demo["synthetic"] is True and demo["containsFirmwareBytesFromExternalSources"] is False
+        assert pathlib.Path(demo["projectPath"]).is_file() and pathlib.Path(demo["corpusDir"]).is_dir()
+        rc, demo_health, _, _ = run(binary, ["workspace", "health", "--project", demo["projectPath"], "--corpus", demo["corpusDir"], "--json"])
+        assert demo_health["ok"] is True and demo_health["healthy"] is True and demo_health["readOnlyInspection"] is True
+        rc, demo_search, _, _ = run(binary, ["search", "Synthetic", "--project", demo["projectPath"], "--corpus", demo["corpusDir"],
+                                             "--scope", "all", "--limit", "20", "--json"])
+        assert demo_search["ok"] is True and demo_search["returned"] >= 3 and all("exact" in r for r in demo_search["results"])
+        settings_path = ws / "workspace-settings.json"
+        settings_path.write_text(json.dumps({"ui/theme": "dark", "hex/bytesPerRow": 16}, indent=2))
+        backup_dir = ws / "workspace-backup"
+        rc, wbackup, _, _ = run(binary, ["workspace", "backup", "--output", str(backup_dir), "--project", demo["projectPath"],
+                                         "--corpus", demo["corpusDir"], "--settings", str(settings_path), "--json"])
+        assert wbackup["ok"] is True and wbackup["metadataOnly"] is True and wbackup["containsFirmwareBytes"] is False
+        rc, wverify, _, _ = run(binary, ["workspace", "verify", str(backup_dir), "--json"])
+        assert wverify["ok"] is True and wverify["valid"] is True and wverify["metadataOnly"] is True
+        restored_dir = ws / "workspace-restored"
+        rc, wrestore, _, _ = run(binary, ["workspace", "restore", str(backup_dir), str(restored_dir), "--json"])
+        assert wrestore["ok"] is True and wrestore["restored"] is True
+        assert pathlib.Path(wrestore["restoredProjectPath"]).is_file() and pathlib.Path(wrestore["restoredCorpusDir"], "corpus.sqlite").is_file()
+        assert pathlib.Path(wrestore["restoredSettingsPath"]).is_file()
+        rc, rhealth, _, _ = run(binary, ["workspace", "health", "--project", wrestore["restoredProjectPath"], "--corpus", wrestore["restoredCorpusDir"], "--json"])
+        assert rhealth["ok"] is True and rhealth["healthy"] is True
+        rc, overwrite, _, _ = run(binary, ["workspace", "restore", str(backup_dir), str(restored_dir), "--json"], expect_ok=False)
+        assert rc != 0 and overwrite["ok"] is False
+        report["steps"]["workspace"] = {
+            "templates": templates["count"], "demoCreated": True, "searchReturned": demo_search["returned"],
+            "backupMetadataOnly": True, "backupManifestSha256": wbackup["manifestSha256"],
+            "verified": True, "restored": True, "overwriteRejected": True,
+        }
         report["ok"] = True
         (ws / "cli-acceptance-report.json").write_text(json.dumps(report, indent=2))
         print(json.dumps(report, indent=2))

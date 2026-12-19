@@ -6,6 +6,7 @@ import "../components"
 Item {
     id: page
     property var doc: app.activeDocument
+    property bool verifyDigests: false
     property var formats: [
         { fmt: "html", label: qsTr("Self-contained HTML"), desc: qsTr("Escaped report with inline CSS, findings, structure listing and limitations. No scripts or external resources.") },
         { fmt: "pdf", label: qsTr("PDF document"), desc: qsTr("Native FirmwareScope PDF with built-in Helvetica/Courier fonts. Latin-1 text; non-Latin glyphs are transliterated/replaced.") },
@@ -161,6 +162,61 @@ Item {
                         TechButton { text: qsTr("Restore backup…"); onClicked: app.restoreBackupDialog() }
                         Item { Layout.fillWidth: true }
                         Text { text: app.projectOpen ? qsTr("Open project: %1").arg(app.projectInfo.imageCount || 0) + qsTr(" image(s)") : qsTr("No project open"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    }
+                }
+            }
+
+            Panel {
+                Layout.fillWidth: true
+                implicitHeight: workspaceCol.implicitHeight + 28
+                ColumnLayout {
+                    id: workspaceCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 7
+                    Text { text: qsTr("WORKSPACE BACKUP & HEALTH (METADATA ONLY)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Create consistent metadata-only snapshots of the open project and/or selected research corpus plus a SHA-256 manifest and optional non-secret settings. Firmware artifact bytes, raw logs, NVRAM values and private keys are never copied. Health inspection and backup verification are read-only; restore always creates a brand-new directory and never deletes the original workspace or backup."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11 }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        TechButton { text: app.workspaceInfo.state === "running" && app.workspaceInfo.operation === "health" ? qsTr("Inspecting…") : qsTr("Inspect workspace health"); enabled: app.workspaceInfo.state !== "running" && (app.projectOpen || app.researchCorpusDir.length > 0 || app.investigationInfo.corpusDir !== undefined); onClicked: app.workspaceInspectHealth(page.verifyDigests) }
+                        CheckBox { id: verifyDigestsBox; text: qsTr("Verify image SHA-256 digests (bounded)"); checked: false; onToggled: page.verifyDigests = checked; font.family: app.theme.uiFont; font.pixelSize: 10; palette.windowText: app.theme.text }
+                        TechButton { text: qsTr("Back up workspace…"); primary: true; enabled: app.workspaceInfo.state !== "running" && (app.projectOpen || app.researchCorpusDir.length > 0 || app.investigationInfo.corpusDir !== undefined); onClicked: app.workspaceBackupDialog() }
+                        TechButton { text: qsTr("Verify backup…"); enabled: app.workspaceInfo.state !== "running"; onClicked: app.workspaceVerifyBackupDialog() }
+                        TechButton { text: qsTr("Restore to new workspace…"); enabled: app.workspaceInfo.state !== "running"; onClicked: app.workspaceRestoreBackupDialog() }
+                        TechButton { small: true; text: qsTr("Cancel"); visible: app.workspaceInfo.state === "running"; onClicked: app.workspaceCancel() }
+                        Item { Layout.fillWidth: true }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: workspaceStatus.implicitHeight + 16
+                        radius: 4; color: app.theme.bg; border.width: 1
+                        border.color: app.workspaceInfo.state === "failed" ? app.theme.danger : (app.workspaceInfo.healthy === false ? app.theme.warning : app.theme.border)
+                        Text {
+                            id: workspaceStatus
+                            anchors.fill: parent; anchors.margins: 8; wrapMode: Text.Wrap
+                            text: {
+                                var info = app.workspaceInfo || {}
+                                if (!info.state || info.state === "idle") return info.message || qsTr("No workspace operation has been run in this session.")
+                                var lines = [qsTr("Operation: %1 · State: %2").arg(info.operation || "workspace").arg(info.state)]
+                                if (info.message) lines.push(info.message)
+                                if (info.error) lines.push(qsTr("Error: %1").arg(info.error))
+                                if (info.healthy !== undefined && info.operation === "health") {
+                                    lines.push(info.healthy ? qsTr("Health: no structural issues detected.") : qsTr("Health: findings require review; no data was modified."))
+                                    var errs = info.errors || []
+                                    var warns = info.warnings || []
+                                    if (errs.length > 0) lines.push(qsTr("Errors: %1").arg(errs.join(" | ")))
+                                    if (warns.length > 0) lines.push(qsTr("Warnings: %1").arg(warns.join(" | ")))
+                                }
+                                if (info.operation === "backup" && info.backupDir) lines.push(qsTr("Backup: %1 · manifest SHA-256: %2").arg(info.backupDir).arg(info.manifestSha256 || ""))
+                                if (info.operation === "verify" && info.valid !== undefined) lines.push(qsTr("Valid: %1 · manifest SHA-256: %2").arg(info.valid ? qsTr("yes") : qsTr("no")).arg(info.manifestSha256 || ""))
+                                if (info.operation === "restore" && info.targetDir) {
+                                    lines.push(qsTr("Restored target: %1").arg(info.targetDir))
+                                    if (info.restoredProjectPath) lines.push(qsTr("Project: %1 (schema v%2, migrated=%3)").arg(info.restoredProjectPath).arg(info.projectSchemaVersion || "").arg(info.projectMigratedOnRestore === true ? qsTr("yes") : qsTr("no")))
+                                    if (info.restoredCorpusDir) lines.push(qsTr("Corpus: %1 (schema v%2, migrated=%3)").arg(info.restoredCorpusDir).arg(info.corpusSchemaVersion || "").arg(info.corpusMigratedOnRestore === true ? qsTr("yes") : qsTr("no")))
+                                }
+                                if (info.redacted) lines.push(qsTr("Redacted: yes (explicit markers before digest/signature)"))
+                                return lines.join("\n")
+                            }
+                            color: app.workspaceInfo.state === "failed" ? app.theme.danger : app.theme.muted
+                            font.family: app.theme.monoFont; font.pixelSize: 9
+                        }
                     }
                 }
             }
