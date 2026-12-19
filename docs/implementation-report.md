@@ -1,4 +1,16 @@
-# Implementation Report — FirmwareScope 0.7.0
+# Implementation Report — FirmwareScope 0.8.0
+
+## 0.8.0 implementation summary
+
+FirmwareScope 0.8.0 adds an offline, isolated virtual UEFI research laboratory on the verified 0.7.0 baseline (`298bacf`):
+
+- **Managed tooling & builds** (`src/lab/LabTooling.*`, `LabEdk2.*`): QEMU capability discovery, OVMF validation/catalog/trust classes, EDK II source registration and validated OVMF/Shell build runner, deterministic FAT16 ESP image builder, owner-authored `lab/uefi` observer/hello reference+instrumented builds with manifests/comparison and workspace artifact trust.
+- **Isolated virtual machine** (`src/lab/LabVirtualMachine.*`): validated experiment profiles, fixed shell-free QEMU argv (no network/USB/host sharing/passthrough, read-only code/ESP, private writable variable copy, optional seccomp, sanitized env, root refusal), bounded QMP client whitelist, serial ingestion, lifecycle states, timeout/cancel/terminate/kill cleanup, verified-PID cancellation and orphan recovery.
+- **Evidence/correlation/dossiers** (`src/lab/LabEvidence.*`): QMP/serial/ACPI/SMBIOS/memory-map/NVRAM parsers, static firmware observation, static-to-runtime correlation, experiment comparison, HardwareScope-ready export, metadata-only laboratory dossier export/validation, corpus indexing; additive corpus v2 `lab_records`; research-graph laboratory nodes/edges.
+- **Interfaces/AI**: CLI `lab tools|ovmf|toolchain|source|build|build-compare|profile|run|status|cancel|recover|logs|replay|observe|correlate|export|compare|dossier|corpus|graph`; QML *Virtual Firmware Lab* workspace with background jobs; assistant `laboratory` scope and separate 8-case `laboratory-v1` evaluation dataset/prompts/audit.
+- **Real validation and limits**: local real QEMU 10.2.1 + OVMF 2025.11 acceptance (reference/instrumented experiments, QMP events, 5 ACPI tables, 8 SMBIOS structures, 116 memory descriptors, 0→16 NVRAM additions, 35 correlation edges, dossier/corpus/trust/timeout cleanup) and locally built EDK II OVMF/Shell + shell-workflow validation; honest boundaries (TCG only, no Secure Boot enrollment harness, virtualization not an absolute boundary, external EDK II preparation required, AI rubric miss) are recorded in `docs/virtual-uefi-laboratory.md`, `docs/limitations.md`, `docs/testing.md`, `docs/performance.md` and `docs/checkpoint.md`.
+
+# Historical Implementation Report — FirmwareScope 0.7.0
 
 ## 0.7.0 implementation summary
 

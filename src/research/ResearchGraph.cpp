@@ -1,4 +1,6 @@
 #include "research/ResearchGraph.h"
+#include "lab/LabEvidence.h"
+#include "lab/LabCommon.h"
 
 #include "core/Version.h"
 
@@ -205,18 +207,21 @@ ResearchGraphResult buildResearchKnowledgeGraph(const ResearchGraphInputs &input
                                                 const CancellationToken &token)
 {
     ResearchGraphResult failResult;
-    if (!inputs.corpus || !inputs.corpus->isOpen()) {
+    const bool corpusOpen = inputs.corpus && inputs.corpus->isOpen();
+    if (!corpusOpen && !inputs.experiment) {
         failResult.error = trGraph("Corpus is not open for knowledge graph construction.");
         return failResult;
     }
-    const CorpusIndex &corpus = *inputs.corpus;
+    const CorpusIndex *corpusPtr = corpusOpen ? inputs.corpus : nullptr;
     ResearchGraphOptions opts = options;
     opts.maxNodes = std::clamp(opts.maxNodes, 16, 20000);
     opts.maxEdges = std::clamp(opts.maxEdges, 16, 60000);
     opts.focusDepth = std::clamp(opts.focusDepth, 0, opts.maxNeighborhoodDepth);
     GraphBuilder gb(opts);
     const QString limitation = trGraph("Corpus knowledge graph relationships carry explicit provenance and evidence class. Containment edges reflect parsed structure/paths; metadata/component/package edges reflect observed indexed metadata; dependency edges come only from declared package metadata; shared-content/similarity edges are heuristic candidates and never prove firmware ancestry or behavioral equivalence; explicit parent/replaced_by edges are user-supplied metadata and remain unverified. The graph is bounded and may omit nodes/relationships.");
-    QVector<CorpusFirmwareRecord> firmwares = corpus.firmwares();
+    QVector<CorpusFirmwareRecord> firmwares;
+    if (corpusPtr)
+        firmwares = corpusPtr->firmwares();
     const int totalFirmwares = static_cast<int>(firmwares.size());
     std::sort(firmwares.begin(), firmwares.end(), [](const CorpusFirmwareRecord &a, const CorpusFirmwareRecord &b) {
         if (a.importedAt != b.importedAt)
@@ -316,11 +321,12 @@ ResearchGraphResult buildResearchKnowledgeGraph(const ResearchGraphInputs &input
             q.firmwareSha = f.sha256;
             q.artifactType = type;
             q.limit = limit;
-            return corpus.query(q, nullptr).artifacts;
+            return corpusPtr ? corpusPtr->query(q, nullptr).artifacts : QVector<CorpusArtifactRecord>{};
         };
         const QVector<CorpusArtifactRecord> executables = queryArtifacts(QStringLiteral("executable"), opts.maxExecutablesPerFirmware);
-        const QVector<CorpusSymbolRecord> fwSymbols = corpus.symbolsForFirmware(f.sha256,
-                                                                                std::max(4000, opts.maxExecutablesPerFirmware * opts.maxFunctionsPerExecutable * 8));
+        const QVector<CorpusSymbolRecord> fwSymbols = corpusPtr ? corpusPtr->symbolsForFirmware(f.sha256,
+                                                                                                std::max(4000, opts.maxExecutablesPerFirmware * opts.maxFunctionsPerExecutable * 8))
+                                                                : QVector<CorpusSymbolRecord>{};
         QHash<QString, QVector<CorpusSymbolRecord>> symbolsByArtifact;
         for (const CorpusSymbolRecord &s : fwSymbols) {
             if (s.kind == QStringLiteral("function_or_symbol") &&
@@ -467,7 +473,7 @@ ResearchGraphResult buildResearchKnowledgeGraph(const ResearchGraphInputs &input
         addArtifactNodes(QStringLiteral("filesystem"), QStringLiteral("artifact"), QStringLiteral("contains"), opts.maxFilesPerFirmware, true);
         // Components and lineage annotation.
         QHash<QString, ResearchGraphNode *> lineageLookup;
-        const QVector<CorpusComponentRecord> components = corpus.componentsForFirmware(f.sha256);
+        const QVector<CorpusComponentRecord> components = corpusPtr ? corpusPtr->componentsForFirmware(f.sha256) : QVector<CorpusComponentRecord>{};
         int compAdded = 0;
         for (const CorpusComponentRecord &c : components) {
             token.throwIfCancelled();
@@ -518,7 +524,7 @@ ResearchGraphResult buildResearchKnowledgeGraph(const ResearchGraphInputs &input
             }
         }
         // Packages (declared metadata + depends_on only where target package is also declared).
-        const QVector<CorpusPackageRecord> packages = corpus.packagesForFirmware(f.sha256);
+        const QVector<CorpusPackageRecord> packages = corpusPtr ? corpusPtr->packagesForFirmware(f.sha256) : QVector<CorpusPackageRecord>{};
         QHash<QString, QString> packageNodeByName;
         int pkgAdded = 0;
         for (const CorpusPackageRecord &p : packages) {
@@ -569,7 +575,7 @@ ResearchGraphResult buildResearchKnowledgeGraph(const ResearchGraphInputs &input
             }
         }
         // Analysis artifact nodes.
-        const QJsonObject analyses = corpus.analysesForFirmware(f.sha256);
+        const QJsonObject analyses = corpusPtr ? corpusPtr->analysesForFirmware(f.sha256) : QJsonObject{};
         int analysisAdded = 0;
         for (auto it = analyses.constBegin(); it != analyses.constEnd(); ++it) {
             if (analysisAdded >= opts.maxAnalysisArtifactsPerFirmware)
@@ -600,7 +606,7 @@ ResearchGraphResult buildResearchKnowledgeGraph(const ResearchGraphInputs &input
     }
     // Explicit genealogy relationships (user metadata only; never inferred).
     const QSet<QString> includedSet(includedFirmwareShas.cbegin(), includedFirmwareShas.cend());
-    const QVector<CorpusGenealogyLink> links = corpus.genealogyLinks();
+    const QVector<CorpusGenealogyLink> links = corpusPtr ? corpusPtr->genealogyLinks() : QVector<CorpusGenealogyLink>{};
     for (const CorpusGenealogyLink &l : links) {
         token.throwIfCancelled();
         if (l.relation != QStringLiteral("explicit_parent"))
@@ -661,6 +667,176 @@ ResearchGraphResult buildResearchKnowledgeGraph(const ResearchGraphInputs &input
                                    {QStringLiteral("exactBinaryMatch"), m.exactBinaryMatch}});
         }
     }
+    // Isolated virtual UEFI laboratory recordings: runtime observations are separated from
+    // static structural evidence and linked with explicit provenance classes.
+    if (inputs.experiment) {
+        const LabExperimentResult &exp = *inputs.experiment;
+        token.throwIfCancelled();
+        const QString expId = QStringLiteral("lab_experiment:") + labSafeName(exp.experimentId, 64);
+        const QString appId = QStringLiteral("lab_application:") + exp.applicationSha256.left(24);
+        ResearchGraphNode en;
+        en.id = expId;
+        en.type = QStringLiteral("lab_experiment");
+        en.label = trGraph("Laboratory experiment %1 (%2)").arg(exp.experimentId.left(48), exp.state);
+        en.firmwareSha = exp.firmwareCodeSha256;
+        en.artifactSha = exp.applicationSha256;
+        en.provenance = trGraph("Isolated virtual QEMU/OVMF experiment recorded by FirmwareScope; state %1, QEMU %2, %3 expected marker(s)").arg(exp.state.left(32), exp.qemuVersion.left(40)).arg(exp.expectedMarkers.size());
+        en.evidenceClass = QStringLiteral("tool_output");
+        en.metadata = QJsonObject{{QStringLiteral("experimentId"), exp.experimentId},
+                                  {QStringLiteral("state"), exp.state},
+                                  {QStringLiteral("ok"), exp.ok},
+                                  {QStringLiteral("durationMs"), static_cast<double>(exp.durationMs)},
+                                  {QStringLiteral("preparationMs"), static_cast<double>(exp.preparationMs)},
+                                  {QStringLiteral("qemuStartupMs"), static_cast<double>(exp.qemuStartupMs)},
+                                  {QStringLiteral("timeToFirstMarkerMs"), static_cast<double>(exp.timeToFirstMarkerMs)},
+                                  {QStringLiteral("qemuVersion"), exp.qemuVersion},
+                                  {QStringLiteral("markersFound"), QJsonArray::fromStringList(exp.markersFound.mid(0, 32))},
+                                  {QStringLiteral("markersMissing"), QJsonArray::fromStringList(exp.markersMissing.mid(0, 32))},
+                                  {QStringLiteral("serialTruncated"), exp.serialTruncated},
+                                  {QStringLiteral("effectiveConfig"), exp.effectiveConfig},
+                                  {QStringLiteral("limitations"), QJsonArray::fromStringList(exp.limitations.mid(0, 16))},
+                                  {QStringLiteral("hostVsGuestDistinction"), true}};
+        gb.addNode(en);
+        const QString fwId = QStringLiteral("firmware:") + exp.firmwareCodeSha256;
+        const QString appNodeId = gb.hasNode(QStringLiteral("artifact:") + exp.applicationSha256) ? QStringLiteral("artifact:") + exp.applicationSha256 : appId;
+        ResearchGraphNode an;
+        an.id = appNodeId;
+        an.type = QStringLiteral("lab_application");
+        an.label = exp.applicationId.isEmpty() ? trGraph("Laboratory application %1").arg(exp.applicationSha256.left(16)) : exp.applicationId.left(160);
+        an.firmwareSha = exp.firmwareCodeSha256;
+        an.artifactSha = exp.applicationSha256;
+        an.provenance = trGraph("Owner-authored laboratory application from workspace build manifest; entry mode %1").arg(exp.entryMode.left(40));
+        an.evidenceClass = QStringLiteral("observed_metadata");
+        an.metadata = QJsonObject{{QStringLiteral("applicationSha256"), exp.applicationSha256}, {QStringLiteral("entryMode"), exp.entryMode}, {QStringLiteral("applicationId"), exp.applicationId.left(120)}};
+        gb.addNode(an);
+        gb.addEdge(appNodeId, expId, QStringLiteral("executed_in"),
+                   trGraph("Application SHA-256 equals the artifact placed on isolated virtual FAT media and recorded by the experiment"),
+                   QStringLiteral("observed_metadata"),
+                   QJsonObject{{QStringLiteral("identity"), QStringLiteral("exact_artifact_sha256")}});
+        if (gb.hasNode(fwId))
+            gb.addEdge(fwId, expId, exp.firmwareCodeSha256 == exp.firmwareCodeSha256 ? QStringLiteral("executed_in") : QStringLiteral("static_firmware_runtime_correlation"),
+                       trGraph("Read-only OVMF firmware artifact copied into isolated experiment and identified by SHA-256"),
+                       QStringLiteral("observed_metadata"),
+                       QJsonObject{{QStringLiteral("firmwareSha256"), exp.firmwareCodeSha256}});
+        else {
+            ResearchGraphNode fn;
+            fn.id = QStringLiteral("lab_firmware:") + exp.firmwareCodeSha256.left(24);
+            fn.type = QStringLiteral("lab_firmware");
+            fn.label = trGraph("Trusted laboratory OVMF firmware %1").arg(exp.firmwareCodeSha256.left(16));
+            fn.firmwareSha = exp.firmwareCodeSha256;
+            fn.provenance = trGraph("Trusted OVMF firmware artifact attached read-only to the isolated experiment (%1)").arg(exp.effectiveConfig.value(QStringLiteral("firmwareCodeTrustClass")).toString().left(60));
+            fn.evidenceClass = QStringLiteral("observed_metadata");
+            fn.metadata = QJsonObject{{QStringLiteral("sha256"), exp.firmwareCodeSha256}, {QStringLiteral("trustClass"), exp.effectiveConfig.value(QStringLiteral("firmwareCodeTrustClass"))}};
+            gb.addNode(fn);
+            gb.addEdge(fn.id, expId, QStringLiteral("executed_in"), trGraph("Trusted read-only OVMF firmware attached to isolated virtual machine"), QStringLiteral("observed_metadata"));
+        }
+        QStringList labMarkers = exp.trace.markers;
+        for (const QString &phase : exp.trace.phases) {
+            const QString pm = QStringLiteral("FSLAB:PHASE:") + phase;
+            if (!labMarkers.contains(pm))
+                labMarkers.append(pm);
+        }
+        for (const QString &marker : labMarkers.mid(0, 64)) {
+            if (!marker.startsWith(QStringLiteral("FSLAB:PHASE:")) && !marker.startsWith(QStringLiteral("FSLAB:DONE:")) && !marker.startsWith(QStringLiteral("FSLAB:EVENT:")))
+                continue;
+            const QString mid = QStringLiteral("lab_marker:") + labSafeName(marker, 96);
+            ResearchGraphNode mn;
+            mn.id = mid;
+            mn.type = QStringLiteral("lab_marker");
+            mn.label = marker.left(180);
+            mn.firmwareSha = exp.firmwareCodeSha256;
+            mn.artifactSha = exp.applicationSha256;
+            mn.provenance = marker.startsWith(QStringLiteral("FSLAB:PHASE:"))
+                                ? trGraph("Explicit owner-authored instrumentation marker from the instrumented lab application")
+                                : trGraph("Controlled laboratory application serial marker captured from isolated virtual console");
+            mn.evidenceClass = marker.startsWith(QStringLiteral("FSLAB:PHASE:")) ? QStringLiteral("tool_output") : QStringLiteral("observed_metadata");
+            mn.metadata = QJsonObject{{QStringLiteral("marker"), marker.left(200)},
+                                      {QStringLiteral("instrumentation"), marker.startsWith(QStringLiteral("FSLAB:PHASE:"))},
+                                      {QStringLiteral("fullCodeCoverageClaimed"), false}};
+            gb.addNode(mn);
+            gb.addEdge(expId, mid, marker.startsWith(QStringLiteral("FSLAB:PHASE:")) ? QStringLiteral("instrumentation_event") : QStringLiteral("observed_at_runtime"),
+                       trGraph("Serial event marker is direct observation of this controlled path only; it is not proof of full firmware code coverage"),
+                       QStringLiteral("tool_output"));
+            if (marker.startsWith(QStringLiteral("FSLAB:PHASE:")))
+                gb.addEdge(mid, appNodeId, QStringLiteral("observed_at_runtime"), trGraph("Instrumentation phase belongs to the owner-authored lab application build SHA-256 %1").arg(exp.applicationSha256.left(16)), QStringLiteral("explicit_instrumentation"));
+        }
+        for (const LabAcpiObservation &a : exp.trace.acpiTables.mid(0, 64)) {
+            const QString aid = QStringLiteral("lab_acpi:") + labSafeName(a.signature, 8) + QLatin1Char(':') + labSafeName(a.oemTableId, 24);
+            ResearchGraphNode n;
+            n.id = aid;
+            n.type = QStringLiteral("lab_acpi_observation");
+            n.label = trGraph("Runtime ACPI %1 (%2 bytes)").arg(a.signature.left(8)).arg(a.length);
+            n.firmwareSha = exp.firmwareCodeSha256;
+            n.provenance = trGraph("Guest application reported ACPI header through UEFI configuration table; %1").arg(a.provenance.left(240));
+            n.evidenceClass = QStringLiteral("tool_output");
+            n.metadata = labAcpiObservationToJson(a);
+            gb.addNode(n);
+            gb.addEdge(expId, aid, QStringLiteral("runtime_acpi_observation"), trGraph("Guest-reported runtime ACPI table header metadata (not a raw runtime table dump)"), QStringLiteral("tool_output"));
+        }
+        for (const LabSmbiosStructure &sm : exp.trace.smbios.structures.mid(0, 64)) {
+            const QString sid = QStringLiteral("lab_smbios:type%1:handle%2").arg(static_cast<int>(sm.type)).arg(static_cast<int>(sm.handle));
+            ResearchGraphNode n;
+            n.id = sid;
+            n.type = QStringLiteral("lab_smbios_observation");
+            n.label = trGraph("Virtual SMBIOS %1 (type %2)").arg(sm.typeName.left(80)).arg(static_cast<int>(sm.type));
+            n.firmwareSha = exp.firmwareCodeSha256;
+            n.provenance = trGraph("Guest application reported SMBIOS structure strings from the virtual machine table; virtual hardware metadata only");
+            n.evidenceClass = QStringLiteral("tool_output");
+            n.metadata = QJsonObject{{QStringLiteral("type"), static_cast<int>(sm.type)}, {QStringLiteral("typeName"), sm.typeName}, {QStringLiteral("handle"), static_cast<int>(sm.handle)}, {QStringLiteral("length"), static_cast<int>(sm.length)}, {QStringLiteral("strings"), QJsonArray::fromStringList(sm.strings.mid(0, 24))}, {QStringLiteral("virtualHardwareOnly"), true}};
+            gb.addNode(n);
+            gb.addEdge(expId, sid, QStringLiteral("runtime_smbios_observation"), trGraph("Guest-reported SMBIOS virtual hardware metadata"), QStringLiteral("tool_output"));
+        }
+        for (const LabNvramVariableDiff &v : exp.nvramDiff.variables.mid(0, 96)) {
+            if (v.change == QStringLiteral("unchanged"))
+                continue;
+            const QString nid = QStringLiteral("lab_nvram:") + labSafeName(v.guid, 40) + QLatin1Char(':') + labSafeName(v.name, 48);
+            ResearchGraphNode n;
+            n.id = nid;
+            n.type = QStringLiteral("lab_nvram_change");
+            n.label = trGraph("Virtual NVRAM %1: %2").arg(v.change.left(20), v.name.left(120));
+            n.firmwareSha = exp.firmwareCodeSha256;
+            n.provenance = trGraph("Isolated virtual variable-store copy comparison against immutable template; host EFI variables were never accessed");
+            n.evidenceClass = QStringLiteral("observed_metadata");
+            n.metadata = QJsonObject{{QStringLiteral("name"), v.name.left(160)}, {QStringLiteral("guid"), v.guid}, {QStringLiteral("change"), v.change}, {QStringLiteral("beforeSha256"), v.beforeSha256}, {QStringLiteral("afterSha256"), v.afterSha256}, {QStringLiteral("beforeLength"), v.beforeLength}, {QStringLiteral("afterLength"), v.afterLength}, {QStringLiteral("valueBytesOmitted"), true}};
+            gb.addNode(n);
+            gb.addEdge(expId, nid, QStringLiteral("runtime_nvram_change"), trGraph("Recorded change in isolated virtual variable-store metadata copy"), QStringLiteral("observed_metadata"), QJsonObject{{QStringLiteral("change"), v.change}});
+        }
+        int memAdded = 0;
+        for (const LabMemoryDescriptor &md : exp.trace.memoryMap) {
+            if (memAdded >= 32)
+                break;
+            if (md.type != 0 && md.type != 1 && md.type != 2 && md.type != 9 && md.type != 10 && md.type != 11 && !md.malformed)
+                continue;
+            const QString mid = QStringLiteral("lab_memory:0x%1:%2").arg(QString::number(md.physicalStart, 16), QString::number(md.pages));
+            ResearchGraphNode n;
+            n.id = mid;
+            n.type = QStringLiteral("lab_memory_region");
+            n.label = trGraph("Virtual memory %1 at 0x%2 (%3 pages)").arg(md.typeName.left(40), QString::number(md.physicalStart, 16)).arg(md.pages);
+            n.firmwareSha = exp.firmwareCodeSha256;
+            n.provenance = trGraph("Guest-reported UEFI memory-map descriptor from the virtual machine; virtual guest physical addresses do not correspond to host physical memory");
+            n.evidenceClass = QStringLiteral("tool_output");
+            n.metadata = labMemoryDescriptorToJson(md);
+            gb.addNode(n);
+            gb.addEdge(expId, mid, QStringLiteral("runtime_memory_observation"), trGraph("Guest-reported UEFI virtual memory-map region"), QStringLiteral("tool_output"));
+            memAdded++;
+        }
+        for (const LabQmpEvent &qe : exp.qmpEvents.mid(0, 32)) {
+            if (qe.malformed)
+                continue;
+            const QString qid = QStringLiteral("lab_qmp:") + labSafeName(qe.event, 48) + QLatin1Char(':') + QString::number(qe.elapsedMs);
+            ResearchGraphNode n;
+            n.id = qid;
+            n.type = QStringLiteral("lab_qmp_event");
+            n.label = trGraph("QMP %1 @ %2 ms").arg(qe.event.left(80)).arg(qe.elapsedMs);
+            n.firmwareSha = exp.firmwareCodeSha256;
+            n.provenance = trGraph("QEMU QMP machine/lifecycle event reported by the tool, distinct from firmware-internal instrumentation");
+            n.evidenceClass = QStringLiteral("tool_output");
+            n.metadata = QJsonObject{{QStringLiteral("event"), qe.event}, {QStringLiteral("timestampUtc"), qe.timestampUtc}, {QStringLiteral("elapsedMs"), static_cast<double>(qe.elapsedMs)}, {QStringLiteral("data"), qe.data}};
+            gb.addNode(n);
+            gb.addEdge(expId, qid, QStringLiteral("qmp_lifecycle_event"), trGraph("QMP tool-reported event; distinct from firmware instrumentation"), QStringLiteral("tool_output"), QJsonObject{{QStringLiteral("event"), qe.event}});
+        }
+    }
+
     // Investigation findings and their evidence links.
     if (inputs.findings) {
         QHash<QString, DossierEvidenceRef> evidenceById;

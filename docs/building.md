@@ -1,5 +1,31 @@
 # Building and Development
 
+## 0.8.0 dependencies, laboratory tooling and localization note
+
+No new mandatory third-party dependency was added for 0.8.0; the existing Qt 6/SQLite/Capstone/lzma/zlib/zstd/OpenSSL stack builds the static workspace and laboratory core. The optional virtual laboratory additionally discovers local user-space tools at runtime and never downloads/installs them:
+
+- **QEMU** (`qemu-system-x86_64`, locally validated 10.2.1; CI Ubuntu installs `qemu-system-x86`) with QMP support and optional seccomp sandbox. Default acceleration is software emulation (`tcg`); only TCG was exercised locally. QEMU refuses execution as root.
+- **OVMF** system package (CI installs `ovmf`; locally validated `ovmf 2025.11-3ubuntu7.4` with 4 MiB `OVMF_CODE_4M.fd`/`OVMF_VARS_4M.fd`). Other copies require explicit workspace build-manifest trust or runtime `--trust-user-firmware --trust-firmware REASON`.
+- **MinGW-w64 UEFI lab-app build tools** (`x86_64-w64-mingw32-gcc`, `x86_64-w64-mingw32-ld`; CI installs `gcc-mingw-w64-x86-64`) for original bundled `lab/uefi` fixtures. Builds are freestanding PE32+ EFI, not EDK II package builds.
+- **Optional EDK II OVMF/Shell build workflow**: requires a user-prepared local EDK II source tree with prebuilt BaseTools and a complete host toolchain (gcc/g++/make/python3/nasm/iasl). Register it with `lab source register DIR --workspace WS --commit REV` (Git metadata or a concrete revision for non-Git snapshots), then `lab build --kind ovmf --workspace WS --source DIR --profile debug|release --toolchain GCCNOLTO [--build-shell]`. `iasl` may be supplied via `FIRMWARESCOPE_IASL`/`PATH`; the external EDK II build itself is not downloaded or modified by FirmwareScope. Locally validated with an out-of-repository EDK II snapshot under `/tmp/opencode/edk2-full` and an external `iasl` binary; BaseTools/toolchain preparation and upstream GCC 15 warning workarounds belong to that external tree, not to the repository.
+- **Optional ACPICA `iasl`**: existing `--iasl`/`FIRMWARESCOPE_IASL` discovery for static ACPI disassembly, also usable in `lab observe --firmware FILE --iasl PATH` (or `--no-acpi-iasl`).
+
+```sh
+# Local laboratory smoke (requires qemu-system-x86_64, trusted system OVMF and MinGW-w64 tools)
+build/work/firmwareScope lab tools --json
+build/work/firmwareScope lab build --kind lab-app --workspace /tmp/fslab-ws --variant reference --json
+build/work/firmwareScope lab profile create --workspace /tmp/fslab-ws --name "OVMF observer" --id ovmf-ref \
+  --code /usr/share/OVMF/OVMF_CODE_4M.fd --vars /usr/share/OVMF/OVMF_VARS_4M.fd \
+  --variant reference --expected FSLAB:DONE:0 --output /tmp/fslab-ws/profile.json --json
+build/work/firmwareScope lab run --workspace /tmp/fslab-ws --profile /tmp/fslab-ws/profile.json --json
+python3 tools/run_real_qemu_acceptance.py build/work/firmwareScope
+```
+
+CTest registers `integration:real_qemu_acceptance` for non-sanitizer GUI builds on Unix; it exits with code 77 (Skipped) when QEMU, system OVMF or MinGW-w64 tools are absent and runs the real isolated workflow when present. Sanitizer/headless builds exercise lab parsers/unit tests but do not launch real QEMU.
+
+Current Romanian catalog: **5,380 messages** (all finished, 0 unfinished); `tools/check_localization.py` recognizes generic Qt translation helpers matching `tr[A-Z][A-Za-z0-9_]*` (including `trLab`, `trAppL` and existing research helpers) as well as `tr(...)`, and scans QML `qsTr`/`translate` calls across all source/header files. Placeholder/newline and untranslated-source gates pass. Translations are machine-assisted/drafted and require native-speaker review. Regenerate with `lupdate`/`lrelease` plus helper-context merging as described below and verify with `tools/check_localization.py`.
+
+
 ## 0.7.0 dependencies and localization/catalog note
 
 Required system development libraries are unchanged from 0.6.0 (Qt 6.4+, Capstone, liblzma, zlib, zstd, OpenSSL 3 `libcrypto`). Research/corpus storage uses the existing Qt SQL SQLite driver; no new third-party dependency was added. Current Romanian catalog: **4,761 messages** (all finished, 0 unfinished); `tools/check_localization.py` now recognizes generic Qt translation helpers matching `tr[A-Z][A-Za-z0-9_]*` as well as `tr(...)`, and scans QML `qsTr`/`translate` calls and all new research helper contexts (`trResearch`, `trCorpus`, `trSim`, `trLineage`, `trFsEvo`, `trProv`, `trDossier`, etc.). Placeholder/newline and untranslated-source gates pass. Translations are machine-assisted/drafted and require native-speaker review. Regenerate with:

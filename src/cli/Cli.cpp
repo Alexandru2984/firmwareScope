@@ -1,5 +1,7 @@
 #include "cli/Cli.h"
 #include "cli/ResearchCli.h"
+#include "cli/LabCli.h"
+#include "lab/LabTooling.h"
 
 #include "acpi/Acpi.h"
 #include "acpi/Aml.h"
@@ -255,6 +257,32 @@ Commands:
                [--direction import|export|acpi_candidate] [--sha SHA] [--path T] [--guid G]
                [--library T] [--acpi-method T] [--symbol T] [--unresolved] [--limit N] [--offset N] [--json]
       Persistent local multi-firmware research corpus and content-addressed artifact index (metadata only).
+  lab tools [--qemu PATH] [--ovmf-dir DIR] [--source DIR] [--iasl PATH] [--json]
+  lab ovmf [--dir DIR] [--code FILE] [--vars FILE] [--trust-user-firmware --trust-firmware REASON] [--json]
+  lab source register <edk2SourceDir> --workspace DIR [--repository URL] [--commit SHA] [--json]
+  lab source list --workspace DIR [--json]
+  lab build --kind lab-app|ovmf --workspace DIR [--variant reference|instrumented] [--source DIR]
+            [--profile debug|release] [--toolchain GCCNOLTO] [--build-shell] [--corpus DIR] [--output FILE] [--json]
+  lab build-compare <leftManifest.json> <rightManifest.json> [--json]
+  lab profile create --workspace DIR --name NAME [--code FILE] [--vars FILE] [--variant reference|instrumented]
+                     [--application FILE] [--machine q35] [--accel tcg] [--cpu qemu64] [--cpus N] [--memory-mib N]
+                     [--timeout-ms N] [--expected FSLAB:...]... [--output FILE] [--json]
+  lab profile validate|show <profile.json> [--json]
+  lab profile clone <source.json> <destination.json> [--name NAME] [--id ID] [--force] [--json]
+  lab run --workspace DIR (--profile FILE | profile options) [--qemu PATH] [--trust-user-firmware --trust-firmware REASON]
+          [--corpus DIR] [--output FILE] [--json]
+  lab status|recover --workspace DIR [--experiment ID] [--detect-only] [--json]
+  lab cancel --workspace DIR --experiment ID [--json]
+  lab logs|replay (--workspace DIR --experiment ID | <result.json>) [--raw] [--json]
+  lab observe|correlate --firmware FILE [--result FILE] [--iasl PATH] [--no-acpi-iasl] [--json]
+  lab export --result FILE --output FILE [--force] [--json]
+  lab compare <leftResult.json> <rightResult.json> [--output FILE] [--json]
+  lab dossier export --result FILE... [--firmware FILE]... --output FILE [--title T] [--note T]... [--json]
+  lab dossier inspect <dossier.json> [--json]
+  lab corpus index --corpus DIR --result FILE [--json]
+  lab graph --result FILE [--limit N] [--output FILE] [--json]
+      Isolated virtual UEFI laboratory: managed QEMU/OVMF/EDK II tools, owner-authored lab applications,
+      trusted OVMF profiles, QMP/serial capture, NVRAM/ACPI/SMBIOS/memory observations, dossiers (no vendor firmware execution).
   research query <corpusDir> <queryKind> <value> [filters] [--approximate] [--json]
       Structured corpus research queries: artifact, firmware_with_artifact, guid, component_versions,
       certificate, same_content_paths, similar_executables, first_appearance, unresolved_components,
@@ -2232,6 +2260,9 @@ int cmdDoctor(OptionReader r)
 {
     const DiagnosticsResult d = diagnoseRuntime();
     const ManagedToolScan tools = scanManagedTools(QString(), false);
+    const LabQemuCapabilities labQemu = discoverLabQemu();
+    const LabOvmfCatalog labOvmf = discoverLabOvmf();
+    const LabToolchainInfo labToolchain = discoverLabToolchain();
     if (r.json) {
         QJsonObject root;
         root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.doctor.v1"));
@@ -2247,6 +2278,18 @@ int cmdDoctor(OptionReader r)
         root.insert(QStringLiteral("managedToolsRegistryOk"), tools.registryOk);
         root.insert(QStringLiteral("managedToolsError"), tools.error);
         root.insert(QStringLiteral("managedTools"), QJsonArray::fromVariantList(tools.toVariantList()));
+        root.insert(QStringLiteral("laboratory"), QJsonObject{
+                                                      {QStringLiteral("schema"), QStringLiteral("firmwarescope.lab.doctor.v1")},
+                                                      {QStringLiteral("qemuAvailable"), labQemu.found},
+                                                      {QStringLiteral("qemuVersion"), labQemu.version},
+                                                      {QStringLiteral("qemuQmpSupported"), labQemu.qmpSupported},
+                                                      {QStringLiteral("qemuSoftwareEmulation"), labQemu.softwareEmulationAvailable},
+                                                      {QStringLiteral("qemuSandboxSupported"), labQemu.sandboxSupported},
+                                                      {QStringLiteral("trustedOvmfCount"), [&]() { int n = 0; for (const LabOvmfEntry &e : labOvmf.entries) if (e.trusted) ++n; return n; }()},
+                                                      {QStringLiteral("ovmfEntries"), labOvmf.toJson().value(QStringLiteral("entries"))},
+                                                      {QStringLiteral("toolchainAvailable"), labToolchain.mingwAppToolchainAvailable},
+                                                      {QStringLiteral("edk2BuildToolchainAvailable"), labToolchain.edk2BuildToolchainAvailable},
+                                                      {QStringLiteral("x86_64"), true}});
         QJsonArray checks;
         for (const DiagnosticCheck &c : d.checks) {
             QJsonObject co;
@@ -2306,11 +2349,13 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "lab"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
     }
+    if (command == "lab")
+        return runLabCli(command, args);
     if (command == "corpus" || command == "research" || command == "similar" || command == "function-compare" ||
         command == "lineage" || command == "fs-diff" || command == "sbom-diff" || command == "source-match" ||
         command == "graph" || command == "dossier") {

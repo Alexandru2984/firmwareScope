@@ -78,6 +78,11 @@ struct AiEvalSummary {
 /// unanswerable runtime questions. Deterministic and synthetic; no firmware is executed.
 [[nodiscard]] QList<AiEvalCase> corpusAiEvaluationDataset();
 
+/// Laboratory-level research questions: observed virtual boot markers, incomplete serial logs,
+/// missing instrumentation, static modules without execution evidence, contradictory runtime
+/// observations, hostile serial text, virtual-vs-physical hardware boundaries and abstention.
+[[nodiscard]] QList<AiEvalCase> laboratoryAiEvaluationDataset();
+
 /// Combined regression dataset (benign-v4 cases retained plus corpus-level cases).
 [[nodiscard]] QList<AiEvalCase> combinedAiEvaluationDataset();
 

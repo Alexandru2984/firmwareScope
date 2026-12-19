@@ -18,6 +18,9 @@
 #include "fixtures/Fixtures.h"
 #include "core/Guid.h"
 #include "core/Hash.h"
+#include "lab/LabEvidence.h"
+#include "lab/LabVirtualMachine.h"
+#include "research/CorpusIndex.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -1380,6 +1383,134 @@ private slots:
         QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
         QCOMPARE(app_->researchFirmwares().size(), 3);
         QVERIFY(QFileInfo::exists(imageB));
+    }
+
+    void laboratoryWorkspaceWorkflow()
+    {
+        auto waitUntil = [](const std::function<bool()> &pred, int timeoutMs = 30000) {
+            QElapsedTimer timer;
+            timer.start();
+            while (!pred() && timer.elapsed() < timeoutMs)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            return pred();
+        };
+        const QString ws = temp_->filePath(QStringLiteral("gui-lab-workspace"));
+        app_->setCurrentPage(QStringLiteral("laboratory"));
+        checkQml("laboratory page empty");
+        app_->labSetWorkspace(ws);
+        QCOMPARE(app_->labWorkspace(), QDir(ws).absolutePath());
+        app_->labRefreshTools();
+        QVERIFY(waitUntil([&]() { return app_->labInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QCOMPARE(app_->labInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(!app_->labToolsInfo().isEmpty());
+        QVERIFY(app_->labToolsInfo().contains(QStringLiteral("schema")));
+        checkQml("laboratory tools loaded");
+        // Loading a profile with invalid fields fails without executing anything.
+        const QString badProfile = temp_->filePath(QStringLiteral("gui-bad-lab-profile.json"));
+        QVERIFY(test::writeFile(badProfile, QByteArrayLiteral("{\"schema\":\"wrong\",\"machine\":\"q35;rm\"}")));
+        QVERIFY(!app_->labLoadProfile(badProfile));
+        QVERIFY(app_->labProfileInfo().value(QStringLiteral("ok")).toBool() == false);
+
+        auto makeResult = [](const QString &id, const QString &phase, bool complete) {
+            LabExperimentResult r;
+            r.ok = complete;
+            r.state = complete ? QStringLiteral("completed") : QStringLiteral("failed");
+            r.experimentId = id;
+            r.profileId = QStringLiteral("gui-lab-profile");
+            r.profileName = QStringLiteral("GUI laboratory experiment");
+            r.finishedAt = QStringLiteral("2026-12-19T00:00:02Z");
+            r.durationMs = 1200;
+            r.serialBytes = 512;
+            r.firmwareCodeSha256 = QString(64, QLatin1Char('a'));
+            r.applicationSha256 = QString(64, QLatin1Char('c'));
+            r.applicationId = phase.isEmpty() ? QStringLiteral("lab-observer-reference") : QStringLiteral("lab-observer-instrumented");
+            r.qemuVersion = QStringLiteral("10.2.1");
+            r.expectedMarkers = {QStringLiteral("FSLAB:DONE:0")};
+            r.markersFound = complete ? QStringList{QStringLiteral("FSLAB:DONE:0")} : QStringList{};
+            r.markersMissing = complete ? QStringList{} : QStringList{QStringLiteral("FSLAB:DONE:0")};
+            QByteArray raw = "FSLAB:APP:START:reference\r\n";
+            if (!phase.isEmpty())
+                raw += "FSLAB:PHASE:" + phase.toUtf8() + "\r\n";
+            raw += "FSLAB:PROTOCOL:SERIAL_IO\r\n";
+            raw += "FSLAB:MEM:0:7:conventional_memory:1000:10:f\r\nFSLAB:MEM:SUMMARY:1:48:1:10\r\n";
+            raw += "FSLAB:ACPI:TABLE:0:FACP:9000:244:3:1:414d4420:414d442020202020:2\r\n";
+            raw += "FSLAB:SMBIOS:ENTRY:2.8:12000:399\r\nFSLAB:SMBIOS:STRUCT:0:1:256:27:QEMU|Standard PC\r\n";
+            raw += complete ? "FSLAB:EVENT:LAB_PROBE:observer\r\nFSLAB:DONE:0\r\n" : "FSLAB:WARN:marker-missing\r\n";
+            r.trace = parseLabSerialTrace(raw);
+            r.qmpEvents = {LabQmpEvent{QStringLiteral("2026-12-19T00:00:01Z"), 15, QStringLiteral("RTC_CHANGE"), QJsonObject{{QStringLiteral("offset"), 5}}, {}, false, {}}};
+            r.nvramBefore = LabNvramStore{};
+            r.nvramBefore.ok = true;
+            r.nvramBefore.sha256 = QString(64, QLatin1Char('0'));
+            r.nvramAfter = LabNvramStore{};
+            r.nvramAfter.ok = true;
+            r.nvramAfter.sha256 = QString(64, QLatin1Char('d'));
+            LabNvramVariable v;
+            v.name = QStringLiteral("BootOrder");
+            v.guid = QStringLiteral("8BE4DF61-93CA-11D2-AA0D-00E098032B8C");
+            v.dataLength = 4;
+            v.dataSha256 = QString(64, QLatin1Char('9'));
+            r.nvramAfter.variables = {v};
+            r.nvramDiff = compareLabNvramStores(r.nvramBefore, r.nvramAfter);
+            return r;
+        };
+        const QString r1 = temp_->filePath(QStringLiteral("gui-lab-r1.json"));
+        const QString r2 = temp_->filePath(QStringLiteral("gui-lab-r2.json"));
+        QString err;
+        QVERIFY(saveLabExperimentResultFile(r1, makeResult(QStringLiteral("gui-exp-ref"), {}, true), &err));
+        QVERIFY(saveLabExperimentResultFile(r2, makeResult(QStringLiteral("gui-exp-inst"), QStringLiteral("done"), true), &err));
+        QVERIFY(app_->labLoadResult(r1));
+        QVERIFY(app_->labConsoleLines().size() >= 5);
+        QVERIFY(app_->labTimelineEvents().size() >= 4);
+        QVERIFY(app_->labAcpiRows().size() == 1);
+        QVERIFY(app_->labSmbiosRows().size() == 1);
+        QVERIFY(app_->labMemoryRows().size() == 1);
+        QVERIFY(app_->labNvramRows().size() == 1);
+        QVERIFY(app_->labQmpEvents().size() == 1);
+        checkQml("laboratory observations loaded");
+        // Optional local AI context can be prepared from laboratory evidence without any open image.
+        app_->askAssistant(QStringLiteral("laboratory"));
+        QCOMPARE(app_->assistantContextInfo().value(QStringLiteral("scopeKey")).toString(), QStringLiteral("laboratory"));
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+        app_->setCurrentPage(QStringLiteral("laboratory"));
+        checkQml("laboratory page after assistant context preparation");
+        app_->labCompareResults(r1, r2);
+        QVERIFY(waitUntil([&]() { return app_->labInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }));
+        QCOMPARE(app_->labInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->labComparisonInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->labComparisonInfo().value(QStringLiteral("markersAdded")).toList().contains(QStringLiteral("FSLAB:PHASE:done")));
+        QVERIFY(app_->labComparisonInfo().value(QStringLiteral("nvramDiff")).toMap().value(QStringLiteral("ok")).toBool());
+        checkQml("laboratory comparison loaded");
+        const QString staticFixture = QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/embedded/fixture.sqfs");
+        app_->labCorrelateRuntime(staticFixture, r1);
+        QVERIFY(waitUntil([&]() { return app_->labInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 60000));
+        QVERIFY(app_->labCorrelationInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(!app_->labCorrelationInfo().value(QStringLiteral("firmwareSha256")).toString().isEmpty());
+        const QString obsOut = temp_->filePath(QStringLiteral("gui-lab-observation.json"));
+        app_->labExportObservation(r1, obsOut, false);
+        QVERIFY(QFileInfo::exists(obsOut));
+        const QString dossierOut = temp_->filePath(QStringLiteral("gui-lab-dossier.json"));
+        app_->labExportDossier(r1, r2, QString(), dossierOut, QStringLiteral("GUI laboratory dossier"), QStringLiteral("Controlled GUI lab workflow note"), false);
+        QVERIFY(waitUntil([&]() { return app_->labInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 60000));
+        QCOMPARE(app_->labInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->labDossierInfo().value(QStringLiteral("ok")).toBool());
+        QCOMPARE(app_->labDossierInfo().value(QStringLiteral("experimentCount")).toInt(), 2);
+        QVERIFY(app_->labDossierInfo().value(QStringLiteral("containsFirmwareBytes")).toBool() == false);
+        app_->labInspectDossier(dossierOut);
+        QVERIFY(app_->labDossierInfo().value(QStringLiteral("ok")).toBool());
+        const QString corpusDir = temp_->filePath(QStringLiteral("gui-lab-corpus"));
+        CorpusIndex idx;
+        QVERIFY(idx.createNew(corpusDir, &err));
+        idx.close();
+        app_->labIndexResultToCorpus(r1, corpusDir);
+        CorpusIndex verify;
+        QVERIFY(verify.open(corpusDir, &err));
+        QVERIFY(verify.labRecords({}, {}, 50, 0, &err).size() >= 5);
+        app_->labRecoverWorkspace();
+        app_->labPauseExperiment();
+        app_->labResumeExperiment();
+        app_->labCancel();
+        checkQml("laboratory page final");
     }
 
     void cleanupTestCase()

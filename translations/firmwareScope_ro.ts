@@ -493,6 +493,10 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Component inventory</source>
             <translation>Inventar de componente</translation>
         </message>
+        <message>
+            <source>Laboratory observations</source>
+            <translation>Observații de laborator</translation>
+        </message>
     </context>
     <context>
         <name>Cli</name>
@@ -2744,6 +2748,10 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
         <message>
             <source>Research Corpus</source>
             <translation>Corpus de Cercetare</translation>
+        </message>
+        <message>
+            <source>Virtual Firmware Lab</source>
+            <translation>Laboratorul Virtual Firmware</translation>
         </message>
     </context>
     <context>
@@ -13020,6 +13028,314 @@ Text (date neîncrezute din imagine): %4</translation>
             <source>yes</source>
             <translation>da</translation>
         </message>
+        <message>
+            <source>Associating static structure, markers and runtime tables with explicit evidence classes…</source>
+            <translation>Asociază structura statică, marcajele și tabelele de execuție cu clase explicite de dovezi…</translation>
+        </message>
+        <message>
+            <source>Build laboratory UEFI applications</source>
+            <translation>Construiește aplicații UEFI de laborator</translation>
+        </message>
+        <message>
+            <source>Building owner-authored UEFI laboratory applications (%1)…</source>
+            <translation>Dezvoltatorul a creat aplicații de laborator UEFI (%1)…</translation>
+        </message>
+        <message>
+            <source>Building validated metadata-only laboratory dossier…</source>
+            <translation>Crează dosarul de laborator cu metadate validate…</translation>
+        </message>
+        <message>
+            <source>Cannot create laboratory workspace directory.</source>
+            <translation>Nu se poate crea directorul de laborator.</translation>
+        </message>
+        <message>
+            <source>Checking source tree structure and Git revision…</source>
+            <translation>Verific structura arborelui sursă și revizia Git…</translation>
+        </message>
+        <message>
+            <source>Cleared the laboratory assistant conversation.</source>
+            <translation>Am șters conversația asistentului de laborator.</translation>
+        </message>
+        <message>
+            <source>Collecting static firmware evidence and correlating runtime observations…</source>
+            <translation>Colectez dovezi statice ale firmware-ului și corelez observațiile în timpul execuției…</translation>
+        </message>
+        <message>
+            <source>Collecting static firmware evidence if selected…</source>
+            <translation>Colectez dovezi statice ale firmware-ului dacă este selectat…</translation>
+        </message>
+        <message>
+            <source>Compare laboratory experiments</source>
+            <translation>Compară experimentele de laborator</translation>
+        </message>
+        <message>
+            <source>Comparing recorded laboratory experiments…</source>
+            <translation>Compararea experimentelor înregistrate din laborator…</translation>
+        </message>
+        <message>
+            <source>Comparing serial, QMP, ACPI, SMBIOS and NVRAM observations…</source>
+            <translation>Compararea observațiilor serial, QMP, ACPI, SMBIOS și NVRAM…</translation>
+        </message>
+        <message>
+            <source>Correlated %1 runtime ACPI table(s) with %2 static table(s); %3 matched header metadata.</source>
+            <translation>Corelarea %1 tabel(e) ACPI runtime cu %2 tabel(e) static; %3 s-a potrivi cu metadatele header-ului.</translation>
+        </message>
+        <message>
+            <source>Discovering QEMU, OVMF, EDK II toolchain and registered sources…</source>
+            <translation>Descoperirea QEMU, OVMF, toolchain-ul EDK II și sursele înregistrate…</translation>
+        </message>
+        <message>
+            <source>Discovering local UEFI/EDK II development tools…</source>
+            <translation>Descoperirea instrumentelor locale UEFI/EDK II de dezvoltare…</translation>
+        </message>
+        <message>
+            <source>EDK II OVMF build cancelled.</source>
+            <translation>Construcția EDK II OVMF anulată.</translation>
+        </message>
+        <message>
+            <source>EDK II OVMF build completed with %1 artifact(s).</source>
+            <translation>Construcția EDK II OVMF finalizată cu %1 artefact(e).</translation>
+        </message>
+        <message>
+            <source>EDK II OVMF firmware build</source>
+            <translation>CONSTRUIRI DE FIRMWARE EDK II OVMF</translation>
+        </message>
+        <message>
+            <source>Explicit user trust requires a non-empty recorded trust reason.</source>
+            <translation>Încrederea explicită a utilizatorului necesită un motiv de încredere înregistrat nevid. </translation>
+        </message>
+        <message>
+            <source>Export laboratory research dossier</source>
+            <translation>Exportă dosarul de cercetare al laboratorului</translation>
+        </message>
+        <message>
+            <source>Guest-reported ACPI and SMBIOS observations</source>
+            <translation>Observații raportate de aplicația invitat cu privire la ACPI și SMBIOS</translation>
+        </message>
+        <message>
+            <source>Guest-reported virtual environment metadata only; not physical hardware measurements.</source>
+            <translation>Doar metadate ale mediului virtual raportat de utilizator; nu măsurători hardware fizice.</translation>
+        </message>
+        <message>
+            <source>Indexed laboratory observation metadata into corpus %1.</source>
+            <translation>Indexarea metadatelor observației din laborator în corpus %1.</translation>
+        </message>
+        <message>
+            <source>Inspecting QEMU capabilities via documented help/version commands…</source>
+            <translation>Inspecția capacităților QEMU prin comenzi de ajutor/versiune documentate…</translation>
+        </message>
+        <message>
+            <source>Isolated QEMU/OVMF experiment in progress…</source>
+            <translation>Experiment QEMU/OVMF izolat în desfășurare…</translation>
+        </message>
+        <message>
+            <source>Isolated laboratory serial marker timeline</source>
+            <translation>Cronologie marker serializat laborator izolat</translation>
+        </message>
+        <message>
+            <source>Isolated virtual UEFI laboratory experiment created in the laboratory workspace</source>
+            <translation>Experiment virtual UEFI laborator izolat creat în spațiul de lucru al laboratorului</translation>
+        </message>
+        <message>
+            <source>Laboratory applications built (%1 artifact(s)).</source>
+            <translation>Aplicațiile de laborator construite (%1 artefact(uri)).</translation>
+        </message>
+        <message>
+            <source>Laboratory build cancelled.</source>
+            <translation>Construcția laboratorului anulată.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier exported and validated</source>
+            <translation>Dossierul de laborator a fost exportat și validat</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier validated: %1 experiment(s), %2 evidence entries.</source>
+            <translation>Dossierul de laborator validat: %1 experiment(e), %2 intrări de dovezi.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier written to %1 (%2 bytes).</source>
+            <translation>Dossierul de laborator a fost scris în %1 (%2 bytes).</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment cancelled.</source>
+            <translation>Experimentul de laborator a fost anulat.</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment comparison</source>
+            <translation>Compararea experimentului de laborator</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment completed (%1 ms, serial %2 bytes).</source>
+            <translation>Experimentul de laborator s-a finalizat (%1 ms, serie %2 bytes).</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment ended in state '%1': %2</source>
+            <translation>Experimentul de laborator s-a încheiat în starea '%1': %2</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment: %1</source>
+            <translation>Experimentul de laborator: %1</translation>
+        </message>
+        <message>
+            <source>Laboratory observations</source>
+            <translation>Observații de laborator</translation>
+        </message>
+        <message>
+            <source>Laboratory tool discovery</source>
+            <translation>Descoperire instrumente de laborator</translation>
+        </message>
+        <message>
+            <source>Laboratory tool discovery cancelled.</source>
+            <translation>Descoperirea instrumentelor de laborator a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Laboratory tool discovery complete</source>
+            <translation>Descoperirea completă a instrumentelor de laborator</translation>
+        </message>
+        <message>
+            <source>Laboratory warnings and limitations</source>
+            <translation>Avertismente și limitări ale spațiului de lucru de laborator</translation>
+        </message>
+        <message>
+            <source>Laboratory workspace cannot be a symbolic link.</source>
+            <translation>Spațiul de lucru de laborator nu poate fi un link simbolic.</translation>
+        </message>
+        <message>
+            <source>Laboratory workspace is not configured.</source>
+            <translation>Spațiul de lucru de laborator nu este configurat.</translation>
+        </message>
+        <message>
+            <source>Loaded experiment profile '%1'.</source>
+            <translation>Profilul experimentului încărcat: %1.</translation>
+        </message>
+        <message>
+            <source>Loading recorded experiment results…</source>
+            <translation>Încărcare rezultate experiment înregistrate…</translation>
+        </message>
+        <message>
+            <source>Loading recorded laboratory observation…</source>
+            <translation>Încărcare observație de laborator înregistrată…</translation>
+        </message>
+        <message>
+            <source>Loading recorded laboratory results…</source>
+            <translation>Încărcare rezultate de laborator înregistrate…</translation>
+        </message>
+        <message>
+            <source>No laboratory observation is loaded. Run or load an isolated experiment first; static-only evidence is not an execution observation.</source>
+            <translation>Nicio observație de laborator încărcată. Rulați sau încărcați mai întâi un experiment izolat; dovezi doar statice nu sunt o observație de execuție.</translation>
+        </message>
+        <message>
+            <source>OVMF artifacts are not system-installed or backed by a trusted local build manifest. Enable explicit user trust with a reason only for owner-authorized OVMF artifacts.</source>
+            <translation>Artefacte OVMF nu sunt instalate pe sistem sau suportate de un manifest de construire locală de încredere. Activați încrederea explicită a utilizatorului cu o motivație doar pentru artefactele OVMF autorizate de proprietar.</translation>
+        </message>
+        <message>
+            <source>OVMF laboratory experiment</source>
+            <translation>Experiment de laborator OVMF</translation>
+        </message>
+        <message>
+            <source>Parsing static firmware artifact and scanning ACPI structures…</source>
+            <translation>Parsează artefactul static al firmware-ului și scanează structurile ACPI…</translation>
+        </message>
+        <message>
+            <source>Pause requested via QMP for the running laboratory experiment.</source>
+            <translation>Pauza solicitată prin QMP pentru experimentul de laborator în desfășurare.</translation>
+        </message>
+        <message>
+            <source>Preparing isolated laboratory experiment…</source>
+            <translation>Pregătirea experimentului de laborator izolat…</translation>
+        </message>
+        <message>
+            <source>Profile output path is empty.</source>
+            <translation>Calea de ieșire a profilului este goală.</translation>
+        </message>
+        <message>
+            <source>QEMU %1; %2 OVMF catalog entries; %3 registered EDK II source(s).</source>
+            <translation>QEMU %1; %2 înregistrări ale catalogului OVMF; %3 surse EDK II înregistrate.</translation>
+        </message>
+        <message>
+            <source>Reading registered EDK II sources…</source>
+            <translation>Citirea surselor EDK II înregistrate…</translation>
+        </message>
+        <message>
+            <source>Recorded laboratory experiment summary</source>
+            <translation>Rezumatul experimentului din laborator înregistrat</translation>
+        </message>
+        <message>
+            <source>Recovery scan: %1 checked, %2 live recorded process(es), %3 orphan(s) stopped, %4 unrelated process(es) skipped.</source>
+            <translation>Scanarea de recuperare: %1 verificat, %2 procese înregistrate live, %3 orfan(i) oprit(ă)(și), %4 procese necorelate ignorate.</translation>
+        </message>
+        <message>
+            <source>Register EDK II source tree</source>
+            <translation>Înregistrarea arborelui surse EDK II</translation>
+        </message>
+        <message>
+            <source>Registered EDK II source at commit %1.</source>
+            <translation>Sursa EDK II a fost înregistrată la comiterea %1.</translation>
+        </message>
+        <message>
+            <source>Resume requested via QMP for the paused laboratory experiment.</source>
+            <translation>Continuarea solicitată prin QMP pentru experimentul laborator suspendat.</translation>
+        </message>
+        <message>
+            <source>Running bounded EDK II OVMF build in registered source tree…</source>
+            <translation>Construirea izolată EDK II OVMF rulând în arborele sursei înregistrate…</translation>
+        </message>
+        <message>
+            <source>Saved validated laboratory profile to %1.</source>
+            <translation>Profilul de laborator validat a fost salvat la %1.</translation>
+        </message>
+        <message>
+            <source>Select or create an experiment profile first.</source>
+            <translation>Selectați sau creați mai întâi un profil de experiment.</translation>
+        </message>
+        <message>
+            <source>Serializing and validating research dossier envelope…</source>
+            <translation>Serializarea și validarea dosarului de cercetare…</translation>
+        </message>
+        <message>
+            <source>Source registration record written…</source>
+            <translation>Înregistrarea înregistrării sursei…</translation>
+        </message>
+        <message>
+            <source>Static-to-runtime evidence correlation</source>
+            <translation>Corelarea probelor de runtime la statice</translation>
+        </message>
+        <message>
+            <source>Validating OVMF firmware artifacts and provenance…</source>
+            <translation>Validarea artefactelor OVMF cu încredere și a originii…</translation>
+        </message>
+        <message>
+            <source>Validating and registering EDK II source tree…</source>
+            <translation>Validarea arborelui sursă EDK II…</translation>
+        </message>
+        <message>
+            <source>Validating trusted firmware and workspace build artifacts…</source>
+            <translation>Validarea artefactelor de firmware și workspace de încredere…</translation>
+        </message>
+        <message>
+            <source>Wrote HardwareScope-ready observation export to %1.</source>
+            <translation>A scris export de observație pregătit pentru HardwareScope către %1.</translation>
+        </message>
+        <message>
+            <source>explicit user-trusted OVMF; reason: %1</source>
+            <translation>OVMF explicit încrezător de utilizator; motiv: %1</translation>
+        </message>
+        <message>
+            <source>locally built OVMF artifact backed by workspace build manifest</source>
+            <translation>OVMF creat local susținut de manifestul de construcție al lucrării</translation>
+        </message>
+        <message>
+            <source>system-installed OVMF discovered in standard distribution paths</source>
+            <translation>OVMF instalat în sistem descoperit pe căi standard de distribuție</translation>
+        </message>
+        <message>
+            <source>unavailable</source>
+            <translation>necesar (nu utilizat implicit)</translation>
+        </message>
+        <message>
+            <source>Entry mode must be direct_efi or shell_lab_app.</source>
+            <translation>Modul de acces trebuie să fie direct_efi sau shell_lab_app.</translation>
+        </message>
     </context>
     <context>
         <name>ImageDocument</name>
@@ -17508,6 +17824,34 @@ Sursă: %4 · original: %5</translation>
             <source>User-authorized local firmware file</source>
             <translation>Fișier firmware autorizat de utilizator</translation>
         </message>
+        <message>
+            <source>Cannot commit corpus v1 to v2 migration: %1</source>
+            <translation>Nu se poate comite corpus v1 la migrarea către v2: %1</translation>
+        </message>
+        <message>
+            <source>Cannot start corpus v1 to v2 migration transaction: %1</source>
+            <translation>Nu se poate începe tranzacția de migrare corpus v1 la v2: %1</translation>
+        </message>
+        <message>
+            <source>Cannot store laboratory corpus record: %1</source>
+            <translation>Nu se poate stoca înregistrarea corpusului de laborator: %1</translation>
+        </message>
+        <message>
+            <source>Laboratory corpus query failed: %1</source>
+            <translation>Eșecul interogării corpului de laborator: %1</translation>
+        </message>
+        <message>
+            <source>Laboratory corpus record id/kind/title/metadata fields are missing or exceed bounds.</source>
+            <translation>Câmpurile de identificare/tip/titlu/metadate ale înregistrărilor corpurilor de laborator lipsesc sau depășesc limitele.</translation>
+        </message>
+        <message>
+            <source>Laboratory corpus record metadata exceeds the 1 MiB bound.</source>
+            <translation>Metadatele înregistrării corpurilor de laborator depășesc limita de 1 MiB.</translation>
+        </message>
+        <message>
+            <source>Unsupported corpus schema identifier '%1' (expected '%2').</source>
+            <translation>Identificator de schemă a corpusului nesupus suportului '%1' (așteptat '%2').</translation>
+        </message>
     </context>
     <context>
         <name>ExecutableSimilarity</name>
@@ -18443,6 +18787,118 @@ Sursă: %4 · original: %5</translation>
             <source>User/research finding with explicit classification '%1' (claim, not authoritative evidence)</source>
             <translation>Găsesc al utilizatorului cu clasificare explicită '%1' (pretenție, nu dovezi autoritare)</translation>
         </message>
+        <message>
+            <source>Application SHA-256 equals the artifact placed on isolated virtual FAT media and recorded by the experiment</source>
+            <translation>SHA-256 al aplicației este egal cu artefactul plasat pe media FAT virtuală izolată și înregistrat de experiment</translation>
+        </message>
+        <message>
+            <source>Controlled laboratory application serial marker captured from isolated virtual console</source>
+            <translation>Marker serial de aplicație controlat din laborator capturat de pe consolă virtuală izolată</translation>
+        </message>
+        <message>
+            <source>Explicit owner-authored instrumentation marker from the instrumented lab application</source>
+            <translation>Marker de instrumentare autorizat de proprietar</translation>
+        </message>
+        <message>
+            <source>Guest application reported ACPI header through UEFI configuration table; %1</source>
+            <translation>Aplicația invitat a raportat header ACPI prin tablou UEFI de configurare; %1</translation>
+        </message>
+        <message>
+            <source>Guest application reported SMBIOS structure strings from the virtual machine table; virtual hardware metadata only</source>
+            <translation>Aplicația invitat a raportat șiruri structurale SMBIOS din tabelul de hardware virtual; metadata hardware virtual doar</translation>
+        </message>
+        <message>
+            <source>Guest-reported SMBIOS virtual hardware metadata</source>
+            <translation>Metadate raportate de utilizator referitoare la SMBIOS hardware virtual</translation>
+        </message>
+        <message>
+            <source>Guest-reported UEFI memory-map descriptor from the virtual machine; virtual guest physical addresses do not correspond to host physical memory</source>
+            <translation>Descriitor UEFI de harta memoriei raportat de utilizator din mașina virtuală; adresele fizice ale invitatului virtual nu corespund cu memoria fizică a gazdei.</translation>
+        </message>
+        <message>
+            <source>Guest-reported UEFI virtual memory-map region</source>
+            <translation>Regiune UEFI raportată de utilizator pentru harta memoriei virtuale</translation>
+        </message>
+        <message>
+            <source>Guest-reported runtime ACPI table header metadata (not a raw runtime table dump)</source>
+            <translation>Metadate ale header-ului tabelului ACPI runtime raportat de utilizator (nu o copie brută a tabelului runtime)</translation>
+        </message>
+        <message>
+            <source>Instrumentation phase belongs to the owner-authored lab application build SHA-256 %1</source>
+            <translation>Faza de instrumentare aparține construirii aplicației de laborator autorizate de proprietar SHA-256 %1</translation>
+        </message>
+        <message>
+            <source>Isolated virtual QEMU/OVMF experiment recorded by FirmwareScope; state %1, QEMU %2, %3 expected marker(s)</source>
+            <translation>Experiment virtual QEMU/OVMF laborator izolat înregistrat de FirmwareScope; stare %1, QEMU %2, %3 marker(uri) așteptate</translation>
+        </message>
+        <message>
+            <source>Isolated virtual variable-store copy comparison against immutable template; host EFI variables were never accessed</source>
+            <translation>Comparație a copierii stocării variabilelor virtuale cu șabloan permanent; variabilele EFI ale gazdei nu au fost accesate niciodată</translation>
+        </message>
+        <message>
+            <source>Laboratory application %1</source>
+            <translation>Aplicația de laborator %1</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment %1 (%2)</source>
+            <translation>Experimentul de laborator %1 (%2)</translation>
+        </message>
+        <message>
+            <source>Owner-authored laboratory application from workspace build manifest; entry mode %1</source>
+            <translation>Aplicație de laborator autorizată de proprietar din manifestul de construire al spațiului de lucru; modul de intrare %1</translation>
+        </message>
+        <message>
+            <source>QEMU QMP machine/lifecycle event reported by the tool, distinct from firmware-internal instrumentation</source>
+            <translation>Mașina QEMU QMP/eveniment de ciclu de viață raportat de instrument, distinct de instrumentarea internă a firmware-ului</translation>
+        </message>
+        <message>
+            <source>QMP %1 @ %2 ms</source>
+            <translation>QMP %1 @ %2 ms</translation>
+        </message>
+        <message>
+            <source>QMP tool-reported event; distinct from firmware instrumentation</source>
+            <translation>Eveniment QMP raportat de instrument; distinct de instrumentarea firmware-ului</translation>
+        </message>
+        <message>
+            <source>Read-only OVMF firmware artifact copied into isolated experiment and identified by SHA-256</source>
+            <translation>Arhivă firmware OVMF citită pe bază exclusivă copiată în experiment izolat și identificată de SHA-256</translation>
+        </message>
+        <message>
+            <source>Recorded change in isolated virtual variable-store metadata copy</source>
+            <translation>Înregistrarea modificării metadatelor variabilei virtuale izolate</translation>
+        </message>
+        <message>
+            <source>Runtime ACPI %1 (%2 bytes)</source>
+            <translation>ACPI runtime %1 (%2 octeți)</translation>
+        </message>
+        <message>
+            <source>Serial event marker is direct observation of this controlled path only; it is not proof of full firmware code coverage</source>
+            <translation>Marcatorul evenimentului serial este observația directă a acestei căi controlate numai; nu este o dovadă a acoperirii complete a codului firmware</translation>
+        </message>
+        <message>
+            <source>Trusted OVMF firmware artifact attached read-only to the isolated experiment (%1)</source>
+            <translation>Fișierul de artefact OVMF cu încredere atașat, citit doar, la experimentul izolat (%1)</translation>
+        </message>
+        <message>
+            <source>Trusted laboratory OVMF firmware %1</source>
+            <translation>OVMF cu încredere din laborator %1</translation>
+        </message>
+        <message>
+            <source>Trusted read-only OVMF firmware attached to isolated virtual machine</source>
+            <translation>OVMF cu încredere, citit doar, atașat la mașină virtuală izolată</translation>
+        </message>
+        <message>
+            <source>Virtual NVRAM %1: %2</source>
+            <translation>NVRAM virtual %1: %2</translation>
+        </message>
+        <message>
+            <source>Virtual SMBIOS %1 (type %2)</source>
+            <translation>SMBIOS virtual %1 (tip %2)</translation>
+        </message>
+        <message>
+            <source>Virtual memory %1 at 0x%2 (%3 pages)</source>
+            <translation>Memorie virtuală %1 la 0x%2 (%3 pagini)</translation>
+        </message>
     </context>
     <context>
         <name>ResearchPage</name>
@@ -19342,6 +19798,2040 @@ Sursă: %4 · original: %5</translation>
         <message>
             <source>Version string</source>
             <translation>Șir de versiune</translation>
+        </message>
+    </context>
+    <context>
+        <name>LabPage</name>
+        <message>
+            <source> · error: %1</source>
+            <translation> · eroare: %1</translation>
+        </message>
+        <message>
+            <source>AI lab context</source>
+            <translation>Contextul laboratorului AI</translation>
+        </message>
+        <message>
+            <source>Acceleration (tcg)</source>
+            <translation>Accelerație (tcg)</translation>
+        </message>
+        <message>
+            <source>Apply workspace</source>
+            <translation>Aplică spațiul de lucru</translation>
+        </message>
+        <message>
+            <source>Authorized local EDK II source tree path</source>
+            <translation>Calea locală autorizată a arborelui sursă EDK II</translation>
+        </message>
+        <message>
+            <source>Boot / instrumented event timeline</source>
+            <translation>Boot / cronologie temporală a evenimentelor instrumentate</translation>
+        </message>
+        <message>
+            <source>Build OVMF</source>
+            <translation>Construiește OVMF</translation>
+        </message>
+        <message>
+            <source>Build diagnostics: %1</source>
+            <translation>Construiește diagnosticul: %1</translation>
+        </message>
+        <message>
+            <source>Build instrumented apps</source>
+            <translation>Construiește aplicații instrumentate</translation>
+        </message>
+        <message>
+            <source>Build log excerpt appears here (bounded, textual only).</source>
+            <translation>Extragerea jurnalului de compilare apare aici (limitată la text).</translation>
+        </message>
+        <message>
+            <source>Build reference apps</source>
+            <translation>Construiește aplicații de referință</translation>
+        </message>
+        <message>
+            <source>Build shell</source>
+            <translation>Construiește shell-ul</translation>
+        </message>
+        <message>
+            <source>Build status: %1</source>
+            <translation>Starea construcției: %1</translation>
+        </message>
+        <message>
+            <source>CPU model</source>
+            <translation>Modelul CPU</translation>
+        </message>
+        <message>
+            <source>CPUs</source>
+            <translation>CPU-uri</translation>
+        </message>
+        <message>
+            <source>Cancel / stop</source>
+            <translation>Anulează / oprește</translation>
+        </message>
+        <message>
+            <source>Compare &amp; Dossier</source>
+            <translation>Compară &amp; Dosar</translation>
+        </message>
+        <message>
+            <source>Compare experiments</source>
+            <translation>Compară experimente</translation>
+        </message>
+        <message>
+            <source>Comparison error: %1</source>
+            <translation>Eroare de comparare: %1</translation>
+        </message>
+        <message>
+            <source>Comparison: ACPI +%1/-%2/changed %3/unchanged %4 · NVRAM +%5/-%6/modified %7 · serial line differences %8 · markers +%9/-%10 · firmware changed: %11
+%12</source>
+            <translation>Comparare: ACPI +%1/-%2/modificat %3/neamodificat %4 · NVRAM +%5/-%6/modificat %7 · diferențe în linia serială %8 · marcatori +%9/-%10 · firmware modificat: %11
+%12</translation>
+        </message>
+        <message>
+            <source>Compiled from bundled owner-authored sources with the validated freestanding UEFI toolchain; recorded in workspace build manifests.</source>
+            <translation>Compilat din surse proprietare asamblate, folosind toolchain-ul UEFI validat freestanding; înregistrat în manifesturile de construcție ale workspace-ului.</translation>
+        </message>
+        <message>
+            <source>Correlate static → runtime</source>
+            <translation>Corelare statică → runtime</translation>
+        </message>
+        <message>
+            <source>Correlation error: %1</source>
+            <translation>Eroare de corelare: %1</translation>
+        </message>
+        <message>
+            <source>Correlation: %1 static / %2 runtime ACPI table(s), %3 header match(es), %4 evidence edge(s). %5</source>
+            <translation>Corelare: %1 tabel(e) ACPI static / %2 tabel(e) runtime ACPI, %3 potrivire(ri) a header-ului, %4 margini de dovezi. %5</translation>
+        </message>
+        <message>
+            <source>Create profile</source>
+            <translation>Creează profil</translation>
+        </message>
+        <message>
+            <source>Default workspace</source>
+            <translation>Workspace implicit</translation>
+        </message>
+        <message>
+            <source>Dossier JSON path to inspect (untrusted import validation)</source>
+            <translation>Cale JSON a dossiului pentru inspecție (validare neîncredită de import)</translation>
+        </message>
+        <message>
+            <source>Dossier error: %1</source>
+            <translation>Eroare a dossiului: %1</translation>
+        </message>
+        <message>
+            <source>Dossier output JSON path</source>
+            <translation>Cale JSON pentru rezultatele dosarului</translation>
+        </message>
+        <message>
+            <source>Dossier title</source>
+            <translation>Titlu dosar</translation>
+        </message>
+        <message>
+            <source>Dossier validated: %1 experiment(s), %2 evidence, %3 comparison(s), %4 observations, %5 bytes; no firmware bytes or private keys.</source>
+            <translation>Dosar validat: %1 experiment(e), %2 dovezi, %3 comparații, %4 observații, %5 octeți; fără octeți de firmware sau chei private.</translation>
+        </message>
+        <message>
+            <source>Dossiers are metadata/evidence-only investigation bundles with an added laboratoryObservation extension; imports are validated structurally and never executed.</source>
+            <translation>Dosarele sunt pachete de investigație doar cu metadate/dovezi cu o extensie laboratoryObservation adăugată; importurile sunt validate structural și nu sunt niciodată executate.</translation>
+        </message>
+        <message>
+            <source>EDK II OVMF BUILD WORKFLOW</source>
+            <translation>EDK II OVMF WORKFLOW DE CONSTRUCȚIE</translation>
+        </message>
+        <message>
+            <source>EDK II SOURCE TREES</source>
+            <translation>ARBORE SURSE EDK II</translation>
+        </message>
+        <message>
+            <source>EXPERIMENT COMPARISON</source>
+            <translation>COMPARAȚIE EXPERIMENT</translation>
+        </message>
+        <message>
+            <source>Error: %1</source>
+            <translation>Eroare: %1</translation>
+        </message>
+        <message>
+            <source>Existing research corpus directory</source>
+            <translation>Directorul corpului de cercetare existent</translation>
+        </message>
+        <message>
+            <source>Expected FSLAB marker(s), comma-separated</source>
+            <translation>Marcatori FSLAB așteptați, separați prin virgulă</translation>
+        </message>
+        <message>
+            <source>Experiment</source>
+            <translation>Experiment</translation>
+        </message>
+        <message>
+            <source>Experimental firmware workflow: register trusted EDK II source → build/validate artifacts → statically analyze the artifact → isolate an experiment profile → run &amp; capture evidence → correlate static/runtime → compare variants → export a reproducible dossier. Physical firmware development and flashing are out of scope.</source>
+            <translation>Flux de lucru experimental cu firmware: înregistrează surse EDK II de încredere → construiește/validează artefacte → analizează static artefactul → izolează un profil de experiment → rulează &amp; captează dovezi → corelează analiza statică/în timp real → compară variante → exportă o doteză reproductibilă. Dezvoltarea fizică a firmware-ului și flash-area sunt în afara scopului.</translation>
+        </message>
+        <message>
+            <source>Explicit trust reason (required for user-supplied OVMF)</source>
+            <translation>Motiv explicit de încredere (obligatoriu pentru OVMF furnizat de utilizator)</translation>
+        </message>
+        <message>
+            <source>Explicit user trust for non-system OVMF</source>
+            <translation>Încredere explicită a utilizatorului pentru OVMF non-sistem</translation>
+        </message>
+        <message>
+            <source>Export laboratory dossier</source>
+            <translation>Exportă dosarul laboratorului</translation>
+        </message>
+        <message>
+            <source>Export observation</source>
+            <translation>Exportă observație</translation>
+        </message>
+        <message>
+            <source>Guest-reported memory map: %1 descriptor(s), %2 overlap(s), %3 malformed, covered pages %4 (virtual guest addresses only).</source>
+            <translation>Harta memoriei raportată de utilizator: %1 descriitor(i), %2 suprapunere(ori), %3 defectuoasă, pagini acoperite %4 (adresele invitatului virtual numai).</translation>
+        </message>
+        <message>
+            <source>ISOLATED VIRTUAL UEFI RESEARCH LABORATORY</source>
+            <translation>LABORATORIU DE CERCETARE UEFI VIRTUAL IZOLAT</translation>
+        </message>
+        <message>
+            <source>ISOLATION POLICY</source>
+            <translation>POLITICA DE IZOLARE</translation>
+        </message>
+        <message>
+            <source>Index result metadata into corpus</source>
+            <translation>Metadate ale rezultatului indexat în corpus</translation>
+        </message>
+        <message>
+            <source>Inspect dossier</source>
+            <translation>Inspectează dosarul</translation>
+        </message>
+        <message>
+            <source>Isolated virtual NVRAM diff (active variables; value bytes omitted)</source>
+            <translation>Diferență virtuală NVRAM izolat (variabile active; bytes de valoare omise)</translation>
+        </message>
+        <message>
+            <source>LABORATORY STATUS</source>
+            <translation>STARE LABORATOR</translation>
+        </message>
+        <message>
+            <source>LIVE EXPERIMENT &amp; SERIAL CONSOLE</source>
+            <translation>EXPERIMENT LIVE ȘI CONSOLA SERIALĂ</translation>
+        </message>
+        <message>
+            <source>Laboratory workspace directory (created on demand)</source>
+            <translation>Directorul spațiului de lucru de laborator (creat la cerere)</translation>
+        </message>
+        <message>
+            <source>Left / base result JSON</source>
+            <translation>JSON rezultat stâng/de bază</translation>
+        </message>
+        <message>
+            <source>Load profile</source>
+            <translation>Încarcă profil</translation>
+        </message>
+        <message>
+            <source>Load result</source>
+            <translation>Încarcă rezultate</translation>
+        </message>
+        <message>
+            <source>MANAGED TOOL CAPABILITIES</source>
+            <translation>CAPACITĂȚI ALE UNUI INSTRUMENT GESTIONAT</translation>
+        </message>
+        <message>
+            <source>Machine (q35)</source>
+            <translation>Mașină (q35)</translation>
+        </message>
+        <message>
+            <source>Managed QEMU, trusted OVMF, owner-authored UEFI laboratory applications, isolated experiments, QMP/serial evidence, virtual NVRAM/ACPI/SMBIOS observations, static-to-runtime correlation and reproducible dossiers. Proprietary or untrusted firmware is never executed and host firmware is never accessed.</source>
+            <translation>QEMU gestionat, OVMF de încredere, aplicații UEFI de laborator create de proprietar, experimente izolate, QMP/dovezi seriale, observații NVRAM/ACPI/SMBIOS virtuale, corelație din static în runtime și dosare reproductibile. Firmware-ul propriu sau neîncrezător nu este executat și firmware-ul gazdă nu este accesat.</translation>
+        </message>
+        <message>
+            <source>Memory MiB</source>
+            <translation>MiB memorie</translation>
+        </message>
+        <message>
+            <source>No comparison loaded. Equal observed output never proves complete behavioral equivalence.</source>
+            <translation>Nicio comparație încărcată. Echivalența comportamentală completă niciodată nu dovedește egalitate observată.</translation>
+        </message>
+        <message>
+            <source>No guest network, no physical/USB passthrough, no host block devices, no host filesystem sharing, no host EFI variable access, no privileged QEMU. Only trusted OVMF and owner-authored workspace-built applications are allowed. Virtualization is not presented as an absolute boundary.</source>
+            <translation>Nici o rețea de invitat, nici passthrough fizic/USB, nici dispozitive de blocare a gazdei, nici partajare a sistemului de fișiere al gazdei, nici acces la variabilele EFI ale gazdei, nici QEMU cu privilegii. Sunt permise doar OVMF de încredere și aplicații construite de spațiul de lucru de către proprietar. Virtualizarea nu este prezentată ca o frontieră absolută.</translation>
+        </message>
+        <message>
+            <source>No laboratory operation yet. Refresh tools to discover QEMU, OVMF and the EDK II toolchain.</source>
+            <translation>Nicio operație de laborator efectuată până în prezent. Refreshează instrumentele pentru a descoperi QEMU, OVMF și lanțul de instrumente EDK II.</translation>
+        </message>
+        <message>
+            <source>No static-to-runtime correlation loaded.</source>
+            <translation>Nicio corelație din static în runtime încărcată.</translation>
+        </message>
+        <message>
+            <source>No validated profile loaded. Codes/vars default to trusted system OVMF; workspace-built applications are required.</source>
+            <translation>Nu a fost încărcat un profil validat. Codurile/variabilele utilizează valorile implicite pentru un sistem de încredere OVMF; aplicațiile create în spațiul de lucru sunt necesare.</translation>
+        </message>
+        <message>
+            <source>OVMF code artifact</source>
+            <translation>Artefact OVMF</translation>
+        </message>
+        <message>
+            <source>OVMF variable-store template</source>
+            <translation>Șablon de stocare variabile OVMF</translation>
+        </message>
+        <message>
+            <source>OWNER-AUTHORED UEFI LABORATORY APPLICATIONS</source>
+            <translation>APLICAȚII DE LABORATOR UEFI AUTORIZATE DE PROPRIETAR</translation>
+        </message>
+        <message>
+            <source>Observation export JSON path</source>
+            <translation>Cale JSON pentru exportul observațiilor</translation>
+        </message>
+        <message>
+            <source>Observations</source>
+            <translation>Observații</translation>
+        </message>
+        <message>
+            <source>Pause</source>
+            <translation>Pauză</translation>
+        </message>
+        <message>
+            <source>Profile JSON file path</source>
+            <translation>Cale către fișier JSON de profil</translation>
+        </message>
+        <message>
+            <source>Profile error: %1</source>
+            <translation>Eroare de profil: %1</translation>
+        </message>
+        <message>
+            <source>Profile id</source>
+            <translation>ID-ul profilului</translation>
+        </message>
+        <message>
+            <source>Profile name</source>
+            <translation>Numele profilului</translation>
+        </message>
+        <message>
+            <source>Profile: %1 · trust %2 · app %3 · machine %4/%5 · %6 CPU · %7 MiB · timeout %8 ms · expected %9</source>
+            <translation>Profil: %1 · încredere %2 · aplicație %3 · mașină %4/%5 · %6 CPU · %7 MiB · timeout %8 ms · așteptat %9</translation>
+        </message>
+        <message>
+            <source>QEMU %1
+Acceleration: %2
+QMP: %3 · software emulation: %4 · seccomp sandbox: %5
+KVM device present: %6</source>
+            <translation>QEMU %1
+Accelerare: %2
+QMP: %3 · simulare software: %4 · sandbox seccomp: %5
+Prezență dispozitiv KVM: %6</translation>
+        </message>
+        <message>
+            <source>QEMU has not been verified yet. Static firmware analysis remains fully available without it.</source>
+            <translation>QEMU nu a fost verificat încă. Analiza statică a firmware-ului rămâne complet disponibilă fără el.</translation>
+        </message>
+        <message>
+            <source>QMP events (tool-reported)</source>
+            <translation>Evenimente QMP (raportate de instrument)</translation>
+        </message>
+        <message>
+            <source>REPRODUCIBLE LABORATORY DOSSIER &amp; CORPUS</source>
+            <translation>DOSAR ȘI CORP DE PROBE REPLICABILE ÎN LABORATOR</translation>
+        </message>
+        <message>
+            <source>Recorded experiment-result.json path</source>
+            <translation>Calea înregistrată a fișierului experiment-result.json</translation>
+        </message>
+        <message>
+            <source>Recover orphans</source>
+            <translation>Recuperare orfani</translation>
+        </message>
+        <message>
+            <source>Refresh tools</source>
+            <translation>Reîncarcă instrumentele</translation>
+        </message>
+        <message>
+            <source>Register source</source>
+            <translation>Înregistrează sursa</translation>
+        </message>
+        <message>
+            <source>Registered EDK II source path (requires prebuilt BaseTools in that tree)</source>
+            <translation>Calea sursei EDK II înregistrate (necesită BaseTools preconstruite în acel arbore)</translation>
+        </message>
+        <message>
+            <source>Research note (untrusted text)</source>
+            <translation>Notă de cercetare (text neîncrezător)</translation>
+        </message>
+        <message>
+            <source>Resume</source>
+            <translation>Continuă</translation>
+        </message>
+        <message>
+            <source>Right / variant result JSON</source>
+            <translation>Rezultat JSON/variant dreapta</translation>
+        </message>
+        <message>
+            <source>Run isolated experiment</source>
+            <translation>Rulează experiment izolat</translation>
+        </message>
+        <message>
+            <source>Runtime ACPI table headers</source>
+            <translation>Capsele de antet ACPI runtime</translation>
+        </message>
+        <message>
+            <source>Runtime SMBIOS structures (guest virtual hardware metadata)</source>
+            <translation>Structuri SMBIOS runtime (metadate hardware virtual guest)</translation>
+        </message>
+        <message>
+            <source>Source repository URL</source>
+            <translation>URL-ul depozitului surselor</translation>
+        </message>
+        <message>
+            <source>State: %1 · elapsed %2 ms · markers %3 · serial %4 bytes%5</source>
+            <translation>Stare: %1 · timpul scurs %2 ms · marcatori %3 · serial %4 octeți%5</translation>
+        </message>
+        <message>
+            <source>Static firmware artifact to correlate / include in dossier</source>
+            <translation>Artefact firmware static pentru a corela/include în dosar</translation>
+        </message>
+        <message>
+            <source>TRUSTED OVMF CATALOG</source>
+            <translation>CATEDRAOVMF ÎNCREDEREA</translation>
+        </message>
+        <message>
+            <source>Timeout ms</source>
+            <translation>Timeout ms</translation>
+        </message>
+        <message>
+            <source>Tools &amp; Build</source>
+            <translation>Unelte &amp; Construire</translation>
+        </message>
+        <message>
+            <source>VALIDATED EXPERIMENT PROFILE</source>
+            <translation>PROFIL VALIDAT AL EXPERIMENTULUI</translation>
+        </message>
+        <message>
+            <source>Virtual Firmware Lab</source>
+            <translation>Laboratorul Virtual Firmware</translation>
+        </message>
+        <message>
+            <source>WORKSPACE</source>
+            <translation>LUCRĂRI</translation>
+        </message>
+        <message>
+            <source>available</source>
+            <translation>disponibil</translation>
+        </message>
+        <message>
+            <source>idle</source>
+            <translation>inactiv</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>unavailable</source>
+            <translation>necesar (nu utilizat implicit)</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>da</translation>
+        </message>
+        <message>
+            <source>yes (not used by default)</source>
+            <translation>da (nu este utilizat implicit)</translation>
+        </message>
+        <message>
+            <source>Direct EFI</source>
+            <translation>EFI Direct</translation>
+        </message>
+        <message>
+            <source>Profile: %1 · trust %2 · app %3 · entry %4 · machine %5/%6 · %7 CPU · %8 MiB · timeout %9 ms · expected %10</source>
+            <translation>Profil: %1 · încredere %2 · aplicație %3 · intrare %4 · mașină %5/%6 · %7 CPU · %8 MiB · timeout %9 ms · așteptat %10</translation>
+        </message>
+        <message>
+            <source>UEFI Shell lab app</source>
+            <translation>Aplicație Shell UEFI</translation>
+        </message>
+    </context>
+    <context>
+        <name>Laboratory</name>
+        <message>
+            <source>--corpus DIR and --result FILE are required.</source>
+            <translation>--corpus DIR și --result FILE sunt obligatorii.</translation>
+        </message>
+        <message>
+            <source>--experiment ID is required for lab logs.</source>
+            <translation>--experiment ID este necesar pentru jurnalele de laborator.</translation>
+        </message>
+        <message>
+            <source>--firmware FILE is required.</source>
+            <translation>--firmware FILE este obligatoriu.</translation>
+        </message>
+        <message>
+            <source>--result FILE is required for static-to-runtime correlation.</source>
+            <translation>--result FILE este necesar pentru corelația static-la-runtime.</translation>
+        </message>
+        <message>
+            <source>--source EDK2_SOURCE_DIR is required for --kind ovmf.</source>
+            <translation>--source EDK2_SOURCE_DIR este necesară pentru --kind ovmf.</translation>
+        </message>
+        <message>
+            <source>--trust-user-firmware requires a non-empty explicit trust reason via --trust-firmware REASON.</source>
+            <translation>--trust-user-firmware necesită un motiv explicit de încredere nelipsă prin intermediul --trust-firmware REASON.</translation>
+        </message>
+        <message>
+            <source>--workspace DIR is required for laboratory builds.</source>
+            <translation>--workspace DIR este necesar pentru compilări de laborator.</translation>
+        </message>
+        <message>
+            <source>--workspace DIR is required for laboratory experiments.</source>
+            <translation>--workspace DIR este necesară pentru experimente de laborator.</translation>
+        </message>
+        <message>
+            <source>--workspace DIR is required.</source>
+            <translation>--workspace DIR este obligatoriu.</translation>
+        </message>
+        <message>
+            <source>A laboratory dossier requires at least one experiment result.</source>
+            <translation>Un dosar de laborator necesită cel puțin un rezultat de experiment.</translation>
+        </message>
+        <message>
+            <source>A laboratory workspace directory is required.</source>
+            <translation>Un director de laborator workspace este necesar.</translation>
+        </message>
+        <message>
+            <source>ACPICA/AML namespace analysis failed; static ACPI headers remain available.</source>
+            <translation>Analiza namespace ACPICA/AML a eșuat; header-ele ACPI statice rămân disponibile.</translation>
+        </message>
+        <message>
+            <source>ACPICA/AML static namespace model was truncated; counts are lower bounds.</source>
+            <translation>Modelul de spațiu de nume static ACPICA/AML a fost tăiat; numărătoarele sunt limite inferioare.</translation>
+        </message>
+        <message>
+            <source>AI or manual interpretations are not included in this dossier; all fields are bounded evidence metadata and must be treated as untrusted on import.</source>
+            <translation>Interpretările automate sau manuale nu sunt incluse în acest dosar; toate câmpurile sunt metadata cu dovezi limitate și trebuie tratate ca fiind nesigure la import.</translation>
+        </message>
+        <message>
+            <source>Acceleration backend '%1' is not advertised by the detected QEMU.</source>
+            <translation>Backend-ul de accelerare '%1' nu este promovat de QEMU detectat.</translation>
+        </message>
+        <message>
+            <source>Application image SHA-256 does not match the experiment profile.</source>
+            <translation>SHA-256 al imaginii aplicației nu corespunde profilului experimentului.</translation>
+        </message>
+        <message>
+            <source>Application path is empty, too long or contains unsupported comma/control characters.</source>
+            <translation>Calea aplicației este goală, prea lungă sau conține caractere de ghilimele/control nesupPortate.</translation>
+        </message>
+        <message>
+            <source>Application paths must be absolute.</source>
+            <translation>Cările aplicațiilor trebuie să fie absolute.</translation>
+        </message>
+        <message>
+            <source>Artifact '%1' does not have the expected OVMF firmware-volume size/marker structure; it is not accepted as trusted OVMF code.</source>
+            <translation>Artefactul '%1' nu are dimensiunea/structura markerului așteptată a volumului OVMF firmware; nu este acceptat ca cod OVMF de încredere.</translation>
+        </message>
+        <message>
+            <source>Artifact '%1' has static format '%2', not a standalone firmware volume; capsules/vendor containers are rejected for laboratory execution.</source>
+            <translation>Artefactul '%1' are format static '%2', nu un volum de firmware independent; capsulele/containerele vendor sunt respinse pentru execuție în laborator.</translation>
+        </message>
+        <message>
+            <source>Artifact hashes are identical but recorded source/toolchain/profile metadata differs; inspect metadata differences before claiming reproducibility.</source>
+            <translation>Hash-urile artefactului sunt identice, dar metadata-ul sursă/toolchain/profil diferit înregistrat; inspectați diferențele de metadata înainte de a revendica reproductibilitatea.</translation>
+        </message>
+        <message>
+            <source>Artifact hashes differ or artifact sets differ; recorded differences are listed above and further investigation is required.</source>
+            <translation>Hash-urile artefactului diferă sau seturile de artifacte diferă; diferențele înregistrate sunt listate mai sus și este necesară o investigație suplimentară.</translation>
+        </message>
+        <message>
+            <source>Artifact is outside the laboratory workspace build directory and cannot be trusted by workspace manifest.</source>
+            <translation>Artefactul se află în afara directorului de construcții al laboratorului și nu poate fi încrezător de manifestul de lucru al laboratorului.</translation>
+        </message>
+        <message>
+            <source>Artifact manifest schema is unsupported: %1</source>
+            <translation>Schema manifestului artefactului este nesupPortată: %1</translation>
+        </message>
+        <message>
+            <source>Both build manifests must be valid/completed before comparison.</source>
+            <translation>Ambele manifesturi de construire trebuie să fie valide/completate înainte de comparare.</translation>
+        </message>
+        <message>
+            <source>Both experiment results must be valid and complete before comparison.</source>
+            <translation>Ambele rezultate ale experimentului trebuie să fie valide și complete înainte de comparare.</translation>
+        </message>
+        <message>
+            <source>Build %1 completed: %2 artifact(s), primary %3 SHA-256 %4.</source>
+            <translation>Construcția %1 a fost finalizată: %2 artefact(uri), principalul SHA-256 %3 este %4.</translation>
+        </message>
+        <message>
+            <source>Build comparison checks recorded source/toolchain metadata and artifact SHA-256 values only. Equal builds under equivalent conditions are reproducible observations, not a guarantee for other hosts or configurations.</source>
+            <translation>Verificările de comparație a construcțiilor înregistrează metadatele sursei/toolchain și valorile SHA-256 ale artefactelor. Construcțiile egale în condiții echivalente sunt observații reproductibile, nu un garanție pentru alte mașini sau configurații.</translation>
+        </message>
+        <message>
+            <source>Build outputs come from a locally registered EDK II tree; FirmwareScope records source commit, configuration, tool versions and artifact hashes but does not certify upstream provenance.</source>
+            <translation>Ieșirile de construire provin dintr-un arbore EDK II înregistrat local; FirmwareScope înregistrează comiterea sursei, configurația, versiunile instrumentelor și hash-urile artefactelor, dar nu certifică proveniența upstream.</translation>
+        </message>
+        <message>
+            <source>Build variant/profile differs.</source>
+            <translation>Varianta/profilul construcției diferă.</translation>
+        </message>
+        <message>
+            <source>Built artifact %1</source>
+            <translation>Artefact construit %1</translation>
+        </message>
+        <message>
+            <source>Built from bundled owner-authored FirmwareScope lab/uefi sources; source digest %1.</source>
+            <translation>Construit din sursele FirmwareScope de laborator/UEFI proprietare ambalate; digest al sursei %1.</translation>
+        </message>
+        <message>
+            <source>Built from registered EDK II source commit %1 (%2 %3) with %4; copied into workspace build artifacts.</source>
+            <translation>Construit din comiterea de surse EDK II înregistrată %1 (%2 %3) cu %4; copiat în artefactele de construire ale spațiului de lucru.</translation>
+        </message>
+        <message>
+            <source>Built lab applications are trusted only as controlled laboratory fixtures and are never executed on physical hardware by FirmwareScope.</source>
+            <translation>Aplicațiile de laborator construite sunt considerate de încredere doar ca fixture-uri controlate din laborator și nu sunt niciodată executate pe hardware fizic de FirmwareScope.</translation>
+        </message>
+        <message>
+            <source>CPU model '%1' is not advertised by the detected QEMU.</source>
+            <translation>Modelul CPU '%1' nu este publicat de QEMU detectat.</translation>
+        </message>
+        <message>
+            <source>Cancelled verified laboratory QEMU process for experiment %1.</source>
+            <translation>A fost anulat procesul QEMU verificat de laborator pentru experimentul %1.</translation>
+        </message>
+        <message>
+            <source>Cannot connect to QMP socket '%1': %2</source>
+            <translation>Nu se poate conecta la socketul QMP '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot create EDK II build workspace directory.</source>
+            <translation>Nu se poate crea directorul de lucru EDK II build.</translation>
+        </message>
+        <message>
+            <source>Cannot create build directory.</source>
+            <translation>Nu se poate crea directorul de construire.</translation>
+        </message>
+        <message>
+            <source>Cannot create isolated experiment directory: %1</source>
+            <translation>Nu se poate crea directorul de experiment izolat: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create isolated serial log file.</source>
+            <translation>Nu se poate crea fișierul de jurnal serial izolat.</translation>
+        </message>
+        <message>
+            <source>Cannot create laboratory source registry directory.</source>
+            <translation>Nu se poate crea directorul de înregistrare a sursei de laborator.</translation>
+        </message>
+        <message>
+            <source>Cannot create laboratory workspace experiment directory.</source>
+            <translation>Nu se poate crea directorul de experiment al spațiului de lucru de laborator.</translation>
+        </message>
+        <message>
+            <source>Cannot create laboratory workspace: %1</source>
+            <translation>Nu se poate crea spațiul de lucru de laborator: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create temporary output file in '%1': %2</source>
+            <translation>Nu se poate crea fișierul de ieșire temporar în '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot execute QEMU --version: %1</source>
+            <translation>Nu se poate executa QEMU --version: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open file '%1': %2</source>
+            <translation>Nu se poate deschide fișierul '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot open firmware artifact read-only.</source>
+            <translation>Nu se poate deschide artefactul firmware read-only.</translation>
+        </message>
+        <message>
+            <source>Cannot open firmware artifact read-only: %1</source>
+            <translation>Nu se poate deschide artefactul firmware ca fiind de numai citire: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open isolated serial log for reading.</source>
+            <translation>Nu se poate deschide jurnalul serial izolat pentru citire.</translation>
+        </message>
+        <message>
+            <source>Cannot open regular file '%1': %2</source>
+            <translation>Nu se poate deschide fișierul obișnuit '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot persist experiment result file: %1</source>
+            <translation>Nu se poate persista fișierul rezultat experiment: %1</translation>
+        </message>
+        <message>
+            <source>Cannot prepare laboratory build workspace.</source>
+            <translation>Nu se poate pregăti spațiul de lucru pentru build-ul laboratorului.</translation>
+        </message>
+        <message>
+            <source>Cannot publish EDK II build manifest.</source>
+            <translation>Nu se poate publica manifestul de build EDK II.</translation>
+        </message>
+        <message>
+            <source>Cannot publish build manifest without overwriting an existing manifest.</source>
+            <translation>Nu se poate publica manifestul de build fără a suprascrie un manifest existent.</translation>
+        </message>
+        <message>
+            <source>Cannot publish output file '%1': %2</source>
+            <translation>Nu se poate publica fișierul de ieșire '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot publish output file without overwriting '%1': %2</source>
+            <translation>Nu se poate publica fișierul de ieșire fără a suprascrie '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot read QMP greeting: %1</source>
+            <translation>Nu se poate citi salutarea QMP: %1</translation>
+        </message>
+        <message>
+            <source>Cannot read bundled laboratory resource '%1'.</source>
+            <translation>Nu se poate citi resursa laboratorului ambalată '%1'.</translation>
+        </message>
+        <message>
+            <source>Cannot read file '%1': %2</source>
+            <translation>Nu se poate citi fișierul '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot stage laboratory source '%1'.</source>
+            <translation>Nu se poate stoca sursa de laborator '%1'.</translation>
+        </message>
+        <message>
+            <source>Cannot stat file '%1': %2</source>
+            <translation>Nu se poate accesa fișierul '%1': %2</translation>
+        </message>
+        <message>
+            <source>Cannot validate firmware container format: %1</source>
+            <translation>Formatul containerului firmware nu poate fi validat: %1</translation>
+        </message>
+        <message>
+            <source>Cannot validate static firmware container format.</source>
+            <translation>Formatul containerului firmware static nu poate fi validat.</translation>
+        </message>
+        <message>
+            <source>Cannot write QMP command: %1</source>
+            <translation>Nu se poate scrie comanda QMP: %1</translation>
+        </message>
+        <message>
+            <source>Cannot write temporary output file: %1</source>
+            <translation>Nu se poate scrie fișierul de ieșire temporar: %1</translation>
+        </message>
+        <message>
+            <source>Capturing isolated laboratory console and QMP events.</source>
+            <translation>Capturarea consolei de laborator izolată și a evenimentelor QMP.</translation>
+        </message>
+        <message>
+            <source>Cloned profile to %1.</source>
+            <translation>Profilul clonaț în '%1'.</translation>
+        </message>
+        <message>
+            <source>Comparison reports differences in bounded recorded observations only. Equal observed output does not prove complete behavioral equivalence, security equivalence or absence of unobserved code paths.</source>
+            <translation>Rapoartele de comparare indică diferențe doar în observațiile înregistrate limitate. Echivalenta egală a ieșirii nu dovedește echivalenta completă de comportament, echivalenta de securitate sau absența căilor de cod neobservate.</translation>
+        </message>
+        <message>
+            <source>Detected QEMU does not advertise the required QMP interface.</source>
+            <translation>Detectat QEMU nu publică interfața QMP necesară.</translation>
+        </message>
+        <message>
+            <source>Directory entry overflow while building FAT ESP image.</source>
+            <translation>Supraîncărcare a intrării din director la construirea imaginii FAT ESP.</translation>
+        </message>
+        <message>
+            <source>EDK II BaseTools are not built in the registered source tree. Build BaseTools in that authorized tree first; FirmwareScope does not modify unrelated sources or download toolchains.</source>
+            <translation>Instrumentele EDK II BaseTools nu sunt construite în arborele surse înregistrat. Construiți instrumentele BaseTools în acel arbore autorizat; FirmwareScope nu modifică sursele necorelate sau lanțurile de instrumente.</translation>
+        </message>
+        <message>
+            <source>EDK II OVMF build completed and artifacts were copied to the laboratory workspace.</source>
+            <translation>Construcția EDK II OVMF s-a finalizat și artefactele au fost copiate în spațiul de lucru din laborator.</translation>
+        </message>
+        <message>
+            <source>EDK II OVMF build failed with exit code %1. See build log.</source>
+            <translation>Construcția EDK II OVMF a eșuat cu codul de ieșire %1. Consultați jurnalul de construire.</translation>
+        </message>
+        <message>
+            <source>EDK II OVMF build timed out.</source>
+            <translation>Construcția EDK II OVMF a expirat.</translation>
+        </message>
+        <message>
+            <source>EDK II OVMF build was cancelled.</source>
+            <translation>Construcția EDK II OVMF a fost anulată.</translation>
+        </message>
+        <message>
+            <source>EDK II architecture/toolchain tokens are invalid.</source>
+            <translation>Tokenii arhitecturii/toolchain-ului EDK II sunt invalizi.</translation>
+        </message>
+        <message>
+            <source>EDK II build completed but expected OVMF_CODE.fd/OVMF_VARS.fd artifacts were not found under Build/OvmfX64.</source>
+            <translation>Construcția EDK II s-a finalizat, dar artefactele așteptate OVMF_CODE.fd/OVMF_VARS.fd nu au fost găsite sub Build/OvmfX64.</translation>
+        </message>
+        <message>
+            <source>EDK II build toolchain is incomplete (requires gcc, g++, make, python3, nasm, iasl and a valid registered source tree).</source>
+            <translation>Toolchain-ul de construire EDK II este incomplet (necesită gcc, g++, make, python3, nasm, iasl și un arbore sursă valid înregistrat).</translation>
+        </message>
+        <message>
+            <source>EDK II source path is empty.</source>
+            <translation>Calea sursă EDK II este goală.</translation>
+        </message>
+        <message>
+            <source>EDK II source path is not an existing directory: %1</source>
+            <translation>Calea sursă EDK II nu este un director existent: %1</translation>
+        </message>
+        <message>
+            <source>EDK II source tree had pre-existing local modifications; build outputs are tied to the recorded commit plus dirty-tree caveat.</source>
+            <translation>Arborele sursă EDK II avea modificări locale preexistente; ieșirile de construire sunt legate de commit-ul înregistrat plus avertismentul dirty-tree.</translation>
+        </message>
+        <message>
+            <source>EDK II source tree is missing required entry '%1'.</source>
+            <translation>Arborele sursă EDK II lipsește intrarea necesară '%1'.</translation>
+        </message>
+        <message>
+            <source>EDK II source tree state is invalid.</source>
+            <translation>Starea arborelui sursă EDK II este invalidă.</translation>
+        </message>
+        <message>
+            <source>Entry mode must be direct_efi or shell_lab_app.</source>
+            <translation>Modul de acces trebuie să fie direct_efi sau shell_lab_app.</translation>
+        </message>
+        <message>
+            <source>Environmental/configuration differences present: %1. Interpret behavioral differences in that context.</source>
+            <translation>Diferențe ambientale/de configurare prezente: %1. Interpretați diferențele de comportament în acel context.</translation>
+        </message>
+        <message>
+            <source>Expected completion markers were missing; execution is incomplete verification.</source>
+            <translation>Markerii așteptați de finalizare au lipsit; execuția este incomplet verificată.</translation>
+        </message>
+        <message>
+            <source>Expected laboratory marker(s) were not observed: %1</source>
+            <translation>Markerul/markerii de laborator așteptat(e) nu au fost observate: %1</translation>
+        </message>
+        <message>
+            <source>Expected laboratory markers observed</source>
+            <translation>Markerii de laborator așteptați au fost observați</translation>
+        </message>
+        <message>
+            <source>Expected marker '%1' must start with FSLAB: and be at most 160 characters.</source>
+            <translation>Markerul așteptat '%1' trebuie să înceapă cu FSLAB și să aibă cel mult 160 de caractere.</translation>
+        </message>
+        <message>
+            <source>Expected marker contains non-printable characters.</source>
+            <translation>Markerul/markerii conțin caractere neprintabile.</translation>
+        </message>
+        <message>
+            <source>Expected marker(s) were not observed in experiment '%1': %2</source>
+            <translation>Markerul/markerii așteptați nu au fost observați în experimentul '%1': %2</translation>
+        </message>
+        <message>
+            <source>Experiment %1 state=%2</source>
+            <translation>Experiment %1 stare=%2</translation>
+        </message>
+        <message>
+            <source>Experiment %1 state=%2 ok=%3</source>
+            <translation>Experiment %1 stare=%2 ok=%3</translation>
+        </message>
+        <message>
+            <source>Experiment %1 state=%2 ok=%3 markers=%4/%5 duration=%6ms serial=%7 bytes</source>
+            <translation>Starea experimentului %1 = %2 OK = %3 Markerii = %4/%5 Durată = %6ms Serial = %7 Bytes</translation>
+        </message>
+        <message>
+            <source>Experiment '%1' completed observed marker checks with %2 expected marker(s).</source>
+            <translation>'Experimentul '%1' s-a încheiat cu verificările markerilor observați folosind %2 marker(e) așteptate.</translation>
+        </message>
+        <message>
+            <source>Experiment '%1' has no recorded result or state file.</source>
+            <translation>Experiența '%1' nu are un rezultat sau fișier de stare înregistrat.</translation>
+        </message>
+        <message>
+            <source>Experiment '%1' state %2, QEMU %3, markers %4/%5 found, %6 serial byte(s).</source>
+            <translation>Starea experienței '%1' este %2, QEMU %3, au fost găsite marcajele %4/%5, %6 octet(e) serializate.</translation>
+        </message>
+        <message>
+            <source>Experiment cancelled before QEMU start.</source>
+            <translation>Experiența a fost anulată înainte de pornirea QEMU.</translation>
+        </message>
+        <message>
+            <source>Experiment cancelled.</source>
+            <translation>Experiența a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Experiment comparison: %1 ACPI added, %2 removed, %3 changed; NVRAM +%4/-%5/modified %6.</source>
+            <translation>Compararea experiențelor: %1 ACPI adăugat, %2 eliminat, %3 modificat; NVRAM +%4/-%5/modificat %6.</translation>
+        </message>
+        <message>
+            <source>Experiment did not satisfy completion criteria.</source>
+            <translation>Experiența nu și-a satisfăcut criteriile de finalizare.</translation>
+        </message>
+        <message>
+            <source>Experiment profile requires 1 to 16 expected typed output markers.</source>
+            <translation>Profilul experienței necesită între 1 și 16 marcaje de ieșire tipizate așteptate.</translation>
+        </message>
+        <message>
+            <source>Experiment result has no recorded serial log path.</source>
+            <translation>Rezultatul experienței nu are un traseu de jurnal serial înregistrat.</translation>
+        </message>
+        <message>
+            <source>Experiment timed out after %1 ms before all expected markers were observed.</source>
+            <translation>Experiența a depășit timpul maxim după %1 ms înainte ca toate marcajele așteptate să fie observate.</translation>
+        </message>
+        <message>
+            <source>Experiment timed out.</source>
+            <translation>Experiența a depășit timpul maxim.</translation>
+        </message>
+        <message>
+            <source>Experiment timeout must be between 1,000 and 600,000 ms.</source>
+            <translation>Timpul de expirare trebuie să se situeze între 1.000 și 600.000 ms.</translation>
+        </message>
+        <message>
+            <source>Explicit trust requires a non-empty reason via --trust-firmware REASON.</source>
+            <translation>Încrederea explicită necesită un motiv nevid prin --trust-firmware REASON.</translation>
+        </message>
+        <message>
+            <source>Explicitly trusted user OVMF requires a non-empty recorded trust reason.</source>
+            <translation>Utilizatorul OVMF de încredere explicit este necesar să aibă o motivație de încredere înregistrată non-goal.</translation>
+        </message>
+        <message>
+            <source>FAT ESP cluster allocation exceeded computed geometry.</source>
+            <translation>Alocarea clusterelor FAT ESP a depășit geometria calculată.</translation>
+        </message>
+        <message>
+            <source>FAT ESP content exceeds FAT16 cluster limits.</source>
+            <translation>Conținutul FAT ESP depășește limitele clusterelor FAT16.</translation>
+        </message>
+        <message>
+            <source>FAT ESP image exceeds 16-bit sector-count representation.</source>
+            <translation>Imaginea FAT ESP depășește reprezentarea numărului de sectoare de 16 biți.</translation>
+        </message>
+        <message>
+            <source>FAT ESP image requires at least one file.</source>
+            <translation>Imaginea FAT ESP necesită cel puțin un fișier.</translation>
+        </message>
+        <message>
+            <source>FAT ESP output pointer is null.</source>
+            <translation>Punctorul de ieșire FAT este null.</translation>
+        </message>
+        <message>
+            <source>FAT directory name '%1' is not a supported 8.3 name.</source>
+            <translation>Numele directorului FAT '%1' nu este un nume suportat 8.3.</translation>
+        </message>
+        <message>
+            <source>FAT file '%1' is empty or exceeds 32 MiB.</source>
+            <translation>Fișierul FAT '%1' este gol sau depășește 32 MiB.</translation>
+        </message>
+        <message>
+            <source>FAT file name '%1' is not a supported 8.3 name.</source>
+            <translation>Numele fișierului FAT '%1' nu este un nume suportat 8.3.</translation>
+        </message>
+        <message>
+            <source>Failed to compile/link owner-authored UEFI observer application. See build log.</source>
+            <translation>Eșec la compilarea/link-uirea aplicației observator UEFI autorizate de proprietar. Consultați jurnalul de construire.</translation>
+        </message>
+        <message>
+            <source>Failed to compile/link owner-authored hello UEFI application. See build log.</source>
+            <translation>Eșec la compilarea/link-uirea aplicației hello UEFI autorizate de proprietar. Consultați jurnalul de construire.</translation>
+        </message>
+        <message>
+            <source>File '%1' exceeds the %2-byte bound.</source>
+            <translation>Fișierul '%1' depășește limita de %2 byte.</translation>
+        </message>
+        <message>
+            <source>File '%1' grew beyond the %2-byte laboratory bound while being read.</source>
+            <translation>Fișierul '%1' a depășit limita de laborator de %2 biți în timpul citirii.</translation>
+        </message>
+        <message>
+            <source>File '%1' is %2 bytes and exceeds the %3-byte laboratory bound.</source>
+            <translation>Fișierul '%1' are %2 bytes și depășește limita de laborator de %3 biți.</translation>
+        </message>
+        <message>
+            <source>File '%1' is missing, not a regular non-symlink file or exceeds the %2-byte bound.</source>
+            <translation>Fișierul '%1' este lipsă, nu este un fișier obișnuit non-simbolic sau depășește limita de %2 biți.</translation>
+        </message>
+        <message>
+            <source>File path is empty.</source>
+            <translation>Calele fișierelor sunt goale.</translation>
+        </message>
+        <message>
+            <source>Firmware artifact bytes are not embedded in the dossier; only hashes and bounded observation metadata are recorded.</source>
+            <translation>Byte-urile artefactului firmware nu sunt imbricate în dosar; se înregistrează doar hash-uri și metadate de observație limitate.</translation>
+        </message>
+        <message>
+            <source>Firmware artifact format '%1' is not accepted as a trusted laboratory firmware volume.</source>
+            <translation>Formatul artefactului firmware '%1' nu este acceptat ca volum de firmware laborator de încredere.</translation>
+        </message>
+        <message>
+            <source>Firmware code and variable-store template SHA-256 hashes must be 64 hexadecimal characters.</source>
+            <translation>Hash-urile SHA-256 pentru codul firmware și modelul depozitului de variabile trebuie să aibă 64 de caractere hexazecimale.</translation>
+        </message>
+        <message>
+            <source>Firmware code artifact SHA-256 does not match the validated experiment profile.</source>
+            <translation>Hash-ul artefactului codului firmware SHA-256 nu corespunde profilului experimentat validat.</translation>
+        </message>
+        <message>
+            <source>Firmware code artifact is not present in the trusted OVMF catalog with matching path and SHA-256.</source>
+            <translation>Arhetipul de cod al firmware-ului nu se află în catalogul OVMF de încredere cu calea și hash-ul SHA-256 care se potrivesc.</translation>
+        </message>
+        <message>
+            <source>Firmware code changed while preparing the experiment.</source>
+            <translation>Codul firmware-ului s-a modificat în timpul pregătirii experimentului.</translation>
+        </message>
+        <message>
+            <source>Firmware code path is empty, too long or contains unsupported comma/control characters.</source>
+            <translation>Calea codului firmware-ului este goală, prea lungă sau conține caractere de ghilimele/control neacceptate.</translation>
+        </message>
+        <message>
+            <source>Firmware paths in experiment profiles must be absolute.</source>
+            <translation>Cările către firmware-ul din profilurile experimentelor trebuie să fie absolute.</translation>
+        </message>
+        <message>
+            <source>Firmware trust class '%1' is not accepted for execution.</source>
+            <translation>Clasa de încredere a firmware-ului '%1' nu este acceptată pentru execuție.</translation>
+        </message>
+        <message>
+            <source>Firmware trust class is not eligible for laboratory execution.</source>
+            <translation>Clasa de încredere a firmware-ului nu este eligibilă pentru executare în laborator.</translation>
+        </message>
+        <message>
+            <source>Firmware/application artifact identity differs: %1.</source>
+            <translation>Identitatea artefactlui de firmware/aplicație diferă: %1.</translation>
+        </message>
+        <message>
+            <source>FirmwareScope laboratory dossier</source>
+            <translation>Dosar de laborator FirmwareScope</translation>
+        </message>
+        <message>
+            <source>Guest-reported table signature was not found in the bounded static ACPI scan; it may be generated at runtime or reside in an unparsed region.</source>
+            <translation>Semnătura de tabel raportată de oaspeți nu a fost găsită în scanarea statică ACPI limitată; poate fi generată în timpul execuției sau se află într-o regiune neparcursă.</translation>
+        </message>
+        <message>
+            <source>HardwareScope observation export %1</source>
+            <translation>Export HardwareScope al observațiilor %1</translation>
+        </message>
+        <message>
+            <source>Imported laboratory dossiers are treated as untrusted metadata and are never executed automatically.</source>
+            <translation>Dossarele de laborator importate sunt tratate ca metadate nesigure și nu sunt niciodată executate automat.</translation>
+        </message>
+        <message>
+            <source>Incomplete laboratory marker verification</source>
+            <translation>Verificare incompletă a marcatorului de laborator</translation>
+        </message>
+        <message>
+            <source>Indexed laboratory experiment metadata into corpus.</source>
+            <translation>Metadatele experimentelor de laborator indexate în corpus.</translation>
+        </message>
+        <message>
+            <source>Instrumentation events %1</source>
+            <translation>Evenimente de instrumentare %1</translation>
+        </message>
+        <message>
+            <source>Internal dossier validation failed: %1</source>
+            <translation>Validarea internă a dosarului eșuată: %1</translation>
+        </message>
+        <message>
+            <source>Internal laboratory dossier serialization failed.</source>
+            <translation>Serializarea internă a dosarului de laborator a eșuat.</translation>
+        </message>
+        <message>
+            <source>Invalid experiment id or workspace path.</source>
+            <translation>ID de experiment sau cale a spațiului de lucru invalid.</translation>
+        </message>
+        <message>
+            <source>Invalid experiment id.</source>
+            <translation>ID experiment invalid.</translation>
+        </message>
+        <message>
+            <source>Isolated virtual UEFI laboratory experiments using trusted OVMF and owner-authored laboratory applications.</source>
+            <translation>Experimente virtualizate și izolate cu UEFI folosind OVMF de încredere și aplicații de laborator autorizate de proprietar.</translation>
+        </message>
+        <message>
+            <source>Isolated virtual-machine observations do not predict physical hardware behavior, vendor firmware behavior or runtime security state.</source>
+            <translation>Observațiile unor mașini virtuale izolate nu prezic comportamentul hardware-ului fizic, comportamentul firmware-ului vendor sau starea de securitate runtime.</translation>
+        </message>
+        <message>
+            <source>JSON document exceeds the %1-byte bound.</source>
+            <translation>Documentul JSON depășește limita de %1 byte.</translation>
+        </message>
+        <message>
+            <source>JSON document is empty.</source>
+            <translation>Documentul JSON este gol.</translation>
+        </message>
+        <message>
+            <source>Lab application '%1' has no valid PE header.</source>
+            <translation>Aplicația de laborator '%1' nu are un header PE valid.</translation>
+        </message>
+        <message>
+            <source>Lab application '%1' is not a PE/COFF EFI image.</source>
+            <translation>Aplicația de laborator '%1' nu este o imagine EFI PE/COFF.</translation>
+        </message>
+        <message>
+            <source>Lab application '%1' must be a 64-bit PE32+ EFI application (subsystem 10); machine=0x%2 subsystem=%3.</source>
+            <translation>Aplicația de laborator '%1' trebuie să fie o aplicație EFI PE32+ de 64 de biți (subsystem 10); machine=0x%2 subsystem=%3.</translation>
+        </message>
+        <message>
+            <source>Lab application image size is outside the 512-byte to 16 MiB bound.</source>
+            <translation>Dimensiunea imaginii aplicației de laborator este în afara limitei de 512 octeți până la 16 MiB.</translation>
+        </message>
+        <message>
+            <source>Laboratory application %1</source>
+            <translation>Aplicația de laborator %1</translation>
+        </message>
+        <message>
+            <source>Laboratory application SHA-256 is missing or invalid.</source>
+            <translation>SHA-256 aplicației de laborator este lipsă sau invalid.</translation>
+        </message>
+        <message>
+            <source>Laboratory application id is missing or contains unsupported characters.</source>
+            <translation>ID-ul aplicației de laborator este lipsă sau conține caractere neacceptate.</translation>
+        </message>
+        <message>
+            <source>Laboratory application image is empty or outside the 16 MiB bound.</source>
+            <translation>Imaginea aplicației de laborator este goală sau în afara limitei de 16 MiB.</translation>
+        </message>
+        <message>
+            <source>Laboratory application is not backed by a trusted local laboratory build manifest: %1</source>
+            <translation>Aplicația de laborator nu este susținută de un manifest local de construire a laboratorului de încredere: %1</translation>
+        </message>
+        <message>
+            <source>Laboratory build %1 (%2/%3)</source>
+            <translation>Construcția de laborator %1 (%2/%3)</translation>
+        </message>
+        <message>
+            <source>Laboratory build failed.</source>
+            <translation>Construcția de laborator eșuată.</translation>
+        </message>
+        <message>
+            <source>Laboratory build was cancelled before starting.</source>
+            <translation>Construcția de laborator a fost anulată înainte de a începe.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier contains forbidden secret/private-key/firmware-byte field(s): %1</source>
+            <translation>Dosarul de laborator conține câmpuri secrete/private-key/byte de firmware interzise: %1</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier exceeds the 32 MiB bound.</source>
+            <translation>Dosarul de laborator depășește limita de 32 MiB alocată.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier experiment entry %1 is not an object.</source>
+            <translation>Intrarea experimentului din dosarul de laborator %1 nu este un obiect.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier experiment firmware hash is invalid.</source>
+            <translation>Hash-ul firmware-ului experimentului din dosarul de laborator este invalid.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier experiment id is missing or unsafe at index %1.</source>
+            <translation>ID-ul experimentului din dosarul de laborator este absent sau nesigur la indexul %1.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier experiment state is missing.</source>
+            <translation>Starea experimentelor din dosarul de laborator lipsește.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier experiments field is not an array.</source>
+            <translation>Câmpul experimentelor din dosarul de laborator nu este un array.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier is empty or exceeds the 32 MiB bound.</source>
+            <translation>Dosarul de laborator este gol sau depășește limita de 32 MiB alocată.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier is missing the laboratoryObservation extension object.</source>
+            <translation>Dosarul de laborator este lipsă extensia obiectului laboratoryObservation.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier must contain 1 to 64 bounded experiment records.</source>
+            <translation>Dosarul de laborator trebuie să conțină între 1 și 64 de înregistrări de experimente limitate.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier privacy flags claim forbidden payload inclusion.</source>
+            <translation>Dosarul de laborator flaguri de confidențialitate revendică includerea interzisă a încărcăturii utile.</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier research envelope is invalid: %1</source>
+            <translation>Dosarul de laborator cu cerere de cercetare este invalid: %1</translation>
+        </message>
+        <message>
+            <source>Laboratory dossier validated: %1 experiment(s), %2 evidence entries, %3 observation items.</source>
+            <translation>Dosarul de laborator validat: %1 experiment(e), %2 înregistrări de dovezi, %3 elemente de observație.</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment %1 (%2)</source>
+            <translation>Experimentul de laborator %1 (%2)</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment comparison</source>
+            <translation>Compararea experimentului de laborator</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment completed with all expected markers observed.</source>
+            <translation>Experimentul din laborator a fost finalizat cu toate marcajele așteptate observate.</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment ended in state '%1'.</source>
+            <translation>Experimentul din laborator s-a încheiat în starea '%1'.</translation>
+        </message>
+        <message>
+            <source>Laboratory experiment paused via QMP.</source>
+            <translation>Experimentul din laborator a fost pus în pauză prin QMP.</translation>
+        </message>
+        <message>
+            <source>Laboratory firmware %1</source>
+            <translation>Firmware-ul din laborator %1</translation>
+        </message>
+        <message>
+            <source>Laboratory knowledge graph: %1 node(s), %2 edge(s), truncated=%3.</source>
+            <translation>Graficul de cunoștințe din laborator: %1 nod(uri), %2 arc(uri), tăiat= %3.</translation>
+        </message>
+        <message>
+            <source>Laboratory observation: %1</source>
+            <translation>Observația din laborator: %1</translation>
+        </message>
+        <message>
+            <source>Laboratory observations are bounded metadata from isolated virtual machines; they are not physical hardware measurements.</source>
+            <translation>Observațiile din laborator sunt metadate limitate provenite din mașini virtuale izolate; nu sunt măsurători hardware fizice.</translation>
+        </message>
+        <message>
+            <source>Laboratory workspace directory is required.</source>
+            <translation>Este necesară directorul de lucru din laborator.</translation>
+        </message>
+        <message>
+            <source>Laboratory workspace must not be a symbolic link: %1</source>
+            <translation>Directorul de lucru din laborator nu trebuie să fie un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Laboratory workspace path is unsafe or a symbolic link.</source>
+            <translation>Calea către directorul de lucru din laborator este nesigură sau un link simbolic.</translation>
+        </message>
+        <message>
+            <source>Machine type '%1' is not advertised by the detected QEMU.</source>
+            <translation>Tipul de mașină '%1' nu este publicat de QEMU detectat.</translation>
+        </message>
+        <message>
+            <source>Malformed JSON object: %1 at offset %2.</source>
+            <translation>Obiect JSON malformat: %1 la offset %2.</translation>
+        </message>
+        <message>
+            <source>Malformed QMP JSON: %1</source>
+            <translation>JSON QMP malformat: %1</translation>
+        </message>
+        <message>
+            <source>Malformed memory-map descriptor fields</source>
+            <translation>Câmpuri descrieri memorie neconforme</translation>
+        </message>
+        <message>
+            <source>Marker completion confirms only the controlled application path; it is not full code coverage or physical hardware behavior.</source>
+            <translation>Finalizarea marcatorului confirmă doar calea aplicației controlate; nu este acoperire completă a codului sau comportament fizic hardware.</translation>
+        </message>
+        <message>
+            <source>Measured byte-identical artifacts across equivalent recorded conditions.</source>
+            <translation>Artefacte identice prin byte măsurat în condiții înregistrate echivalente.</translation>
+        </message>
+        <message>
+            <source>Memory descriptor has zero pages</source>
+            <translation>Descrierea memoriei are zero pagini</translation>
+        </message>
+        <message>
+            <source>Memory descriptor page count overflows byte length</source>
+            <translation>Numărul de pagini din descrierea memoriei depășește lungimea bytes, </translation>
+        </message>
+        <message>
+            <source>Memory descriptor range overflows address space</source>
+            <translation>Intervalul de descrieri de memorie depășește spațiul de adrese.</translation>
+        </message>
+        <message>
+            <source>Metadata-only observation summary; raw serial/QMP logs and variable-store value bytes are not embedded.</source>
+            <translation>Rezumat al observațiilor doar cu metadate; log-urile serial/QMP brute și bytes ale valorilor din variabilă nu sunt incorporate.</translation>
+        </message>
+        <message>
+            <source>Missing serial markers may result from timeout, boot failure, console capture limits or application failure; they are not interpreted as proof of missing firmware code.</source>
+            <translation>Lipsa marcajelor seriale poate fi cauzată de timeout, eșec de bootare, limitele capturilor de consolă sau eșecul aplicației; acestea nu sunt interpretate ca dovadă a lipsei codului firmware.</translation>
+        </message>
+        <message>
+            <source>NVRAM comparison covers only parseable EDK II variable records in the isolated variable-store copy. Deleted/transitional records, vendor stores and guest runtime-only variables are not inferred, and variable values are compared by SHA-256/length rather than shown by default.</source>
+            <translation>Compararea NVRAM acoperă doar înregistrările variabilelor EDK II parseabile din copia izolată a magazinului de variabile. Înregistrările șterse/transiționale, magazinele vendor și variabilele runtime doar pentru oaspeți nu sunt deduse, iar valorile variabilelor sunt comparate prin SHA-256/lungime mai degrabă decât fiind afișate implicit.</translation>
+        </message>
+        <message>
+            <source>No active or deleted variable records were parsed; the store may be empty, wiped or use an unsupported layout.</source>
+            <translation>Nicio înregistrare a variabilelor activă sau șterasă nu a fost parsoată; magazinul poate fi gol, șters sau poate folosi o structură de layout neacceptată.</translation>
+        </message>
+        <message>
+            <source>No differences were observed within the recorded markers, bounded logs, ACPI/SMBIOS observations and post-run variable-store metadata. This does not prove complete behavioral equivalence.</source>
+            <translation>Nu au fost observate diferențe în cadrul marcajelor înregistrate, log-uri limitate, observațiile ACPI/SMBIOS și metadatele din magazinul de variabile după execuție. Acest lucru nu demonstrează echivalenta completă de comportament.</translation>
+        </message>
+        <message>
+            <source>No guest-reported table with this signature was observed in the recorded experiment.</source>
+            <translation>Nu a fost observat niciun tabel raportat de oaspeți cu această semnătură în experimentul înregistrat.</translation>
+        </message>
+        <message>
+            <source>No laboratory build manifests exist in this workspace.</source>
+            <translation>Nu există manifesturi de construcție ale laboratorului în acest spațiu de lucru.</translation>
+        </message>
+        <message>
+            <source>No matching trusted laboratory build manifest entry was found (%1 manifest(s) scanned).</source>
+            <translation>Nu a fost găsit nicio intrare corespunzătoare a manifestului de laborator de încredere (%1 manifest(s) scanate).</translation>
+        </message>
+        <message>
+            <source>No trusted OVMF code image was discovered; register or pass an explicitly trusted OVMF artifact.</source>
+            <translation>Nu a fost descoperit niciun artefact OVMF de încredere; înregistrați sau treceți un artefact OVMF explicit de încredere.</translation>
+        </message>
+        <message>
+            <source>No trusted OVMF variable-store template was discovered; runtime experiments need an unmodified template copy.</source>
+            <translation>Nu a fost descoperit niciun șablon OVMF de magazin de variabile de încredere; experimentele runtime au nevoie de o copie nealterată a șablonului.</translation>
+        </message>
+        <message>
+            <source>No workspace build artifact of kind '%1' and variant '%2' was found.</source>
+            <translation>Nu s-a găsit nici un artefact de construcție al spațiului de lucru de tip '%1' și variant '%2'.</translation>
+        </message>
+        <message>
+            <source>Not available</source>
+            <translation>Nu este disponibil</translation>
+        </message>
+        <message>
+            <source>OVMF artifacts are not system-installed or backed by a local trusted build manifest; pass --trust-user-firmware REASON for explicit trust.</source>
+            <translation>Artefactele OVMF nu sunt instalate de sistem sau susținute de un manifest de build local de încredere; treceți opțiunea --trust-user-firmware REASON pentru încredere explicită.</translation>
+        </message>
+        <message>
+            <source>OVMF catalog entries: %1; EDK II source valid: %2; mingw UEFI toolchain: %3</source>
+            <translation>Intrările catalog OVMF: %1; Sursa validă EDK II: %2; lanțul de instrumente UEFI mingw: %3</translation>
+        </message>
+        <message>
+            <source>Observed differences are listed above; inspect static-to-runtime evidence before attributing them to firmware behavior.</source>
+            <translation>Diferențele observate sunt listate mai sus; inspectați probele statice-la-runtime înainte de a le atribui comportamentului firmware-ului.</translation>
+        </message>
+        <message>
+            <source>Only explicit tcg and kvm acceleration modes are supported.</source>
+            <translation>Se suportă doar modurile explicite de accelerare tcg și kvm.</translation>
+        </message>
+        <message>
+            <source>Only the ACPI signature overlaps; OEM metadata differs, suggesting a dynamically generated or different table.</source>
+            <translation>Doar suprapunerile de semnături ACPI; OEM metadata diferă, sugerând o tabelă generată dinamic sau diferită.</translation>
+        </message>
+        <message>
+            <source>Option --%1 is a flag and does not take a value.</source>
+            <translation>Opțiunea --%1 este un flag și nu primește o valoare.</translation>
+        </message>
+        <message>
+            <source>Option --%1 must be an integer between %2 and %3.</source>
+            <translation>Opțiunea --%1 trebuie să fie un întreg între %2 și %3.</translation>
+        </message>
+        <message>
+            <source>Option --%1 requires a value.</source>
+            <translation>Opțiunea --%1 necesită o valoare.</translation>
+        </message>
+        <message>
+            <source>Option --%1 value exceeds the 4096-character bound.</source>
+            <translation>Valoarea opțiunii --%1 depășește limita de 4096 de caractere.</translation>
+        </message>
+        <message>
+            <source>Output directory does not exist: %1</source>
+            <translation>Directorul de ieșire nu există: %1</translation>
+        </message>
+        <message>
+            <source>Output file already exists and no-clobber policy refused it: %1</source>
+            <translation>Fișierul de ieșire există deja și politica fără suprascriere a fost respinsă: %1</translation>
+        </message>
+        <message>
+            <source>Output path '%1' exists and is not a regular file.</source>
+            <translation>Calea de ieșire '%1' există și nu este un fișier obișnuit.</translation>
+        </message>
+        <message>
+            <source>Output path is empty.</source>
+            <translation>Cale de ieșire goală.</translation>
+        </message>
+        <message>
+            <source>Owner-authored UEFI applications are built with the freestanding MinGW-w64 PE/COFF toolchain; they are not full EDK II package builds.</source>
+            <translation>Aplicațiile scrise de proprietar UEFI sunt construite cu setul de instrumente freestanding MinGW-w64 PE/COFF; nu sunt construite ca pachete complete EDK II.</translation>
+        </message>
+        <message>
+            <source>Owner-authored laboratory applications built successfully.</source>
+            <translation>Aplicațiile de laborator scrise de proprietar au fost construite cu succes.</translation>
+        </message>
+        <message>
+            <source>PID is not a verified laboratory QEMU process for this workspace; left untouched.</source>
+            <translation>PID nu este un proces QEMU de laborator verificat pentru acest spațiu de lucru; a rămas nealterat.</translation>
+        </message>
+        <message>
+            <source>Path '%1' is not a regular file (symlinks, devices, FIFOs and directories are rejected).</source>
+            <translation>Calea '%1' nu este un fișier obișnuit (link-uri simbolice, dispozitive, FIFO-uri și directoare sunt respinse).</translation>
+        </message>
+        <message>
+            <source>Post-run variable-store copy could not be read: %1</source>
+            <translation>Nu s-a putut citi copia variabilelor stocate după execuție: %1</translation>
+        </message>
+        <message>
+            <source>Post-run virtual NVRAM differs: +%1 / -%2 / modified %3.</source>
+            <translation>NVRAM virtual post-execuție diferit: +%1 / -%2 / modificat %3.</translation>
+        </message>
+        <message>
+            <source>Preparing isolated experiment workspace and virtual media.</source>
+            <translation>Pregătirea spațiului de lucru experimental izolat și a mediilor virtuale.</translation>
+        </message>
+        <message>
+            <source>Profile '%1' is valid and safe for laboratory validation.</source>
+            <translation>Profilul '%1' este valid și sigur pentru validarea laboratorului.</translation>
+        </message>
+        <message>
+            <source>Profile claims trusted system OVMF but the path is not a standard system OVMF location.</source>
+            <translation>Profilul revendică un sistem de încredere OVMF, dar calea nu este o locație standard OVMF a sistemului.</translation>
+        </message>
+        <message>
+            <source>Profile claims trusted system OVMF variables but the template is not in a standard system location.</source>
+            <translation>Profilul revendică variabilele sistemului de încredere OVMF, dar șablonul nu se află într-o locație standard a sistemului.</translation>
+        </message>
+        <message>
+            <source>Profile description exceeds 2000 characters.</source>
+            <translation>Descrierea profilului depășește 2000 de caractere.</translation>
+        </message>
+        <message>
+            <source>Profile id must contain only letters, digits, dot, dash or underscore.</source>
+            <translation>ID-ul profilului trebuie să conțină doar litere, cifre, punct, cratimă sau underscore.</translation>
+        </message>
+        <message>
+            <source>Profile name is empty or exceeds 160 characters.</source>
+            <translation>Numele profilului este gol sau depășește 160 de caractere.</translation>
+        </message>
+        <message>
+            <source>Profile requests kvm acceleration but /dev/kvm is not accessible; use software emulation (tcg).</source>
+            <translation>Profilul solicită accelerare KVM dar /dev/kvm nu este accesibil; folosiți emulare software (tcg).</translation>
+        </message>
+        <message>
+            <source>Profile requires sandbox support but this QEMU build did not accept seccomp sandbox flags.</source>
+            <translation>Profilul necesită suport sandbox, dar această versiune QEMU nu a acceptat flag-urile de sandbox seccomp.</translation>
+        </message>
+        <message>
+            <source>QEMU -help output was unavailable; QMP capability detection is incomplete.</source>
+            <translation>Ieșirea QEMU -help nu era disponibilă; detectarea capacităților QMP este incompletă.</translation>
+        </message>
+        <message>
+            <source>QEMU CPU model token is invalid.</source>
+            <translation>Tokenul modelului CPU QEMU este invalid.</translation>
+        </message>
+        <message>
+            <source>QEMU child process exited and was reaped; the experiment directory remains isolated.</source>
+            <translation>Procesul copil QEMU a ieșit și a fost recuperat; directorul experimentului rămâne izolat.</translation>
+        </message>
+        <message>
+            <source>QEMU did not advertise the tcg software-emulation accelerator; only explicit accelerator profiles will be attempted.</source>
+            <translation>QEMU nu a publicitat acceleratorul software-emulare tcg; doar profilurile accelerator explicit vor fi încercate.</translation>
+        </message>
+        <message>
+            <source>QEMU did not start: %1</source>
+            <translation>QEMU nu a pornit: %1</translation>
+        </message>
+        <message>
+            <source>QEMU executable is not accessible: %1</source>
+            <translation>Executabilul QEMU nu este accesibil: %1</translation>
+        </message>
+        <message>
+            <source>QEMU help output did not advertise -qmp; QMP experiments will fail validation.</source>
+            <translation>Ieșirea de ajutor QEMU nu a publicitat -qmp; experimentele QMP vor eșua în validare.</translation>
+        </message>
+        <message>
+            <source>QEMU is not available.</source>
+            <translation>QEMU nu este disponibil.</translation>
+        </message>
+        <message>
+            <source>QEMU machine type token is invalid.</source>
+            <translation>Tokenul de tip mașină QEMU este invalid.</translation>
+        </message>
+        <message>
+            <source>QEMU path is missing or not executable: %1</source>
+            <translation>Cale QEMU lipsă sau nu executabilă: %1</translation>
+        </message>
+        <message>
+            <source>QEMU process cleanup could not be confirmed.</source>
+            <translation>Curățarea procesului QEMU nu a putut fi confirmată.</translation>
+        </message>
+        <message>
+            <source>QEMU process did not confirm clean exit; manual orphan recovery may be required.</source>
+            <translation>Procesul QEMU nu a confirmat ieșirea curată; poate fi necesară recuperarea manuală a orfanilor.</translation>
+        </message>
+        <message>
+            <source>QEMU process started; waiting for QMP and console observations.</source>
+            <translation>Procesul QEMU a pornit; așteptând QMP și observații din consolă.</translation>
+        </message>
+        <message>
+            <source>QEMU seccomp sandbox flags were not accepted; the laboratory still uses isolated arguments and directories but cannot add seccomp restrictions.</source>
+            <translation>Flagurile de sandbox seccomp QEMU nu au fost acceptate; laboratorul încă utilizează argumente și directoare izolate, dar nu poate adăuga restricții seccomp.</translation>
+        </message>
+        <message>
+            <source>QEMU supports kvm but /dev/kvm is not accessible; laboratory defaults use software emulation (tcg).</source>
+            <translation>QEMU suportă kvm, dar /dev/kvm nu este accesibil; valorile implicite ale laboratorului folosesc emulare software (tcg).</translation>
+        </message>
+        <message>
+            <source>QEMU version output was empty or unrecognized.</source>
+            <translation>Ieșirea versiunii QEMU a fost goală sau nerecunoscută.</translation>
+        </message>
+        <message>
+            <source>QEMU virtualization is not presented as an absolute security boundary; the laboratory combines argument validation, read-only media, no network/passthrough/sharing and optional seccomp restrictions.</source>
+            <translation>Virtualizarea QEMU nu este prezentată ca o barieră de securitate absolută; laboratorul combină validarea argumentelor, media read-only, fără rețea/passthrough/sharing și restricții opționale seccomp.</translation>
+        </message>
+        <message>
+            <source>QEMU was stopped after QMP startup failure.</source>
+            <translation>QEMU a fost oprit după eșecul pornirii QMP.</translation>
+        </message>
+        <message>
+            <source>QEMU: %1 (%2)</source>
+            <translation>QEMU: %1 (%2)</translation>
+        </message>
+        <message>
+            <source>QMP '%1' failed (%2): %3</source>
+            <translation>QMP '%1' a eșuat (%2): %3</translation>
+        </message>
+        <message>
+            <source>QMP client is not connected.</source>
+            <translation>Clientul QMP nu este conectat.</translation>
+        </message>
+        <message>
+            <source>QMP command '%1' is not in the supported laboratory whitelist.</source>
+            <translation>Comanda QMP '%1' nu se află în lista albă de laborator suportată.</translation>
+        </message>
+        <message>
+            <source>QMP command exceeds the 1 MiB bound.</source>
+            <translation>Comanda QMP depășește limita de 1 MiB stabilită.</translation>
+        </message>
+        <message>
+            <source>QMP connection or capability negotiation failed within %1 ms; QEMU process was cleaned up.</source>
+            <translation>Conexiunea QMP sau negocierea capabilităților a eșuat în %1 ms; procesul QEMU a fost curățat.</translation>
+        </message>
+        <message>
+            <source>QMP event name contains unsupported characters.</source>
+            <translation>Numele evenimentului QMP conține caractere neacceptate.</translation>
+        </message>
+        <message>
+            <source>QMP event name is empty or oversized.</source>
+            <translation>Numele evenimentului QMP este gol sau depășește dimensiunea maximă permisă.</translation>
+        </message>
+        <message>
+            <source>QMP events %1</source>
+            <translation>Evenimente QMP %1</translation>
+        </message>
+        <message>
+            <source>QMP line exceeded the 1 MiB bound.</source>
+            <translation>Linia QMP a depășit limita de 1 MiB stabilită.</translation>
+        </message>
+        <message>
+            <source>QMP line is empty or exceeds the 1 MiB protocol bound.</source>
+            <translation>Linia QMP este goală sau depășește limita protocolului de 1 MiB.</translation>
+        </message>
+        <message>
+            <source>QMP object does not match greeting, return, error or event structure.</source>
+            <translation>Obiectul QMP nu se potrivește cu structura greeting, return, error sau event.</translation>
+        </message>
+        <message>
+            <source>QMP protocol diagnostic: %1</source>
+            <translation>Diagnosticarea protocolului QMP: %1</translation>
+        </message>
+        <message>
+            <source>QMP quit failed after markers completed: %1</source>
+            <translation>Ieșirea din QMP a eșuat după ce marcajele au fost completate: %1</translation>
+        </message>
+        <message>
+            <source>QMP receive buffer exceeded the 1 MiB bound without a newline.</source>
+            <translation>Buffera QMP depășită limita de 1 MiB fără newline.</translation>
+        </message>
+        <message>
+            <source>QMP session exceeded the bounded receive limit.</source>
+            <translation>Sesiunea QMP a depășit limita maximă de primire impusă.</translation>
+        </message>
+        <message>
+            <source>QMP socket disconnected while waiting for data.</source>
+            <translation>Socket-ul QMP s-a deconectat în timp ce aștepta date.</translation>
+        </message>
+        <message>
+            <source>QMP socket does not exist yet: %1</source>
+            <translation>Socket-ul QMP nu există încă: %1</translation>
+        </message>
+        <message>
+            <source>QMP socket path is empty or contains unsupported control/comma characters.</source>
+            <translation>Calea socket-ului QMP este goală sau conține caractere de control/virgule neacceptate.</translation>
+        </message>
+        <message>
+            <source>Recorded PID does not belong to a laboratory QEMU process under this workspace; nothing was terminated.</source>
+            <translation>PID-ul înregistrat nu aparține unui proces QEMU de laborator din acest spațiu de lucru; nimic nu a fost terminat.</translation>
+        </message>
+        <message>
+            <source>Recorded laboratory QEMU process did not exit after SIGTERM and was sent SIGKILL.</source>
+            <translation>Procesul QEMU de laborator înregistrat nu a ieșit după SIGTERM și a primit SIGKILL.</translation>
+        </message>
+        <message>
+            <source>Recorded laboratory QEMU process was already stopped after SIGTERM.</source>
+            <translation>Procesul QEMU de laborator înregistrat era deja oprit după SIGTERM.</translation>
+        </message>
+        <message>
+            <source>Recovery scan checked %1 experiment(s), found %2 live recorded process(es), stopped %3 orphan(s), skipped %4 unrelated process(es).</source>
+            <translation>Scanarea de recuperare a verificat %1 experiment(e), a găsit %2 proces(ese) înregistrate active, a oprit %3 orphan(uri) și a omis %4 proces(ese) necorespunzătoare.</translation>
+        </message>
+        <message>
+            <source>Refusing to follow or overwrite symbolic link target '%1'.</source>
+            <translation>Refuzul urmării sau suprascrierii țintei de link simbolic '%1'.</translation>
+        </message>
+        <message>
+            <source>Refusing to run QEMU as root; the laboratory must never run privileged QEMU.</source>
+            <translation>Refuzul rulării QEMU cu drepturi de root; laboratorul nu trebuie să ruleze niciodată QEMU cu privilegii.</translation>
+        </message>
+        <message>
+            <source>Registered EDK II source %1 at commit %2.</source>
+            <translation>Sursa EDK II înregistrată %1 la commit-ul %2.</translation>
+        </message>
+        <message>
+            <source>Registered EDK II source must record a concrete source commit or revision.</source>
+            <translation>Registrația sursei EDK II trebuie să înregistreze o commit sau revizie concretă a sursei.</translation>
+        </message>
+        <message>
+            <source>Registered EDK II source tree is invalid.</source>
+            <translation>Arborele de surse EDK II înregistrat este invalid.</translation>
+        </message>
+        <message>
+            <source>Reproducibility is measured by comparing repeated build manifests; identical hashes are never assumed.</source>
+            <translation>Reproductibilitatea este măsurată prin compararea manifesturilor de construire repetate; hash-uri identice nu sunt presupuse niciodată.</translation>
+        </message>
+        <message>
+            <source>Required capability qmp is unavailable.</source>
+            <translation>Capacitatea necesară qmp nu este disponibilă.</translation>
+        </message>
+        <message>
+            <source>Required capability sandbox is unavailable.</source>
+            <translation>Capacitatea necesară sandbox nu este disponibilă.</translation>
+        </message>
+        <message>
+            <source>Required capability tcg is unavailable.</source>
+            <translation>Capacitatea necesară tcg nu este disponibilă.</translation>
+        </message>
+        <message>
+            <source>Root directory entry overflow while building FAT ESP image.</source>
+            <translation>Supraîncărcare a intrării directorului rădăcină în timpul construirii imaginii FAT ESP.</translation>
+        </message>
+        <message>
+            <source>Runtime ACPI observations %1</source>
+            <translation>Observații ACPI la rulare %1</translation>
+        </message>
+        <message>
+            <source>Runtime ACPI observations differ: +%1 / -%2 / changed %3.</source>
+            <translation>Observațiile ACPI la rulare diferă: +%1 / -%2 / schimbate %3.</translation>
+        </message>
+        <message>
+            <source>Runtime ACPI/SMBIOS/memory-map data is guest-reported metadata from the controlled lab application and virtual hardware.</source>
+            <translation>Datele ACPI/SMBIOS/memorie-hartă raportate de oaspte sunt metadate din aplicația controlată de laborator și hardware virtual.</translation>
+        </message>
+        <message>
+            <source>Runtime ACPI/SMBIOS/memory-map observations are guest-reported metadata from a trusted laboratory application; raw runtime tables are not embedded.</source>
+            <translation>Observațiile ACPI/SMBIOS/memorie-hartă raportate de oaspte sunt metadate dintr-o aplicație de laborator de încredere; tabelele runtime brute nu sunt incluse.</translation>
+        </message>
+        <message>
+            <source>Runtime SMBIOS observations %1</source>
+            <translation>Observații SMBIOS la rulare %1</translation>
+        </message>
+        <message>
+            <source>Runtime observation is limited to one isolated virtual machine and captured evidence; it does not establish behavior on physical hardware.</source>
+            <translation>Observația în timp real este limitată la o mașină virtuală izolată și la probele capturate; nu stabilește comportamentul pe hardware fizic.</translation>
+        </message>
+        <message>
+            <source>SMBIOS observation differences: %1.</source>
+            <translation>Diferențe de observație SMBIOS: %1.</translation>
+        </message>
+        <message>
+            <source>SMBIOS type %1 added on the right</source>
+            <translation>Tipul SMBIOS %1 adăugat pe dreapta</translation>
+        </message>
+        <message>
+            <source>SMBIOS type %1 missing on the right</source>
+            <translation>Tipul SMBIOS %1 lipsă pe dreapta</translation>
+        </message>
+        <message>
+            <source>SMBIOS type %1 strings differ</source>
+            <translation>Șirurile tipului SMBIOS %1 diferă</translation>
+        </message>
+        <message>
+            <source>Same signature with differing length, revision or OEM metadata; virtual firmware may generate or modify ACPI tables dynamically.</source>
+            <translation>Aceeași semnătură cu lungime diferită, revizie sau metadate OEM; firmware-ul virtual poate genera sau modifica tabelele ACPI dinamic.</translation>
+        </message>
+        <message>
+            <source>Saved validated laboratory profile to %1.</source>
+            <translation>Profilul de laborator validat a fost salvat la %1.</translation>
+        </message>
+        <message>
+            <source>Serial markers differ: +%1 / -%2.</source>
+            <translation>Marcajele seriale diferă: +%1 / -%2.</translation>
+        </message>
+        <message>
+            <source>Serial output bound must be between 64 KiB and 16 MiB.</source>
+            <translation>Limita de ieșire serială trebuie să fie între 64 KiB și 16 MiB.</translation>
+        </message>
+        <message>
+            <source>Serial output exceeded the configured %1-byte bound; QEMU was stopped.</source>
+            <translation>Ieșirea serială a depășit limita configurată de %1 octeți; QEMU a fost oprit.</translation>
+        </message>
+        <message>
+            <source>Serial output exceeded the configured bound; later console content was not captured.</source>
+            <translation>Ieșirea serială a depășit limita configurată; conținutul ulterior al consolei nu a fost capturat.</translation>
+        </message>
+        <message>
+            <source>Serial output is bounded and may truncate; absence of an event does not prove code did not execute.</source>
+            <translation>Ieșirea serială este limitată și poate fi tăiată; absența unui eveniment nu demonstrează că codul nu a executat.</translation>
+        </message>
+        <message>
+            <source>Serial trace %1</source>
+            <translation>Urmărirea serială %1</translation>
+        </message>
+        <message>
+            <source>Serial/QMP capture is bounded; absence of an event is not proof that code did not execute.</source>
+            <translation>Capturarea serială/QMP este limitată; absența unui eveniment nu dovedește că codul a fost executat.</translation>
+        </message>
+        <message>
+            <source>Shell artifact is not backed by a trusted local build/source manifest: %1</source>
+            <translation>Arhiva shell-ului nu este susținută de un manifest local de build/sursă de încredere: %1</translation>
+        </message>
+        <message>
+            <source>Shell entry mode requires a validated local shell artifact path and SHA-256.</source>
+            <translation>Modul de execuție al shell-ului necesită o cale validată locală a arhivei shell-ului și SHA-256.</translation>
+        </message>
+        <message>
+            <source>Shell image SHA-256 does not match the experiment profile.</source>
+            <translation>SHA-256 al imaginii shell-ului nu corespunde profilului experimentului.</translation>
+        </message>
+        <message>
+            <source>Shell image exceeds the 16 MiB bound.</source>
+            <translation>Imaginea shell-ului depășește limita de 16 MiB.</translation>
+        </message>
+        <message>
+            <source>Shell scenario execution uses only preconfigured trusted lab application filenames; no remote command interface exists.</source>
+            <translation>Execuția scenariilor shell-ului folosește doar fișierele de nume preconfigurate, aplicații de laborator de încredere; nu există interfață de comandă remote.</translation>
+        </message>
+        <message>
+            <source>Signature, OEM identifiers, length and revision match guest-reported headers. This is a plausible metadata correlation, not proof of byte-identical or identically generated tables.</source>
+            <translation>Semnătura, identificatorii OEM, lungimea și revizia corespund headerelor raportate de oaspte. Aceasta este o corelație plauzibilă a metadatelor, nu dovada unor tabele identice în bit sau generate în mod identic.</translation>
+        </message>
+        <message>
+            <source>Single isolated QEMU virtual machine observation; it does not represent physical hardware or proprietary firmware behavior.</source>
+            <translation>Observarea izolată individuală a mașinii virtuale QEMU; aceasta nu reprezintă hardware-ul fizic sau comportamentul firmware-ului proprietar.</translation>
+        </message>
+        <message>
+            <source>Source firmware code artifact changed outside the experiment; laboratory copy was read-only.</source>
+            <translation>Fișierul de cod sursă al firmware-ului modificat în afara experimentului; copia laboratorului a fost read-only.</translation>
+        </message>
+        <message>
+            <source>Source revision/digest differs.</source>
+            <translation>Revizia/digest-ul sursei diferă.</translation>
+        </message>
+        <message>
+            <source>Staged owner-authored laboratory sources; compiling with bounded subprocesses.</source>
+            <translation>Surse autorizate de laborator, compilate cu subprocesses limitate.</translation>
+        </message>
+        <message>
+            <source>Starting bounded EDK II OVMF build in registered source tree.</source>
+            <translation>Începe construirea limitată EDK II OVMF în arborele de surse înregistrat.</translation>
+        </message>
+        <message>
+            <source>Starting isolated QEMU process with explicit argument vector.</source>
+            <translation>Inițiază procesul izolat QEMU cu vectorul de argumente specificat.</translation>
+        </message>
+        <message>
+            <source>Static ACPI/SMBIOS evidence describes bytes in the firmware artifact; runtime observations are guest-reported metadata from one isolated virtual machine. Missing or different tables do not prove absence, modification or vulnerability.</source>
+            <translation>Dovezile statice ACPI/SMBIOS descriu bytes în artefactul firmware; observațiile runtime sunt metadata raportate de mașina virtuală guest dintr-un mediu izolat. Lipsa sau diferențele de tabele nu demonstrează absența, modificarea sau vulnerabilitatea.</translation>
+        </message>
+        <message>
+            <source>Static artifact hash and executed firmware hash differ; correlation is at signature/metadata level and not exact firmware identity.</source>
+            <translation>Hash-ul static al artefactului firmware și hash-ul firmware-ului executat diferă; corelația este la nivelul semnăturii/metadata, nu la identitatea exactă a firmware-ului.</translation>
+        </message>
+        <message>
+            <source>Static firmware parse failed: %1</source>
+            <translation>Eșec de parsare a statica a firmware-ului: %1</translation>
+        </message>
+        <message>
+            <source>Static firmware parser returned no image.</source>
+            <translation>Parser-ul static al firmware-ului nu a returnat nicio imagine.</translation>
+        </message>
+        <message>
+            <source>Static firmware parsing and ACPI scanning were combined with controlled isolated QEMU/OVMF sessions, bounded serial/QMP capture, isolated variable-store inspection and guest-reported memory-map/ACPI/SMBIOS observations. Host and guest measurements are distinguished; no vendor firmware was executed.</source>
+            <translation>Parsarea statica a firmware-ului și scanarea ACPI au fost combinate cu sesiuni controlate izolate QEMU/OVMF, captură serială/QMP limitată, inspecție izolată a variabilelor stocate și observații raportate de guest privind harta memoriei/ACPI/SMBIOS. Măsurătorile host și guest sunt distinse; nu s-a executat firmware furnizor.</translation>
+        </message>
+        <message>
+            <source>Static observations come from the bounded read-only parser. Presence in a firmware image does not prove runtime execution.</source>
+            <translation>Observațiile statice provin din parser-ul read-only limitat. Prezența într-o imagine de firmware nu demonstrează execuția runtime.</translation>
+        </message>
+        <message>
+            <source>Static observations: %1 ACPI table header(s), format %2, %3 node(s).</source>
+            <translation>Observații statice: %1 header(e) al tabelei ACPI, format %2, %3 nod(uri).</translation>
+        </message>
+        <message>
+            <source>Static-to-runtime evidence correlation</source>
+            <translation>Corelarea probelor de runtime la statice</translation>
+        </message>
+        <message>
+            <source>Supported QMP laboratory commands do not accept arguments.</source>
+            <translation>Comenzi QMP suportate nu acceptă argumente.</translation>
+        </message>
+        <message>
+            <source>The configured timeout elapsed before expected markers were all observed.</source>
+            <translation>Timpul configurat a expirat înainte ca toate marcajele așteptate să fie observate.</translation>
+        </message>
+        <message>
+            <source>The experiment was cancelled by the user before normal marker completion.</source>
+            <translation>Experimentul a fost anulat de utilizator înainte de finalizarea normală a marcajelor.</translation>
+        </message>
+        <message>
+            <source>Timed out waiting for QMP response to '%1'.</source>
+            <translation>Așteptați o perioadă de timp pentru răspuns QMP la '%1'.</translation>
+        </message>
+        <message>
+            <source>Timed out waiting for QMP response.</source>
+            <translation>Așteptarea răspunsului QMP a expirat.</translation>
+        </message>
+        <message>
+            <source>Timed out writing QMP command.</source>
+            <translation>A scris comanda QMP, așteptare depășită.</translation>
+        </message>
+        <message>
+            <source>Toolchain description differs.</source>
+            <translation>Descrierea toolchain-ului diferă.</translation>
+        </message>
+        <message>
+            <source>Trusted OVMF / laboratory firmware %1</source>
+            <translation>Firmware încredere OVMF / laborator %1</translation>
+        </message>
+        <message>
+            <source>UEFI Shell built from registered EDK II source commit %1 during OVMF build.</source>
+            <translation>Shell UEFI construit din commit-ul sursă EDK II înregistrat %1 în timpul construirii OVMF.</translation>
+        </message>
+        <message>
+            <source>Unexpected QMP greeting.</source>
+            <translation>Salutare QMP neașteptată.</translation>
+        </message>
+        <message>
+            <source>Unknown lab %1 subcommand.</source>
+            <translation>Subcomandă de laborator necunoscută %1</translation>
+        </message>
+        <message>
+            <source>Unknown lab dossier subcommand '%1'.</source>
+            <translation>Subcomandă de dosar de laborator necunoscută '%1'.</translation>
+        </message>
+        <message>
+            <source>Unknown lab profile subcommand '%1'.</source>
+            <translation>Subcomandă de profil de laborator necunoscută '%1'.</translation>
+        </message>
+        <message>
+            <source>Unknown lab source subcommand '%1'.</source>
+            <translation>Subcomandă de sursă de laborator necunoscută '%1'.</translation>
+        </message>
+        <message>
+            <source>Unknown lab subcommand '%1'.</source>
+            <translation>Subcomandă de laborator necunoscută '%1'.</translation>
+        </message>
+        <message>
+            <source>Unknown laboratory option '--%1'.</source>
+            <translation>Opțiunea de laborator necunoscută '--%1'.</translation>
+        </message>
+        <message>
+            <source>Unknown required capability '%1'.</source>
+            <translation>Capacitate necesară necunoscută '%1'.</translation>
+        </message>
+        <message>
+            <source>Unsupported build kind '%1' (use lab-app or ovmf).</source>
+            <translation>Tip de construcție neacceptat '%1' (folosiți lab-app sau ovmf).</translation>
+        </message>
+        <message>
+            <source>Unsupported experiment entry mode '%1'.</source>
+            <translation>Mod de intrare experiment neacceptat '%1'.</translation>
+        </message>
+        <message>
+            <source>Unsupported experiment profile format version %1.</source>
+            <translation>Versiunea formatului profil experimental %1 nu este acceptată.</translation>
+        </message>
+        <message>
+            <source>Unsupported experiment profile schema '%1'.</source>
+            <translation>Schema profilului experimental %1 nu este acceptată.</translation>
+        </message>
+        <message>
+            <source>Unsupported laboratory experiment result schema '%1'.</source>
+            <translation>Schema rezultatului experimentului laboratorului %1 nu este acceptată.</translation>
+        </message>
+        <message>
+            <source>Unsupported laboratory observation schema '%1'.</source>
+            <translation>Schema observației laboratorului %1 nu este acceptată.</translation>
+        </message>
+        <message>
+            <source>Unverified OVMF artifact cannot be executed unless explicitly trusted or built by the registered laboratory workflow.</source>
+            <translation>Fișierul OVMF furnizat de utilizator neverificat nu poate fi executat decât dacă este explicit încrezător sau construit prin fluxul de lucru al laboratorului înregistrat.</translation>
+        </message>
+        <message>
+            <source>User-supplied OVMF is not authorized for execution by an imported profile; pass explicit CLI trust confirmation and a reason.</source>
+            <translation>OVMF furnizat de utilizator nu este autorizat pentru execuție cu un profil importat; oferiți o confirmare CLI explicită și o justificare.</translation>
+        </message>
+        <message>
+            <source>User-supplied OVMF trust is explicit metadata, not cryptographic provenance verification.</source>
+            <translation>Încrederea OVMF furnizată de utilizator este metadate explicite, nu verificarea de origine criptografică.</translation>
+        </message>
+        <message>
+            <source>User-supplied variable-store template requires explicit trust confirmation.</source>
+            <translation>Șablonul de stocare a variabilelor furnizat de utilizator necesită o confirmare explicită de încredere.</translation>
+        </message>
+        <message>
+            <source>Validating laboratory profile and trusted artifacts.</source>
+            <translation>Validarea profilului laboratorului și a artefactelor încrezătoare.</translation>
+        </message>
+        <message>
+            <source>Variable-record scan stopped after too many unrecognized candidate headers.</source>
+            <translation>Scanarea înregistrării variabilelor s-a oprit după prea multe antetură candidate nerecunoscute.</translation>
+        </message>
+        <message>
+            <source>Variable-store image is empty or outside the 32-byte to 16 MiB bound.</source>
+            <translation>Imaginea stocării variabilelor este goală sau se află în afara intervalului de la 32 de octeți la 16 MiB definit.</translation>
+        </message>
+        <message>
+            <source>Variable-store template '%1' does not have a recognized OVMF variable-store structure.</source>
+            <translation>Șablonul de stocare a variabilelor '%1' nu are o structură de șablon OVMF de variabile recunoscută.</translation>
+        </message>
+        <message>
+            <source>Variable-store template '%1' has an unexpected size (%2 bytes).</source>
+            <translation>Șablonul de stocare a variabilelor '%1' are o dimensiune neașteptată (%2 octeți).</translation>
+        </message>
+        <message>
+            <source>Variable-store template SHA-256 does not match the validated experiment profile.</source>
+            <translation>SHA-256 al șablonului de stocare a variabilelor nu corespunde profilului experimentat validat.</translation>
+        </message>
+        <message>
+            <source>Variable-store template changed outside the experiment; isolated copy was used.</source>
+            <translation>Șablonul de stocare a variabilelor a fost modificat în afara experimentului; s-a folosit o copie izolată.</translation>
+        </message>
+        <message>
+            <source>Variable-store template changed while preparing the experiment.</source>
+            <translation>Șablonul de stocare a variabilelor a fost modificat în timpul pregătirii experimentului.</translation>
+        </message>
+        <message>
+            <source>Variable-store template is not present in the trusted OVMF catalog with matching path and SHA-256.</source>
+            <translation>Șablonul de stocare a variabilelor nu este prezent în catalogul OVMF de încredere cu calea și SHA-256 corespunzătoare.</translation>
+        </message>
+        <message>
+            <source>Variable-store template path is empty, too long or contains unsupported comma/control characters.</source>
+            <translation>Caleea șablonului de stocare a variabilelor este goală, prea lungă sau conține caractere necomprinse de virgulă/caractere de control.</translation>
+        </message>
+        <message>
+            <source>Variable-store template paths must be absolute.</source>
+            <translation>Căile șabloanelor de stocare a variabilelor trebuie să fie absolute.</translation>
+        </message>
+        <message>
+            <source>Virtual CPU count must be between 1 and 8.</source>
+            <translation>Numărul de procesoare virtuale trebuie să fie între 1 și 8.</translation>
+        </message>
+        <message>
+            <source>Virtual NVRAM analysis covers parseable isolated variable-store records only; host EFI variables were never accessed or modified.</source>
+            <translation>Analiza NVRAM virtuală acoperă doar înregistrările izolate de variabile de stocare parsabile; variabilele EFI ale gazdei nu au fost accesate sau modificate niciodată.</translation>
+        </message>
+        <message>
+            <source>Virtual NVRAM comparison covers only parseable isolated variable-store records and never accesses host EFI variables.</source>
+            <translation>Compararea NVRAM-ului virtual acoperă doar înregistrările variabilelor stocate izolate care pot fi parsate și nu accesează niciodată variabilele EFI ale gazdei.</translation>
+        </message>
+        <message>
+            <source>Virtual NVRAM difference %1</source>
+            <translation>Diferența NVRAM-ului virtual %1</translation>
+        </message>
+        <message>
+            <source>Virtual display must be 'none' or 'virtual_vga'.</source>
+            <translation>Ecranul virtual trebuie să fie 'none' sau 'virtual_vga'.</translation>
+        </message>
+        <message>
+            <source>Virtual memory must be between 64 and 2048 MiB.</source>
+            <translation>Memoria virtuală trebuie să se situeze între 64 și 2048 MiB.</translation>
+        </message>
+        <message>
+            <source>Workspace trust check requires workspace, artifact path and SHA-256.</source>
+            <translation>Verificarea de încredere a spațiului de lucru necesită spațiul de lucru, calea artefactului și SHA-256.</translation>
+        </message>
+        <message>
+            <source>Wrote HardwareScope-ready laboratory observation export to %1.</source>
+            <translation>A fost exportat un jurnal de observație experimentală pregătit pentru HardwareScope către %1.</translation>
+        </message>
+        <message>
+            <source>Wrote validated metadata-only laboratory research dossier to %1 (%2 bytes).</source>
+            <translation>A fost scris un dosar de cercetare laborator validat, numai cu metadate, către %1 (%2 octeți).</translation>
+        </message>
+        <message>
+            <source>[%1] compile %2: started=%3 exit=%4</source>
+            <translation>[%1] compilare %2: început=%3 ieșire=%4</translation>
+        </message>
+        <message>
+            <source>[%1] link %2: started=%3 exit=%4</source>
+            <translation>[%1] legare %2: început=%3 ieșire=%4</translation>
+        </message>
+        <message>
+            <source>[%1] linker option fallback without deterministic timestamp flag.</source>
+            <translation>[%1] opțiunea linker fallback fără flagă de timestamp deterministic.</translation>
+        </message>
+        <message>
+            <source>[%1] validation failed: %2</source>
+            <translation>[%1] validarea a eșuat: %2</translation>
+        </message>
+        <message>
+            <source>explicit user-trusted OVMF; reason: %1</source>
+            <translation>OVMF explicit încrezător de utilizator; motiv: %1</translation>
+        </message>
+        <message>
+            <source>lab build-compare requires &lt;leftManifest.json&gt; &lt;rightManifest.json&gt;.</source>
+            <translation>Compararea build-ului laborator necesită &lt;leftManifest.json&gt; &lt;rightManifest.json&gt;</translation>
+        </message>
+        <message>
+            <source>lab compare requires &lt;leftResult.json&gt; &lt;rightResult.json&gt;.</source>
+            <translation>Laboratorul de comparare necesită &lt;leftResult.json&gt; &lt;rightResult.json&gt;.</translation>
+        </message>
+        <message>
+            <source>lab corpus index --corpus DIR --result FILE.</source>
+            <translation>Indexul corpusului laboratorului --corpus DIR --rezultat FIŞIER.</translation>
+        </message>
+        <message>
+            <source>lab dossier export requires 1-4 --result FILE values and --output FILE.</source>
+            <translation>Exportul dosarului laboratorului necesită valorile 1-4 --rezultat FIŞIER și --ieșire FIŞIER.</translation>
+        </message>
+        <message>
+            <source>lab dossier requires 'export' or 'inspect'.</source>
+            <translation>Exportul laboratorului necesită 'export' sau 'inspect'.</translation>
+        </message>
+        <message>
+            <source>lab export requires --result FILE --output FILE.</source>
+            <translation>Exportul laboratorului necesită --rezultat FIŞIER --ieșire FIŞIER.</translation>
+        </message>
+        <message>
+            <source>lab graph requires --result FILE.</source>
+            <translation>Graficul laboratorului necesită --rezultat FIŞIER.</translation>
+        </message>
+        <message>
+            <source>lab profile %1 requires &lt;profile.json&gt;.</source>
+            <translation>Profilul laboratorului %1 necesită &lt;profile.json&gt;.</translation>
+        </message>
+        <message>
+            <source>lab profile clone requires &lt;sourceProfile.json&gt; &lt;destinationProfile.json&gt;.</source>
+            <translation>Clonarea profilului laboratorului necesită &lt;sourceProfile.json&gt; &lt;destinationProfile.json&gt;.</translation>
+        </message>
+        <message>
+            <source>lab profile requires validate|show|clone.</source>
+            <translation>Profilul laboratorului necesită validate|show|clone.</translation>
+        </message>
+        <message>
+            <source>lab replay requires &lt;result.json&gt;.</source>
+            <translation>Replay-ul laboratorului necesită &lt;result.json&gt;.</translation>
+        </message>
+        <message>
+            <source>lab requires a subcommand (tools|ovmf|toolchain|source|build|build-compare|profile|run|status|cancel|recover|logs|replay|observe|correlate|export|compare|dossier|corpus|graph).</source>
+            <translation>Laboratorul necesită un subcomandă (tools|ovmf|toolchain|source|build|build-compare|profile|run|status|cancel|recover|logs|replay|observe|correlate|export|compare|dossier|corpus|graph).</translation>
+        </message>
+        <message>
+            <source>lab source register requires &lt;edk2SourceDir&gt;.</source>
+            <translation>Înregistrarea sursei laboratorului necesită &lt;edk2SourceDir&gt;.</translation>
+        </message>
+        <message>
+            <source>lab source requires 'register' or 'list'.</source>
+            <translation>Sursa necesită 'register' sau 'list'.</translation>
+        </message>
+        <message>
+            <source>locally built OVMF artifact backed by workspace build manifest</source>
+            <translation>OVMF creat local susținut de manifestul de construcție al lucrării</translation>
+        </message>
+        <message>
+            <source>not available</source>
+            <translation>nu este disponibil</translation>
+        </message>
+        <message>
+            <source>qemu-system-x86_64 was not found on PATH. Install QEMU separately or pass its path.</source>
+            <translation>qemu-system-x86_64 nu a fost găsit în PATH. Instalați QEMU separat sau specificați calea către acesta.</translation>
+        </message>
+        <message>
+            <source>x86_64-w64-mingw32-gcc and x86_64-w64-mingw32-ld are required to build owner-authored UEFI laboratory applications.</source>
+            <translation>Este necesar x86_64-w64-mingw32-gcc și x86_64-w64-mingw32-ld pentru a construi aplicații de laborator UEFI create de utilizator.</translation>
         </message>
     </context>
 </TS>

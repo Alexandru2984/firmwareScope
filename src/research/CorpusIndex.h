@@ -165,8 +165,24 @@ struct CorpusGenealogyLink {
     QString createdAt;
 };
 
+struct CorpusLabRecord {
+    QString id;
+    QString kind; // lab_app | lab_firmware | build_manifest | experiment_manifest | experiment_result | serial_trace | qmp_events |
+        // instrumentation | acpi_observation | smbios_observation | nvram_diff | experiment_comparison | hardware_scope | lab_dossier
+    QString title;
+    QString firmwareSha;
+    QString sha256;
+    QString artifactKind;
+    QString path;
+    QString labId;
+    QString experimentId;
+    QString schema;
+    QString createdAt;
+    QJsonObject metadata;
+};
+
 struct CorpusQuery {
-    QString mode; // artifacts (default) | components | symbols | strings | firmwares
+    QString mode; // artifacts (default) | components | symbols | strings | firmwares | lab
     QString text; // case-insensitive substring search across indexed fields
     QString kind; // artifact kind: exact value or prefix when ending with '.'
     QString firmwareSha;
@@ -185,6 +201,7 @@ struct CorpusQuery {
     QString evidenceClass;
     QString direction;
     QString sha256;
+    QString experimentId;
     QString path;
     QString guid;
     QString libraryName;
@@ -209,6 +226,7 @@ struct CorpusQueryResult {
     QVector<CorpusComponentRecord> components;
     QVector<CorpusSymbolRecord> symbols;
     QVector<CorpusStringRecord> strings;
+    QVector<CorpusLabRecord> labRecords;
 };
 
 struct CorpusSummary {
@@ -252,7 +270,7 @@ struct CorpusVerifyResult {
 /// separate instances sequentially from workers.
 class CorpusIndex {
 public:
-    static constexpr int kSchemaVersion = 1;
+    static constexpr int kSchemaVersion = 2;
     static constexpr const char *kDatabaseFileName = "corpus.sqlite";
     static constexpr const char *kSchemaId = "firmwarescope.research-corpus.v1";
 
@@ -303,6 +321,12 @@ public:
     bool clearGenealogyLinks(QString *error = nullptr);
     [[nodiscard]] QHash<QString, int> sharedArtifactCounts(QString *error = nullptr) const;
 
+    /// Bounded metadata-only laboratory observation records attached to the corpus. Laboratory
+    /// records never store firmware bytes, variable values, private keys or raw serial logs.
+    bool addLabRecord(const CorpusLabRecord &record, QString *error = nullptr);
+    [[nodiscard]] QVector<CorpusLabRecord> labRecords(const QString &kind = QString(), const QString &text = QString(),
+                                                      int limit = 200, int offset = 0, QString *error = nullptr) const;
+
     /// Structured bounded query over indexed metadata, components, symbols, strings and firmwares.
     [[nodiscard]] CorpusQueryResult query(const CorpusQuery &query, QString *error = nullptr,
                                           const CancellationToken &token = {}) const;
@@ -342,6 +366,7 @@ private:
 [[nodiscard]] QJsonObject corpusSymbolToJson(const CorpusSymbolRecord &record);
 [[nodiscard]] QJsonObject corpusStringToJson(const CorpusStringRecord &record);
 [[nodiscard]] QJsonObject corpusGenealogyLinkToJson(const CorpusGenealogyLink &link);
+[[nodiscard]] QJsonObject corpusLabRecordToJson(const CorpusLabRecord &record);
 [[nodiscard]] QJsonObject corpusSummaryToJson(const CorpusSummary &summary);
 [[nodiscard]] QJsonObject corpusVerifyToJson(const CorpusVerifyResult &verify);
 [[nodiscard]] QJsonObject corpusQueryResultToJson(const CorpusQueryResult &result);

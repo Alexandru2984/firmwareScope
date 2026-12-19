@@ -51,7 +51,8 @@ jobs:
             qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates \
             qml6-module-qtqml-workerscript qml6-module-qtquick-shapes \
             libqt6sql6-sqlite libqt6network6 \
-            libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev catch2
+            libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev catch2 \
+            qemu-system-x86 ovmf gcc-mingw-w64-x86-64
       - name: Configure debug
         run: cmake -S . -B build/ci-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
       - name: Build debug
@@ -86,6 +87,7 @@ jobs:
           $BIN extract-embedded tests/fixtures/embedded/fixture.sqfs --output /tmp/ci-embedded-extract --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['filesWritten']>=5"
           $BIN bundle export tests/fixtures/embedded/fixture.sqfs --output /tmp/ci-bundle.json --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['inspection']['evidenceCount']>=1"
           $BIN bundle inspect /tmp/ci-bundle.json --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['inspection']['ok'] is True and d['inspection']['hasEmbedded'] is True"
+          $BIN lab tools --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['qemu']['found'] is True and d['qemu']['qmpSupported'] is True and len([e for e in d['ovmf']['entries'] if e.get('trusted')])>=2 and d['toolchain']['mingwAppToolchainAvailable'] is True"
           rm -rf /tmp/ci-corpus && $BIN corpus create /tmp/ci-corpus --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['action']=='create'"
           $BIN corpus add /tmp/ci-corpus tests/fixtures/embedded/fixture.sqfs --label ci-sqfs --manufacturer CiVendor --family CiFamily --model CiModel --version-label 1.0 --release-date 2025-01-01 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['inserted'] is True and d['firmware']['artifactCount']>0"
           $BIN corpus add /tmp/ci-corpus tests/fixtures/embedded/fixture.cramfs --label ci-cramfs --manufacturer CiVendor --family CiFamily --model CiModel --version-label 1.1 --release-date 2025-02-01 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['inserted'] is True"
@@ -151,7 +153,8 @@ jobs:
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
             qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtquick-templates \
             qml6-module-qtqml-workerscript qml6-module-qtquick-shapes \
-            libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev catch2
+            libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev catch2 \
+            qemu-system-x86 ovmf gcc-mingw-w64-x86-64
       - name: Configure release
         run: cmake -S . -B build/ci-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
       - name: Build release

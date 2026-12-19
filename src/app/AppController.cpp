@@ -1056,13 +1056,15 @@ AppController::AppController(QObject *parent)
     aiClient_ = new AiClient(this);
     connect(aiClient_, &AiClient::streamDelta, this, [this](const QString &delta) {
         ImageDocument *doc = activeDocument();
-        if (!doc || streamingRow_ < 0)
+        if (streamingRow_ < 0)
             return;
         const QVariantMap rec = assistantModel_->recordAt(streamingRow_);
         const QString text = rec.value(QStringLiteral("text")).toString() + delta;
         assistantModel_->updateRecord(streamingRow_, QVariantMap{{QStringLiteral("text"), text}});
-        if (streamingRow_ < doc->chatHistory_.size())
+        if (doc && streamingRow_ < doc->chatHistory_.size())
             doc->chatHistory_[streamingRow_][QStringLiteral("text")] = text;
+        else if (!doc && streamingRow_ < labChatHistory_.size())
+            labChatHistory_[streamingRow_][QStringLiteral("text")] = text;
     });
     connect(aiClient_, &AiClient::finished, this, [this](const AiResponse &response) {
         aiBusy_ = false;
@@ -1131,14 +1133,20 @@ AppController::AppController(QObject *parent)
             }
             assistantModel_->updateRecord(streamingRow_, rec);
             if (doc && streamingRow_ < doc->chatHistory_.size()) {
-                if (!response.ok) {
+                if (!response.ok)
                     doc->chatHistory_[streamingRow_][QStringLiteral("text")] = rec.value(QStringLiteral("text")).toString();
-                }
                 doc->chatHistory_[streamingRow_][QStringLiteral("status")] = rec.value(QStringLiteral("status")).toString();
                 doc->chatHistory_[streamingRow_][QStringLiteral("error")] = rec.value(QStringLiteral("error")).toString();
                 doc->chatHistory_[streamingRow_][QStringLiteral("durationText")] = rec.value(QStringLiteral("durationText")).toString();
                 doc->chatHistory_[streamingRow_][QStringLiteral("evidenceValid")] = rec.value(QStringLiteral("evidenceValid"));
                 doc->chatHistory_[streamingRow_][QStringLiteral("evidenceInvalid")] = rec.value(QStringLiteral("evidenceInvalid"));
+            } else if (!doc && streamingRow_ < labChatHistory_.size()) {
+                labChatHistory_[streamingRow_][QStringLiteral("text")] = rec.value(QStringLiteral("text")).toString();
+                labChatHistory_[streamingRow_][QStringLiteral("status")] = rec.value(QStringLiteral("status")).toString();
+                labChatHistory_[streamingRow_][QStringLiteral("error")] = rec.value(QStringLiteral("error")).toString();
+                labChatHistory_[streamingRow_][QStringLiteral("durationText")] = rec.value(QStringLiteral("durationText")).toString();
+                labChatHistory_[streamingRow_][QStringLiteral("evidenceValid")] = rec.value(QStringLiteral("evidenceValid"));
+                labChatHistory_[streamingRow_][QStringLiteral("evidenceInvalid")] = rec.value(QStringLiteral("evidenceInvalid"));
             }
         }
         streamingRow_ = -1;
@@ -6902,11 +6910,16 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
     scopeTitle.clear();
     error.clear();
     ImageDocument *doc = activeDocument();
+    const QString requestedLower = scopeRequested.trimmed().toLower();
+    if (requestedLower == QStringLiteral("laboratory")) {
+        scopeTitle = trApp("Laboratory observations");
+        return buildLaboratoryAssistantSections(QStringLiteral("laboratory"), scopeTitle, error);
+    }
     if (!doc || !doc->image_) {
         error = trApp("No firmware image is open.");
         return sections;
     }
-    QString scope = scopeRequested.trimmed().toLower();
+    QString scope = requestedLower;
     if (scope.isEmpty() || scope == QStringLiteral("inspector") || scope == QStringLiteral("auto")) {
         if (currentPage_ == QStringLiteral("overview") || currentPage_ == QStringLiteral("reports") || currentPage_ == QStringLiteral("settings") || currentPage_ == QStringLiteral("assistant"))
             scope = QStringLiteral("summary");
@@ -7798,24 +7811,33 @@ void AppController::askAssistant(const QString &scope)
         return;
     }
     ImageDocument *doc = activeDocument();
+    const bool labScope = scope.trimmed().toLower() == QStringLiteral("laboratory");
     QString title, error;
     QList<AiContextSection> sections;
     if (doc)
         sections = buildAssistantSections(scope, title, error);
-    else
+    else if (labScope) {
+        sections = buildLaboratoryAssistantSections(scope, title, error);
+        labAssistantLabel_ = trApp("Laboratory observations");
+        labAssistantSha_.clear();
+        if (!labExperimentInfo_.value(QStringLiteral("firmwareCodeSha256")).toString().isEmpty())
+            labAssistantSha_ = labExperimentInfo_.value(QStringLiteral("firmwareCodeSha256")).toString();
+    } else
         error = trApp("No firmware image is open.");
     pendingBundle_ = AiContextBundle{};
     hasPendingBundle_ = false;
     pendingCandidateSections_ = sections;
     assistantContextInfo_.clear();
     if (error.isEmpty()) {
-        pendingBundle_ = buildAssistantContext(title, doc->name_, doc->sha256_, sections, aiContextBudget_);
+        const QString artifactLabel = doc ? doc->name_ : labAssistantLabel_;
+        const QString artifactSha = doc ? doc->sha256_ : labAssistantSha_;
+        pendingBundle_ = buildAssistantContext(title, artifactLabel, artifactSha, sections, aiContextBudget_);
         hasPendingBundle_ = true;
         assistantContextInfo_.insert(QStringLiteral("scopeKey"), scope);
         assistantContextInfo_.insert(QStringLiteral("scope"), title);
         assistantContextInfo_.insert(QStringLiteral("title"), title);
-        assistantContextInfo_.insert(QStringLiteral("artifactLabel"), doc->name_);
-        assistantContextInfo_.insert(QStringLiteral("artifactSha256"), doc->sha256_);
+        assistantContextInfo_.insert(QStringLiteral("artifactLabel"), artifactLabel);
+        assistantContextInfo_.insert(QStringLiteral("artifactSha256"), artifactSha);
         assistantContextInfo_.insert(QStringLiteral("evidenceCount"), static_cast<int>(pendingBundle_.evidenceIds.size()));
         assistantContextInfo_.insert(QStringLiteral("omittedCount"), static_cast<int>(pendingBundle_.omittedIds.size()));
         assistantContextInfo_.insert(QStringLiteral("estimatedTokens"), pendingBundle_.estimatedTokens);
@@ -7865,6 +7887,11 @@ void AppController::restoreChatForActiveDocument()
             doc->chatHistory_.append(rec);
         }
     }
+    if (!doc) {
+        assistantModel_->setRecords(labChatHistory_.mid(std::max<int>(0, static_cast<int>(labChatHistory_.size()) - 200)));
+        assistantEvidenceModel_->clear();
+        return;
+    }
     writeChatToModel();
     assistantEvidenceModel_->clear();
     if (doc) {
@@ -7907,8 +7934,6 @@ void AppController::appendAssistantMessage(const QString &role, const QString &t
     Q_UNUSED(evidenceJson);
     Q_UNUSED(invalidJson);
     ImageDocument *doc = activeDocument();
-    if (!doc)
-        return;
     QVariantMap rec;
     rec.insert(QStringLiteral("role"), role);
     rec.insert(QStringLiteral("text"), text);
@@ -7919,9 +7944,15 @@ void AppController::appendAssistantMessage(const QString &role, const QString &t
     rec.insert(QStringLiteral("evidenceInvalid"), QStringList());
     rec.insert(QStringLiteral("durationText"), QString());
     rec.insert(QStringLiteral("time"), QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss")));
-    doc->chatHistory_.append(rec);
+    if (doc) {
+        doc->chatHistory_.append(rec);
+    } else {
+        labChatHistory_.append(rec);
+        while (labChatHistory_.size() > 200)
+            labChatHistory_.removeFirst();
+    }
     assistantModel_->appendRecord(rec);
-    if (aiSaveToProject_) {
+    if (doc && aiSaveToProject_) {
         if (ProjectStore *docStore = storeForDocument(doc)) {
             QString err;
             if (!docStore->addAiMessage(doc->sha256_, role, text, model, &err))
@@ -7937,8 +7968,9 @@ void AppController::sendAssistantMessage(const QString &text)
         return;
     }
     ImageDocument *doc = activeDocument();
+    const bool labContext = assistantContextInfo_.value(QStringLiteral("scopeKey")).toString() == QStringLiteral("laboratory") || currentPage_ == QStringLiteral("laboratory");
     const QString question = text.trimmed();
-    if (!doc) {
+    if (!doc && !labContext) {
         aiLastError_ = trApp("No firmware image is open.");
         updateAssistantStatus();
         emit assistantChanged();
@@ -7951,22 +7983,29 @@ void AppController::sendAssistantMessage(const QString &text)
         return;
     }
     if (!hasPendingBundle_) {
-        // Build a bounded firmware-summary context on demand.
+        // Build a bounded firmware-summary or laboratory context on demand.
         QString title, error;
-        const QList<AiContextSection> sections = buildAssistantSections(QStringLiteral("summary"), title, error);
+        QList<AiContextSection> sections;
+        if (doc)
+            sections = buildAssistantSections(QStringLiteral("summary"), title, error);
+        else
+            sections = buildLaboratoryAssistantSections(QStringLiteral("laboratory"), title, error);
         if (!error.isEmpty()) {
             aiLastError_ = error;
             updateAssistantStatus();
             emit assistantChanged();
             return;
         }
+        const QString artifactLabel = doc ? doc->name_ : trApp("Laboratory observations");
+        const QString artifactSha = doc ? doc->sha256_ : labAssistantSha_;
         pendingCandidateSections_ = sections;
-        pendingBundle_ = buildAssistantContext(title, doc->name_, doc->sha256_, sections, aiContextBudget_);
+        pendingBundle_ = buildAssistantContext(title, artifactLabel, artifactSha, sections, aiContextBudget_);
         hasPendingBundle_ = true;
+        assistantContextInfo_.insert(QStringLiteral("scopeKey"), doc ? QStringLiteral("summary") : QStringLiteral("laboratory"));
         assistantContextInfo_.insert(QStringLiteral("scope"), title);
         assistantContextInfo_.insert(QStringLiteral("title"), title);
-        assistantContextInfo_.insert(QStringLiteral("artifactLabel"), doc->name_);
-        assistantContextInfo_.insert(QStringLiteral("artifactSha256"), doc->sha256_);
+        assistantContextInfo_.insert(QStringLiteral("artifactLabel"), artifactLabel);
+        assistantContextInfo_.insert(QStringLiteral("artifactSha256"), artifactSha);
         assistantContextInfo_.insert(QStringLiteral("evidenceCount"), static_cast<int>(pendingBundle_.evidenceIds.size()));
         assistantContextInfo_.insert(QStringLiteral("omittedCount"), static_cast<int>(pendingBundle_.omittedIds.size()));
         assistantContextInfo_.insert(QStringLiteral("estimatedTokens"), pendingBundle_.estimatedTokens);
@@ -7980,7 +8019,8 @@ void AppController::sendAssistantMessage(const QString &text)
         if (!retrieved.sections.isEmpty()) {
             const QString scopeKey = assistantContextInfo_.value(QStringLiteral("scopeKey")).toString();
             pendingBundle_ = buildAssistantContext(scopeKey.isEmpty() ? QStringLiteral("selected") : scopeKey,
-                                                   doc->name_, doc->sha256_, retrieved.sections, aiContextBudget_);
+                                                   doc ? doc->name_ : trApp("Laboratory observations"),
+                                                   doc ? doc->sha256_ : labAssistantSha_, retrieved.sections, aiContextBudget_);
             hasPendingBundle_ = true;
             assistantContextInfo_.insert(QStringLiteral("evidenceCount"), static_cast<int>(pendingBundle_.evidenceIds.size()));
             assistantContextInfo_.insert(QStringLiteral("omittedCount"), static_cast<int>(pendingBundle_.omittedIds.size()));
@@ -8008,9 +8048,10 @@ void AppController::sendAssistantMessage(const QString &text)
     request.stream = settings.streaming;
     request.messages.append({QStringLiteral("system"), buildAssistantSystemPrompt(romanian)});
     // Include a short bounded slice of the conversation history for continuity.
-    const int historyCount = std::min<int>(6, static_cast<int>(doc->chatHistory_.size()));
-    for (int i = static_cast<int>(doc->chatHistory_.size()) - historyCount; i < static_cast<int>(doc->chatHistory_.size()); ++i) {
-        const QVariantMap &h = doc->chatHistory_[i];
+    const QList<QVariantMap> &historyRef = doc ? doc->chatHistory_ : labChatHistory_;
+    const int historyCount = std::min<int>(6, static_cast<int>(historyRef.size()));
+    for (int i = static_cast<int>(historyRef.size()) - historyCount; i < static_cast<int>(historyRef.size()); ++i) {
+        const QVariantMap &h = historyRef[i];
         const QString role = h.value(QStringLiteral("role")).toString();
         if ((role == QStringLiteral("user") || role == QStringLiteral("assistant")) && h.value(QStringLiteral("status")).toString() == QStringLiteral("done"))
             request.messages.append({role, h.value(QStringLiteral("text")).toString().left(8000)});
@@ -8032,8 +8073,13 @@ void AppController::sendAssistantMessage(const QString &text)
     placeholder.insert(QStringLiteral("evidenceInvalid"), QStringList());
     placeholder.insert(QStringLiteral("durationText"), QString());
     placeholder.insert(QStringLiteral("time"), QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss")));
-    doc->chatHistory_.append(placeholder);
-    streamingRow_ = doc->chatHistory_.size() - 1;
+    if (doc) {
+        doc->chatHistory_.append(placeholder);
+        streamingRow_ = doc->chatHistory_.size() - 1;
+    } else {
+        labChatHistory_.append(placeholder);
+        streamingRow_ = labChatHistory_.size() - 1;
+    }
     assistantModel_->appendRecord(placeholder);
     aiBusy_ = true;
     saveSetting(QStringLiteral("ai/model"), settings.model);
@@ -8058,8 +8104,18 @@ void AppController::clearAssistantConversation()
         return;
     }
     ImageDocument *doc = activeDocument();
-    if (!doc)
+    if (!doc) {
+        labChatHistory_.clear();
+        assistantModel_->clear();
+        assistantEvidenceModel_->clear();
+        aiLastError_.clear();
+        aiLastStats_.clear();
+        updateAssistantStatus();
+        emit assistantChanged();
+        updateInspector();
+        showMessage(QStringLiteral("info"), trApp("Cleared the laboratory assistant conversation."));
         return;
+    }
     doc->chatHistory_.clear();
     writeChatToModel();
     assistantEvidenceModel_->clear();

@@ -219,11 +219,13 @@ private:
                 *errorOut = settingsError.isEmpty() ? QStringLiteral("model is empty") : settingsError;
             return false;
         }
-        const QList<AiEvalCase> dataset = datasetVersion.startsWith(QStringLiteral("corpus"))
-                                              ? corpusAiEvaluationDataset()
-                                              : (datasetVersion.startsWith(QStringLiteral("combined"))
-                                                     ? combinedAiEvaluationDataset()
-                                                     : benignAiEvaluationDataset());
+        const QList<AiEvalCase> dataset = datasetVersion.startsWith(QStringLiteral("laboratory"))
+                                              ? laboratoryAiEvaluationDataset()
+                                              : (datasetVersion.startsWith(QStringLiteral("corpus"))
+                                                     ? corpusAiEvaluationDataset()
+                                                     : (datasetVersion.startsWith(QStringLiteral("combined"))
+                                                            ? combinedAiEvaluationDataset()
+                                                            : benignAiEvaluationDataset()));
         QList<AiEvalScore> scores;
         scores.reserve(dataset.size());
         for (const AiEvalCase &evalCase : dataset) {
@@ -740,6 +742,18 @@ private slots:
             model = QStringLiteral("gemma3:4b");
         QString err;
         QVERIFY2(runLiveEvaluation(QStringLiteral("ollama"), endpoint, model, QStringLiteral("corpus-v1"), &err), qPrintable(err));
+    }
+
+    void optionalLiveOllamaLaboratoryEvaluation()
+    {
+        if (qEnvironmentVariable("FS_LIVE_OLLAMA_LAB_EVAL") != QStringLiteral("1"))
+            QSKIP("Set FS_LIVE_OLLAMA_LAB_EVAL=1 to measure laboratory-level evaluation questions against real loopback Ollama");
+        const QString endpoint = qEnvironmentVariable("FS_LIVE_OLLAMA_ENDPOINT", QStringLiteral("http://127.0.0.1:11434"));
+        QString model = qEnvironmentVariable("FS_LIVE_OLLAMA_MODEL");
+        if (model.isEmpty())
+            model = QStringLiteral("gemma3:4b");
+        QString err;
+        QVERIFY2(runLiveEvaluation(QStringLiteral("ollama"), endpoint, model, QStringLiteral("laboratory-v1"), &err), qPrintable(err));
     }
 
     void optionalLiveLlamaCppEvaluation()

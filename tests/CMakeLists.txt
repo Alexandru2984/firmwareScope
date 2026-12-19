@@ -100,6 +100,7 @@ add_executable(firmware_tests
     unit/test_crypto.cpp
     unit/test_forensics.cpp
     unit/test_research.cpp
+    unit/test_lab.cpp
     integration/test_workflows.cpp
 )
 target_include_directories(firmware_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
@@ -125,6 +126,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
         fixtures/Fixtures.cpp
         ${CMAKE_SOURCE_DIR}/src/app/AppController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ResearchController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/LabController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
         ${CMAKE_SOURCE_DIR}/src/app/HexView.cpp
@@ -178,6 +180,14 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(integration:real_ghidra_acceptance PROPERTIES
                          TIMEOUT 300 SKIP_RETURN_CODE 77
                          LABELS "opt-in;ghidra")
+    if(FIRMWARESCOPE_BUILD_GUI AND UNIX AND NOT APPLE AND NOT FIRMWARESCOPE_ENABLE_SANITIZERS AND NOT CMAKE_CXX_FLAGS MATCHES "sanitize")
+        add_test(NAME integration:real_qemu_acceptance
+                 COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_real_qemu_acceptance.py"
+                         "$<TARGET_FILE:firmwareScope>")
+        set_tests_properties(integration:real_qemu_acceptance PROPERTIES
+                             TIMEOUT 300 SKIP_RETURN_CODE 77
+                             LABELS "qemu;laboratory")
+    endif()
     if(UNIX AND NOT APPLE AND NOT FIRMWARESCOPE_ENABLE_SANITIZERS AND NOT CMAKE_CXX_FLAGS MATCHES "sanitize")
         add_test(NAME packaging:relocatable
                  COMMAND ${CMAKE_SOURCE_DIR}/tools/check_relocatable_install.sh

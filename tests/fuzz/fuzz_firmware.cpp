@@ -12,6 +12,9 @@
 #include "firmware/StructureScanner.h"
 #include "firmware/UefiDecompress.h"
 #include "search/Search.h"
+#include "lab/LabCommon.h"
+#include "lab/LabEvidence.h"
+#include "lab/LabVirtualMachine.h"
 
 #include <QCoreApplication>
 #include <QByteArray>
@@ -43,6 +46,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     try {
         const QByteArray bytes(reinterpret_cast<const char *>(data), static_cast<qsizetype>(size));
+        // Laboratory parsers are pure bounded metadata readers; fuzz QMP lines, serial traces
+        // (with hostile guest text) and variable-store/NVRAM records without writing or executing.
+        (void)fs::parseLabQmpLine(bytes.left(2048), 0, QStringLiteral("2026-12-19T00:00:00Z"));
+        (void)fs::parseLabSerialTrace(bytes, 64, 128);
+        (void)fs::parseLabNvramStore(bytes.left(8192), QStringLiteral("fuzz"));
         auto source = std::make_shared<fs::VectorByteSource>(bytes, "fuzz-input");
 
         fs::ParseOptions options;

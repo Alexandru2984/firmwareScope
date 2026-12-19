@@ -1,5 +1,10 @@
 # Investigation Bundles
 
+## 0.8.0 extension: laboratory observation dossiers
+
+`lab dossier export --result FILE... [--firmware FILE]... --output FILE` embeds an existing `firmwarescope.research-dossier.v1` inside the `firmwarescope.investigation-bundle.v1` envelope and adds an explicit **`laboratoryObservation`** extension (`firmwarescope.lab.laboratory-observation.v1`). The extension carries metadata-only experiment summaries (profile/configuration hashes, markers/phases, state/duration/timing counts), static firmware observations, correlation and comparison results, privacy flags and limitations. It never embeds firmware bytes, raw serial logs, virtual NVRAM values, private keys or host credentials. `lab dossier inspect` validates envelope, research-dossier and laboratory-extension schemas, bounds/depth, privacy-flag consistency (`containsFirmwareBytes=false`, `containsPrivateKeys=false`, `containsRawSerialLogs=false`, no raw values/secret fields), malformed/tampered extension rejection and no-clobber writes. `bundle inspect` recognizes the extension. Real validation exported a 746,117-byte two-experiment dossier validated by `lab dossier inspect` with no firmware-code/private-key material; structural validation is still not authenticity.
+
+
 ## 0.7.0 extension: research dossiers
 
 Research dossiers use the existing `firmwarescope.investigation-bundle.v1` envelope with `bundleKind: research-dossier` and a `researchDossier` object (`firmwarescope.research-dossier.v1`). The dossier carries firmware metadata references, evidence references with classification/source/limitations, classified findings and contradictions, comparison payloads (executable/function similarity, lineage, filesystem/SBOM evolution, source provenance, research graph), notes, unresolved questions, tool versions, limitations and warnings. It never embeds firmware bytes or extracted content.

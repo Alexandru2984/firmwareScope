@@ -13,10 +13,14 @@
 
 namespace fs {
 
+struct LabExperimentResult;
+
 struct ResearchGraphNode {
     QString id;
     QString type; // firmware | firmware_revision | device_model | container | filesystem | executable | function |
-        // component | source_reference | certificate | acpi_object | finding | analysis_artifact | artifact
+        // component | source_reference | certificate | acpi_object | finding | analysis_artifact | artifact |
+        // lab_experiment | lab_application | lab_marker | lab_acpi_observation | lab_smbios_observation | lab_nvram_change |
+        // lab_memory_region | lab_qmp_event | lab_firmware
     QString label;
     QString firmwareSha;
     QString artifactSha;
@@ -32,7 +36,10 @@ struct ResearchGraphEdge {
     QString target;
     QString type; // contains | derived_from | replaced_by | exact_content_match | candidate_similarity | references |
         // depends_on | observed_in | associated_with_source_metadata | supported_by_evidence | exports | imports |
-        // represents_revision | associated_with_device_model | has_analysis_artifact | observed_together
+        // represents_revision | associated_with_device_model | has_analysis_artifact | observed_together |
+        // executed_in | observed_at_runtime | instrumentation_event | runtime_acpi_observation |
+        // runtime_smbios_observation | runtime_nvram_change | runtime_memory_observation | qmp_lifecycle_event |
+        // host_measurement_of | static_firmware_runtime_correlation
     QString provenance;
     QString evidenceClass; // authoritative_structural | observed_metadata | tool_output | heuristic | user_defined | reference
     bool authoritative = false;
@@ -64,6 +71,7 @@ struct ResearchGraphInputs {
     const ComponentLineageResult *lineage = nullptr;
     const QVector<DossierFinding> *findings = nullptr;
     const QVector<DossierEvidenceRef> *evidence = nullptr;
+    const LabExperimentResult *experiment = nullptr;
 };
 
 struct ResearchGraphResult {

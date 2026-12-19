@@ -20,6 +20,6 @@ int main(int argc, char **argv)
     QCoreApplication app(qtArgc, qtArgv.data());
     QCoreApplication::setOrganizationName(QStringLiteral("FirmwareScope"));
     QCoreApplication::setApplicationName(QStringLiteral("FirmwareScopeTests"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.7.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.8.0"));
     return Catch::Session().run(argc, argv);
 }

@@ -452,15 +452,23 @@ bool CorpusIndex::createSchema(QString *error)
                        "confidence TEXT NOT NULL DEFAULT 'confirmed_user_metadata', score REAL NOT NULL DEFAULT 1.0, "
                        "evidence_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL DEFAULT '', "
                        "PRIMARY KEY(parent_sha, child_sha, relation))"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS lab_records ("
+                       "id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', firmware_sha TEXT NOT NULL DEFAULT '', "
+                       "sha256 TEXT NOT NULL DEFAULT '', artifact_kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', "
+                       "lab_id TEXT NOT NULL DEFAULT '', experiment_id TEXT NOT NULL DEFAULT '', schema TEXT NOT NULL DEFAULT '', "
+                       "created_at TEXT NOT NULL DEFAULT '', metadata_json TEXT NOT NULL DEFAULT '{}')"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lab_kind ON lab_records(kind)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lab_firmware ON lab_records(firmware_sha)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lab_experiment ON lab_records(experiment_id)"),
         QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_id', 'firmwarescope.research-corpus.v1')"),
-        QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_version', '1')"),
-        QStringLiteral("PRAGMA user_version = 1"),
+        QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_version', '2')"),
+        QStringLiteral("PRAGMA user_version = 2"),
     };
     for (const QString &sql : statements) {
         if (!exec(sql, error))
             return false;
     }
-    schemaVersion_ = 1;
+    schemaVersion_ = 2;
     return true;
 }
 
@@ -554,7 +562,46 @@ bool CorpusIndex::open(const QString &rootDirectory, QString *error)
         }
         schemaId = mq.value(0).toString();
     }
-    if (version != kSchemaVersion || schemaId != QString::fromLatin1(kSchemaId)) {
+    if (schemaId != QString::fromLatin1(kSchemaId)) {
+        setError(error, trCorpus("Unsupported corpus schema identifier '%1' (expected '%2').").arg(schemaId.left(64), QString::fromLatin1(kSchemaId)));
+        close();
+        return false;
+    }
+    if (version == 1) {
+        // Additive migration from 0.7 corpus schema v1: create bounded lab_records metadata table.
+        if (!db_.transaction()) {
+            setError(error, trCorpus("Cannot start corpus v1 to v2 migration transaction: %1").arg(db_.lastError().text()));
+            close();
+            return false;
+        }
+        const QStringList migration = {
+            QStringLiteral("CREATE TABLE IF NOT EXISTS lab_records ("
+                           "id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', firmware_sha TEXT NOT NULL DEFAULT '', "
+                           "sha256 TEXT NOT NULL DEFAULT '', artifact_kind TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', "
+                           "lab_id TEXT NOT NULL DEFAULT '', experiment_id TEXT NOT NULL DEFAULT '', schema TEXT NOT NULL DEFAULT '', "
+                           "created_at TEXT NOT NULL DEFAULT '', metadata_json TEXT NOT NULL DEFAULT '{}')"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lab_kind ON lab_records(kind)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lab_firmware ON lab_records(firmware_sha)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_lab_experiment ON lab_records(experiment_id)"),
+            QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_version', '2')"),
+            QStringLiteral("PRAGMA user_version = 2"),
+        };
+        for (const QString &sql : migration) {
+            if (!exec(sql, error)) {
+                db_.rollback();
+                close();
+                return false;
+            }
+        }
+        if (!db_.commit()) {
+            setError(error, trCorpus("Cannot commit corpus v1 to v2 migration: %1").arg(db_.lastError().text()));
+            db_.rollback();
+            close();
+            return false;
+        }
+        version = 2;
+    }
+    if (version != kSchemaVersion) {
         setError(error, trCorpus("Unsupported corpus schema version %1 / identifier '%2' (expected %3 / %4).")
                             .arg(version)
                             .arg(schemaId.left(64))
@@ -1248,6 +1295,11 @@ QJsonObject corpusQueryResultToJson(const CorpusQueryResult &r)
         for (const CorpusStringRecord &s : r.strings)
             arr.append(corpusStringToJson(s));
         o.insert(QStringLiteral("strings"), arr);
+    } else if (r.mode == QStringLiteral("lab")) {
+        QJsonArray arr;
+        for (const CorpusLabRecord &r2 : r.labRecords)
+            arr.append(corpusLabRecordToJson(r2));
+        o.insert(QStringLiteral("labRecords"), arr);
     } else {
         QJsonArray arr;
         for (const CorpusArtifactRecord &a : r.artifacts)
@@ -1278,7 +1330,7 @@ CorpusQueryResult CorpusIndex::query(const CorpusQuery &query, QString *error, c
     }
     const bool knownMode = res.mode == QStringLiteral("artifacts") || res.mode == QStringLiteral("components") ||
                            res.mode == QStringLiteral("symbols") || res.mode == QStringLiteral("strings") ||
-                           res.mode == QStringLiteral("firmwares");
+                           res.mode == QStringLiteral("firmwares") || res.mode == QStringLiteral("lab");
     if (!knownMode) {
         res.error = trCorpus("Unsupported corpus query mode '%1'.").arg(res.mode.left(40));
         setError(error, res.error);
@@ -1287,6 +1339,31 @@ CorpusQueryResult CorpusIndex::query(const CorpusQuery &query, QString *error, c
     res.limit = std::clamp(query.limit <= 0 ? 200 : query.limit, 1, 5000);
     res.offset = std::clamp(query.offset, 0, 1000000);
 
+    if (res.mode == QStringLiteral("lab")) {
+        QString lerr;
+        const QVector<CorpusLabRecord> all = labRecords(query.kind, query.text, 5000, 0, &lerr);
+        if (!lerr.isEmpty()) {
+            res.error = lerr;
+            setError(error, res.error);
+            return res;
+        }
+        QVector<CorpusLabRecord> filtered;
+        for (const CorpusLabRecord &r : all) {
+            token.throwIfCancelled();
+            if (!query.firmwareSha.trimmed().isEmpty() && r.firmwareSha.compare(query.firmwareSha.trimmed(), Qt::CaseInsensitive) != 0)
+                continue;
+            if (!query.experimentId.trimmed().isEmpty() && r.experimentId != query.experimentId.trimmed())
+                continue;
+            if (!query.sha256.trimmed().isEmpty() && r.sha256.compare(query.sha256.trimmed(), Qt::CaseInsensitive) != 0)
+                continue;
+            filtered.append(r);
+        }
+        res.total = filtered.size();
+        res.labRecords = filtered.mid(res.offset, res.limit);
+        res.hasMore = res.offset + res.labRecords.size() < res.total;
+        res.ok = true;
+        return res;
+    }
     if (res.mode == QStringLiteral("firmwares")) {
         const QVector<CorpusFirmwareRecord> all = firmwares();
         QVector<CorpusFirmwareRecord> filtered;
@@ -1591,6 +1668,116 @@ CorpusQueryResult CorpusIndex::query(const CorpusQuery &query, QString *error, c
     res.hasMore = res.offset + static_cast<int>(res.strings.size()) < res.total;
     res.ok = true;
     return res;
+}
+
+QJsonObject corpusLabRecordToJson(const CorpusLabRecord &r)
+{
+    return QJsonObject{{QStringLiteral("id"), r.id},
+                       {QStringLiteral("kind"), r.kind},
+                       {QStringLiteral("title"), r.title},
+                       {QStringLiteral("firmwareSha"), r.firmwareSha},
+                       {QStringLiteral("sha256"), r.sha256},
+                       {QStringLiteral("artifactKind"), r.artifactKind},
+                       {QStringLiteral("path"), r.path},
+                       {QStringLiteral("labId"), r.labId},
+                       {QStringLiteral("experimentId"), r.experimentId},
+                       {QStringLiteral("schema"), r.schema},
+                       {QStringLiteral("createdAt"), r.createdAt},
+                       {QStringLiteral("metadata"), r.metadata}};
+}
+
+bool CorpusIndex::addLabRecord(const CorpusLabRecord &record, QString *error)
+{
+    if (!open_) {
+        setError(error, trCorpus("Corpus is not open."));
+        return false;
+    }
+    if (record.id.trimmed().isEmpty() || record.id.size() > 160 || record.kind.trimmed().isEmpty() || record.kind.size() > 64 || record.title.size() > 500 || record.metadata.size() > 1024) {
+        setError(error, trCorpus("Laboratory corpus record id/kind/title/metadata fields are missing or exceed bounds."));
+        return false;
+    }
+    const QByteArray metadataBytes = QJsonDocument(record.metadata).toJson(QJsonDocument::Compact);
+    if (metadataBytes.size() > 1024 * 1024) {
+        setError(error, trCorpus("Laboratory corpus record metadata exceeds the 1 MiB bound."));
+        return false;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("INSERT OR REPLACE INTO lab_records(id, kind, title, firmware_sha, sha256, artifact_kind, path, lab_id, experiment_id, schema, created_at, metadata_json) "
+                             "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+    q.addBindValue(record.id.left(160));
+    q.addBindValue(record.kind.left(64));
+    q.addBindValue(record.title.left(500));
+    q.addBindValue(record.firmwareSha.left(64));
+    q.addBindValue(record.sha256.left(64));
+    q.addBindValue(record.artifactKind.left(64));
+    q.addBindValue(record.path.left(500));
+    q.addBindValue(record.labId.left(160));
+    q.addBindValue(record.experimentId.left(160));
+    q.addBindValue(record.schema.left(128));
+    q.addBindValue(record.createdAt.left(64));
+    q.addBindValue(QString::fromUtf8(metadataBytes));
+    if (!q.exec()) {
+        setError(error, trCorpus("Cannot store laboratory corpus record: %1").arg(q.lastError().text()));
+        return false;
+    }
+    return true;
+}
+
+QVector<CorpusLabRecord> CorpusIndex::labRecords(const QString &kind, const QString &text, int limit, int offset, QString *error) const
+{
+    QVector<CorpusLabRecord> out;
+    if (!open_) {
+        setError(error, trCorpus("Corpus is not open."));
+        return out;
+    }
+    const int lim = std::clamp(limit <= 0 ? 200 : limit, 1, 5000);
+    const int off = std::clamp(offset, 0, 1000000);
+    QString sql = QStringLiteral("SELECT id, kind, title, firmware_sha, sha256, artifact_kind, path, lab_id, experiment_id, schema, created_at, metadata_json FROM lab_records");
+    QStringList where;
+    QVariantList binds;
+    if (!kind.trimmed().isEmpty()) {
+        where.append(QStringLiteral("kind = ?"));
+        binds.append(kind.trimmed().left(64));
+    }
+    if (!text.trimmed().isEmpty()) {
+        const QString pattern = likePattern(text.trimmed());
+        where.append(QStringLiteral("(id LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\' OR experiment_id LIKE ? ESCAPE '\\' OR path LIKE ? ESCAPE '\\' OR kind LIKE ? ESCAPE '\\' OR metadata_json LIKE ? ESCAPE '\\')"));
+        for (int i = 0; i < 6; ++i)
+            binds.append(pattern);
+    }
+    if (!where.isEmpty())
+        sql += QStringLiteral(" WHERE ") + where.join(QStringLiteral(" AND "));
+    sql += QStringLiteral(" ORDER BY created_at DESC, id LIMIT ? OFFSET ?");
+    QSqlQuery q(db_);
+    q.prepare(sql);
+    for (const QVariant &v : binds)
+        q.addBindValue(v);
+    q.addBindValue(lim);
+    q.addBindValue(off);
+    if (!q.exec()) {
+        setError(error, trCorpus("Laboratory corpus query failed: %1").arg(q.lastError().text()));
+        return out;
+    }
+    while (q.next()) {
+        CorpusLabRecord r;
+        r.id = q.value(0).toString();
+        r.kind = q.value(1).toString();
+        r.title = q.value(2).toString();
+        r.firmwareSha = q.value(3).toString();
+        r.sha256 = q.value(4).toString();
+        r.artifactKind = q.value(5).toString();
+        r.path = q.value(6).toString();
+        r.labId = q.value(7).toString();
+        r.experimentId = q.value(8).toString();
+        r.schema = q.value(9).toString();
+        r.createdAt = q.value(10).toString();
+        QJsonParseError pe;
+        const QJsonDocument doc = QJsonDocument::fromJson(q.value(11).toString().toUtf8(), &pe);
+        if (pe.error == QJsonParseError::NoError && doc.isObject())
+            r.metadata = doc.object();
+        out.append(r);
+    }
+    return out;
 }
 
 } // namespace fs

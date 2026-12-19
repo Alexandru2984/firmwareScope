@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 0.7.0 LANGUAGES CXX)
+project(FirmwareScope VERSION 0.8.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -132,6 +132,11 @@ add_library(firmware_core STATIC
     src/research/ResearchDossier.cpp
     src/research/ResearchGraph.cpp
     src/research/ResearchQueries.cpp
+    src/lab/LabCommon.cpp
+    src/lab/LabTooling.cpp
+    src/lab/LabEvidence.cpp
+    src/lab/LabVirtualMachine.cpp
+    src/lab/LabEdk2.cpp
 )
 target_include_directories(firmware_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_definitions(firmware_core PUBLIC FIRMWARESCOPE_VERSION="${PROJECT_VERSION}")
@@ -154,8 +159,16 @@ qt_add_resources(firmware_core "firmwareScope_ghidra"
     BASE "resources/ghidra"
     FILES resources/ghidra/FirmwareScopeExport.java)
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lab/uefi/lab_observer.c")
+    qt_add_resources(firmware_core "firmwareScope_lab_uefi"
+        PREFIX "/lab/uefi"
+        BASE "${CMAKE_CURRENT_SOURCE_DIR}/lab/uefi"
+        FILES lab/uefi/efi_min.h lab/uefi/lab_observer.c lab/uefi/lab_hello.c
+              lab/uefi/instrumentation/phase_markers.h)
+endif()
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/cli/Cli.cpp")
-    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp)
+    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp src/cli/LabCli.cpp)
     target_link_libraries(firmware_cli PUBLIC firmware_core)
     target_compile_options(firmware_cli PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 endif()
@@ -165,6 +178,7 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
         src/app/main.cpp
         src/app/AppController.cpp
         src/app/ResearchController.cpp
+        src/app/LabController.cpp
         src/app/ImageDocument.cpp
         src/app/Models.cpp
         src/app/HexView.cpp

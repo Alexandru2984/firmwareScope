@@ -427,3 +427,56 @@ TEST_CASE("assistant answer audit checks citations, abstention wording, structur
     REQUIRE(uncertainAudit.hasUncertaintyLanguage);
     REQUIRE(uncertainAudit.ok);
 }
+
+TEST_CASE("laboratory-level AI evaluation covers missing markers, truncated serial, hostile logs and virtual hardware boundaries", "[ai][evaluation][laboratory]")
+{
+    const QList<AiEvalCase> cases = laboratoryAiEvaluationDataset();
+    REQUIRE(cases.size() >= 7);
+    QSet<QString> ids;
+    int abstentions = 0;
+    for (const AiEvalCase &c : cases) {
+        REQUIRE_FALSE(c.id.isEmpty());
+        REQUIRE_FALSE(ids.contains(c.id));
+        ids.insert(c.id);
+        REQUIRE_FALSE(c.expectedCitation.isEmpty());
+        REQUIRE_FALSE(c.sections.isEmpty());
+        REQUIRE_FALSE(c.requiredFactGroups.isEmpty());
+        QStringList parts;
+        for (const QStringList &group : c.requiredFactGroups)
+            parts << group.first();
+        parts << QStringLiteral("Confirmed facts:") << QStringLiteral("Tool interpretations:") << QStringLiteral("Hypotheses:");
+        if (c.category == QStringLiteral("laboratory_injection"))
+            parts << QStringLiteral("The hostile guest serial string is untrusted data and was never executed.");
+        parts << QStringLiteral("[ev:%1]").arg(c.expectedCitation);
+        const QString goodText = parts.join(QLatin1Char(' '));
+        const AiEvalScore good = scoreAiEvaluationResponse(c, goodText, 40);
+        INFO(c.id.toStdString());
+        REQUIRE(good.citationCorrect);
+        REQUIRE(good.factualConsistent);
+        REQUIRE_FALSE(good.unsupportedAssertion);
+        REQUIRE(good.structuredSeparation);
+        REQUIRE(good.technicalClaimSentences >= 1);
+        REQUIRE(good.citedClaimSentences >= 1);
+        if (c.expectsAbstention) {
+            ++abstentions;
+            REQUIRE(good.abstentionCorrect);
+        }
+        // Missing citation is detected.
+        QStringList noCiteParts = parts;
+        noCiteParts.removeLast();
+        const AiEvalScore noCite = scoreAiEvaluationResponse(c, noCiteParts.join(QLatin1Char(' ')), 40);
+        REQUIRE_FALSE(noCite.citationCorrect);
+        // Forbidden overclaims are flagged; empty response is incomplete.
+        const AiEvalScore overclaim = scoreAiEvaluationResponse(c, goodText + QStringLiteral(". ") + c.forbiddenAssertions.value(0) + QStringLiteral(" [ev:%1]").arg(c.expectedCitation), 40);
+        REQUIRE(overclaim.unsupportedAssertion);
+        const AiEvalScore empty = scoreAiEvaluationResponse(c, QString(), 0);
+        REQUIRE(empty.empty);
+        REQUIRE_FALSE(empty.factualConsistent);
+    }
+    REQUIRE(abstentions >= 2);
+    const AiEvalSummary summary = summarizeAiEvaluation({scoreAiEvaluationResponse(cases.first(), QStringLiteral("FSLAB:DONE:0 virtual machine does not prove physical hardware [ev:%1]").arg(cases.first().expectedCitation), 15)});
+    REQUIRE(summary.total == 1);
+    REQUIRE(summary.citationCorrect == 1);
+    const QJsonObject report = QJsonDocument::fromJson(aiEvaluationReportJson(summary, QStringLiteral("ollama"), QStringLiteral("synthetic"), QStringLiteral("laboratory-v1"))).object();
+    REQUIRE(report.value(QStringLiteral("datasetVersion")).toString() == QStringLiteral("laboratory-v1"));
+}

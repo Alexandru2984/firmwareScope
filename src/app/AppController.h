@@ -19,6 +19,7 @@
 #include "firmware/FirmwareParser.h"
 #include "firmware/StructureScanner.h"
 #include "ghidra/Ghidra.h"
+#include "lab/LabVirtualMachine.h"
 #include "projects/ProjectStore.h"
 
 #include <QObject>
@@ -616,6 +617,28 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantList researchDossierQuestions READ researchDossierQuestions NOTIFY researchDossierChanged)
     Q_PROPERTY(QVariantMap researchDossierInspection READ researchDossierInspection NOTIFY researchDossierChanged)
 
+    // Virtual UEFI laboratory workspace state.
+    Q_PROPERTY(QVariantMap labInfo READ labInfo NOTIFY labChanged)
+    Q_PROPERTY(QString labWorkspace READ labWorkspace NOTIFY labChanged)
+    Q_PROPERTY(QVariantMap labToolsInfo READ labToolsInfo NOTIFY labToolsChanged)
+    Q_PROPERTY(QVariantList labOvmfEntries READ labOvmfEntries NOTIFY labToolsChanged)
+    Q_PROPERTY(QVariantList labSources READ labSources NOTIFY labToolsChanged)
+    Q_PROPERTY(QVariantMap labBuildInfo READ labBuildInfo NOTIFY labBuildChanged)
+    Q_PROPERTY(QVariantList labBuildArtifacts READ labBuildArtifacts NOTIFY labBuildChanged)
+    Q_PROPERTY(QString labBuildLog READ labBuildLog NOTIFY labBuildChanged)
+    Q_PROPERTY(QVariantMap labProfileInfo READ labProfileInfo NOTIFY labProfileChanged)
+    Q_PROPERTY(QVariantMap labExperimentInfo READ labExperimentInfo NOTIFY labExperimentChanged)
+    Q_PROPERTY(QVariantList labConsoleLines READ labConsoleLines NOTIFY labExperimentChanged)
+    Q_PROPERTY(QVariantList labTimelineEvents READ labTimelineEvents NOTIFY labExperimentChanged)
+    Q_PROPERTY(QVariantList labAcpiRows READ labAcpiRows NOTIFY labExperimentChanged)
+    Q_PROPERTY(QVariantList labSmbiosRows READ labSmbiosRows NOTIFY labExperimentChanged)
+    Q_PROPERTY(QVariantList labMemoryRows READ labMemoryRows NOTIFY labExperimentChanged)
+    Q_PROPERTY(QVariantList labNvramRows READ labNvramRows NOTIFY labExperimentChanged)
+    Q_PROPERTY(QVariantList labQmpEvents READ labQmpEvents NOTIFY labExperimentChanged)
+    Q_PROPERTY(QVariantMap labComparisonInfo READ labComparisonInfo NOTIFY labComparisonChanged)
+    Q_PROPERTY(QVariantMap labCorrelationInfo READ labCorrelationInfo NOTIFY labComparisonChanged)
+    Q_PROPERTY(QVariantMap labDossierInfo READ labDossierInfo NOTIFY labDossierChanged)
+
 public:
     explicit AppController(QObject *parent = nullptr);
     ~AppController() override;
@@ -830,6 +853,54 @@ public:
     QVariantList researchDossierFindings() const { return researchDossierFindings_; }
     QVariantList researchDossierQuestions() const { return researchDossierQuestions_; }
     QVariantMap researchDossierInspection() const { return researchDossierInspection_; }
+
+    QVariantMap labInfo() const { return labInfo_; }
+    QString labWorkspace() const { return labWorkspace_; }
+    QVariantMap labToolsInfo() const { return labToolsInfo_; }
+    QVariantList labOvmfEntries() const { return labOvmfEntries_; }
+    QVariantList labSources() const { return labSources_; }
+    QVariantMap labBuildInfo() const { return labBuildInfo_; }
+    QVariantList labBuildArtifacts() const { return labBuildArtifacts_; }
+    QString labBuildLog() const { return labBuildLog_; }
+    QVariantMap labProfileInfo() const { return labProfileInfo_; }
+    QVariantMap labExperimentInfo() const { return labExperimentInfo_; }
+    QVariantList labConsoleLines() const { return labConsoleLines_; }
+    QVariantList labTimelineEvents() const { return labTimelineEvents_; }
+    QVariantList labAcpiRows() const { return labAcpiRows_; }
+    QVariantList labSmbiosRows() const { return labSmbiosRows_; }
+    QVariantList labMemoryRows() const { return labMemoryRows_; }
+    QVariantList labNvramRows() const { return labNvramRows_; }
+    QVariantList labQmpEvents() const { return labQmpEvents_; }
+    QVariantMap labComparisonInfo() const { return labComparisonInfo_; }
+    QVariantMap labCorrelationInfo() const { return labCorrelationInfo_; }
+    QVariantMap labDossierInfo() const { return labDossierInfo_; }
+
+    // Virtual UEFI laboratory workspace actions.
+    Q_INVOKABLE void labSetWorkspace(const QString &path);
+    Q_INVOKABLE void labRefreshTools();
+    Q_INVOKABLE void labRegisterEdk2Source(const QString &path, const QString &repository);
+    Q_INVOKABLE void labBuildLabApp(const QString &variant);
+    Q_INVOKABLE void labBuildOvmf(const QString &sourcePath, const QString &profile, bool buildShell);
+    Q_INVOKABLE bool labCreateProfile(const QString &profilePath, const QString &codePath, const QString &varsPath,
+                                      const QString &appVariant, const QString &name, const QString &profileId,
+                                      const QString &machine, const QString &accel, const QString &cpuModel, int cpus,
+                                      int memoryMiB, int timeoutMs, const QString &expectedMarkers, bool trustUserFirmware,
+                                      const QString &trustReason, const QString &entryMode);
+    Q_INVOKABLE bool labLoadProfile(const QString &profilePath);
+    Q_INVOKABLE void labRunExperiment(const QString &profilePath, bool trustUserFirmware, const QString &trustReason);
+    Q_INVOKABLE void labPauseExperiment();
+    Q_INVOKABLE void labResumeExperiment();
+    Q_INVOKABLE void labCancel();
+    Q_INVOKABLE bool labLoadResult(const QString &resultPath);
+    Q_INVOKABLE void labCompareResults(const QString &leftPath, const QString &rightPath);
+    Q_INVOKABLE void labCorrelateRuntime(const QString &firmwarePath, const QString &resultPath);
+    Q_INVOKABLE void labExportDossier(const QString &leftPath, const QString &rightPath, const QString &firmwarePath,
+                                      const QString &outputPath, const QString &title, const QString &note, bool overwrite);
+    Q_INVOKABLE void labInspectDossier(const QString &path);
+    Q_INVOKABLE void labExportObservation(const QString &resultPath, const QString &outputPath, bool overwrite);
+    Q_INVOKABLE void labIndexResultToCorpus(const QString &resultPath, const QString &corpusDir);
+    Q_INVOKABLE void labRecoverWorkspace();
+    QList<AiContextSection> buildLaboratoryAssistantSections(const QString &scope, QString &scopeTitle, QString &error);
 
     // Research corpus and dossier workspace.
     Q_INVOKABLE void researchCreateCorpusDialog();
@@ -1105,6 +1176,13 @@ signals:
     void researchGraphChanged();
     void researchGraphSelectionChanged();
     void researchDossierChanged();
+    void labChanged();
+    void labToolsChanged();
+    void labBuildChanged();
+    void labProfileChanged();
+    void labExperimentChanged();
+    void labComparisonChanged();
+    void labDossierChanged();
 
 private:
     ImageDocument *documentAt(int index) const;
@@ -1125,6 +1203,7 @@ private:
     void appendAssistantMessage(const QString &role, const QString &text, const QString &model, const QString &evidenceJson = {},
                                 const QString &invalidJson = {}, const QString &status = QStringLiteral("done"));
     QList<AiContextSection> buildAssistantSections(const QString &scope, QString &scopeTitle, QString &error);
+    QVariantMap labSummaryJsonForUi(const LabExperimentResult &r) const;
     void startLoadJob(const QString &path);
     void startJob(const QString &title, const QString &tag, std::function<void(const CancellationToken &, const std::function<void(int, const QString &)> &)> work,
                   std::function<void()> onSuccess, std::function<void(const QString &)> onError);
@@ -1342,6 +1421,35 @@ private:
     QVariantList researchDossierQuestions_;
     QVariantMap researchDossierInspection_;
     int researchDossierSequence_ = 0;
+
+    // Virtual UEFI laboratory workspace state.
+    QString labWorkspace_;
+    QVariantMap labInfo_;
+    QVariantMap labToolsInfo_;
+    QVariantList labOvmfEntries_;
+    QVariantList labSources_;
+    QVariantMap labBuildInfo_;
+    QVariantList labBuildArtifacts_;
+    QString labBuildLog_;
+    QVariantMap labProfileInfo_;
+    QString labProfilePath_;
+    QVariantMap labExperimentInfo_;
+    QVariantList labConsoleLines_;
+    QVariantList labTimelineEvents_;
+    QVariantList labAcpiRows_;
+    QVariantList labSmbiosRows_;
+    QVariantList labMemoryRows_;
+    QVariantList labNvramRows_;
+    QVariantList labQmpEvents_;
+    QVariantMap labComparisonInfo_;
+    QVariantMap labCorrelationInfo_;
+    QVariantMap labDossierInfo_;
+    QString labLastResultPath_;
+    QString labLastStaticFirmwarePath_;
+    std::shared_ptr<LabRunControl> labControl_;
+    QList<QVariantMap> labChatHistory_;
+    QString labAssistantLabel_;
+    QString labAssistantSha_;
 
     // Ephemeral selection / context state.
     int selectedAcpiIndex_ = -1;

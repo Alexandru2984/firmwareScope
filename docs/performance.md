@@ -1,5 +1,35 @@
 # Performance Measurements
 
+## 0.8.0 laboratory measurements (local, Release single-run)
+
+Environment: Linux host, GCC 15.2 Release `build/release/firmwareScope`, Qt 6.10.2, QEMU 10.2.1 (`q35`, `tcg`, `qemu64`, 1 CPU, 256 MiB, no network/USB/host sharing, seccomp sandbox supported/used), system OVMF `2025.11-3ubuntu7.4` (`OVMF_CODE_4M.fd` SHA-256 `0d362a7d…f3730`, `OVMF_VARS_4M.fd` SHA-256 `5d2ac383…5d1e`), workspace on `/tmp/opencode/lab-bench`, MinGW-w64 app toolchain. Values are single-run wall time and `/usr/bin/time` peak RSS (KiB) including CLI startup; they are local observations, not cross-host guarantees. Raw JSON: `/tmp/opencode/lab-bench-measurements.json` (outside repository).
+
+| Laboratory operation | Wall time | Peak RSS | Notes |
+| --- | ---: | ---: | --- |
+| `lab tools` discovery | 710 ms | 59,224 KiB | QEMU version/accel/machine/CPU/device/QMP/sandbox probes, OVMF catalog, toolchains |
+| `lab ovmf` catalog | 90 ms | 58,160 KiB | System OVMF validation/hashes/provenance |
+| `lab build --kind lab-app --variant reference` | 720 ms | 43,860 KiB | Bundled observer+hello compile/link; repeat 770 ms, byte-identical artifacts |
+| `lab build --kind lab-app --variant instrumented` | 780 ms | 44,672 KiB | Distinct instrumented observer hash |
+| `lab profile create` (system OVMF/profile) | 50 ms | 42,424 KiB | Validated profile saved |
+| `lab run` reference (piped CLI) | 2,360 ms | 121,888 KiB | In-result `durationMs=2,335`, `preparationMs=36`, `qemuStartupMs=27`, `timeToFirstMarkerMs=1,909`; serial 7,057 B |
+| `lab run` instrumented | 2,370 ms | 122,144 KiB | `durationMs=2,346`, `preparationMs=36`, `qemuStartupMs=26`, `timeToFirstMarkerMs=1,896`; serial 7,185 B |
+| `lab run` with 1,000 ms timeout | 1,460 ms | 98,112 KiB | `state=timed_out`, `durationMs=1,442`, `processCleanedUp=true`, missing marker reported, exit 3 |
+| `lab observe` static OVMF | 200 ms | 71,300 KiB | 3,653,632 B image, 702 nodes, 3 FVs, 1 static SSDT, internal ACPI/AML heuristic backend |
+| `lab correlate` static OVMF + reference result | 210 ms | 71,120 KiB | 35 evidence edges (33 `directly_observed`, 2 `exact_artifact_identity`), 1 static vs 5 runtime ACPI, 0 signature/length matches |
+| `lab compare` reference vs instrumented | 20 ms | 43,928 KiB | 5 unchanged ACPI/0 changed, phases added all 6, 146 serial lines differed, NVRAM post-run unchanged (16/16) |
+| `lab export` observation | 20 ms | 43,260 KiB | HardwareScope-ready metadata-only JSON |
+| `lab graph` result | 20 ms | 44,236 KiB | Laboratory graph projection |
+| `lab dossier export` (2 results + system OVMF) | 240 ms | 74,432 KiB | 745,942-byte validated dossier |
+| `lab dossier inspect` | 40 ms | 45,260 KiB | Structural/privacy validation |
+| `corpus create` / `lab corpus index` per result | 20 ms each | ~47,000 KiB | 9 lab records per result, 18 total; corpus DB 303,104 B |
+| `corpus query --mode lab` / `lab replay` / `lab logs` | 20 ms each | ~42,000–47,000 KiB | Metadata-only query/replay |
+
+Real OVMF run details: 143 serial lines, 9 markers, 5 checksum-valid guest ACPI tables (`FACP` 244, `APIC` 120, `HPET` 56, `MCFG` 60, `WAET` 40), 8 SMBIOS structures from a found entry point, 116 validated memory-map descriptors (0 overlaps, 0 malformed), QMP events `QUERY_STATUS_BASELINE` + `RTC_CHANGE`, isolated NVRAM diff 0→16 added active variables. Instrumented run added phases `entry, protocols, memory_map, acpi, smbios, done` and repository marker `FSLAB:PHASE:done`; both runs recorded `processCleanedUp=true`.
+
+Local EDK II OVMF/Shell build validation (external prepared snapshot, GCCNOLTO, DEBUG, `BUILD_SHELL=TRUE`, upstream network features disabled): two consecutive runs with the registered revision recorded completed in **97.3 s** and **97.9 s**; `lab build-compare` reported `allArtifactHashesEqual=true`, identical recorded source/toolchain/profile metadata and `OVMF_CODE.fd` `8df78408…b880` (3,653,632 B), `OVMF_VARS.fd` `5d2ac383…5d1e` (540,672 B), `Shell.efi` `fb7fe1e6…558a` (1,007,616 B). A direct-EFI run against these local-build artifacts completed in 2,175 ms (80 memory descriptors, 5 ACPI tables, 8 SMBIOS structures, 16 NVRAM additions); a `shell_lab_app` profile booting the manifest-trusted `Shell.efi` with fixed `STARTUP.NSH` ran the observer through UEFI Shell in 7,298 ms with the same 5 ACPI tables/8 SMBIOS structures. These are single-host measurements; no cross-host reproducibility claim.
+
+QMP lifecycle observations from indexed/real runs: QMP startup handshake ~20–27 ms after process start; first marker ~1.9 s under TCG (guest serial is slower than QMP handshake); timeout cleanup returns within ~0.44 s after the 1,000 ms deadline; reference/instrumented run totals ~2.34 s. Unit tests cover cancellation latency/cleanup (bounded, verified child termination) separately. No physical hardware/hypervisor acceleration was used; QEMU runs on host CPU under TCG.
+
 ## 0.7.0 measurements (local, Release)
 
 - Synthetic warm adaptive workload (`tools/run_workloads.py --sizes 32,64,128 --repeat 1 --warmup 0`, `/tmp/opencode/07-workload-results.json`): peak RSS **32.6/32.7/32.5 MiB**; snapshot+parse **29/28/28 ms**; search **16/35/66 ms**; raw compare **5/14/27 ms**; structural compare **492/969/1,872 ms**; CPU total 669.4/1,252.5/2,330.8 ms; FDs **5→5**; SQLite growth **225,280 B**. Memory remains size-independent near the prior ~32 MiB baseline.
