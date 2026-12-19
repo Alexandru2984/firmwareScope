@@ -22,6 +22,7 @@
 
 #include <cerrno>
 #include <cstring>
+#include <string_view>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -54,7 +55,7 @@ void putU64(QByteArray &out, qsizetype offset, quint64 value)
 
 QByteArray guidBytes(const char *canonical)
 {
-    const auto g = Guid::parse(QByteArray(canonical));
+    const auto g = Guid::parse(std::string_view(canonical));
     if (!g)
         return QByteArray(16, '\0');
     return QByteArray(reinterpret_cast<const char *>(g->bytes().data()), 16);
