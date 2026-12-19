@@ -79,7 +79,7 @@ Run on a real desktop only when the user chooses. No vendor firmware required; u
 
 ## 0.7.0 local package verification
 
-- CPack TGZ produced locally: `FirmwareScope-0.7.0-Linux-x86_64.tar.gz` (**5,453,722 bytes**), SHA-256 `996b34ea173f4a4121b66e408e0280b40f132396f312d686cba5b64076592ce6`; checksum verification passed; extracted binary reports `FirmwareScope 0.7.0`; `doctor --json` reports `ok=true`, project schema 4, application/parser 0.7.0; desktop entry validated. Reproducible Release A/B hashes and final GitHub Actions six-job result are recorded in `docs/checkpoint.md`. The archive adds no new third-party dependency (research corpus uses the existing Qt SQL SQLite driver).
+- CPack TGZ produced locally: `FirmwareScope-0.7.0-Linux-x86_64.tar.gz` (**5,453,722 bytes**), SHA-256 `996b34ea173f4a4121b66e408e0280b40f132396f312d686cba5b64076592ce6`; checksum verification passed; extracted binary reports `FirmwareScope 0.7.0`; `doctor --json` reports `ok=true`, project schema 4, application/parser 0.7.0; desktop entry validated. Reproducible Release A/B hashes and GitHub Actions run `50413224896` (all six jobs passed on commit `8745e69`; subsequent docs-only evidence commit does not alter code/tests) are recorded in `docs/checkpoint.md`. The archive adds no new third-party dependency (research corpus uses the existing Qt SQL SQLite driver).
 
 ## 0.6.0 local package verification
 

@@ -1,7 +1,7 @@
 # Development Progress — FirmwareScope 0.7.0
 
 ## Current milestone
-FirmwareScope 0.7.0: offline, read-only persistent multi-firmware corpus and comparative forensics platform built on the verified 0.6.0 baseline (`7cb456f`). Implementation, local verification, real-input validation, release documentation and packaging are complete locally; remote CI verification and final package evidence are recorded after push.
+FirmwareScope 0.7.0: offline, read-only persistent multi-firmware corpus and comparative forensics platform built on the verified 0.6.0 baseline (`7cb456f`). Implementation, local verification, real-input validation, release documentation and packaging are complete; **remote CI run [50413224896](https://github.com/Alexandru2984/firmwareScope/actions/runs/50413224896) on commit `8745e697097d625cc541e75f24efdec7b0fcb090` passed all six jobs** (hygiene, linux-debug, linux-release, sanitizers, tsan, fuzz-smoke). The final documentation evidence commit changes only Markdown files and does not alter code/tests.
 
 ## 0.7.0 implemented scope
 1. **Persistent research corpus (`src/research/CorpusIndex*`)**: separate `corpus.sqlite` (`firmwarescope.research-corpus.v1`, schema v1) with content-addressed artifact metadata/occurrences, components, packages, symbols, strings, certificates and explicit metadata; bounded cancellable indexing, verify/rebuild/remove(`--yes`)/integrity, orphan cleanup and structured queries; metadata/evidence only, never firmware bytes; source images never modified/deleted; project schema v4 unchanged.
@@ -17,12 +17,12 @@ FirmwareScope 0.7.0: offline, read-only persistent multi-firmware corpus and com
 - Real inputs (untracked, never committed): 4-firmware metadata-only corpus (11,437 occurrences/7,946 unique/1,270 shared/18,652 symbols/72,673 strings/81,584,128-byte DB); similarity/lineage/fs-diff/sbom-diff/source-match/graph/dossier results in `docs/research-workbench.md`; no vendor bytes stored.
 - AI (local loopback Ollama `gemma3:4b`): `benign-v4` 23 cases — 23/23 citation, 19/23 factual, 0 unsupported, median 1,668 ms; `corpus-v1` 12 cases — 12/12 citation, 8/12 factual, 0 unsupported, 0/2 abstention rubric matches, median 1,466 ms; `llama-server` absent/mock-only.
 - Real Ghidra 12.2/JDK 25: `[real]` 2 cases / 153 assertions; two-module batch 6,497 ms; ACPICA iasl 74/74 ASUS 303 tables and UEFITool parity re-checked.
-- Performance/packaging: synthetic 32/64/128 MiB peak RSS 32.6/32.7/32.5 MiB, parse 29/28/28 ms, structural 492/969/1,872 ms; CPack archive 5,453,722 bytes SHA-256 `996b34ea173f4a4121b66e408e0280b40f132396f312d686cba5b64076592ce6`; extracted app/parser 0.7.0/schema 4/desktop valid. Reproducible A/B hashes and remote CI run recorded in `docs/checkpoint.md`.
+- Performance/packaging: synthetic 32/64/128 MiB peak RSS 32.6/32.7/32.5 MiB, parse 29/28/28 ms, structural 492/969/1,872 ms; CPack archive 5,453,722 bytes SHA-256 `996b34ea173f4a4121b66e408e0280b40f132396f312d686cba5b64076592ce6`; extracted app/parser 0.7.0/schema 4/desktop valid. Reproducible A/B hashes recorded in `docs/checkpoint.md`; remote CI run `50413224896` on `8745e69` passed all six jobs.
 
 ## Honest blockers / unresolved follow-ups (0.7.0)
 - `llama-server` live path unverified; AI rubric is deterministic phrase/citation checking with known abstention misses, not semantic entailment.
 - Research evidence is static/heuristic; no behavioral equivalence/source/ancestry/vulnerability claims; real RAX40/OpenWrt corpus indexes were partial/truncated by analysis caps; provenance test used locally authored synthetic references.
-- Romanian machine-assisted translations need native-speaker review; physical desktop/screen-reader/HiDPI testing manual; Ghidra 10.4/11.x and interactive GUI unverified; vendor inputs remain on `/tmp` tmpfs and untracked. Remote CI status pending actual push completion.
+- Romanian machine-assisted translations need native-speaker review; physical desktop/screen-reader/HiDPI testing manual; Ghidra 10.4/11.x and interactive GUI unverified; vendor inputs remain on `/tmp` tmpfs and untracked. Remote CI status verified: run 50413224896 on 8745e69 passed all six jobs; subsequent docs-only evidence commit does not alter code/tests.
 
 ---
 
