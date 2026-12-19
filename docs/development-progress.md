@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-FirmwareScope 0.9.0: offline, read-only **comparative firmware/hardware forensics workbench** built on verified 0.8.0 (`ae22b16`). Implementation, local verification, real QEMU campaign acceptance, CLI/GUI workflows, localization, documentation, packaging and checkpoint are complete; final package/CI evidence is recorded in `docs/checkpoint.md` after actual verification. All earlier capabilities, project/corpus prior data, CLI schemas/exit codes and isolation rules are preserved.
+FirmwareScope 0.9.0: offline, read-only **comparative firmware/hardware forensics workbench** built on verified 0.8.0 (`ae22b16`). Implementation, local verification, real QEMU campaign acceptance, CLI/GUI workflows, localization, documentation, packaging and checkpoint are complete. Remote CI run [50478545532](https://github.com/Alexandru2984/firmwareScope/actions/runs/50478545532) on commit `f925a220620253a9a469d2f9ccd0c7ed532489c5` passed all six jobs (hygiene, linux-debug, linux-release, sanitizers, tsan, fuzz-smoke); a subsequent documentation-evidence commit changes only docs and does not alter code/tests. All earlier capabilities, project/corpus prior data, CLI schemas/exit codes and isolation rules are preserved.
 
 ## 0.9.0 implemented scope
 
