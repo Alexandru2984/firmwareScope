@@ -30,7 +30,7 @@ Audited the 0.9.0 verified baseline (`665fcae`/code `f925a22`) across parsers, e
 
 - `JobManager` cancels/wait-shuts on destruction; completed callbacks check job presence and cancellation before invoking success; controller workers capture values/snapshots rather than raw document/store pointers; generation counters suppress stale global search/workspace callbacks; image close cancels jobs and clears compare/AI state.
 - `ProjectStore`/`CorpusIndex` instances are single-thread/single-connection; background search/health opens isolated read-only connections and closes them before publication. Tests run under ASan/UBSan and TSan (only documented QtNetwork/GLib `integration:tst_ai` exclusion remains; see testing docs). No new broad sanitizer suppressions added.
-- Endurance workload 60 cycles/process (`/tmp/opencode/endurance10-final2.json`): FDs 5→5, threads 1→1, children 0→0, no leftover temporary entries, RSS start/peak/end 27,516/27,856/27,856 KiB, cancellation import rejected in 0.288 ms. This is bounded evidence, not a multi-day leak guarantee.
+- Endurance workload 60 cycles/process (`/tmp/opencode/endurance10-final3.json`): FDs 5→5, threads 1→1, children 0→0, no leftover temporary entries, RSS start/peak/end 27,564/27,924/27,924 KiB, cancellation import rejected in 0.269 ms. This is bounded evidence, not a multi-day leak guarantee.
 
 ## Residual risks and owner/external gates
 

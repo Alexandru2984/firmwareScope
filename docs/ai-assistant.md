@@ -2,7 +2,7 @@
 
 ## 1.0.0-rc.1 status
 
-The assistant remains optional, explicit, loopback-only and non-executing. Existing datasets `benign-v4` (23), `corpus-v1` (12), `laboratory-v1` (8) and `investigation-v1` (10) are preserved unchanged. Final candidate Release live loopback Ollama `gemma3:4b` `investigation-v1` measurement: **10/10 citation-correct, 10/10 factual-consistent, 0 unsupported assertions, 0 empty, 2/2 abstention matches**, latency min/median/max/mean **1,245/1,691/4,982/1,970.2 ms**; 3 uncited-claim responses were flagged by the deterministic audit (local report `/tmp/firmwarescope-ai-eval-ollama-20261219-160254.json`, not committed). Deterministic citation/phrase rubric is not semantic entailment; `llama-server` remains absent/mock-only. No AI runtime is required for 1.0 workflows and no model/credential is bundled.
+The assistant remains optional, explicit, loopback-only and non-executing. Existing datasets `benign-v4` (23), `corpus-v1` (12), `laboratory-v1` (8) and `investigation-v1` (10) are preserved unchanged. Final candidate Release live loopback Ollama `gemma3:4b` `investigation-v1` measurement: **10/10 citation-correct, 10/10 factual-consistent, 0 unsupported assertions, 0 empty, 2/2 abstention matches**, latency min/median/max/mean **1,186/1,582/4,716/1,869.7 ms**; 3 uncited-claim responses were flagged by the deterministic audit (local report `/tmp/firmwarescope-ai-eval-ollama-20261219-162358.json`, not committed). Deterministic citation/phrase rubric is not semantic entailment; `llama-server` remains absent/mock-only. No AI runtime is required for 1.0 workflows and no model/credential is bundled.
 
 
 
