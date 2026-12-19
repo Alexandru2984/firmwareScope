@@ -370,6 +370,32 @@ TEST_CASE("tool discovery rejects invalid paths and does not silently trust arbi
     const LabQemuCapabilities missing = discoverLabQemu(QStringLiteral("/tmp/opencode/no-such-qemu-binary"));
     REQUIRE_FALSE(missing.found);
     REQUIRE_FALSE(missing.error.isEmpty());
+    // QEMU 8.x prints an architecture column in -cpu help; discovery must still identify model names.
+    const QString fakeQemu = temp.filePath(QStringLiteral("qemu-system-x86_64"));
+    QFile qf(fakeQemu);
+    REQUIRE(qf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    qf.write("#!/bin/sh\n"
+             "case \"$1\" in\n"
+             "  --version) echo 'QEMU emulator version 8.2.2'; exit 0;;\n"
+             "  -accel) echo 'Accelerators supported in QEMU binary:'; echo tcg; echo kvm; exit 0;;\n"
+             "  -machine) echo 'Supported machines are:'; echo 'q35                  Standard PC (Q35 + ICH9, 2009)'; echo 'pc                   Standard PC'; exit 0;;\n"
+             "  -cpu) echo 'Available CPUs:'; echo 'x86 qemu64            QEMU Virtual CPU version 2.5+'; echo 'x86 max               Enables all features'; exit 0;;\n"
+             "  -device) echo 'name \"virtio-blk-pci\"'; exit 0;;\n"
+             "  -help) echo '  -qmp dev'; exit 0;;\n"
+             "  -sandbox) echo ok; exit 0;;\n"
+             "esac\n"
+             "exit 0\n");
+    qf.close();
+    REQUIRE(qf.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner | QFileDevice::ReadGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::ExeOther));
+    const LabQemuCapabilities legacy = discoverLabQemu(fakeQemu);
+    REQUIRE(legacy.found);
+    REQUIRE(legacy.version == QStringLiteral("8.2.2"));
+    REQUIRE(legacy.accelerators.contains(QStringLiteral("tcg")));
+    REQUIRE(legacy.machines.contains(QStringLiteral("q35")));
+    REQUIRE(legacy.cpus.contains(QStringLiteral("qemu64")));
+    REQUIRE_FALSE(legacy.cpus.contains(QStringLiteral("x86")));
+    REQUIRE(legacy.qmpSupported);
+    REQUIRE(legacy.sandboxSupported);
     const QByteArray fake = QByteArray(600 * 1024, 'x');
     QFile f(temp.filePath(QStringLiteral("OVMF_CODE.fd")));
     REQUIRE(f.open(QIODevice::WriteOnly));

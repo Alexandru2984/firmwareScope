@@ -220,10 +220,10 @@ LabQemuCapabilities discoverLabQemu(const QString &explicitPath, const Cancellat
     if (machines.normalExit && machines.exitCode == 0) {
         for (const QString &line : QString::fromUtf8(machines.stdoutBytes).split(QLatin1Char('\n'))) {
             const QString t = line.trimmed();
-            if (t.isEmpty() || t.startsWith(QStringLiteral("Supported machines")) || line.startsWith(QLatin1Char(' ')))
+            if (t.isEmpty() || t.startsWith(QStringLiteral("Supported machines")))
                 continue;
             const QString name = t.section(QRegularExpression(QStringLiteral("\\s+")), 0, 0);
-            if (labPlainToken(name, 64))
+            if (labPlainToken(name, 64) && !cap.machines.contains(name))
                 cap.machines.append(name);
         }
     }
@@ -233,7 +233,13 @@ LabQemuCapabilities discoverLabQemu(const QString &explicitPath, const Cancellat
             const QString t = line.trimmed();
             if (t.isEmpty() || t.startsWith(QStringLiteral("Available CPUs")))
                 continue;
-            const QString name = t.section(QRegularExpression(QStringLiteral("\\s+")), 0, 0);
+            const QStringList tokens = t.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+            if (tokens.isEmpty())
+                continue;
+            // QEMU 8.x prints an architecture column ("x86 qemu64 ..."); newer versions list the model directly.
+            QString name = tokens.first();
+            if ((name == QStringLiteral("x86") || name == QStringLiteral("x86_64")) && tokens.size() >= 2)
+                name = tokens.at(1);
             if (labPlainToken(name, 64) && !cap.cpus.contains(name))
                 cap.cpus.append(name);
         }
