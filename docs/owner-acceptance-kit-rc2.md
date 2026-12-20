@@ -5,8 +5,10 @@ perform. **No human/owner gate is marked passed by automated or offscreen work.*
 
 ## 1. Candidate artifact and launch commands
 
-Verified locally from an extracted Linux x86_64 package (see `docs/checkpoint.md` for the current
-exact package size/SHA-256; never use an unchecked archive):
+Verified locally from an extracted Linux x86_64 package:
+`FirmwareScope-1.0.0-rc.2-Linux-x86_64.tar.gz` — **7,367,524 bytes**, SHA-256
+`4e744b06b6e4b952b6a1f81443bf6fdb38583542ca604e49284723ae97000ef0` (reproducible archive A=B;
+local copy under `.artifacts/rc2/package/`; never use an unchecked archive):
 
 ```sh
 sha256sum -c FirmwareScope-1.0.0-rc.2-Linux-x86_64.tar.gz.sha256

@@ -6,7 +6,7 @@ The contract v1 handoff remains frozen for the 1.0 release series with the same 
 
 
 
-This handoff is for an independent HardwareScope implementer or reviewer. FirmwareScope did not modify, link, vendor or depend on HardwareScope, and no live HardwareScope Rust application was available for round-trip testing in this environment. Everything below is an independently implementable contract with repository-owned fixtures and local acceptance evidence.
+This handoff is for an independent HardwareScope implementer or reviewer. FirmwareScope did not modify, link, vendor or depend on HardwareScope. rc.2 subsequently exercised real metadata exchange against a locally supplied prebuilt HardwareScope 0.10.0 artifact (see the rc.2 handoff update and `docs/hardwarescope-integration-rc2.md`), finding two unresolved v1 contract ambiguities and an external telemetry-export defect. Everything below remains an independently implementable contract with repository-owned fixtures and local acceptance evidence.
 
 ## Artifacts to consume
 

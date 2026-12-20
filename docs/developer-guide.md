@@ -1,4 +1,4 @@
-# Developer Guide (FirmwareScope 1.0.0-rc.1)
+# Developer Guide (FirmwareScope 1.0.0-rc.2)
 
 This guide lets a new developer understand the architecture, safety boundaries, persistence, workflows, tests and release process without prior conversation history. Historical milestone details remain in `docs/checkpoint.md`, `docs/development-progress.md`, `docs/implementation-report.md` and subsystem documents.
 
