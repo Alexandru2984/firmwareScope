@@ -1,8 +1,10 @@
 #include "research/SbomEvolution.h"
 
+#include "component/ComponentInventory.h"
 #include "core/Version.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -503,6 +505,482 @@ QByteArray renderSbomEvolutionMarkdown(const SbomEvolutionResult &r)
     if (pcount == 0)
         out += QStringLiteral("\nNo changed package metadata entries.\n");
     out += QStringLiteral("\n## Limitation\n\n%1\n").arg(sanitizeCell(r.limitation));
+    return out.toUtf8();
+}
+
+} // namespace fs
+
+namespace fs {
+namespace {
+
+QString sanitizeSbomMarkdown(const QString &text)
+{
+    QString s = text;
+    s.replace(QLatin1Char('|'), QStringLiteral("\\|"));
+    s.replace(QLatin1Char('\n'), QLatin1Char(' '));
+    s.replace(QLatin1Char('\r'), QLatin1Char(' '));
+    return s.left(300);
+}
+
+QString normalizedLicenseValue(const QString &text)
+{
+    const QString v = text.trimmed();
+    if (v.isEmpty() || v.compare(QStringLiteral("NOASSERTION"), Qt::CaseInsensitive) == 0 ||
+        v.compare(QStringLiteral("NONE"), Qt::CaseInsensitive) == 0)
+        return QString();
+    return v.left(200);
+}
+
+QString sbomEntryKey(const QString &name, const QString &preferredId, QHash<QString, int> &used)
+{
+    QString base = name.trimmed().toLower();
+    if (base.isEmpty())
+        base = preferredId.trimmed().toLower();
+    if (base.isEmpty())
+        base = QStringLiteral("unnamed");
+    base = base.left(200);
+    const int count = used.value(base) + 1;
+    used.insert(base, count);
+    return count == 1 ? base : base + QLatin1Char('#') + QString::number(count);
+}
+
+struct ParsedSbom {
+    SbomDocumentSummary summary;
+    QMap<QString, SbomDocumentEntry> entries;
+    QStringList relationships;
+    QByteArray canonicalSha256;
+};
+
+QStringList jsonStringsForSbom(const QJsonValue &value, int maxItems)
+{
+    QStringList out;
+    for (const QJsonValue &v : value.toArray()) {
+        if (out.size() >= maxItems)
+            break;
+        if (v.isString()) {
+            const QString s = v.toString().trimmed().left(300);
+            if (!s.isEmpty())
+                out.append(s);
+        }
+    }
+    return out;
+}
+
+ParsedSbom parseSbomDocument(const QByteArray &bytes, QString *error)
+{
+    ParsedSbom parsed;
+    QJsonParseError pe;
+    const QJsonDocument doc = QJsonDocument::fromJson(bytes, &pe);
+    if (pe.error != QJsonParseError::NoError || !doc.isObject()) {
+        parsed.summary.error = trSbom("SBOM document is not valid JSON: %1").arg(pe.errorString().left(200));
+        if (error)
+            *error = parsed.summary.error;
+        return parsed;
+    }
+    const QJsonObject root = doc.object();
+    if (root.contains(QStringLiteral("spdxVersion"))) {
+        QString verr;
+        if (!validateSpdxSbom(bytes, &verr)) {
+            parsed.summary.error = trSbom("SPDX SBOM validation failed: %1").arg(verr.left(300));
+            if (error)
+                *error = parsed.summary.error;
+            return parsed;
+        }
+        parsed.summary.kind = root.value(QStringLiteral("spdxVersion")).toString();
+        parsed.summary.documentName = root.value(QStringLiteral("name")).toString().left(300);
+        parsed.summary.documentId = root.value(QStringLiteral("SPDXID")).toString().left(160);
+        const QJsonObject ci = root.value(QStringLiteral("creationInfo")).toObject();
+        parsed.summary.createdAt = ci.value(QStringLiteral("created")).toString().left(64);
+        const QStringList creators = jsonStringsForSbom(ci.value(QStringLiteral("creators")), 16);
+        for (const QString &c : creators) {
+            if (c.contains(QStringLiteral("FirmwareScope"), Qt::CaseInsensitive)) {
+                parsed.summary.generatedByFirmwareScope = true;
+                parsed.summary.toolLabel = c.left(200);
+                break;
+            }
+        }
+        if (parsed.summary.toolLabel.isEmpty() && !creators.isEmpty())
+            parsed.summary.toolLabel = creators.first().left(200);
+        const bool internalGeneratorComment = root.value(QStringLiteral("comment")).toString().contains(QStringLiteral("Generated offline by FirmwareScope"), Qt::CaseInsensitive);
+        if (internalGeneratorComment)
+            parsed.summary.generatedByFirmwareScope = true;
+        parsed.summary.inventoryBasis = parsed.summary.generatedByFirmwareScope ? QStringLiteral("tool_generated_observation") : QStringLiteral("externally_supplied_or_unknown");
+        QHash<QString, int> usedKeys;
+        for (const QJsonValue &v : root.value(QStringLiteral("packages")).toArray()) {
+            if (!v.isObject())
+                continue;
+            const QJsonObject p = v.toObject();
+            SbomDocumentEntry e;
+            const QString spdxId = p.value(QStringLiteral("SPDXID")).toString().trimmed().left(160);
+            e.name = p.value(QStringLiteral("name")).toString().trimmed().left(200);
+            if (e.name.isEmpty())
+                continue;
+            e.key = sbomEntryKey(e.name, spdxId, usedKeys);
+            e.version = p.value(QStringLiteral("versionInfo")).toString().trimmed().left(80);
+            const QString licConcluded = normalizedLicenseValue(p.value(QStringLiteral("licenseConcluded")).toString());
+            const QString licDeclared = normalizedLicenseValue(p.value(QStringLiteral("licenseDeclared")).toString());
+            QStringList lic;
+            if (!licDeclared.isEmpty())
+                lic.append(QStringLiteral("declared=") + licDeclared);
+            if (!licConcluded.isEmpty())
+                lic.append(QStringLiteral("concluded=") + licConcluded);
+            e.license = lic.join(QStringLiteral("; ")).left(300);
+            QStringList meta;
+            if (!spdxId.isEmpty())
+                meta.append(QStringLiteral("spdxId=") + spdxId);
+            const QString comment = p.value(QStringLiteral("comment")).toString().trimmed();
+            if (!comment.isEmpty())
+                meta.append(comment.left(1000));
+            const QJsonArray refs = p.value(QStringLiteral("externalRefs")).toArray();
+            for (const QJsonValue &rv : refs) {
+                if (meta.size() >= 16)
+                    break;
+                const QJsonObject ro = rv.toObject();
+                meta.append(QStringLiteral("externalRef=%1:%2:%3")
+                                .arg(ro.value(QStringLiteral("referenceCategory")).toString().left(40),
+                                     ro.value(QStringLiteral("referenceType")).toString().left(60),
+                                     ro.value(QStringLiteral("referenceLocator")).toString().left(240)));
+            }
+            e.metadataSummary = meta.join(QStringLiteral(" | ")).left(1200);
+            parsed.entries.insert(e.key, e);
+        }
+        for (const QJsonValue &v : root.value(QStringLiteral("relationships")).toArray()) {
+            if (!v.isObject() || parsed.relationships.size() >= 10000)
+                continue;
+            const QJsonObject r = v.toObject();
+            const QString line = r.value(QStringLiteral("spdxElementId")).toString().left(200) + QLatin1Char('|') +
+                                 r.value(QStringLiteral("relationshipType")).toString().left(80) + QLatin1Char('|') +
+                                 r.value(QStringLiteral("relatedSpdxElement")).toString().left(200);
+            if (!line.contains(QStringLiteral("||")) && !parsed.relationships.contains(line))
+                parsed.relationships.append(line);
+        }
+        parsed.relationships.sort();
+        parsed.summary.packageCount = static_cast<int>(parsed.entries.size());
+        parsed.summary.relationshipCount = static_cast<int>(parsed.relationships.size());
+        parsed.summary.ok = true;
+        parsed.canonicalSha256 = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+        return parsed;
+    }
+    if (root.value(QStringLiteral("bomFormat")).toString() == QStringLiteral("CycloneDX")) {
+        QString verr;
+        if (!validateCycloneDxSbom(bytes, &verr)) {
+            parsed.summary.error = trSbom("CycloneDX SBOM validation failed: %1").arg(verr.left(300));
+            if (error)
+                *error = parsed.summary.error;
+            return parsed;
+        }
+        parsed.summary.kind = QStringLiteral("cyclonedx_") + root.value(QStringLiteral("specVersion")).toString();
+        const QJsonObject meta = root.value(QStringLiteral("metadata")).toObject();
+        const QJsonObject rootComp = meta.value(QStringLiteral("component")).toObject();
+        parsed.summary.documentName = rootComp.value(QStringLiteral("name")).toString().left(300);
+        parsed.summary.documentId = rootComp.value(QStringLiteral("bom-ref")).toString().left(160);
+        parsed.summary.createdAt = meta.value(QStringLiteral("timestamp")).toString().left(64);
+        const QJsonArray tools = meta.value(QStringLiteral("tools")).toArray();
+        for (const QJsonValue &v : tools) {
+            const QJsonObject t = v.toObject();
+            const QString vendor = t.value(QStringLiteral("vendor")).toString();
+            const QString name = t.value(QStringLiteral("name")).toString();
+            if (vendor.contains(QStringLiteral("FirmwareScope"), Qt::CaseInsensitive) || name.contains(QStringLiteral("FirmwareScope"), Qt::CaseInsensitive)) {
+                parsed.summary.generatedByFirmwareScope = true;
+                parsed.summary.toolLabel = (vendor + QLatin1Char(' ') + name + QLatin1Char(' ') + t.value(QStringLiteral("version")).toString()).trimmed().left(200);
+                break;
+            }
+            if (parsed.summary.toolLabel.isEmpty())
+                parsed.summary.toolLabel = (vendor + QLatin1Char(' ') + name).trimmed().left(200);
+        }
+        parsed.summary.inventoryBasis = parsed.summary.generatedByFirmwareScope ? QStringLiteral("tool_generated_observation") : QStringLiteral("externally_supplied_or_unknown");
+        QHash<QString, int> usedKeys;
+        auto addEntry = [&](const QJsonObject &obj) {
+            SbomDocumentEntry e;
+            e.name = obj.value(QStringLiteral("name")).toString().trimmed().left(200);
+            if (e.name.isEmpty())
+                return;
+            const QString ref = obj.value(QStringLiteral("bom-ref")).toString().trimmed().left(160);
+            e.key = sbomEntryKey(e.name, ref, usedKeys);
+            e.version = obj.value(QStringLiteral("version")).toString().trimmed().left(80);
+            QStringList lic;
+            for (const QJsonValue &lv : obj.value(QStringLiteral("licenses")).toArray()) {
+                const QJsonObject lo = lv.toObject();
+                const QString name = lo.value(QStringLiteral("name")).toString(obj.value(QStringLiteral("license")).toString()).trimmed();
+                if (!name.isEmpty() && name.compare(QStringLiteral("NOASSERTION"), Qt::CaseInsensitive) != 0)
+                    lic.append(name.left(200));
+            }
+            e.license = lic.join(QStringLiteral("; ")).left(300);
+            QStringList meta;
+            if (!ref.isEmpty())
+                meta.append(QStringLiteral("bomRef=") + ref);
+            for (const QJsonValue &pv : obj.value(QStringLiteral("properties")).toArray()) {
+                if (meta.size() >= 16)
+                    break;
+                const QJsonObject po = pv.toObject();
+                meta.append(po.value(QStringLiteral("name")).toString().left(120) + QLatin1Char('=') + po.value(QStringLiteral("value")).toString().left(400));
+            }
+            const QString description = obj.value(QStringLiteral("description")).toString().trimmed();
+            if (!description.isEmpty())
+                meta.append(description.left(500));
+            e.metadataSummary = meta.join(QStringLiteral(" | ")).left(1200);
+            parsed.entries.insert(e.key, e);
+        };
+        addEntry(rootComp);
+        for (const QJsonValue &v : root.value(QStringLiteral("components")).toArray()) {
+            if (v.isObject())
+                addEntry(v.toObject());
+        }
+        for (const QJsonValue &v : root.value(QStringLiteral("dependencies")).toArray()) {
+            if (!v.isObject())
+                continue;
+            const QJsonObject d = v.toObject();
+            const QString ref = d.value(QStringLiteral("ref")).toString().left(200);
+            for (const QJsonValue &dv : d.value(QStringLiteral("dependsOn")).toArray()) {
+                if (parsed.relationships.size() >= 10000)
+                    break;
+                const QString line = ref + QStringLiteral("|dependsOn|") + dv.toString().left(200);
+                if (!parsed.relationships.contains(line))
+                    parsed.relationships.append(line);
+            }
+        }
+        parsed.relationships.sort();
+        parsed.summary.packageCount = static_cast<int>(parsed.entries.size());
+        parsed.summary.relationshipCount = static_cast<int>(parsed.relationships.size());
+        parsed.summary.ok = true;
+        parsed.canonicalSha256 = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+        return parsed;
+    }
+    parsed.summary.error = trSbom("SBOM document is neither SPDX 2.3 nor CycloneDX 1.5 JSON.");
+    if (error)
+        *error = parsed.summary.error;
+    return parsed;
+}
+
+} // namespace
+
+SbomDocumentCompareResult compareSbomDocuments(const QByteArray &oldDocument, const QByteArray &newDocument,
+                                               const SbomDocumentCompareOptions &options, const CancellationToken &token)
+{
+    SbomDocumentCompareResult r;
+    r.limitation = trSbom("SBOM document comparison reports metadata differences between two JSON documents only. Generated FirmwareScope inventories are observations based on bounded parser/reference evidence and are not exhaustive; externally supplied SBOMs are not assumed authoritative. License fields are copied/compared as document metadata and are not legal conclusions. Dependency/relationship differences are declared SBOM relationships and do not prove runtime loading, vulnerability or security impact.");
+    if (oldDocument.size() > 32 * 1024 * 1024 || newDocument.size() > 32 * 1024 * 1024) {
+        r.error = trSbom("SBOM document exceeds the 32 MiB comparison bound.");
+        return r;
+    }
+    token.throwIfCancelled();
+    QString err;
+    const ParsedSbom oldDoc = parseSbomDocument(oldDocument, &err);
+    if (!oldDoc.summary.ok) {
+        r.error = err;
+        return r;
+    }
+    const ParsedSbom newDoc = parseSbomDocument(newDocument, &err);
+    if (!newDoc.summary.ok) {
+        r.error = err;
+        return r;
+    }
+    r.oldDocument = oldDoc.summary;
+    r.newDocument = newDoc.summary;
+    if (r.oldDocument.kind != r.newDocument.kind)
+        r.limitation += QLatin1Char(' ') + trSbom("The two documents use different SBOM formats/versions; key and relationship comparison is best-effort metadata alignment, not an authoritative cross-format equivalence.");
+    const int maxEntries = std::clamp(options.maxEntries, 1, 20000);
+    const int maxSamples = std::clamp(options.maxSamples, 1, 200);
+    QSet<QString> keys;
+    for (auto it = oldDoc.entries.constBegin(); it != oldDoc.entries.constEnd(); ++it)
+        keys.insert(it.key());
+    for (auto it = newDoc.entries.constBegin(); it != newDoc.entries.constEnd(); ++it)
+        keys.insert(it.key());
+    QStringList sortedKeys(keys.cbegin(), keys.cend());
+    sortedKeys.sort();
+    for (const QString &key : sortedKeys) {
+        token.throwIfCancelled();
+        if (r.entries.size() >= maxEntries) {
+            r.limitation += QLatin1Char(' ') + trSbom("SBOM comparison entry bound (%1) reached; remaining entries were omitted.").arg(maxEntries);
+            break;
+        }
+        const bool hasOld = oldDoc.entries.contains(key);
+        const bool hasNew = newDoc.entries.contains(key);
+        SbomDocumentDelta d;
+        d.key = key;
+        if (hasOld) {
+            const SbomDocumentEntry &o = oldDoc.entries.value(key);
+            d.name = o.name;
+            d.oldVersion = o.version;
+            d.oldLicense = o.license;
+        }
+        if (hasNew) {
+            const SbomDocumentEntry &n = newDoc.entries.value(key);
+            if (d.name.isEmpty())
+                d.name = n.name;
+            d.newVersion = n.version;
+            d.newLicense = n.license;
+        }
+        if (!hasOld) {
+            d.change = QStringLiteral("added");
+            d.details.append(trSbom("Package/component entry is present only in the new SBOM document."));
+            if (r.addedKeys.size() < maxSamples)
+                r.addedKeys.append(key);
+            ++r.added;
+        } else if (!hasNew) {
+            d.change = QStringLiteral("removed");
+            d.details.append(trSbom("Package/component entry is present only in the old SBOM document; absence does not prove removal from the firmware."));
+            if (r.removedKeys.size() < maxSamples)
+                r.removedKeys.append(key);
+            ++r.removed;
+        } else {
+            const SbomDocumentEntry &o = oldDoc.entries.value(key);
+            const SbomDocumentEntry &n = newDoc.entries.value(key);
+            const bool oldVersionKnown = !d.oldVersion.isEmpty();
+            const bool newVersionKnown = !d.newVersion.isEmpty();
+            if (oldVersionKnown && !newVersionKnown) {
+                d.change = QStringLiteral("version_became_unknown");
+                d.details.append(trSbom("Observed version metadata %1 became unknown/omitted in the new SBOM.").arg(d.oldVersion));
+                ++r.versionChanged;
+            } else if (!oldVersionKnown && newVersionKnown) {
+                d.change = QStringLiteral("version_newly_observed");
+                d.details.append(trSbom("Observed version metadata was newly supplied in the new SBOM: %1.").arg(d.newVersion));
+                ++r.versionChanged;
+            } else if (oldVersionKnown && newVersionKnown && d.oldVersion.compare(d.newVersion, Qt::CaseInsensitive) != 0) {
+                d.change = QStringLiteral("version_changed");
+                d.details.append(trSbom("Observed SBOM version metadata changed: %1 -> %2.").arg(d.oldVersion, d.newVersion));
+                ++r.versionChanged;
+            } else if (d.oldLicense != d.newLicense) {
+                d.change = QStringLiteral("license_changed");
+                d.details.append(trSbom("Observed SBOM license metadata changed: '%1' -> '%2'. Empty values mean NOASSERTION/NONE or absent and are not a license conclusion.").arg(d.oldLicense.isEmpty() ? trSbom("not asserted") : d.oldLicense, d.newLicense.isEmpty() ? trSbom("not asserted") : d.newLicense));
+                ++r.licenseMetadataChanged;
+            } else if (o.metadataSummary != n.metadataSummary) {
+                d.change = QStringLiteral("metadata_changed");
+                d.details.append(trSbom("SBOM evidence/comment/property metadata differs for this entry."));
+                d.limitation = trSbom("Metadata differences may reflect tool version, evidence formatting or provenance fields rather than a different component.");
+                ++r.metadataChanged;
+            } else {
+                d.change = QStringLiteral("unchanged");
+                ++r.unchanged;
+            }
+            if (d.change != QStringLiteral("unchanged") && r.changedKeys.size() < maxSamples)
+                r.changedKeys.append(key + QLatin1Char(':') + d.change);
+        }
+        r.entries.append(d);
+    }
+    QSet<QString> oldRel(oldDoc.relationships.cbegin(), oldDoc.relationships.cend());
+    QSet<QString> newRel(newDoc.relationships.cbegin(), newDoc.relationships.cend());
+    const int maxRel = std::clamp(options.maxRelationships, 1, 50000);
+    QStringList addedRel;
+    for (const QString &rel : newDoc.relationships) {
+        if (!oldRel.contains(rel))
+            addedRel.append(rel);
+    }
+    QStringList removedRel;
+    for (const QString &rel : oldDoc.relationships) {
+        if (!newRel.contains(rel))
+            removedRel.append(rel);
+    }
+    r.relationshipsAdded = static_cast<int>(std::min<qsizetype>(addedRel.size(), maxRel));
+    r.relationshipsRemoved = static_cast<int>(std::min<qsizetype>(removedRel.size(), maxRel));
+    if (addedRel.size() > maxRel || removedRel.size() > maxRel)
+        r.limitation += QLatin1Char(' ') + trSbom("Relationship difference output was capped at %1 sample(s) per direction.").arg(maxRel);
+    r.relationshipsAddedSamples = addedRel.mid(0, std::min(maxRel, maxSamples));
+    r.relationshipsRemovedSamples = removedRel.mid(0, std::min(maxRel, maxSamples));
+    r.summary = trSbom("SBOM document comparison (%1 vs %2): %3 -> %4 entries; %5 added, %6 removed, %7 version changed, %8 license metadata changed, %9 metadata/evidence changed, %10 unchanged; %11 relationship(s) added, %12 removed. Old basis: %13; new basis: %14. Differences are document metadata observations only.")
+                    .arg(r.oldDocument.kind, r.newDocument.kind)
+                    .arg(r.oldDocument.packageCount)
+                    .arg(r.newDocument.packageCount)
+                    .arg(r.added)
+                    .arg(r.removed)
+                    .arg(r.versionChanged)
+                    .arg(r.licenseMetadataChanged)
+                    .arg(r.metadataChanged)
+                    .arg(r.unchanged)
+                    .arg(r.relationshipsAdded)
+                    .arg(r.relationshipsRemoved)
+                    .arg(r.oldDocument.inventoryBasis, r.newDocument.inventoryBasis);
+    r.ok = true;
+    return r;
+}
+
+QJsonObject sbomDocumentCompareToJson(const SbomDocumentCompareResult &r)
+{
+    auto summaryJson = [](const SbomDocumentSummary &s) {
+        return QJsonObject{{QStringLiteral("ok"), s.ok},
+                           {QStringLiteral("error"), s.error},
+                           {QStringLiteral("kind"), s.kind},
+                           {QStringLiteral("documentName"), s.documentName},
+                           {QStringLiteral("documentId"), s.documentId},
+                           {QStringLiteral("toolLabel"), s.toolLabel},
+                           {QStringLiteral("createdAt"), s.createdAt},
+                           {QStringLiteral("generatedByFirmwareScope"), s.generatedByFirmwareScope},
+                           {QStringLiteral("inventoryBasis"), s.inventoryBasis},
+                           {QStringLiteral("packageCount"), s.packageCount},
+                           {QStringLiteral("relationshipCount"), s.relationshipCount},
+                           {QStringLiteral("warnings"), QJsonArray::fromStringList(s.warnings)}};
+    };
+    QJsonObject o;
+    o.insert(QStringLiteral("schema"), r.schema);
+    o.insert(QStringLiteral("ok"), r.ok);
+    o.insert(QStringLiteral("error"), r.error);
+    o.insert(QStringLiteral("oldDocument"), summaryJson(r.oldDocument));
+    o.insert(QStringLiteral("newDocument"), summaryJson(r.newDocument));
+    o.insert(QStringLiteral("added"), r.added);
+    o.insert(QStringLiteral("removed"), r.removed);
+    o.insert(QStringLiteral("versionChanged"), r.versionChanged);
+    o.insert(QStringLiteral("licenseMetadataChanged"), r.licenseMetadataChanged);
+    o.insert(QStringLiteral("metadataChanged"), r.metadataChanged);
+    o.insert(QStringLiteral("unchanged"), r.unchanged);
+    o.insert(QStringLiteral("relationshipsAdded"), r.relationshipsAdded);
+    o.insert(QStringLiteral("relationshipsRemoved"), r.relationshipsRemoved);
+    QJsonArray entries;
+    for (const SbomDocumentDelta &d : r.entries) {
+        entries.append(QJsonObject{{QStringLiteral("key"), d.key},
+                                   {QStringLiteral("name"), d.name},
+                                   {QStringLiteral("change"), d.change},
+                                   {QStringLiteral("oldVersion"), d.oldVersion},
+                                   {QStringLiteral("newVersion"), d.newVersion},
+                                   {QStringLiteral("oldLicense"), d.oldLicense},
+                                   {QStringLiteral("newLicense"), d.newLicense},
+                                   {QStringLiteral("details"), QJsonArray::fromStringList(d.details)},
+                                   {QStringLiteral("limitation"), d.limitation}});
+    }
+    o.insert(QStringLiteral("entries"), entries);
+    o.insert(QStringLiteral("addedKeys"), QJsonArray::fromStringList(r.addedKeys));
+    o.insert(QStringLiteral("removedKeys"), QJsonArray::fromStringList(r.removedKeys));
+    o.insert(QStringLiteral("changedKeys"), QJsonArray::fromStringList(r.changedKeys));
+    o.insert(QStringLiteral("relationshipsAddedSamples"), QJsonArray::fromStringList(r.relationshipsAddedSamples));
+    o.insert(QStringLiteral("relationshipsRemovedSamples"), QJsonArray::fromStringList(r.relationshipsRemovedSamples));
+    o.insert(QStringLiteral("summary"), r.summary);
+    o.insert(QStringLiteral("limitation"), r.limitation);
+    return o;
+}
+
+QByteArray renderSbomDocumentCompareMarkdown(const SbomDocumentCompareResult &r)
+{
+    QString out;
+    out += QStringLiteral("# FirmwareScope SBOM document comparison\n\n");
+    out += r.summary + QStringLiteral("\n\n");
+    out += QStringLiteral("## Documents\n\n");
+    out += QStringLiteral("- Old: `%1` / %2 / tool: %3 / basis: %4 / packages: %5 / relationships: %6\n")
+               .arg(sanitizeSbomMarkdown(r.oldDocument.kind), sanitizeSbomMarkdown(r.oldDocument.documentName), sanitizeSbomMarkdown(r.oldDocument.toolLabel), sanitizeSbomMarkdown(r.oldDocument.inventoryBasis))
+               .arg(r.oldDocument.packageCount)
+               .arg(r.oldDocument.relationshipCount);
+    out += QStringLiteral("- New: `%1` / %2 / tool: %3 / basis: %4 / packages: %5 / relationships: %6\n\n")
+               .arg(sanitizeSbomMarkdown(r.newDocument.kind), sanitizeSbomMarkdown(r.newDocument.documentName), sanitizeSbomMarkdown(r.newDocument.toolLabel), sanitizeSbomMarkdown(r.newDocument.inventoryBasis))
+               .arg(r.newDocument.packageCount)
+               .arg(r.newDocument.relationshipCount);
+    out += QStringLiteral("## Package / component metadata deltas\n\n");
+    if (r.entries.isEmpty()) {
+        out += QStringLiteral("No package/component entries were present in either document.\n\n");
+    } else {
+        out += QStringLiteral("| Change | Name | Old version | New version | Old license metadata | New license metadata |\n| --- | --- | --- | --- | --- | --- |\n");
+        for (const SbomDocumentDelta &d : r.entries.mid(0, 2000)) {
+            if (d.change == QStringLiteral("unchanged"))
+                continue;
+            out += QStringLiteral("| %1 | %2 | %3 | %4 | %5 | %6 |\n")
+                       .arg(sanitizeSbomMarkdown(d.change), sanitizeSbomMarkdown(d.name), sanitizeSbomMarkdown(d.oldVersion), sanitizeSbomMarkdown(d.newVersion), sanitizeSbomMarkdown(d.oldLicense), sanitizeSbomMarkdown(d.newLicense));
+        }
+        out += QLatin1Char('\n');
+    }
+    out += QStringLiteral("## Declared SBOM relationships\n\n");
+    out += QStringLiteral("- Added: %1\n- Removed: %2\n").arg(r.relationshipsAdded).arg(r.relationshipsRemoved);
+    for (const QString &s : r.relationshipsAddedSamples.mid(0, 20))
+        out += QStringLiteral("- + `%1`\n").arg(sanitizeSbomMarkdown(s));
+    for (const QString &s : r.relationshipsRemovedSamples.mid(0, 20))
+        out += QStringLiteral("- - `%1`\n").arg(sanitizeSbomMarkdown(s));
+    out += QStringLiteral("\n## Limitations\n\n") + r.limitation + QStringLiteral("\n");
     return out.toUtf8();
 }
 

@@ -39,6 +39,16 @@ struct NormalizedSection {
     bool metadata = false;
 };
 
+struct NormalizedSegment {
+    uint32_t type = 0;
+    uint64_t offset = 0;
+    uint64_t virtualAddress = 0;
+    uint64_t size = 0;
+    QString sha256;
+    bool executable = false;
+    bool writable = false;
+};
+
 struct NormalizedExecutable {
     bool ok = false;
     QString error;
@@ -52,6 +62,10 @@ struct NormalizedExecutable {
     QString soname;
     QString interpreter;
     QStringList needed;
+    QStringList rpath;
+    QStringList runpath;
+    bool pie = false;
+    bool sharedObject = false;
     QStringList importedSymbols;
     QStringList exportedSymbols;
     QString buildId;
@@ -61,6 +75,7 @@ struct NormalizedExecutable {
     bool strippedForSymbols = true;
     QString rawSha256;
     QVector<NormalizedSection> sections;
+    QVector<NormalizedSegment> segments;
     QStringList warnings;
 };
 

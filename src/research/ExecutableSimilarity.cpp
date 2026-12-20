@@ -59,6 +59,22 @@ bool isBoilerplateExportedSymbol(const QString &name)
 
 QString normalizedContentHash(const NormalizedExecutable &norm)
 {
+    QStringList sectionTokens;
+    for (const NormalizedSection &s : norm.sections) {
+        if (s.metadata || s.sha256.isEmpty() || isMetadataSectionName(s.name) || s.size == 0 ||
+            s.sha256.startsWith(QStringLiteral("nobits:")) || s.sha256.startsWith(QStringLiteral("unmapped:")))
+            continue;
+        sectionTokens.append(s.name + QLatin1Char(':') + s.sha256);
+    }
+    QStringList segmentTokens;
+    if (sectionTokens.isEmpty()) {
+        for (const NormalizedSegment &seg : norm.segments) {
+            if (seg.type == 1 && seg.size > 0 && seg.sha256.size() == 64)
+                segmentTokens.append(QStringLiteral("PT_LOAD:") + seg.sha256);
+        }
+    }
+    if (sectionTokens.isEmpty() && segmentTokens.isEmpty())
+        return {};
     QCryptographicHash h(QCryptographicHash::Sha256);
     h.addData(norm.formatKey.toUtf8());
     h.addData("|");
@@ -67,13 +83,16 @@ QString normalizedContentHash(const NormalizedExecutable &norm)
     h.addData(QByteArray::number(norm.bits));
     h.addData("|");
     h.addData(norm.endianness.toUtf8());
-    for (const NormalizedSection &s : norm.sections) {
-        if (s.metadata || s.sha256.isEmpty() || isMetadataSectionName(s.name))
-            continue;
+    for (const QString &t : sectionTokens) {
         h.addData("|");
-        h.addData(s.name.toUtf8());
-        h.addData(":");
-        h.addData(s.sha256.toUtf8());
+        h.addData(t.toUtf8());
+    }
+    if (sectionTokens.isEmpty()) {
+        h.addData("|basis:pt_load_segments");
+        for (const QString &t : segmentTokens) {
+            h.addData("|");
+            h.addData(t.toUtf8());
+        }
     }
     return QString::fromLatin1(h.result().toHex());
 }

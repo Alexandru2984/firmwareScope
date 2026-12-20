@@ -24,6 +24,9 @@
 #include "forensics/EvidenceIntegrity.h"
 #include "forensics/InteropExchange.h"
 #include "forensics/PlatformForensics.h"
+#include "research/BinaryResearch.h"
+#include "research/FunctionCompare.h"
+#include "research/SbomEvolution.h"
 #include "workspace/WorkspaceTools.h"
 
 #include <QCoreApplication>
@@ -217,6 +220,41 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             // Normalized executable comparison of two bounded slices.
             const fs::Bytes slice(data, std::min<size_t>(size, 2048));
             (void)fs::compareExecutablePayloads(slice, slice, token);
+            // 1.2.0 binary feature/similarity/function/SBOM research over bounded hostile input.
+            {
+                const QByteArray sliceBytes(reinterpret_cast<const char *>(data), static_cast<qsizetype>(std::min<size_t>(size, 2048)));
+                const fs::BinaryFeatureRecord bf = fs::extractBinaryFeaturesFromPayload(sliceBytes, token);
+                (void)fs::binaryFeaturesToJson(bf);
+                fs::BinarySimilarityResult sim = fs::compareBinaryFeatures(bf, bf, {}, token);
+                (void)fs::binarySimilarityResultToJson(sim);
+                (void)fs::renderBinarySimilarityMarkdown(sim);
+                (void)fs::binaryFeatureDimensionTokens(bf);
+                if (bf.ok) {
+                    const fs::BinaryFeatureIndex index(QVector<fs::BinaryFeatureRecord>{bf});
+                    fs::BinaryCandidateOptions co;
+                    co.maxCandidates = 8;
+                    co.maxComparisons = 8;
+                    co.maxResults = 4;
+                    const fs::BinaryCandidateSearchResult cs = index.search(bf.artifactSha, co, QString(), bf.path, token);
+                    (void)fs::binaryCandidateSearchToJson(cs);
+                }
+                fs::FunctionCompareOptions fo;
+                fo.maxFunctions = 8;
+                fo.maxInstructionsPerFunction = 128;
+                fo.maxFunctionBytes = 16 * 1024;
+                const fs::FunctionInventory fi = fs::analyzeFunctions(sliceBytes, fo, token);
+                (void)fs::functionInventoryToJson(fi);
+                const fs::FunctionCompareResult fc = fs::compareFunctions(sliceBytes, sliceBytes, fo, token);
+                (void)fs::functionCompareToJson(fc);
+                (void)fs::renderFunctionCompareMarkdown(fc);
+                fs::SbomDocumentCompareOptions so;
+                so.maxEntries = 16;
+                so.maxRelationships = 32;
+                const QByteArray small = bytes.left(4096);
+                const fs::SbomDocumentCompareResult sc = fs::compareSbomDocuments(small, small, so, token);
+                (void)fs::sbomDocumentCompareToJson(sc);
+                (void)fs::renderSbomDocumentCompareMarkdown(sc);
+            }
             // Exercise both UEFI standard and Tiano compressed bitstream decoders with tight bounds.
             fs::UefiDecompressLimits uefiLimits;
             uefiLimits.maxInput = 64 * 1024;

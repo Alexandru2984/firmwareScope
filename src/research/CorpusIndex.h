@@ -107,6 +107,22 @@ struct CorpusArtifactRecord {
     QString createdAt;
 };
 
+struct CorpusBinaryFeatureRecord {
+    QString firmwareSha;
+    QString artifactSha;
+    QString schemaVersion;
+    QString algorithm;
+    QString formatKey;
+    QString architecture;
+    int bits = 0;
+    QString endianness;
+    uint64_t size = 0;
+    QString rawSha256;
+    QString normalizedSha256;
+    QString featureJson;
+    QString createdAt;
+};
+
 struct CorpusComponentRecord {
     QString firmwareSha;
     QString layer; // uefi | embedded
@@ -365,6 +381,7 @@ struct CorpusSummary {
     int caseCount = 0;
     int campaignCount = 0;
     int bundleVerificationCount = 0;
+    int binaryFeatureCount = 0;
     qint64 artifactMetadataBytes = 0;
     qint64 databaseSizeBytes = 0;
     bool truncated = false;
@@ -390,7 +407,7 @@ struct CorpusVerifyResult {
 /// separate instances sequentially from workers.
 class CorpusIndex {
 public:
-    static constexpr int kSchemaVersion = 3;
+    static constexpr int kSchemaVersion = 4;
     static constexpr const char *kDatabaseFileName = "corpus.sqlite";
     static constexpr const char *kSchemaId = "firmwarescope.research-corpus.v1";
 
@@ -442,6 +459,10 @@ public:
     [[nodiscard]] QVector<CorpusStringRecord> stringsForFirmware(const QString &sha256, int maxResults = 24000,
                                                                  QString *error = nullptr) const;
     [[nodiscard]] QJsonObject analysesForFirmware(const QString &sha256, QString *error = nullptr) const;
+    /// Additive schema v4: versioned normalized executable feature records (metadata-only JSON, no bytes).
+    [[nodiscard]] QVector<CorpusBinaryFeatureRecord> binaryFeaturesForFirmware(const QString &sha256, QString *error = nullptr) const;
+    [[nodiscard]] QVector<CorpusBinaryFeatureRecord> allBinaryFeatures(int maxResults = 50000, QString *error = nullptr) const;
+    bool replaceBinaryFeatures(const QString &firmwareSha, const QVector<CorpusBinaryFeatureRecord> &records, QString *error = nullptr);
     [[nodiscard]] QVector<CorpusGenealogyLink> genealogyLinks(QString *error = nullptr) const;
     bool addGenealogyLink(const CorpusGenealogyLink &link, QString *error = nullptr);
     bool clearGenealogyLinks(QString *error = nullptr);
@@ -530,7 +551,8 @@ private:
     bool insertIndexedData(CorpusFirmwareRecord &record, const QVector<CorpusArtifactRecord> &artifacts,
                            const QVector<CorpusComponentRecord> &components, const QVector<CorpusPackageRecord> &packages,
                            const QVector<CorpusSymbolRecord> &symbols, const QVector<CorpusStringRecord> &strings,
-                           const QJsonObject &analyses, QString *error, const CancellationToken &token);
+                           const QJsonObject &analyses, const QVector<CorpusBinaryFeatureRecord> &binaryFeatures,
+                           QString *error, const CancellationToken &token);
     bool deleteFirmwareData(const QString &sha256, QString *error) const;
 
     QString connectionName_;
@@ -544,6 +566,7 @@ private:
 
 [[nodiscard]] QJsonObject corpusFirmwareToJson(const CorpusFirmwareRecord &record);
 [[nodiscard]] QJsonObject corpusArtifactToJson(const CorpusArtifactRecord &record);
+[[nodiscard]] QJsonObject corpusBinaryFeatureToJson(const CorpusBinaryFeatureRecord &record);
 [[nodiscard]] QJsonObject corpusComponentToJson(const CorpusComponentRecord &record);
 [[nodiscard]] QJsonObject corpusPackageToJson(const CorpusPackageRecord &record);
 [[nodiscard]] QJsonObject corpusSymbolToJson(const CorpusSymbolRecord &record);

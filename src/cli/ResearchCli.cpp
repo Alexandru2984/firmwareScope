@@ -6,7 +6,11 @@
 #include "formats/EmbeddedFirmware.h"
 #include "reporting/InvestigationBundle.h"
 #include "reporting/Reporting.h"
+#include "research/AdvisoryResearch.h"
+#include "research/BinaryEvaluation.h"
+#include "research/BinaryResearch.h"
 #include "research/ComponentLineage.h"
+#include "research/DependencyResearch.h"
 #include "research/CorpusIndex.h"
 #include "research/ExecutableSimilarity.h"
 #include "research/FilesystemEvolution.h"
@@ -70,6 +74,12 @@ QString prettyJson(const QJsonObject &o)
 QJsonObject toolObj()
 {
     return QJsonObject{{QStringLiteral("name"), QString::fromLatin1(kAppName)}, {QStringLiteral("version"), QString::fromLatin1(kAppVersion)}, {QStringLiteral("parserVersion"), QString::fromLatin1(kParserVersion)}};
+}
+
+QJsonObject withTool(QJsonObject object)
+{
+    object.insert(QStringLiteral("tool"), toolObj());
+    return object;
 }
 
 struct ParsedCli {
@@ -159,6 +169,10 @@ const QSet<QString> &valueOptions()
         QStringLiteral("comparison-file"),
         QStringLiteral("old"),
         QStringLiteral("new"),
+        QStringLiteral("fixture-dir"),
+        QStringLiteral("advisory-db"),
+        QStringLiteral("impact"),
+        QStringLiteral("min-size-ratio"),
     };
     return s;
 }
@@ -181,6 +195,7 @@ const QSet<QString> &flagOptions()
         QStringLiteral("include-sbom-diff"),
         QStringLiteral("include-graph"),
         QStringLiteral("no-notes"),
+        QStringLiteral("include-cross-architecture"),
     };
     return s;
 }
@@ -810,7 +825,13 @@ int runFunctionCompare(const ParsedCli &cli)
     }
     const FunctionCompareResult result = compareFunctions(oldBytes, newBytes, opts, cliCancellationToken());
     const QJsonObject root = functionCompareToJson(result);
-    const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    const QString format = cli.last(QStringLiteral("format"), QStringLiteral("json")).toLower();
+    const bool markdown = format == QStringLiteral("markdown") || format == QStringLiteral("md");
+    if (format != QStringLiteral("json") && !markdown) {
+        errorOut(QStringLiteral("Unsupported function-compare format '%1' (use json or markdown).").arg(format.left(30)), cli.json);
+        return kUsage;
+    }
+    const QByteArray bytes = markdown ? renderFunctionCompareMarkdown(result) : QJsonDocument(withTool(root)).toJson(QJsonDocument::Indented);
     if (cli.has(QStringLiteral("output"))) {
         const QString path = cli.last(QStringLiteral("output"));
         QString werr;
@@ -818,11 +839,15 @@ int runFunctionCompare(const ParsedCli &cli)
             errorOut(werr, cli.json);
             return kExport;
         }
-        if (!cli.json)
+        if (cli.json) {
+            outLine(prettyJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.output.v1")}, {QStringLiteral("tool"), toolObj()}, {QStringLiteral("ok"), true}, {QStringLiteral("format"), markdown ? QStringLiteral("markdown") : QStringLiteral("json")}, {QStringLiteral("output"), QFileInfo(path).absoluteFilePath()}, {QStringLiteral("bytes"), static_cast<int>(bytes.size())}}));
+        } else {
             outLine(QStringLiteral("Wrote function comparison to %1").arg(QFileInfo(path).absoluteFilePath()));
+        }
+        return result.ok ? kOk : kAnalysis;
     }
-    if (cli.json) {
-        outLine(prettyJson(root));
+    if (cli.json || markdown) {
+        outLine(QString::fromUtf8(bytes));
     } else {
         outLine(result.ok ? QStringLiteral("Function comparison: old %1 function(s), new %2 function(s); exact content %3, exact normalized %4, plausible %5, ambiguous %6, only-old %7, only-new %8.")
                                 .arg(result.oldFunctionCount)
@@ -1274,6 +1299,481 @@ bool parseComparisonsJson(const QString &path, QVector<DossierComparison> &out, 
     return true;
 }
 
+bool emitJsonResult(const ParsedCli &cli, const QJsonObject &object, const QByteArray &preRendered = {})
+{
+    const QByteArray bytes = preRendered.isEmpty() ? QJsonDocument(withTool(object)).toJson(QJsonDocument::Indented) : preRendered;
+    if (cli.has(QStringLiteral("output"))) {
+        const QString path = cli.last(QStringLiteral("output"));
+        QString werr;
+        if (!writeOutput(path, bytes, cli.flag(QStringLiteral("force")), werr)) {
+            errorOut(werr, cli.json);
+            return false;
+        }
+        if (cli.json) {
+            QJsonObject summary = object;
+            summary.insert(QStringLiteral("tool"), toolObj());
+            summary.insert(QStringLiteral("output"), QFileInfo(path).absoluteFilePath());
+            if (summary.contains(QStringLiteral("schema")))
+                summary.insert(QStringLiteral("resultSchema"), summary.value(QStringLiteral("schema")));
+            summary.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.output.v1"));
+            outLine(prettyJson(summary));
+        } else {
+            outLine(QStringLiteral("Wrote result (%1 bytes) to %2").arg(bytes.size()).arg(QFileInfo(path).absoluteFilePath()));
+        }
+        return true;
+    }
+    if (cli.json)
+        outLine(prettyJson(withTool(object)));
+    return true;
+}
+
+int emitFormattedReport(const ParsedCli &cli, const QJsonObject &object, const QByteArray &markdown, const QString &format,
+                        const QString &label)
+{
+    const bool useMarkdown = format == QStringLiteral("markdown") || format == QStringLiteral("md");
+    if (format != QStringLiteral("json") && !useMarkdown) {
+        errorOut(QStringLiteral("Unsupported %1 format '%2' (use json or markdown).").arg(label, format.left(30)), cli.json);
+        return kUsage;
+    }
+    const QByteArray document = useMarkdown ? markdown : QJsonDocument(withTool(object)).toJson(QJsonDocument::Indented);
+    if (cli.has(QStringLiteral("output"))) {
+        const QString path = cli.last(QStringLiteral("output"));
+        QString werr;
+        if (!writeOutput(path, document, cli.flag(QStringLiteral("force")), werr)) {
+            errorOut(werr, cli.json);
+            return kExport;
+        }
+        if (cli.json) {
+            outLine(prettyJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.output.v1")},
+                                           {QStringLiteral("tool"), toolObj()},
+                                           {QStringLiteral("ok"), true},
+                                           {QStringLiteral("format"), useMarkdown ? QStringLiteral("markdown") : QStringLiteral("json")},
+                                           {QStringLiteral("output"), QFileInfo(path).absoluteFilePath()},
+                                           {QStringLiteral("bytes"), static_cast<int>(document.size())}}));
+        } else {
+            outLine(QStringLiteral("Wrote %1 report (%2 bytes) to %3").arg(label).arg(document.size()).arg(QFileInfo(path).absoluteFilePath()));
+        }
+        return kOk;
+    }
+    if (useMarkdown) {
+        outLine(QString::fromUtf8(document));
+        return kOk;
+    }
+    if (cli.json) {
+        outLine(QString::fromUtf8(document));
+        return kOk;
+    }
+    return kOk; // caller prints human summary when JSON text was not requested
+}
+
+int runBinaryFeatures(const ParsedCli &cli)
+{
+    if (cli.positional.size() != 1) {
+        errorOut(QStringLiteral("binary-features requires one executable path."), cli.json);
+        return kUsage;
+    }
+    QByteArray bytes;
+    QString err;
+    if (!readSmallFile(cli.positional[0], 128 * 1024 * 1024, bytes, err)) {
+        errorOut(err, cli.json);
+        return kInput;
+    }
+    const BinaryFeatureRecord feature = extractBinaryFeaturesFromPayload(bytes, cliCancellationToken());
+    if (!feature.ok) {
+        errorOut(feature.error.isEmpty() ? QStringLiteral("Binary feature extraction failed.") : feature.error, cli.json);
+        return kAnalysis;
+    }
+    const QJsonObject root = binaryFeaturesToJson(feature);
+    if (cli.json || cli.has(QStringLiteral("output")))
+        return emitJsonResult(cli, root) ? kOk : kExport;
+    outLine(QStringLiteral("Binary features: artifact %1, format %2, architecture %3 (%4-bit %5), %6 bytes, %7 section(s), %8 imported symbol(s), %9 exported symbol(s), %10 library reference(s).")
+                .arg(feature.artifactSha.left(16), feature.formatKey, feature.architecture)
+                .arg(feature.bits)
+                .arg(feature.endianness)
+                .arg(feature.size)
+                .arg(feature.sections.size())
+                .arg(feature.importedSymbols.size())
+                .arg(feature.exportedSymbols.size())
+                .arg(feature.dependencyLibraries.size()));
+    outLine(QStringLiteral("Schema %1; algorithm %2; normalized content %3").arg(feature.schemaVersion, feature.extractionAlgorithm, feature.normalizedContentSha256.left(16)));
+    outLine(QStringLiteral("Normalized structural features are deterministic static evidence, not cryptographic identities of source code or behavior."));
+    return kOk;
+}
+
+int runBinarySimilar(const ParsedCli &cli)
+{
+    if (cli.positional.size() != 2) {
+        errorOut(QStringLiteral("binary-similar requires two executable paths."), cli.json);
+        return kUsage;
+    }
+    QByteArray oldBytes, newBytes;
+    QString err;
+    if (!readSmallFile(cli.positional[0], 128 * 1024 * 1024, oldBytes, err) || !readSmallFile(cli.positional[1], 128 * 1024 * 1024, newBytes, err)) {
+        errorOut(err, cli.json);
+        return kInput;
+    }
+    const BinarySimilarityResult result = compareBinaryPayloads(oldBytes, newBytes, {}, cliCancellationToken());
+    if (!result.ok) {
+        errorOut(result.error.isEmpty() ? QStringLiteral("Binary similarity comparison failed.") : result.error, cli.json);
+        return kAnalysis;
+    }
+    const QJsonObject root = binarySimilarityResultToJson(result);
+    const QString format = cli.last(QStringLiteral("format"), QStringLiteral("json")).toLower();
+    if (cli.has(QStringLiteral("output")) || cli.json || format == QStringLiteral("markdown") || format == QStringLiteral("md")) {
+        const int rc = emitFormattedReport(cli, root, renderBinarySimilarityMarkdown(result), format, QStringLiteral("binary similarity"));
+        if (rc != kOk)
+            return rc;
+        if (cli.has(QStringLiteral("output")) || cli.json || format == QStringLiteral("markdown") || format == QStringLiteral("md"))
+            return kOk;
+    }
+    outLine(QStringLiteral("Binary similarity [%1]: %2; weighted Jaccard %3, feature coverage %4, threshold %5.")
+                .arg(result.relation, result.relationLabel, QString::number(result.score, 'f', 4), QString::number(result.featureCoverage, 'f', 2), QString::number(result.thresholdUsed, 'f', 2)));
+    outLine(result.explanation);
+    for (const BinarySimilarityDimension &d : result.dimensions) {
+        if (d.compared)
+            outLine(QStringLiteral("  dimension %1: score %2 (%3 shared/%4 old/%5 new; weight %6)").arg(d.key, QString::number(d.score, 'f', 4)).arg(d.shared).arg(d.oldCount).arg(d.newCount).arg(QString::number(d.weight, 'f', 2)));
+        else
+            outLine(QStringLiteral("  dimension %1: not compared (%2)").arg(d.key, d.explanation));
+    }
+    outLine(result.limitation);
+    return kOk;
+}
+
+int runBinarySearch(const ParsedCli &cli)
+{
+    if (cli.positional.size() != 1) {
+        errorOut(QStringLiteral("binary-search requires <corpusDir> --target SHA-256."), cli.json);
+        return kUsage;
+    }
+    const QString target = cli.last(QStringLiteral("target")).trimmed().toLower();
+    if (target.size() != 64) {
+        errorOut(QStringLiteral("binary-search requires --target SHA-256."), cli.json);
+        return kUsage;
+    }
+    CorpusIndex corpus;
+    QString err;
+    if (!corpus.open(cli.positional[0], &err)) {
+        errorOut(err, cli.json);
+        return kAnalysis;
+    }
+    const QVector<CorpusBinaryFeatureRecord> stored = corpus.allBinaryFeatures(50000, &err);
+    if (!err.isEmpty()) {
+        errorOut(err, cli.json);
+        return kAnalysis;
+    }
+    QVector<BinaryFeatureRecord> features;
+    int invalid = 0;
+    for (const CorpusBinaryFeatureRecord &rec : stored) {
+        QJsonParseError pe;
+        const QJsonDocument doc = QJsonDocument::fromJson(rec.featureJson.toUtf8(), &pe);
+        if (pe.error != QJsonParseError::NoError || !doc.isObject()) {
+            ++invalid;
+            continue;
+        }
+        BinaryFeatureRecord f = binaryFeaturesFromJson(doc.object());
+        if (f.ok)
+            features.append(f);
+        else
+            ++invalid;
+    }
+    BinaryCandidateOptions opts;
+    if (!intOption(cli, QStringLiteral("max-candidates"), 1, 5000, opts.maxCandidates, err) ||
+        !intOption(cli, QStringLiteral("max-comparisons"), 1, 10000, opts.maxComparisons, err) ||
+        !intOption(cli, QStringLiteral("limit"), 1, 2000, opts.maxResults, err)) {
+        errorOut(err, cli.json);
+        return kUsage;
+    }
+    if (cli.has(QStringLiteral("min-size-ratio"))) {
+        bool ok = false;
+        const double ratio = cli.last(QStringLiteral("min-size-ratio")).toDouble(&ok);
+        if (!ok || ratio < 0.0 || ratio > 1.0) {
+            errorOut(QStringLiteral("--min-size-ratio must be a number between 0 and 1."), cli.json);
+            return kUsage;
+        }
+        opts.minSizeRatio = ratio;
+    }
+    opts.includeCrossArchitectureMetadata = cli.flag(QStringLiteral("include-cross-architecture"));
+    // Candidate search defaults to including same-firmware matches; --cross-firmware-only is not needed.
+    const BinaryFeatureIndex index(features);
+    const BinaryCandidateSearchResult result = index.search(target, opts, cli.last(QStringLiteral("firmware")).trimmed().toLower(),
+                                                            cli.last(QStringLiteral("path")), cliCancellationToken());
+    QJsonObject root = binaryCandidateSearchToJson(result);
+    if (invalid > 0)
+        root.insert(QStringLiteral("invalidFeatureRecordsSkipped"), invalid);
+    if (!result.ok) {
+        errorOut(result.error.isEmpty() ? QStringLiteral("Binary candidate search failed.") : result.error, cli.json);
+        return kAnalysis;
+    }
+    const QString format = cli.last(QStringLiteral("format"), QStringLiteral("json")).toLower();
+    if (cli.has(QStringLiteral("output")) || cli.json || format == QStringLiteral("markdown") || format == QStringLiteral("md")) {
+        const int rc = emitFormattedReport(cli, root, renderBinaryCandidateSearchMarkdown(result), format, QStringLiteral("binary candidate search"));
+        if (rc != kOk)
+            return rc;
+        if (cli.has(QStringLiteral("output")) || cli.json || format == QStringLiteral("markdown") || format == QStringLiteral("md"))
+            return kOk;
+    }
+    outLine(result.explanation);
+    for (const BinarySimilarityResult &r : result.results.mid(0, 60))
+        outLine(QStringLiteral("[%1] %2 score=%3 coverage=%4 candidate=%5 (%6 bytes) firmware=%7 path=%8")
+                    .arg(r.relation, r.relationLabel, QString::number(r.score, 'f', 4), QString::number(r.featureCoverage, 'f', 2), r.newArtifactSha256.left(16))
+                    .arg(r.newSize)
+                    .arg(r.newFirmwareSha.left(12), r.newPath.left(80)));
+    if (result.truncated) {
+        for (const QString &reason : result.truncationReasons)
+            outLine(QStringLiteral("[truncated] %1").arg(reason));
+    }
+    outLine(result.limitation);
+    return kOk;
+}
+
+int runBinaryExact(const ParsedCli &cli)
+{
+    if (cli.positional.size() != 2) {
+        errorOut(QStringLiteral("binary-exact requires <corpusDir> <artifactSha256>."), cli.json);
+        return kUsage;
+    }
+    CorpusIndex corpus;
+    QString err;
+    if (!corpus.open(cli.positional[0], &err)) {
+        errorOut(err, cli.json);
+        return kAnalysis;
+    }
+    const BinaryExactMatchResult result = findExactBinaryMatches(corpus, cli.positional[1], cli.last(QStringLiteral("firmware")).trimmed().toLower(),
+                                                                 cli.last(QStringLiteral("path")), cliCancellationToken());
+    if (!result.ok) {
+        errorOut(result.error.isEmpty() ? QStringLiteral("Exact binary matching failed.") : result.error, cli.json);
+        return kAnalysis;
+    }
+    const QJsonObject root = binaryExactMatchToJson(result);
+    const QString format = cli.last(QStringLiteral("format"), QStringLiteral("json")).toLower();
+    if (cli.has(QStringLiteral("output")) || cli.json || format == QStringLiteral("markdown") || format == QStringLiteral("md")) {
+        const int rc = emitFormattedReport(cli, root, renderBinaryExactMatchMarkdown(result), format, QStringLiteral("exact binary match"));
+        if (rc != kOk)
+            return rc;
+        if (cli.has(QStringLiteral("output")) || cli.json || format == QStringLiteral("markdown") || format == QStringLiteral("md"))
+            return kOk;
+    }
+    outLine(QStringLiteral("Exact binary match research for artifact %1: %2 group(s).").arg(result.targetArtifactSha256.left(16)).arg(result.groups.size()));
+    for (const BinaryExactMatchGroup &g : result.groups) {
+        outLine(QStringLiteral("  [%1] %2 occurrence(s): %3").arg(g.identityClass).arg(g.occurrences.size()).arg(g.explanation));
+        for (const BinaryExactMatchOccurrence &o : g.occurrences.mid(0, 20))
+            outLine(QStringLiteral("    firmware=%1 artifact=%2 path=%3 provenance=%4").arg(o.firmwareSha.left(12), o.artifactSha256.left(16), o.path.left(100), o.provenance.left(120)));
+    }
+    outLine(result.limitation);
+    return kOk;
+}
+
+int runBinaryDeps(const ParsedCli &cli)
+{
+    if (cli.positional.size() != 2) {
+        errorOut(QStringLiteral("binary-deps requires <corpusDir> <firmwareSha256>."), cli.json);
+        return kUsage;
+    }
+    CorpusIndex corpus;
+    QString err;
+    if (!corpus.open(cli.positional[0], &err)) {
+        errorOut(err, cli.json);
+        return kAnalysis;
+    }
+    DependencyResearchOptions opts;
+    if (!intOption(cli, QStringLiteral("limit"), 1, 100000, opts.maxEdges, err)) {
+        errorOut(err, cli.json);
+        return kUsage;
+    }
+    if (!cli.last(QStringLiteral("impact")).isEmpty()) {
+        const DependencyResearchResult base = analyzeCorpusDependencies(corpus, cli.positional[1], opts, cliCancellationToken());
+        if (!base.ok) {
+            errorOut(base.error.isEmpty() ? QStringLiteral("Dependency research failed.") : base.error, cli.json);
+            return kAnalysis;
+        }
+        int depth = 3;
+        if (!intOption(cli, QStringLiteral("depth"), 1, 12, depth, err)) {
+            errorOut(err, cli.json);
+            return kUsage;
+        }
+        const DependencyImpactProjection impact = projectDependencyImpact(base, cli.last(QStringLiteral("impact")), depth, 200);
+        if (!impact.ok) {
+            errorOut(impact.error, cli.json);
+            return kAnalysis;
+        }
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.binary-dependency-impact.v1"));
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("firmwareSha"), base.firmwareSha);
+        root.insert(QStringLiteral("graph"), dependencyResearchToJson(base));
+        root.insert(QStringLiteral("impact"), dependencyImpactToJson(impact));
+        const QString impactFormat = cli.last(QStringLiteral("format"), QStringLiteral("json")).toLower();
+        if (cli.has(QStringLiteral("output")) || cli.json || impactFormat == QStringLiteral("markdown") || impactFormat == QStringLiteral("md")) {
+            const int rc = emitFormattedReport(cli, root, renderDependencyImpactMarkdown(impact), impactFormat, QStringLiteral("dependency impact"));
+            if (rc != kOk)
+                return rc;
+            if (cli.has(QStringLiteral("output")) || cli.json || impactFormat == QStringLiteral("markdown") || impactFormat == QStringLiteral("md"))
+                return kOk;
+        }
+        outLine(impact.explanation);
+        for (const QString &id : impact.affectedNodeIds.mid(0, 80))
+            outLine(QStringLiteral("  affected declared dependent: %1").arg(id));
+        outLine(impact.limitation);
+        return kOk;
+    }
+    const DependencyResearchResult result = analyzeCorpusDependencies(corpus, cli.positional[1], opts, cliCancellationToken());
+    if (!result.ok) {
+        errorOut(result.error.isEmpty() ? QStringLiteral("Dependency research failed.") : result.error, cli.json);
+        return kAnalysis;
+    }
+    const QJsonObject root = dependencyResearchToJson(result);
+    const QString depFormat = cli.last(QStringLiteral("format"), QStringLiteral("json")).toLower();
+    if (cli.has(QStringLiteral("output")) || cli.json || depFormat == QStringLiteral("markdown") || depFormat == QStringLiteral("md")) {
+        const int rc = emitFormattedReport(cli, root, renderDependencyResearchMarkdown(result), depFormat, QStringLiteral("dependency research"));
+        if (rc != kOk)
+            return rc;
+        if (cli.has(QStringLiteral("output")) || cli.json || depFormat == QStringLiteral("markdown") || depFormat == QStringLiteral("md"))
+            return kOk;
+    }
+    outLine(result.summary);
+    for (const DependencyDeclarationEdge &e : result.edges.mid(0, 80))
+        outLine(QStringLiteral("[%1] %2 -> %3 (%4)%5").arg(e.stateKey, e.fromNodeId.left(60), e.targetName.left(100), e.declarationKind, e.toNodeId.isEmpty() ? QString() : QStringLiteral(" => ") + e.toNodeId.left(60)));
+    outLine(result.limitation);
+    return kOk;
+}
+
+int runAdvisoryMatch(const ParsedCli &cli)
+{
+    if (cli.positional.size() != 1) {
+        errorOut(QStringLiteral("advisory-match requires <corpusDir> --advisory-db FILE."), cli.json);
+        return kUsage;
+    }
+    const QString advisoryPath = cli.last(QStringLiteral("advisory-db"));
+    if (advisoryPath.isEmpty()) {
+        errorOut(QStringLiteral("advisory-match requires --advisory-db FILE."), cli.json);
+        return kUsage;
+    }
+    CorpusIndex corpus;
+    QString err;
+    if (!corpus.open(cli.positional[0], &err)) {
+        errorOut(err, cli.json);
+        return kAnalysis;
+    }
+    const AdvisoryDataset dataset = loadOfflineAdvisoryDataset(advisoryPath, {}, cliCancellationToken());
+    if (!dataset.ok) {
+        errorOut(dataset.error.isEmpty() ? QStringLiteral("Advisory dataset load failed.") : dataset.error, cli.json);
+        return kInput;
+    }
+    AdvisoryResearchOptions opts;
+    opts.firmwareSha = cli.last(QStringLiteral("firmware")).trimmed().toLower();
+    if (!intOption(cli, QStringLiteral("limit"), 1, 10000, opts.maxObservations, err)) {
+        errorOut(err, cli.json);
+        return kUsage;
+    }
+    const AdvisoryResearchResult result = matchAdvisoriesAgainstCorpus(corpus, dataset, opts, cliCancellationToken());
+    if (!result.ok) {
+        errorOut(result.error.isEmpty() ? QStringLiteral("Advisory matching failed.") : result.error, cli.json);
+        return kAnalysis;
+    }
+    const QJsonObject root = advisoryResearchToJson(result);
+    if (cli.json || cli.has(QStringLiteral("output")))
+        return emitJsonResult(cli, root) ? kOk : kExport;
+    outLine(result.summary);
+    for (const AdvisoryObservation &m : result.matches.mid(0, 60))
+        outLine(QStringLiteral("  [%1] advisory=%2 component=%3 version=%4 firmware=%5 basis=%6").arg(m.matchState, m.advisoryId.left(40), m.componentName.left(80), m.observedVersion.left(40), m.firmwareSha.left(12), m.matchBasis));
+    for (const QString &w : dataset.warnings.mid(0, 8))
+        outLine(QStringLiteral("[warning] %1").arg(w));
+    outLine(result.limitation);
+    return kOk;
+}
+
+int runSbomCompare(const ParsedCli &cli)
+{
+    if (cli.positional.size() != 2) {
+        errorOut(QStringLiteral("sbom-compare requires <oldSbom.json> <newSbom.json>."), cli.json);
+        return kUsage;
+    }
+    QByteArray oldBytes, newBytes;
+    QString err;
+    if (!readSmallFile(cli.positional[0], 32 * 1024 * 1024, oldBytes, err) || !readSmallFile(cli.positional[1], 32 * 1024 * 1024, newBytes, err)) {
+        errorOut(err, cli.json);
+        return kInput;
+    }
+    const SbomDocumentCompareResult result = compareSbomDocuments(oldBytes, newBytes, {}, cliCancellationToken());
+    if (!result.ok) {
+        errorOut(result.error.isEmpty() ? QStringLiteral("SBOM document comparison failed.") : result.error, cli.json);
+        return kAnalysis;
+    }
+    const QString format = cli.last(QStringLiteral("format"), QStringLiteral("json")).toLower();
+    QByteArray document;
+    if (format == QStringLiteral("markdown") || format == QStringLiteral("md")) {
+        document = renderSbomDocumentCompareMarkdown(result);
+    } else if (format == QStringLiteral("json")) {
+        document = QJsonDocument(withTool(sbomDocumentCompareToJson(result))).toJson(QJsonDocument::Indented);
+    } else {
+        errorOut(QStringLiteral("Unsupported sbom-compare format '%1' (use json or markdown).").arg(format.left(30)), cli.json);
+        return kUsage;
+    }
+    if (cli.has(QStringLiteral("output"))) {
+        const QString path = cli.last(QStringLiteral("output"));
+        QString werr;
+        if (!writeOutput(path, document, cli.flag(QStringLiteral("force")), werr)) {
+            errorOut(werr, cli.json);
+            return kExport;
+        }
+        if (!cli.json)
+            outLine(QStringLiteral("Wrote SBOM comparison (%1 bytes) to %2").arg(document.size()).arg(QFileInfo(path).absoluteFilePath()));
+        else
+            outLine(prettyJson(withTool(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.sbom-compare-summary.v1")},
+                                                    {QStringLiteral("ok"), true},
+                                                    {QStringLiteral("format"), format},
+                                                    {QStringLiteral("output"), QFileInfo(path).absoluteFilePath()},
+                                                    {QStringLiteral("summary"), result.summary}})));
+        return kOk;
+    }
+    if (format == QStringLiteral("markdown") || !cli.json) {
+        outLine(QString::fromUtf8(document));
+    } else {
+        outLine(prettyJson(withTool(sbomDocumentCompareToJson(result))));
+    }
+    return kOk;
+}
+
+int runBinaryEval(const ParsedCli &cli)
+{
+    if (cli.positional.size() != 1) {
+        errorOut(QStringLiteral("binary-eval requires <dataset-manifest.json>."), cli.json);
+        return kUsage;
+    }
+    int maxEntries = 128;
+    int maxPairs = 4096;
+    QString err;
+    if (!intOption(cli, QStringLiteral("limit"), 1, 512, maxEntries, err) ||
+        !intOption(cli, QStringLiteral("max-pairs"), 1, 20000, maxPairs, err)) {
+        errorOut(err, cli.json);
+        return kUsage;
+    }
+    const BinaryEvaluationResult result = evaluateBinaryDataset(cli.positional[0], cli.last(QStringLiteral("fixture-dir")), maxEntries, maxPairs, cliCancellationToken());
+    if (!result.ok) {
+        errorOut(result.error.isEmpty() ? QStringLiteral("Binary evaluation failed.") : result.error, cli.json);
+        return kAnalysis;
+    }
+    const QJsonObject root = binaryEvaluationToJson(result);
+    if (cli.json || cli.has(QStringLiteral("output")))
+        return emitJsonResult(cli, root) ? kOk : kExport;
+    outLine(QStringLiteral("Binary evaluation dataset '%1' (%2 entries, %3 pairs): precision=%4 recall=%5 F1=%6 accuracy=%7; exact full precision=%8 recall=%9; candidate retrieval recall=%10/%11 (%12); function correspondence precision=%13 recall=%14 F1=%15.")
+                .arg(result.datasetName.left(80))
+                .arg(result.entryCount)
+                .arg(result.pairCount)
+                .arg(QString::number(result.precision, 'f', 4), QString::number(result.recall, 'f', 4), QString::number(result.f1, 'f', 4), QString::number(result.accuracy, 'f', 4))
+                .arg(QString::number(result.exactPrecision, 'f', 4), QString::number(result.exactRecall, 'f', 4))
+                .arg(result.candidateHits)
+                .arg(result.candidateQueries)
+                .arg(QString::number(result.candidateRetrievalRecall, 'f', 4))
+                .arg(QString::number(result.functionMetrics.precision, 'f', 4), QString::number(result.functionMetrics.recall, 'f', 4), QString::number(result.functionMetrics.f1, 'f', 4)));
+    for (const BinaryEvalPairResult &p : result.pairs)
+        outLine(QStringLiteral("  %1 -> %2 [%3/%4] => %5 (score %6)").arg(p.oldId.left(40), p.newId.left(40), p.groundTruth, p.transformation.left(40), p.relation, QString::number(p.score, 'f', 3)));
+    for (const QString &w : result.warnings.mid(0, 20))
+        outLine(QStringLiteral("[warning] %1").arg(w));
+    outLine(result.limitation);
+    return kOk;
+}
+
 int runDossier(const ParsedCli &cli)
 {
     const QString sub = cli.positional.isEmpty() ? QString() : cli.positional[0].toLower();
@@ -1681,6 +2181,22 @@ int runResearchCli(const QString &command, const QStringList &args)
             return runGraph(cli);
         if (command == QStringLiteral("dossier"))
             return runDossier(cli);
+        if (command == QStringLiteral("binary-features"))
+            return runBinaryFeatures(cli);
+        if (command == QStringLiteral("binary-similar"))
+            return runBinarySimilar(cli);
+        if (command == QStringLiteral("binary-search"))
+            return runBinarySearch(cli);
+        if (command == QStringLiteral("binary-exact"))
+            return runBinaryExact(cli);
+        if (command == QStringLiteral("binary-deps"))
+            return runBinaryDeps(cli);
+        if (command == QStringLiteral("advisory-match"))
+            return runAdvisoryMatch(cli);
+        if (command == QStringLiteral("sbom-compare"))
+            return runSbomCompare(cli);
+        if (command == QStringLiteral("binary-eval"))
+            return runBinaryEval(cli);
     } catch (const Cancelled &) {
         errorOut(QStringLiteral("Operation cancelled."), cli.json);
         return 130;

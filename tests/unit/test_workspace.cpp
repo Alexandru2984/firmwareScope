@@ -912,6 +912,8 @@ TEST_CASE("workspace backup restore migrates populated historical corpus snapsho
         db.setDatabaseName(dbPath);
         REQUIRE(db.open());
         QSqlQuery q(db);
+        if (version <= 3)
+            REQUIRE(q.exec(QStringLiteral("DROP TABLE IF EXISTS binary_features")));
         if (version <= 2) {
             for (const QString &table : {QStringLiteral("bundle_verifications"), QStringLiteral("case_evidence_links"),
                                          QStringLiteral("case_findings"), QStringLiteral("case_hypotheses"),
@@ -977,7 +979,7 @@ TEST_CASE("workspace backup restore migrates populated historical corpus snapsho
     {
         CorpusIndex restored;
         REQUIRE(restored.open(v2RestoreResult.value(QStringLiteral("restoredCorpusDir")).toString(), &err));
-        REQUIRE(restored.schemaVersion() == 3);
+        REQUIRE(restored.schemaVersion() == CorpusIndex::kSchemaVersion);
         const auto labs = restored.labRecords({}, {}, 10, 0, &err);
         REQUIRE(labs.size() == 1);
         REQUIRE(labs.first().id == QStringLiteral("lab:v2-history"));
@@ -1023,7 +1025,7 @@ TEST_CASE("workspace backup restore migrates populated historical corpus snapsho
     {
         CorpusIndex restored;
         REQUIRE(restored.open(v1RestoreResult.value(QStringLiteral("restoredCorpusDir")).toString(), &err));
-        REQUIRE(restored.schemaVersion() == 3);
+        REQUIRE(restored.schemaVersion() == CorpusIndex::kSchemaVersion);
         REQUIRE(restored.firmwares(&err).size() == 1);
         REQUIRE(restored.integrityCheck(&err));
         restored.close();
@@ -1034,7 +1036,7 @@ TEST_CASE("workspace backup restore migrates populated historical corpus snapsho
     const QString futureDir = temp.filePath(QStringLiteral("corpus-future"));
     REQUIRE(QDir().mkpath(futureDir));
     REQUIRE(QFile::copy(QDir(v2Dir).filePath(QStringLiteral("corpus.sqlite")), QDir(futureDir).filePath(QStringLiteral("corpus.sqlite"))));
-    downgradeCorpus(QDir(futureDir).filePath(QStringLiteral("corpus.sqlite")), 4);
+    downgradeCorpus(QDir(futureDir).filePath(QStringLiteral("corpus.sqlite")), CorpusIndex::kSchemaVersion + 1);
     const QString futureBefore = sha256File(QDir(futureDir).filePath(QStringLiteral("corpus.sqlite")));
     const QJsonObject futureHealth = inspectWorkspaceHealth({}, futureDir, false, &err);
     REQUIRE_FALSE(futureHealth.value(QStringLiteral("healthy")).toBool());

@@ -1,5 +1,55 @@
 # Known Limitations and Non-Goals
 
+## 1.2.0-dev limitations (current development line)
+
+- **Milestone status:** `1.2.0-dev` on `development/1.2.0`, built from verified `1.1.0-dev` and
+  preserving immutable `1.0.0-rc.3` on `main` (`11e605b`). No final 1.2.0/1.1.0/1.0.0 promotion,
+  license selection, production signing or publication occurred. All prior external HardwareScope,
+  license, signing, native Romanian review and physical accessibility gates remain open.
+- **Similarity semantics:** weighted-Jaccard scores are deterministic evidence indicators over
+  documented static dimensions, not probabilities of origin, calibrated confidence, source-code
+  identity, ancestry, behavioral equivalence or vulnerability. Weak candidates intentionally
+  include low-specificity matches (two unrelated ELF pairs scored 0.364/0.376 in the small
+  evaluation set). Missing feature dimensions are excluded from scoring, not treated as negative
+  evidence; thresholds are heuristic research policy evaluated on a small source-controlled
+  dataset, not tuned on an independent holdout.
+- **Executable/function scope:** ELF/PE/TE static metadata and Capstone linear disassembly only;
+  imports/exports, symbols, section hashes and function boundaries are bounded and can be
+  stripped/absent. Sectionless ELF content identity falls back to hashed supported `PT_LOAD`
+  segments with explicit basis and does not reconstruct sections or whole runtime behavior.
+  Function correspondence can be ambiguous/unmatched/unavailable; it does not prove semantic
+  equivalence. Ghidra-derived comparison is available only with a compatible user-configured
+  installation; real Ghidra `[real]` acceptance could not run on this host (Ghidra 12.2 snap needs
+  Java 25, host has Java 17) and is explicitly skipped/blocked, not claimed.
+- **Dependencies:** resolution is name-based within one selected indexed firmware scope; missing
+  names may be outside parsed/truncated scope or system/external; ambiguous names remain ambiguous.
+  rpath/runpath are recorded metadata, not runtime loader proof; version constraints, alternatives,
+  architecture qualifications, package activation, symbol binding and runtime reachability are not
+  evaluated. Reverse declared impact is structural only and never vulnerability propagation or
+  runtime execution. OpenWrt/RAX40/ASUS indexed scopes can be `partial` under explicit parser
+  bounds; absence in bounded indexing is not global absence.
+- **SBOM/advisory/component lineage:** generated inventories are bounded parser observations, not
+  exhaustive or authoritative; SBOM comparison reports document metadata deltas only, not license
+  compliance or vulnerability impact. Version/name matches against owner-supplied offline advisory
+  datasets are unconfirmed applicability, never confirmed vulnerability/exploitability; no feed is
+  bundled or downloaded. Component lineage distinguishes exact content from heuristic candidates;
+  similarity never proves ancestry; chronology uses documented dates or explicit import-order
+  observation. Raw artifact/package presence does not prove runtime loading/activation; RAX40
+  `FunJSQ` searches returned 0 within indexed bounds and neither establishes presence nor absence.
+- **Real inputs/tools/differential:** official OpenWrt 23.05.5 x86-64 and Filogic FIT were verified
+  against official checksums and investigated read-only under `/tmp/opencode`; owner-authorized
+  RAX40 and ASUS 317 were read-only local inputs. ASUS 303 is unavailable locally and requires a
+  user-provided authorized artifact/URL; no substitute was used and no vendor image was committed.
+  `dtc`, `ifdtool`, `cbfstool`, `dumpimage`, `mkimage` remain unavailable locally; those
+  differential checks stay skipped. Real acceptance is single-host bounded measurement, not
+  multi-host/real-storage guarantees.
+- **Fuzzing/memory/GUI/localization:** fuzz RSS figures are ASan/UBSan/fuzzer-instrumented local
+  measurements; reducing ASan quarantine roughly halved peak RSS and no leak was demonstrated, but
+  high RSS is not proof of absence of all allocator/coverage overhead. Offscreen Qt screenshots
+  and container lifecycle runs are not physical desktop, screen-reader, multi-monitor or real-HiDPI
+  acceptance. Romanian catalog is structurally complete (7,747 messages, 0 unfinished) with
+  machine-assisted/manual-corrected translations; native-speaker review remains an owner gate.
+
 ## 1.1.0-dev limitations (current development line)
 
 - **Milestone status:** `1.1.0-dev` on `development/1.1.0`, independent of immutable

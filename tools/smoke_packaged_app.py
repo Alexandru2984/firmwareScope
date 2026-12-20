@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extracted/installed package smoke test for FirmwareScope 1.1.0-dev.
+"""Extracted/installed package smoke test for FirmwareScope 1.2.0-dev.
 
 Runs the packaged executable (not build-tree only) through version/doctor, synthetic demo,
 inspect, global search, corpus template, workspace health/backup/verify/restore and optional
@@ -38,12 +38,12 @@ def main():
     report = {"schema": "firmwarescope.packaged-smoke.v1", "binary": binary, "steps": {}}
     try:
         v = run(binary, ["--version"]).stdout.strip()
-        assert v == "FirmwareScope 1.1.0-dev", v
+        assert v == "FirmwareScope 1.2.0-dev", v
         report["steps"]["version"] = v
         doc = json.loads(run(binary, ["doctor", "--json"]).stdout)
         assert doc["ok"] is True and doc["projectSchemaVersion"] == 4
-        assert doc["applicationVersion"] == "1.1.0-dev" and doc["parserVersion"] == "1.1.0-dev"
-        assert doc["forensics"]["exchangeContractVersion"] == 1 and doc["forensics"]["corpusSchemaVersion"] == 3
+        assert doc["applicationVersion"] == "1.2.0-dev" and doc["parserVersion"] == "1.2.0-dev"
+        assert doc["forensics"]["exchangeContractVersion"] == 1 and doc["forensics"]["corpusSchemaVersion"] == 4
         report["steps"]["doctor"] = {"ok": True, "applicationVersion": doc["applicationVersion"], "projectSchemaVersion": doc["projectSchemaVersion"]}
 
         demo_dir = ws / "demo"

@@ -625,6 +625,8 @@ FunctionInventory inventoryFromGhidra(const GhidraAnalysisResult &analysis, cons
     FunctionInventory inv;
     inv.ok = analysis.ok;
     inv.error = analysis.error;
+    inv.analysisAvailable = analysis.ok;
+    inv.analysisOrigin = QStringLiteral("ghidra-headless-export");
     inv.formatKey = analysis.executableFormat;
     inv.formatLabel = analysis.executableFormat;
     inv.architecture = analysis.architecture;
@@ -701,6 +703,7 @@ FunctionInventory inventoryFromGhidra(const GhidraAnalysisResult &analysis, cons
                 f.callees.append(n);
         }
         f.disassembled = !normalized.isEmpty();
+        f.analysisOrigin = QStringLiteral("ghidra-headless-export");
         inv.functions.append(f);
         if (inv.exportedFunctions.size() < 4096)
             inv.exportedFunctions.append(f.name);
@@ -815,6 +818,7 @@ void fillEvidence(FunctionMatch &match, const FunctionFeature &a, const Function
     match.sharedCallees = m.sharedCallees;
     match.oldNormalizedExcerpt = a.instructionNormalized.mid(0, 8).join(QStringLiteral(" | ")).left(600);
     match.newNormalizedExcerpt = b.instructionNormalized.mid(0, 8).join(QStringLiteral(" | ")).left(600);
+    match.similarity = m.maxLen > 0 ? std::clamp(m.fullRatio, 0.0, 1.0) : 0.0;
     if (a.instructionNormalized != b.instructionNormalized) {
         match.evidence.append(trFunc("Normalized instruction sequence differs: longest common subsequence %1 of %2 instruction positions (mnemonic-only LCS %3).")
                                   .arg(m.fullLcs)
@@ -876,16 +880,21 @@ FunctionMatch makeMatch(FunctionMatchKind kind, const FunctionFeature &a, const 
         match.evidence.prepend(trFunc("Function names differ ('%1' vs '%2'); match is based on instruction/evidence comparison, not symbol identity.")
                                    .arg(a.name.left(120), b.name.left(120)));
     if (kind == FunctionMatchKind::ExactContent) {
+        match.confidenceLabel = QStringLiteral("exact_evidence");
+        match.similarity = 1.0;
         match.classificationKey = QStringLiteral("exact_content");
         match.classificationLabel = trFunc("Exact function content match");
         match.evidence.prepend(trFunc("Function body bytes have identical SHA-256 (%1) and size (%2 bytes).").arg(a.rawSha256.left(64)).arg(a.size));
         match.limitation = trFunc("Identical function bytes establish content identity only, not source revision or behavioral context.");
     } else if (kind == FunctionMatchKind::ExactNormalizedContent) {
+        match.confidenceLabel = QStringLiteral("exact_evidence");
+        match.similarity = 1.0;
         match.classificationKey = QStringLiteral("exact_normalized_content");
         match.classificationLabel = trFunc("Exact normalized instruction match");
         match.evidence.prepend(trFunc("Normalized instruction sequences are identical (hash %1) while raw body bytes differ (layout/address or prefix difference).").arg(a.normalizedHash.left(64)));
         match.limitation = trFunc("Normalized instruction equality ignores relocated addresses and call-target encoding; it is strong code-structure evidence but not source proof.");
     } else if (kind == FunctionMatchKind::PlausibleMatch) {
+        match.confidenceLabel = m.fullRatio >= 0.85 ? QStringLiteral("high_similarity_candidate") : QStringLiteral("weak_candidate_or_partial_similarity");
         match.instructionContentChanged = a.rawSha256 != b.rawSha256 && a.normalizedHash != b.normalizedHash;
         if (match.symbolIdentity && match.instructionContentChanged) {
             match.classificationKey = QStringLiteral("symbol_identity_changed_content");
@@ -899,6 +908,7 @@ FunctionMatch makeMatch(FunctionMatchKind kind, const FunctionFeature &a, const 
         }
         match.limitation = trFunc("Plausibility thresholds are heuristic static evidence checks, not semantic equivalence proof; compiler optimization, inlining and shared helper patterns can change instruction sequences.");
     } else if (kind == FunctionMatchKind::AmbiguousCandidate) {
+        match.confidenceLabel = QStringLiteral("ambiguous");
         match.classificationKey = QStringLiteral("ambiguous_multiple_candidates");
         match.classificationLabel = trFunc("Ambiguous function candidate");
         match.limitation = trFunc("Multiple candidate functions have equivalent evidence; no unique match was selected.");
@@ -954,6 +964,7 @@ FunctionInventory analyzeFunctions(const QByteArray &payload, const FunctionComp
     inv.endianness = info.endianness;
     inv.bits = info.bits;
     inv.rawSha256 = sha256Bytes(reinterpret_cast<const uint8_t *>(payload.constData()), static_cast<size_t>(payload.size()));
+    inv.analysisAvailable = true;
     QVector<FunctionFeature> functions;
     if (payload.startsWith("\x7F"
                            "ELF")) {
@@ -997,8 +1008,21 @@ FunctionInventory analyzeFunctions(const QByteArray &payload, const FunctionComp
                 callers[callee].append(f.name);
         }
     }
-    for (FunctionFeature &f : functions)
+    for (FunctionFeature &f : functions) {
         f.callers = callers.value(f.name);
+        if (f.analysisOrigin.isEmpty()) {
+            if (inv.formatKey.startsWith(QStringLiteral("elf")))
+                f.analysisOrigin = QStringLiteral("capstone-elf-static");
+            else if (inv.formatKey.startsWith(QStringLiteral("pe")) || inv.formatKey == QStringLiteral("te"))
+                f.analysisOrigin = QStringLiteral("capstone-pete-static");
+            else
+                f.analysisOrigin = QStringLiteral("capstone-unknown-static");
+        }
+    }
+    inv.analysisOrigin = inv.formatKey.startsWith(QStringLiteral("elf")) ? QStringLiteral("capstone-elf-static")
+                         : (inv.formatKey.startsWith(QStringLiteral("pe")) || inv.formatKey == QStringLiteral("te"))
+                             ? QStringLiteral("capstone-pete-static")
+                             : QStringLiteral("capstone-unknown-static");
     inv.functions = functions;
     inv.ok = true;
     return inv;
@@ -1018,6 +1042,8 @@ FunctionCompareResult compareFunctions(const QByteArray &oldPayload, const QByte
     result.newSha256 = newInv.rawSha256;
     result.oldFunctionCount = static_cast<int>(oldInv.functions.size());
     result.newFunctionCount = static_cast<int>(newInv.functions.size());
+    result.oldAnalysisAvailable = oldInv.analysisAvailable;
+    result.newAnalysisAvailable = newInv.analysisAvailable;
     result.limitation = trFunc("Function matching uses symbol metadata, function-body hashes and bounded Capstone static disassembly. Scores are explainable evidence counts only; matches are static indicators, not proof of source identity or runtime behavior.");
     if (!oldInv.ok || !newInv.ok) {
         result.error = !oldInv.ok ? oldInv.error : newInv.error;
@@ -1026,7 +1052,9 @@ FunctionCompareResult compareFunctions(const QByteArray &oldPayload, const QByte
     result.sameArchitecture = oldInv.formatKey == newInv.formatKey && oldInv.architecture == newInv.architecture &&
                               oldInv.bits == newInv.bits && oldInv.endianness == newInv.endianness;
     if (!result.sameArchitecture) {
-        result.error = trFunc("Function-level comparison refused for different executable formats or architectures (%1 %2 vs %3 %4); machine instruction sequences are not directly comparable.")
+        result.incomparable = true;
+        result.incomparableReason = QStringLiteral("architecture_or_format_boundary");
+        result.error = trFunc("Function-level comparison refused/incomparable for different executable formats or architectures (%1 %2 vs %3 %4); machine instruction sequences are not directly comparable. Only metadata/interface comparison is permitted across this boundary.")
                            .arg(oldInv.formatKey, oldInv.architecture, newInv.formatKey, newInv.architecture);
         return result;
     }
@@ -1320,7 +1348,14 @@ FunctionCompareResult compareFunctions(const QByteArray &oldPayload, const QByte
             return x.oldName < y.oldName;
         return x.newName < y.newName;
     });
-    for (const FunctionMatch &m : matches) {
+    for (FunctionMatch &m : matches) {
+        if (m.kind == FunctionMatchKind::OnlyOld) {
+            m.confidenceLabel = QStringLiteral("unmatched");
+            ++result.unmatchedOld;
+        } else if (m.kind == FunctionMatchKind::OnlyNew) {
+            m.confidenceLabel = QStringLiteral("unmatched");
+            ++result.unmatchedNew;
+        }
         switch (m.kind) {
         case FunctionMatchKind::ExactContent: ++result.exactContentMatches; break;
         case FunctionMatchKind::ExactNormalizedContent: ++result.exactNormalizedMatches; break;
@@ -1345,8 +1380,12 @@ FunctionCompareResult compareFunctionsFromGhidra(const GhidraAnalysisResult &old
     result.newArchitecture = newAnalysis.architecture;
     result.oldSha256 = oldAnalysis.payloadSha256;
     result.newSha256 = newAnalysis.payloadSha256;
+    result.oldAnalysisAvailable = oldAnalysis.ok;
+    result.newAnalysisAvailable = newAnalysis.ok;
     result.limitation = trFunc("Ghidra-derived function comparison uses exported function names, instruction listings, block metadata and call references; pseudocode is not executed or semantically proven.");
     if (!oldAnalysis.ok || !newAnalysis.ok) {
+        result.incomparable = true;
+        result.incomparableReason = QStringLiteral("analysis_unavailable");
         result.error = trFunc("Both Ghidra analyses must be valid before function comparison.");
         return result;
     }
@@ -1356,6 +1395,8 @@ FunctionCompareResult compareFunctionsFromGhidra(const GhidraAnalysisResult &old
     result.newFunctionCount = static_cast<int>(newInv.functions.size());
     result.sameArchitecture = oldInv.architecture == newInv.architecture && oldInv.formatKey == newInv.formatKey;
     if (!result.sameArchitecture) {
+        result.incomparable = true;
+        result.incomparableReason = QStringLiteral("architecture_or_format_boundary");
         result.error = trFunc("Function-level comparison refused for different architectures (%1 vs %2).").arg(oldInv.architecture, newInv.architecture);
         return result;
     }
@@ -1439,7 +1480,14 @@ FunctionCompareResult compareFunctionsFromGhidra(const GhidraAnalysisResult &old
         m.newSize = newInv.functions[j].size;
         matches.append(m);
     }
-    for (const FunctionMatch &m : matches) {
+    for (FunctionMatch &m : matches) {
+        if (m.kind == FunctionMatchKind::OnlyOld) {
+            m.confidenceLabel = QStringLiteral("unmatched");
+            ++result.unmatchedOld;
+        } else if (m.kind == FunctionMatchKind::OnlyNew) {
+            m.confidenceLabel = QStringLiteral("unmatched");
+            ++result.unmatchedNew;
+        }
         switch (m.kind) {
         case FunctionMatchKind::ExactContent: ++result.exactContentMatches; break;
         case FunctionMatchKind::ExactNormalizedContent: ++result.exactNormalizedMatches; break;
@@ -1471,6 +1519,10 @@ QJsonObject functionInventoryToJson(const FunctionInventory &inv)
     o.insert(QStringLiteral("exportedFunctions"), QJsonArray::fromStringList(inv.exportedFunctions.mid(0, 1024)));
     o.insert(QStringLiteral("functionCount"), static_cast<int>(inv.functions.size()));
     o.insert(QStringLiteral("truncated"), inv.truncated);
+    o.insert(QStringLiteral("analysisAvailable"), inv.analysisAvailable);
+    o.insert(QStringLiteral("analysisOrigin"), inv.analysisOrigin);
+    o.insert(QStringLiteral("featureSchema"), inv.featureSchema);
+    o.insert(QStringLiteral("featureAlgorithm"), inv.featureAlgorithm);
     o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(inv.warnings));
     QJsonArray arr;
     for (const FunctionFeature &f : inv.functions) {
@@ -1491,6 +1543,8 @@ QJsonObject functionInventoryToJson(const FunctionInventory &inv)
         fo.insert(QStringLiteral("callees"), QJsonArray::fromStringList(f.callees.mid(0, 64)));
         fo.insert(QStringLiteral("callers"), QJsonArray::fromStringList(f.callers.mid(0, 32)));
         fo.insert(QStringLiteral("disassembled"), f.disassembled);
+        fo.insert(QStringLiteral("analysisOrigin"), f.analysisOrigin);
+        fo.insert(QStringLiteral("featureSchema"), f.featureSchema);
         fo.insert(QStringLiteral("disassemblyError"), f.disassemblyError);
         fo.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(f.warnings));
         arr.append(fo);
@@ -1521,6 +1575,15 @@ QJsonObject functionCompareToJson(const FunctionCompareResult &r)
     o.insert(QStringLiteral("ambiguousCandidates"), r.ambiguousCandidates);
     o.insert(QStringLiteral("onlyOld"), r.onlyOld);
     o.insert(QStringLiteral("onlyNew"), r.onlyNew);
+    o.insert(QStringLiteral("unmatchedOld"), r.unmatchedOld);
+    o.insert(QStringLiteral("unmatchedNew"), r.unmatchedNew);
+    o.insert(QStringLiteral("oldAnalysisAvailable"), r.oldAnalysisAvailable);
+    o.insert(QStringLiteral("newAnalysisAvailable"), r.newAnalysisAvailable);
+    o.insert(QStringLiteral("incomparable"), r.incomparable);
+    o.insert(QStringLiteral("incomparableReason"), r.incomparableReason);
+    o.insert(QStringLiteral("featureSchema"), r.featureSchema);
+    o.insert(QStringLiteral("featureAlgorithm"), r.featureAlgorithm);
+    o.insert(QStringLiteral("correspondenceAlgorithm"), r.correspondenceAlgorithm);
     o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(r.warnings));
     o.insert(QStringLiteral("limitation"), r.limitation);
     QJsonArray arr;
@@ -1546,6 +1609,9 @@ QJsonObject functionCompareToJson(const FunctionCompareResult &r)
         mo.insert(QStringLiteral("sharedConstants"), m.sharedConstants);
         mo.insert(QStringLiteral("sharedStrings"), m.sharedStrings);
         mo.insert(QStringLiteral("sharedCallees"), m.sharedCallees);
+        mo.insert(QStringLiteral("similarity"), m.similarity);
+        mo.insert(QStringLiteral("similarityBasis"), m.similarityBasis);
+        mo.insert(QStringLiteral("confidenceLabel"), m.confidenceLabel);
         mo.insert(QStringLiteral("callRelationshipsChanged"), m.callRelationshipsChanged);
         mo.insert(QStringLiteral("basicBlocksChanged"), m.basicBlocksChanged);
         mo.insert(QStringLiteral("evidence"), QJsonArray::fromStringList(m.evidence));
@@ -1556,6 +1622,52 @@ QJsonObject functionCompareToJson(const FunctionCompareResult &r)
     }
     o.insert(QStringLiteral("entries"), arr);
     return o;
+}
+
+namespace {
+
+QString fnMdEscape(const QString &text)
+{
+    QString s = text;
+    s.replace(QLatin1Char('|'), QStringLiteral("\\|"));
+    s.replace(QLatin1Char('\n'), QLatin1Char(' '));
+    s.replace(QLatin1Char('\r'), QLatin1Char(' '));
+    return s.left(600);
+}
+
+} // namespace
+
+QByteArray renderFunctionCompareMarkdown(const FunctionCompareResult &r)
+{
+    QString out;
+    out += QStringLiteral("# FirmwareScope function correspondence report\n\n");
+    out += QStringLiteral("- Schema: `firmwarescope.function-compare.v1`; algorithm: `%1`; feature schema: `%2`\n- Old: `%3` %4 `%5`\n- New: `%6` %7 `%8`\n- Tool: FirmwareScope\n\n").arg(r.correspondenceAlgorithm).arg(r.featureSchema).arg(r.oldSha256).arg(fnMdEscape(r.oldFormat)).arg(fnMdEscape(r.oldArchitecture)).arg(r.newSha256).arg(fnMdEscape(r.newFormat)).arg(fnMdEscape(r.newArchitecture));
+    if (!r.ok) {
+        out += QStringLiteral("Comparison unavailable/incomparable: %1\n\n").arg(r.error);
+    } else {
+        out += QStringLiteral("- Functions: %1 old, %2 new\n- Exact content: %3; exact normalized: %4; plausible: %5; ambiguous: %6; unmatched old: %7; unmatched new: %8\n\n").arg(r.oldFunctionCount).arg(r.newFunctionCount).arg(r.exactContentMatches).arg(r.exactNormalizedMatches).arg(r.plausibleMatches).arg(r.ambiguousCandidates).arg(r.unmatchedOld).arg(r.unmatchedNew);
+    }
+    if (!r.warnings.isEmpty()) {
+        out += QStringLiteral("## Warnings\n\n");
+        for (const QString &w : r.warnings.mid(0, 64))
+            out += QStringLiteral("- %1\n").arg(fnMdEscape(w));
+        out += QLatin1Char('\n');
+    }
+    if (!r.entries.isEmpty()) {
+        out += QStringLiteral("## Correspondence entries\n\n| Kind | Old function | New function | Similarity | Confidence | Evidence |\n| --- | --- | --- | --- | --- | --- |\n");
+        for (const FunctionMatch &m : r.entries.mid(0, 2000)) {
+            out += QStringLiteral("| %1 | %2 | %3 | %4 | %5 | %6 |\n")
+                       .arg(fnMdEscape(functionMatchKindKey(m.kind)))
+                       .arg(fnMdEscape(m.oldName))
+                       .arg(fnMdEscape(m.newName))
+                       .arg(QString::number(m.similarity, 'f', 3))
+                       .arg(fnMdEscape(m.confidenceLabel))
+                       .arg(fnMdEscape(m.evidence.join(QStringLiteral("; "))));
+        }
+        out += QLatin1Char('\n');
+    }
+    out += QStringLiteral("## Limitations\n\n%1\n").arg(r.limitation);
+    return out.toUtf8();
 }
 
 } // namespace fs

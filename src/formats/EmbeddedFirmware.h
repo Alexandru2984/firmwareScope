@@ -290,6 +290,15 @@ struct ElfSectionSummary {
     bool allocated = false;
 };
 
+struct ElfSegmentSummary {
+    uint32_t type = 0;
+    uint32_t flags = 0;
+    uint64_t offset = 0;
+    uint64_t virtualAddress = 0;
+    uint64_t fileSize = 0;
+    QString sha256;
+};
+
 struct ElfMetadata {
     bool ok = false;
     bool elf64 = false;
@@ -317,6 +326,7 @@ struct ElfMetadata {
     uint64_t functionSymbolCount = 0;
     uint64_t segmentCount = 0;
     uint64_t sectionCount = 0;
+    QVector<ElfSegmentSummary> segments;
     QVector<ElfSectionSummary> sections;
     QStringList importedSymbols;
     QStringList exportedSymbols;

@@ -50,6 +50,30 @@ target_compile_definitions(research_fixture_renamed PRIVATE RESEARCH_RENAME_SYMB
 add_library(research_fixture_lib SHARED fixtures/research_source.cpp)
 target_compile_options(research_fixture_lib PRIVATE -O0 -g -fno-inline -fPIC)
 target_compile_definitions(research_fixture_lib PRIVATE RESEARCH_SHARED_LIB=1)
+set_target_properties(research_fixture_lib PROPERTIES OUTPUT_NAME research_fixture_lib)
+add_executable(research_fixture_app fixtures/research_lib_app.cpp)
+target_link_libraries(research_fixture_app PRIVATE research_fixture_lib)
+if(UNIX AND NOT APPLE)
+    set_target_properties(research_fixture_app PROPERTIES BUILD_RPATH "$ORIGIN")
+endif()
+add_executable(research_fixture_o0_stripped fixtures/research_source.cpp)
+target_compile_options(research_fixture_o0_stripped PRIVATE -O0 -g -fno-inline -fno-omit-frame-pointer)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT APPLE)
+    target_link_options(research_fixture_o0_stripped PRIVATE -s)
+endif()
+add_executable(research_fixture_modified fixtures/research_source.cpp)
+target_compile_options(research_fixture_modified PRIVATE -O0 -g -fno-inline -fno-omit-frame-pointer)
+target_compile_definitions(research_fixture_modified PRIVATE RESEARCH_MODIFY_IMPLEMENTATION=1)
+add_executable(research_fixture_added fixtures/research_source.cpp)
+target_compile_options(research_fixture_added PRIVATE -O0 -g -fno-inline -fno-omit-frame-pointer)
+target_compile_definitions(research_fixture_added PRIVATE RESEARCH_ADD_FUNCTION=1)
+add_executable(research_fixture_nobuildid fixtures/research_source.cpp)
+target_compile_options(research_fixture_nobuildid PRIVATE -O0 -g -fno-inline -fno-omit-frame-pointer)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT APPLE)
+    target_link_options(research_fixture_nobuildid PRIVATE -Wl,--build-id=none)
+endif()
+add_executable(binary_eval_unrelated fixtures/binary_eval_unrelated.cpp)
+target_compile_options(binary_eval_unrelated PRIVATE -O0 -g)
 add_library(research_fixture_lib_stripped SHARED fixtures/research_source.cpp)
 target_compile_options(research_fixture_lib_stripped PRIVATE -O0 -g -fno-inline -fPIC)
 target_compile_definitions(research_fixture_lib_stripped PRIVATE RESEARCH_SHARED_LIB=1)
@@ -74,7 +98,9 @@ if(research_fixture_disable_sanitize)
     # canonical code/linkage independent of the host sanitizer runtime so metadata,
     # symbol and dependency assertions exercise the same fixture layout in every build.
     foreach(research_fixture_target IN ITEMS research_fixture_o0 research_fixture_o2 research_fixture_renamed
-            research_fixture_lib research_fixture_lib_stripped research_fixture_lib_diffdeps)
+            research_fixture_lib research_fixture_lib_stripped research_fixture_lib_diffdeps
+            research_fixture_app research_fixture_o0_stripped research_fixture_modified
+            research_fixture_added research_fixture_nobuildid binary_eval_unrelated)
         target_compile_options(${research_fixture_target} PRIVATE ${research_fixture_disable_sanitize})
         target_link_options(${research_fixture_target} PRIVATE ${research_fixture_disable_sanitize})
     endforeach()
@@ -102,6 +128,7 @@ add_executable(firmware_tests
     unit/test_forensics.cpp
     unit/test_workspace.cpp
     unit/test_research.cpp
+    unit/test_binary_research.cpp
     unit/test_lab.cpp
     integration/test_workflows.cpp
 )
@@ -113,8 +140,15 @@ target_compile_definitions(firmware_tests PRIVATE FIRMWARESCOPE_TEST_FIXTURE_DIR
     FIRMWARESCOPE_RESEARCH_RENAMED="$<TARGET_FILE:research_fixture_renamed>"
     FIRMWARESCOPE_RESEARCH_LIB="$<TARGET_FILE:research_fixture_lib>"
     FIRMWARESCOPE_RESEARCH_LIB_STRIPPED="$<TARGET_FILE:research_fixture_lib_stripped>"
-    FIRMWARESCOPE_RESEARCH_LIB_DIFFDEPS="$<TARGET_FILE:research_fixture_lib_diffdeps>")
-add_dependencies(firmware_tests research_fixture_o0 research_fixture_o2 research_fixture_renamed research_fixture_lib research_fixture_lib_stripped research_fixture_lib_diffdeps)
+    FIRMWARESCOPE_RESEARCH_LIB_DIFFDEPS="$<TARGET_FILE:research_fixture_lib_diffdeps>"
+    FIRMWARESCOPE_RESEARCH_O0_STRIPPED="$<TARGET_FILE:research_fixture_o0_stripped>"
+    FIRMWARESCOPE_RESEARCH_MODIFIED="$<TARGET_FILE:research_fixture_modified>"
+    FIRMWARESCOPE_RESEARCH_ADDED="$<TARGET_FILE:research_fixture_added>"
+    FIRMWARESCOPE_RESEARCH_NOBUILDID="$<TARGET_FILE:research_fixture_nobuildid>"
+    FIRMWARESCOPE_RESEARCH_APP="$<TARGET_FILE:research_fixture_app>"
+    FIRMWARESCOPE_EVAL_UNRELATED="$<TARGET_FILE:binary_eval_unrelated>"
+    FIRMWARESCOPE_EVAL_DATASET="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/eval/binary-evaluation.json")
+add_dependencies(firmware_tests research_fixture_o0 research_fixture_o2 research_fixture_renamed research_fixture_lib research_fixture_lib_stripped research_fixture_lib_diffdeps research_fixture_o0_stripped research_fixture_modified research_fixture_added research_fixture_nobuildid research_fixture_app binary_eval_unrelated)
 target_compile_options(firmware_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 
 include(Catch)
@@ -221,6 +255,17 @@ if(Python3_Interpreter_FOUND)
                          --fixture-dir "${CMAKE_SOURCE_DIR}/tests/fixtures"
                          --output "${CMAKE_BINARY_DIR}/embedded-crosscheck.json")
         set_tests_properties(embedded:crosscheck PROPERTIES TIMEOUT 120)
+        add_test(NAME research:binary-eval
+                 COMMAND firmwareScope binary-eval
+                         "${CMAKE_SOURCE_DIR}/tests/fixtures/eval/binary-evaluation.json"
+                         --fixture-dir "$<TARGET_FILE_DIR:research_fixture_o0>" --json)
+        set_tests_properties(research:binary-eval PROPERTIES TIMEOUT 120)
+        add_test(NAME research:binary-similar-cli
+                 COMMAND firmwareScope binary-similar "$<TARGET_FILE:research_fixture_o0>" "$<TARGET_FILE:research_fixture_o2>" --json)
+        set_tests_properties(research:binary-similar-cli PROPERTIES TIMEOUT 60)
+        add_test(NAME research:function-compare-markdown-cli
+                 COMMAND firmwareScope function-compare "$<TARGET_FILE:research_fixture_o0>" "$<TARGET_FILE:research_fixture_renamed>" --format markdown)
+        set_tests_properties(research:function-compare-markdown-cli PROPERTIES TIMEOUT 60)
     endif()
     add_test(NAME integration:real_ghidra_acceptance
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_real_ghidra_acceptance.py"

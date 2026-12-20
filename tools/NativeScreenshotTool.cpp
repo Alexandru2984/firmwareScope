@@ -81,10 +81,10 @@ QByteArray syntheticAcpiFirmware()
     return makeFirmwareVolume({file}, "8C8CE578-8A3D-4F1C-9935-896185C32DD3", true, 0x1000, nullptr, 0x180);
 }
 
-QByteArray syntheticPeFirmware()
+QByteArray syntheticPeFirmware(const QString &moduleName = QStringLiteral("Synthetic PE Demo Module"))
 {
     using namespace fs::test;
-    const QByteArray payload = makeUiSection(QStringLiteral("Synthetic PE Demo Module")) + makeSection(0x10, makePe64()) +
+    const QByteArray payload = makeUiSection(moduleName) + makeSection(0x10, makePe64()) +
                                makeSection(0x19, QByteArray("Synthetic executable metadata for Ghidra workspace screenshot"));
     const QByteArray file = makeFfsFile("B2000000-1111-2222-3333-444444444444", 0x07, 0x00, payload);
     return makeFirmwareVolume({file}, "8C8CE578-8A3D-4F1C-9935-896185C32DD3", true, 0x1000, nullptr, 0x180);
@@ -143,7 +143,8 @@ int main(int argc, char **argv)
     const QStringList allViews = {QStringLiteral("overview"), QStringLiteral("explorer"), QStringLiteral("hex"), QStringLiteral("acpi"),
                                   QStringLiteral("compare"), QStringLiteral("embedded"), QStringLiteral("ghidra"), QStringLiteral("research"),
                                   QStringLiteral("knowledge"), QStringLiteral("security"), QStringLiteral("laboratory"),
-                                  QStringLiteral("investigation"), QStringLiteral("reports"), QStringLiteral("settings")};
+                                  QStringLiteral("investigation"), QStringLiteral("reports"), QStringLiteral("settings"),
+                                  QStringLiteral("binary"), QStringLiteral("binary-functions"), QStringLiteral("binary-evolution"), QStringLiteral("binary-dependencies")};
     if (viewArgs.isEmpty() || viewArgs.contains(QStringLiteral("all")))
         viewArgs = allViews;
     if (scale > 0.0 && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
@@ -246,6 +247,62 @@ int main(int argc, char **argv)
     controller.labSetWorkspace(scratch.filePath(QStringLiteral("lab-workspace")));
     pump(150);
 
+    // 1.2.0 native Binary Research workspace: build a tiny synthetic research corpus so all
+    // four workspace views render populated, real QML model data without vendor firmware.
+    const QString corpusDir = scratch.filePath(QStringLiteral("screenshot-corpus"));
+    const QString peBPath = scratch.filePath(QStringLiteral("synthetic-pe-b.fv"));
+    fs::test::writeFile(peBPath, syntheticPeFirmware(QStringLiteral("Synthetic PE GUI Revision B Module")));
+    bool binaryPopulated = false;
+    if (controller.researchCreateCorpusAtPath(corpusDir)) {
+        auto waitResearchIdle = [&](int timeoutMs) {
+            return waitFor([&]() { return controller.researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, timeoutMs);
+        };
+        controller.researchAddFirmwareToPath(pePath, QStringLiteral("SyntheticVendor"), QStringLiteral("GuiDemo"), QStringLiteral("PE-A"),
+                                             QStringLiteral("1.0"), QStringLiteral("2026-01-01"), QStringLiteral("synthetic screenshot fixture A"));
+        waitResearchIdle(20000);
+        controller.researchAddFirmwareToPath(peBPath, QStringLiteral("SyntheticVendor"), QStringLiteral("GuiDemo"), QStringLiteral("PE-B"),
+                                             QStringLiteral("2.0"), QStringLiteral("2026-02-01"), QStringLiteral("synthetic screenshot fixture B"));
+        waitResearchIdle(20000);
+        controller.researchRunQuery(QStringLiteral("artifacts"), QString(), QStringLiteral("executable"), QString(), false);
+        waitResearchIdle(20000);
+        QString execSha;
+        for (const QVariant &v : controller.researchQueryRows()) {
+            const QVariantMap row = v.toMap();
+            if (row.value(QStringLiteral("kind")).toString() == QStringLiteral("artifact") &&
+                row.value(QStringLiteral("sha256")).toString().size() == 64) {
+                execSha = row.value(QStringLiteral("sha256")).toString();
+                break;
+            }
+        }
+        const QStringList firmwareShas = [&]() {
+            QStringList out;
+            for (const QVariant &v : controller.researchFirmwares())
+                out.append(v.toMap().value(QStringLiteral("sha256")).toString());
+            return out;
+        }();
+        if (execSha.size() == 64) {
+            controller.researchRunBinaryExact(execSha);
+            waitResearchIdle(30000);
+            controller.researchRunBinarySearch(execSha);
+            waitResearchIdle(30000);
+        }
+        const QString elfFixture = QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR "/embedded/elf-sample.bin");
+        controller.researchRunFunctionCompare(elfFixture, elfFixture);
+        waitResearchIdle(30000);
+        controller.researchRunLineage();
+        waitResearchIdle(30000);
+        if (firmwareShas.size() >= 2) {
+            controller.researchRunSbomDiff(firmwareShas.at(0), firmwareShas.at(1));
+            waitResearchIdle(30000);
+        }
+        if (!firmwareShas.isEmpty()) {
+            controller.researchRunDependencyResearch(firmwareShas.at(0));
+            waitResearchIdle(30000);
+        }
+        binaryPopulated = !controller.researchFirmwares().isEmpty();
+        pump(150);
+    }
+
     QJsonArray captures;
     QStringList allWarnings;
     int failed = 0;
@@ -291,6 +348,9 @@ int main(int argc, char **argv)
                 page = QStringLiteral("reports");
             else if (view == QStringLiteral("settings"))
                 page = QStringLiteral("settings");
+            else if (view == QStringLiteral("binary") || view == QStringLiteral("binary-functions") ||
+                     view == QStringLiteral("binary-evolution") || view == QStringLiteral("binary-dependencies"))
+                page = QStringLiteral("binary");
             int desiredImage = 0;
             if (view == QStringLiteral("acpi") || view == QStringLiteral("compare"))
                 desiredImage = acpiIndex;
@@ -305,6 +365,14 @@ int main(int argc, char **argv)
                 controller.selectTreeNode(0);
                 pump(60);
             }
+            if (view == QStringLiteral("binary"))
+                controller.setResearchBinaryTab(0);
+            else if (view == QStringLiteral("binary-functions"))
+                controller.setResearchBinaryTab(1);
+            else if (view == QStringLiteral("binary-evolution"))
+                controller.setResearchBinaryTab(2);
+            else if (view == QStringLiteral("binary-dependencies"))
+                controller.setResearchBinaryTab(3);
             controller.setCurrentPage(page);
             pump(180);
             if (view == QStringLiteral("ghidra") && ghidraRan) {
@@ -358,6 +426,7 @@ int main(int argc, char **argv)
         {QStringLiteral("captureMethod"), QStringLiteral("native QQuickWindow::grabWindow() offscreen software renderer")},
         {QStringLiteral("dataProvenance"), QStringLiteral("FirmwareScope synthetic demo workspace, committed synthetic embedded/ACPI fixtures and deterministic fake Ghidra export; no vendor firmware or real hardware data")},
         {QStringLiteral("ghidraSyntheticRunCompleted"), ghidraRan},
+        {QStringLiteral("binaryResearchPopulated"), binaryPopulated},
         {QStringLiteral("images"), controller.imageCount()},
         {QStringLiteral("captures"), captures},
         {QStringLiteral("failedCaptures"), failed},

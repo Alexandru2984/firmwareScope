@@ -71,6 +71,10 @@ NormalizedExecutable normalizeElf(Bytes data, const CancellationToken &token)
     out.soname = meta.soname;
     out.interpreter = meta.interpreter;
     out.needed = meta.needed;
+    out.rpath = meta.rpath;
+    out.runpath = meta.runpath;
+    out.pie = meta.pie;
+    out.sharedObject = meta.sharedObject;
     out.buildId = meta.buildId;
     out.compilerComment = meta.compilerComment;
     out.symbolCount = meta.symbolCount + meta.dynamicSymbolCount;
@@ -96,6 +100,17 @@ NormalizedExecutable normalizeElf(Bytes data, const CancellationToken &token)
     out.importedSymbols.sort();
     out.exportedSymbols.removeDuplicates();
     out.importedSymbols.removeDuplicates();
+    for (const ElfSegmentSummary &seg : meta.segments) {
+        NormalizedSegment ns;
+        ns.type = seg.type;
+        ns.offset = seg.offset;
+        ns.virtualAddress = seg.virtualAddress;
+        ns.size = seg.fileSize;
+        ns.sha256 = seg.sha256;
+        ns.executable = (seg.flags & 1u) != 0; // PF_X
+        ns.writable = (seg.flags & 2u) != 0; // PF_W
+        out.segments.append(ns);
+    }
     for (const ElfSectionSummary &s : meta.sections) {
         NormalizedSection ns;
         ns.name = s.name;
@@ -519,6 +534,13 @@ QJsonObject normalizedExecutableToJson(const NormalizedExecutable &e)
     o.insert(QStringLiteral("entryPoint"), QStringLiteral("0x%1").arg(e.entryPoint, 0, 16));
     o.insert(QStringLiteral("imageBase"), QStringLiteral("0x%1").arg(e.imageBase, 0, 16));
     o.insert(QStringLiteral("rawSha256"), e.rawSha256);
+    o.insert(QStringLiteral("soname"), e.soname);
+    o.insert(QStringLiteral("interpreter"), e.interpreter);
+    o.insert(QStringLiteral("needed"), QJsonArray::fromStringList(e.needed));
+    o.insert(QStringLiteral("rpath"), QJsonArray::fromStringList(e.rpath));
+    o.insert(QStringLiteral("runpath"), QJsonArray::fromStringList(e.runpath));
+    o.insert(QStringLiteral("pie"), e.pie);
+    o.insert(QStringLiteral("sharedObject"), e.sharedObject);
     o.insert(QStringLiteral("buildId"), e.buildId);
     o.insert(QStringLiteral("compilerComment"), e.compilerComment);
     o.insert(QStringLiteral("strippedForSymbols"), e.strippedForSymbols);
@@ -541,6 +563,17 @@ QJsonObject normalizedExecutableToJson(const NormalizedExecutable &e)
         secs.append(so);
     }
     o.insert(QStringLiteral("sections"), secs);
+    QJsonArray segs;
+    for (const NormalizedSegment &s : e.segments) {
+        segs.append(QJsonObject{{QStringLiteral("type"), static_cast<int>(s.type)},
+                                {QStringLiteral("offset"), QStringLiteral("0x%1").arg(s.offset, 0, 16)},
+                                {QStringLiteral("virtualAddress"), QStringLiteral("0x%1").arg(s.virtualAddress, 0, 16)},
+                                {QStringLiteral("size"), static_cast<double>(s.size)},
+                                {QStringLiteral("sha256"), s.sha256},
+                                {QStringLiteral("executable"), s.executable},
+                                {QStringLiteral("writable"), s.writable}});
+    }
+    o.insert(QStringLiteral("segments"), segs);
     o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(e.warnings));
     return o;
 }

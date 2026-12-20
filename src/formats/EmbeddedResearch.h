@@ -40,7 +40,7 @@ struct FormatSupportEntry {
     QStringList limitations;
 };
 
-/// Honest, static support matrix for 1.1.0-dev embedded formats. It describes capabilities
+/// Honest, static support matrix for 1.2.0-dev embedded formats. It describes capabilities
 /// implemented in this repository and does not imply external tool validation.
 [[nodiscard]] QVector<FormatSupportEntry> embeddedResearchSupportMatrix();
 [[nodiscard]] QJsonObject embeddedResearchSupportMatrixToJson();

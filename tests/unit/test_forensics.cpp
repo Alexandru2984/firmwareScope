@@ -600,7 +600,7 @@ TEST_CASE("corpus schema v1/v2 migrates additively to v3 and observation imports
     QString err;
     CorpusIndex idx;
     REQUIRE(idx.createNew(dir, &err));
-    REQUIRE(idx.schemaVersion() == 3);
+    REQUIRE(idx.schemaVersion() == CorpusIndex::kSchemaVersion);
     REQUIRE(idx.integrityCheck(&err));
 
     // Simulate a realistic 0.8 v2 corpus with a preserved lab record, then reopen to migrate to v3.
@@ -632,7 +632,7 @@ TEST_CASE("corpus schema v1/v2 migrates additively to v3 and observation imports
         QSqlDatabase::removeDatabase(QStringLiteral("migrate-v2-to-v3-test"));
     }
     REQUIRE(idx.open(dir, &err));
-    REQUIRE(idx.schemaVersion() == 3);
+    REQUIRE(idx.schemaVersion() == CorpusIndex::kSchemaVersion);
     const QVector<CorpusLabRecord> labs = idx.labRecords({}, {}, 100, 0, &err);
     REQUIRE(labs.size() == 1);
     REQUIRE(labs.first().id == QStringLiteral("lab:existing-v2"));
@@ -667,7 +667,7 @@ TEST_CASE("corpus schema v1/v2 migrates additively to v3 and observation imports
     const CorpusSummary summary = idx.summary(&err);
     REQUIRE(summary.observationCount >= 1);
     REQUIRE(summary.caseCount == 0);
-    REQUIRE(summary.schemaVersion == QStringLiteral("3"));
+    REQUIRE(summary.schemaVersion == QString::number(CorpusIndex::kSchemaVersion));
     idx.close();
 
     // Simulate v1 corpus downgrade (0.7) and reopen through staged migrations.
@@ -693,7 +693,7 @@ TEST_CASE("corpus schema v1/v2 migrates additively to v3 and observation imports
     }
     CorpusIndex migrated;
     REQUIRE(migrated.open(dir, &err));
-    REQUIRE(migrated.schemaVersion() == 3);
+    REQUIRE(migrated.schemaVersion() == CorpusIndex::kSchemaVersion);
     REQUIRE(migrated.integrityCheck(&err));
     migrated.close();
 }

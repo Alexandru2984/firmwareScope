@@ -31,8 +31,8 @@ def main():
     base = pathlib.Path("/tmp/opencode") if pathlib.Path("/tmp/opencode").exists() else None
     runs = [
         {"scale": 1.0, "viewports": "1920x1080,1280x720,1366x768,2560x1440", "views": "all"},
-        {"scale": 1.25, "viewports": "1366x768", "views": "overview,explorer,compare,ghidra,embedded"},
-        {"scale": 1.5, "viewports": "1920x1080", "views": "overview,explorer,ghidra,settings"},
+        {"scale": 1.25, "viewports": "1366x768", "views": "overview,explorer,compare,ghidra,embedded,binary,binary-dependencies"},
+        {"scale": 1.5, "viewports": "1920x1080", "views": "overview,explorer,ghidra,settings,binary-functions"},
         {"scale": 2.0, "viewports": "1280x720", "views": "overview,explorer,reports,acpi"},
     ]
     manifest = {

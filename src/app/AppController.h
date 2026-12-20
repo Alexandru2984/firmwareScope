@@ -627,6 +627,16 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantList researchDossierFindings READ researchDossierFindings NOTIFY researchDossierChanged)
     Q_PROPERTY(QVariantList researchDossierQuestions READ researchDossierQuestions NOTIFY researchDossierChanged)
     Q_PROPERTY(QVariantMap researchDossierInspection READ researchDossierInspection NOTIFY researchDossierChanged)
+    Q_PROPERTY(QVariantMap researchBinaryInfo READ researchBinaryInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantList researchBinaryRows READ researchBinaryRows NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchFunctionCompareInfo READ researchFunctionCompareInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantList researchFunctionRows READ researchFunctionRows NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchDependencyInfo READ researchDependencyInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantList researchDependencyRows READ researchDependencyRows NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchDependencyImpactInfo READ researchDependencyImpactInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QString researchFunctionCompareOldPath READ researchFunctionCompareOldPath NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QString researchFunctionCompareNewPath READ researchFunctionCompareNewPath NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(int researchBinaryTab READ researchBinaryTab WRITE setResearchBinaryTab NOTIFY researchAnalysisChanged)
 
     // Virtual UEFI laboratory workspace state.
     Q_PROPERTY(QVariantMap labInfo READ labInfo NOTIFY labChanged)
@@ -894,6 +904,17 @@ public:
     QVariantList researchDossierFindings() const { return researchDossierFindings_; }
     QVariantList researchDossierQuestions() const { return researchDossierQuestions_; }
     QVariantMap researchDossierInspection() const { return researchDossierInspection_; }
+    QVariantMap researchBinaryInfo() const { return researchBinaryInfo_; }
+    QVariantList researchBinaryRows() const { return researchBinaryRows_; }
+    QVariantMap researchFunctionCompareInfo() const { return researchFunctionCompareInfo_; }
+    QVariantList researchFunctionRows() const { return researchFunctionRows_; }
+    QVariantMap researchDependencyInfo() const { return researchDependencyInfo_; }
+    QVariantList researchDependencyRows() const { return researchDependencyRows_; }
+    QVariantMap researchDependencyImpactInfo() const { return researchDependencyImpactInfo_; }
+    QString researchFunctionCompareOldPath() const { return researchFunctionOldPath_; }
+    QString researchFunctionCompareNewPath() const { return researchFunctionNewPath_; }
+    int researchBinaryTab() const { return researchBinaryTab_; }
+    void setResearchBinaryTab(int tab);
 
     QVariantMap labInfo() const { return labInfo_; }
     QString labWorkspace() const { return labWorkspace_; }
@@ -1065,6 +1086,11 @@ public:
                                                  bool includeSimilarity, bool includeSbomDiff, bool includeGraph);
     Q_INVOKABLE void researchInspectDossierDialog();
     Q_INVOKABLE bool researchInspectDossierPath(const QString &path);
+    Q_INVOKABLE void researchRunBinarySearch(const QString &targetSha);
+    Q_INVOKABLE void researchRunBinaryExact(const QString &artifactSha);
+    Q_INVOKABLE void researchRunFunctionCompare(const QString &oldPath, const QString &newPath);
+    Q_INVOKABLE void researchRunDependencyResearch(const QString &firmwareSha);
+    Q_INVOKABLE void researchRunDependencyImpact(const QString &firmwareSha, const QString &nodeId, int depth);
 
     // Image tabs.
     Q_INVOKABLE void openImageDialog();
@@ -1556,6 +1582,16 @@ private:
     QVariantList researchDossierFindings_;
     QVariantList researchDossierQuestions_;
     QVariantMap researchDossierInspection_;
+    QVariantMap researchBinaryInfo_;
+    QVariantList researchBinaryRows_;
+    QVariantMap researchFunctionCompareInfo_;
+    QVariantList researchFunctionRows_;
+    QVariantMap researchDependencyInfo_;
+    QVariantList researchDependencyRows_;
+    QVariantMap researchDependencyImpactInfo_;
+    QString researchFunctionOldPath_;
+    QString researchFunctionNewPath_;
+    int researchBinaryTab_ = 0;
     int researchDossierSequence_ = 0;
 
     // Virtual UEFI laboratory workspace state.

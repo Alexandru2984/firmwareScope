@@ -102,6 +102,80 @@ struct SbomEvolutionResult {
                                                              const CancellationToken &token = {},
                                                              QString *error = nullptr);
 
+struct SbomDocumentSummary {
+    bool ok = false;
+    QString error;
+    QString kind; // spdx_2.3 | cyclonedx_1.5
+    QString documentName;
+    QString documentId;
+    QString toolLabel;
+    QString createdAt;
+    bool generatedByFirmwareScope = false;
+    QString inventoryBasis; // tool_generated_observation | externally_supplied_or_unknown
+    int packageCount = 0;
+    int relationshipCount = 0;
+    QStringList warnings;
+};
+
+struct SbomDocumentEntry {
+    QString key;
+    QString name;
+    QString version;
+    QString license;
+    QString metadataSummary;
+};
+
+struct SbomDocumentDelta {
+    QString key;
+    QString name;
+    QString change; // added | removed | version_changed | version_became_unknown | version_newly_observed | license_changed | metadata_changed | unchanged
+    QString oldVersion;
+    QString newVersion;
+    QString oldLicense;
+    QString newLicense;
+    QStringList details;
+    QString limitation;
+};
+
+struct SbomDocumentCompareOptions {
+    int maxEntries = 5000;
+    int maxRelationships = 10000;
+    int maxSamples = 40;
+};
+
+struct SbomDocumentCompareResult {
+    bool ok = false;
+    QString error;
+    QString schema = QStringLiteral("firmwarescope.sbom-document-compare.v1");
+    SbomDocumentSummary oldDocument;
+    SbomDocumentSummary newDocument;
+    int added = 0;
+    int removed = 0;
+    int versionChanged = 0;
+    int licenseMetadataChanged = 0;
+    int metadataChanged = 0;
+    int unchanged = 0;
+    int relationshipsAdded = 0;
+    int relationshipsRemoved = 0;
+    QVector<SbomDocumentDelta> entries;
+    QStringList addedKeys;
+    QStringList removedKeys;
+    QStringList changedKeys;
+    QStringList relationshipsAddedSamples;
+    QStringList relationshipsRemovedSamples;
+    QString summary;
+    QString limitation;
+};
+
+/// Parse, validate and compare two SPDX 2.3 or CycloneDX 1.5 JSON documents. Generated/tool
+/// inventories are distinguished from externally supplied SBOMs; metadata/version differences
+/// are observations only and do not establish vulnerability, license compliance or provenance.
+[[nodiscard]] SbomDocumentCompareResult compareSbomDocuments(const QByteArray &oldDocument, const QByteArray &newDocument,
+                                                             const SbomDocumentCompareOptions &options = {},
+                                                             const CancellationToken &token = {});
+[[nodiscard]] QJsonObject sbomDocumentCompareToJson(const SbomDocumentCompareResult &result);
+[[nodiscard]] QByteArray renderSbomDocumentCompareMarkdown(const SbomDocumentCompareResult &result);
+
 [[nodiscard]] QJsonObject sbomEvolutionToJson(const SbomEvolutionResult &result);
 [[nodiscard]] bool validateSbomEvolutionDocument(const QByteArray &json, QString *error = nullptr);
 [[nodiscard]] QByteArray renderSbomEvolutionMarkdown(const SbomEvolutionResult &result);

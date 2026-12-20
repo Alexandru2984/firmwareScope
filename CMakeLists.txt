@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 1.1.0 LANGUAGES CXX)
-set(FIRMWARESCOPE_DISPLAY_VERSION "1.1.0-dev" CACHE STRING "Development milestone / display/package version")
+project(FirmwareScope VERSION 1.2.0 LANGUAGES CXX)
+set(FIRMWARESCOPE_DISPLAY_VERSION "1.2.0-dev" CACHE STRING "Development milestone / display/package version")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -127,6 +127,10 @@ add_library(firmware_core STATIC
     src/ghidra/Ghidra.cpp
     src/research/CorpusIndex.cpp
     src/research/CorpusIndexIndex.cpp
+    src/research/BinaryResearch.cpp
+    src/research/DependencyResearch.cpp
+    src/research/AdvisoryResearch.cpp
+    src/research/BinaryEvaluation.cpp
     src/research/ExecutableSimilarity.cpp
     src/research/FunctionCompare.cpp
     src/research/ComponentLineage.cpp

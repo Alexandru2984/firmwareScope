@@ -4,7 +4,9 @@
 #include "core/Version.h"
 #include "formats/EmbeddedFirmware.h"
 #include "reporting/Reporting.h"
+#include "research/BinaryResearch.h"
 #include "research/ComponentLineage.h"
+#include "research/DependencyResearch.h"
 #include "research/CorpusIndex.h"
 #include "research/ExecutableSimilarity.h"
 #include "research/FilesystemEvolution.h"
@@ -433,6 +435,15 @@ bool AppController::researchCreateCorpusAtPath(const QString &directory)
         researchGraphFocus_.clear();
         researchGraphSelected_.clear();
         researchGraphSelection_.clear();
+        researchBinaryInfo_.clear();
+        researchBinaryRows_.clear();
+        researchFunctionCompareInfo_.clear();
+        researchFunctionRows_.clear();
+        researchDependencyInfo_.clear();
+        researchDependencyRows_.clear();
+        researchDependencyImpactInfo_.clear();
+        researchFunctionOldPath_.clear();
+        researchFunctionNewPath_.clear();
         emit researchQueryChanged();
         emit researchAnalysisChanged();
         emit researchGraphChanged();
@@ -486,6 +497,15 @@ bool AppController::researchOpenCorpusAtPath(const QString &directory)
         researchGraphFocus_.clear();
         researchGraphSelected_.clear();
         researchGraphSelection_.clear();
+        researchBinaryInfo_.clear();
+        researchBinaryRows_.clear();
+        researchFunctionCompareInfo_.clear();
+        researchFunctionRows_.clear();
+        researchDependencyInfo_.clear();
+        researchDependencyRows_.clear();
+        researchDependencyImpactInfo_.clear();
+        researchFunctionOldPath_.clear();
+        researchFunctionNewPath_.clear();
         emit researchQueryChanged();
         emit researchAnalysisChanged();
         emit researchGraphChanged();
@@ -1675,6 +1695,433 @@ bool AppController::researchInspectDossierPath(const QString &path)
     }
     emit researchDossierChanged();
     return inspection.ok;
+}
+
+namespace {
+
+QVariantList binaryCandidateRows(const BinaryCandidateSearchResult &result)
+{
+    QVariantList rows;
+    for (const BinarySimilarityResult &r : result.results) {
+        QStringList dimensionText;
+        for (const BinarySimilarityDimension &d : r.dimensions) {
+            if (d.compared)
+                dimensionText.append(QStringLiteral("%1=%2 (%3 shared/%4 old/%5 new)").arg(d.key, QString::number(d.score, 'f', 2)).arg(d.shared).arg(d.oldCount).arg(d.newCount));
+            else
+                dimensionText.append(QStringLiteral("%1=not_compared%2").arg(d.key, d.skippedForArchitectureBoundary ? QStringLiteral("[architecture_or_format_boundary]") : QStringLiteral("[unavailable]")));
+        }
+        QVariantMap row;
+        row.insert(QStringLiteral("kind"), r.relation);
+        row.insert(QStringLiteral("title"), QStringLiteral("%1 · %2 (%3)").arg(r.relationLabel, r.newArtifactSha256.left(16), QString::number(r.score, 'f', 3)));
+        row.insert(QStringLiteral("subtitle"), QStringLiteral("firmware=%1 path=%2 size=%3 · coverage %4 · instructionComparison=%5")
+                                                   .arg(r.newFirmwareSha.left(12), r.newPath.left(120))
+                                                   .arg(r.newSize)
+                                                   .arg(QString::number(r.featureCoverage, 'f', 2))
+                                                   .arg(r.instructionComparisonPerformed ? QStringLiteral("yes") : QStringLiteral("no")));
+        row.insert(QStringLiteral("relation"), r.relation);
+        row.insert(QStringLiteral("relationLabel"), r.relationLabel);
+        row.insert(QStringLiteral("score"), r.score);
+        row.insert(QStringLiteral("featureCoverage"), r.featureCoverage);
+        row.insert(QStringLiteral("oldArtifactSha"), r.oldArtifactSha256);
+        row.insert(QStringLiteral("newArtifactSha"), r.newArtifactSha256);
+        row.insert(QStringLiteral("newFirmwareSha"), r.newFirmwareSha);
+        row.insert(QStringLiteral("newPath"), r.newPath);
+        row.insert(QStringLiteral("newSize"), static_cast<double>(r.newSize));
+        row.insert(QStringLiteral("sameArchitecture"), r.sameArchitecture);
+        row.insert(QStringLiteral("instructionComparisonPerformed"), r.instructionComparisonPerformed);
+        row.insert(QStringLiteral("dimensions"), dimensionText.join(QStringLiteral(" | ")));
+        row.insert(QStringLiteral("matchingFeatures"), r.matchingFeatures.join(QStringLiteral("\n")));
+        row.insert(QStringLiteral("conflictingFeatures"), r.conflictingFeatures.join(QStringLiteral("\n")));
+        row.insert(QStringLiteral("retrievalReasons"), r.retrievalReasons.join(QStringLiteral(", ")));
+        row.insert(QStringLiteral("detail"), r.explanation + QLatin1Char('\n') + dimensionText.join(QLatin1Char('\n')) + QLatin1Char('\n') + r.limitation);
+        row.insert(QStringLiteral("limitation"), r.limitation);
+        rows.append(row);
+    }
+    return rows;
+}
+
+} // namespace
+
+void AppController::researchRunBinarySearch(const QString &targetSha)
+{
+    if (researchCorpusDir_.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppR("Open a research corpus before binary candidate search."));
+        return;
+    }
+    const QString target = targetSha.trimmed().toLower();
+    if (target.size() != 64) {
+        showMessage(QStringLiteral("warning"), trAppR("Enter a 64-character executable artifact SHA-256 target."));
+        return;
+    }
+    struct Payload {
+        QVariantMap info;
+        QVariantList rows;
+        QString error;
+    };
+    auto result = std::make_shared<Payload>();
+    const QString corpusDir = researchCorpusDir_;
+    researchBinaryInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("running")}, {QStringLiteral("kind"), QStringLiteral("candidate_search")}, {QStringLiteral("target"), target}};
+    emit researchAnalysisChanged();
+    setResearchState(QStringLiteral("running"), QStringLiteral("binary-search"), trAppR("Running bounded indexed binary candidate search…"));
+    startJob(trAppR("Binary candidate search"), QStringLiteral("research"), [result, corpusDir, target](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(10, trAppR("Loading versioned binary feature records…"));
+                 CorpusIndex idx;
+                 QString err;
+                 if (!idx.open(corpusDir, &err)) {
+                     result->error = err;
+                     return;
+                 }
+                 const QVector<CorpusBinaryFeatureRecord> stored = idx.allBinaryFeatures(50000, &err);
+                 if (!err.isEmpty()) {
+                     result->error = err;
+                     return;
+                 }
+                 QVector<BinaryFeatureRecord> features;
+                 int invalid = 0;
+                 for (const CorpusBinaryFeatureRecord &rec : stored) {
+                     token.throwIfCancelled();
+                     const QJsonObject fj = QJsonDocument::fromJson(rec.featureJson.toUtf8()).object();
+                     BinaryFeatureRecord f = binaryFeaturesFromJson(fj);
+                     if (!f.ok) {
+                         ++invalid;
+                         continue;
+                     }
+                     f.firmwareSha = rec.firmwareSha;
+                     f.artifactSha = rec.artifactSha;
+                     features.append(f);
+                 }
+                 report(35, trAppR("Building bounded inverted feature index…"));
+                 BinaryFeatureIndex index(features);
+                 BinaryCandidateOptions opts;
+                 opts.maxCandidates = 256;
+                 opts.maxComparisons = 512;
+                 opts.maxResults = 120;
+                 const BinaryCandidateSearchResult search = index.search(target, opts, QString(), QString(), token);
+                 if (!search.ok) {
+                     result->error = search.error;
+                     return;
+                 }
+                 QJsonObject json = binaryCandidateSearchToJson(search);
+                 if (invalid > 0)
+                     json.insert(QStringLiteral("invalidFeatureRecordsSkipped"), invalid);
+                 result->info = json.toVariantMap();
+                 result->info.insert(QStringLiteral("state"), QStringLiteral("done"));
+                 result->info.insert(QStringLiteral("kind"), QStringLiteral("candidate_search"));
+                 result->info.insert(QStringLiteral("summary"), trAppR("Candidate search: %1 generated, %2 compared, %3 result(s)%4; scores are weighted Jaccard evidence indicators, not probabilities.").arg(search.candidatesGenerated).arg(search.candidatesCompared).arg(search.resultCount).arg(search.truncated ? trAppR(" (truncated)") : QString()));
+                 result->rows = binaryCandidateRows(search);
+                 report(100, trAppR("Binary candidate search complete")); }, [this, result]() {
+                 if (!result->error.isEmpty()) {
+                     researchBinaryInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), result->error.left(400)}};
+                     researchBinaryRows_.clear();
+                     emit researchAnalysisChanged();
+                     setResearchState(QStringLiteral("failed"), QStringLiteral("binary-search"), trAppR("Binary candidate search failed: %1").arg(result->error.left(240)), result->error);
+                     showMessage(QStringLiteral("error"), trAppR("Binary candidate search failed: %1").arg(result->error));
+                     return;
+                 }
+                 researchBinaryInfo_ = result->info;
+                 researchBinaryRows_ = result->rows;
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("done"), QStringLiteral("binary-search"), researchBinaryInfo_.value(QStringLiteral("summary")).toString()); }, [this](const QString &error) {
+                 const QString msg = error == QStringLiteral("__fs_cancelled__") ? trAppR("Binary candidate search cancelled.") : error;
+                 researchBinaryInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), msg.left(400)}};
+                 researchBinaryRows_.clear();
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("failed"), QStringLiteral("binary-search"), msg, msg); });
+}
+
+void AppController::researchRunBinaryExact(const QString &artifactSha)
+{
+    if (researchCorpusDir_.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppR("Open a research corpus before exact match research."));
+        return;
+    }
+    const QString target = artifactSha.trimmed().toLower();
+    if (target.size() != 64) {
+        showMessage(QStringLiteral("warning"), trAppR("Enter a 64-character executable artifact SHA-256 target."));
+        return;
+    }
+    struct Payload {
+        QVariantMap info;
+        QVariantList rows;
+        QString error;
+    };
+    auto result = std::make_shared<Payload>();
+    const QString corpusDir = researchCorpusDir_;
+    researchBinaryInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("running")}, {QStringLiteral("kind"), QStringLiteral("exact_matches")}, {QStringLiteral("target"), target}};
+    emit researchAnalysisChanged();
+    setResearchState(QStringLiteral("running"), QStringLiteral("binary-exact"), trAppR("Resolving exact binary identity groups and occurrence provenance…"));
+    startJob(trAppR("Exact binary match research"), QStringLiteral("research"), [result, corpusDir, target](const CancellationToken &token, const std::function<void(int, const QString &)> &) {
+                 CorpusIndex idx;
+                 QString err;
+                 if (!idx.open(corpusDir, &err)) {
+                     result->error = err;
+                     return;
+                 }
+                 const BinaryExactMatchResult exact = findExactBinaryMatches(idx, target, QString(), QString(), token);
+                 if (!exact.ok) {
+                     result->error = exact.error;
+                     return;
+                 }
+                 result->info = binaryExactMatchToJson(exact).toVariantMap();
+                 result->info.insert(QStringLiteral("state"), QStringLiteral("done"));
+                 result->info.insert(QStringLiteral("kind"), QStringLiteral("exact_matches"));
+                 result->info.insert(QStringLiteral("summary"), trAppR("Exact matching: %1 group(s) over full bytes, normalized content or supported section-content set. Provenance paths are preserved.").arg(exact.groups.size()));
+                 for (const BinaryExactMatchGroup &g : exact.groups) {
+                     for (const BinaryExactMatchOccurrence &o : g.occurrences) {
+                         QVariantMap row;
+                         row.insert(QStringLiteral("kind"), g.identityClass);
+                         row.insert(QStringLiteral("title"), QStringLiteral("%1 · artifact %2").arg(g.identityClass, o.artifactSha256.left(16)));
+                         row.insert(QStringLiteral("subtitle"), QStringLiteral("firmware %1 (%2) · path %3").arg(o.firmwareSha.left(12), o.firmwareLabel.left(60), o.path.left(140)));
+                         row.insert(QStringLiteral("detail"), g.explanation + QLatin1Char('\n') + o.provenance + QLatin1Char('\n') + exact.limitation);
+                         row.insert(QStringLiteral("firmwareSha"), o.firmwareSha);
+                         row.insert(QStringLiteral("firmwareLabel"), o.firmwareLabel);
+                         row.insert(QStringLiteral("artifactSha"), o.artifactSha256);
+                         row.insert(QStringLiteral("path"), o.path);
+                         row.insert(QStringLiteral("provenance"), o.provenance);
+                         row.insert(QStringLiteral("origin"), o.origin);
+                         row.insert(QStringLiteral("scope"), o.scope);
+                         result->rows.append(row);
+                     }
+                 } }, [this, result]() {
+                 if (!result->error.isEmpty()) {
+                     researchBinaryInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), result->error.left(400)}};
+                     researchBinaryRows_.clear();
+                     emit researchAnalysisChanged();
+                     setResearchState(QStringLiteral("failed"), QStringLiteral("binary-exact"), trAppR("Exact binary match research failed: %1").arg(result->error.left(240)), result->error);
+                     showMessage(QStringLiteral("error"), trAppR("Exact binary match research failed: %1").arg(result->error));
+                     return;
+                 }
+                 researchBinaryInfo_ = result->info;
+                 researchBinaryRows_ = result->rows;
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("done"), QStringLiteral("binary-exact"), researchBinaryInfo_.value(QStringLiteral("summary")).toString()); }, [this](const QString &error) {
+                 const QString msg = error == QStringLiteral("__fs_cancelled__") ? trAppR("Exact binary match cancelled.") : error;
+                 researchBinaryInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), msg.left(400)}};
+                 researchBinaryRows_.clear();
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("failed"), QStringLiteral("binary-exact"), msg, msg); });
+}
+
+void AppController::researchRunFunctionCompare(const QString &oldPath, const QString &newPath)
+{
+    const QString op = oldPath.trimmed();
+    const QString np = newPath.trimmed();
+    researchFunctionOldPath_ = op;
+    researchFunctionNewPath_ = np;
+    if (op.isEmpty() || np.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppR("Provide two local executable paths for static function comparison."));
+        return;
+    }
+    struct Payload {
+        QVariantMap info;
+        QVariantList rows;
+        QString error;
+    };
+    auto result = std::make_shared<Payload>();
+    researchFunctionCompareInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("running")}, {QStringLiteral("oldPath"), op}, {QStringLiteral("newPath"), np}};
+    emit researchAnalysisChanged();
+    setResearchState(QStringLiteral("running"), QStringLiteral("function-compare"), trAppR("Running bounded static function comparison…"));
+    startJob(trAppR("Function correspondence comparison"), QStringLiteral("research"), [result, op, np](const CancellationToken &token, const std::function<void(int, const QString &)> &) {
+                 const QFileInfo ofi(op);
+                 const QFileInfo nfi(np);
+                 if (!ofi.exists() || ofi.isSymLink() || !ofi.isFile() || !nfi.exists() || nfi.isSymLink() || !nfi.isFile()) {
+                     result->error = trAppR("Both function comparison inputs must be regular, non-symlink files.");
+                     return;
+                 }
+                 if (ofi.size() > 128LL * 1024 * 1024 || nfi.size() > 128LL * 1024 * 1024) {
+                     result->error = trAppR("Executable input exceeds the 128 MiB static feature bound.");
+                     return;
+                 }
+                 QFile of(op), nf(np);
+                 if (!of.open(QIODevice::ReadOnly) || !nf.open(QIODevice::ReadOnly)) {
+                     result->error = trAppR("Cannot open local executable inputs read-only.");
+                     return;
+                 }
+                 const QByteArray oldBytes = of.readAll();
+                 const QByteArray newBytes = nf.readAll();
+                 FunctionCompareOptions opts;
+                 opts.maxFunctions = 2000;
+                 const FunctionCompareResult cmp = compareFunctions(oldBytes, newBytes, opts, token);
+                 result->info = functionCompareToJson(cmp).toVariantMap();
+                 result->info.insert(QStringLiteral("state"), QStringLiteral("done"));
+                 result->info.insert(QStringLiteral("oldPath"), op);
+                 result->info.insert(QStringLiteral("newPath"), np);
+                 if (!cmp.ok) {
+                     result->info.insert(QStringLiteral("summary"), trAppR("Function comparison unavailable/incomparable: %1").arg(cmp.error.left(500)));
+                     return;
+                 }
+                 result->info.insert(QStringLiteral("summary"), trAppR("Function comparison: %1 old, %2 new; %3 exact-content, %4 exact-normalized, %5 plausible, %6 ambiguous candidate(s), %7 unmatched old, %8 unmatched new. Static evidence only.").arg(cmp.oldFunctionCount).arg(cmp.newFunctionCount).arg(cmp.exactContentMatches).arg(cmp.exactNormalizedMatches).arg(cmp.plausibleMatches).arg(cmp.ambiguousCandidates).arg(cmp.unmatchedOld).arg(cmp.unmatchedNew));
+                 for (const FunctionMatch &m : cmp.entries) {
+                     QVariantMap row;
+                     row.insert(QStringLiteral("kind"), functionMatchKindKey(m.kind));
+                     row.insert(QStringLiteral("title"), QStringLiteral("%1 -> %2").arg(m.oldName.isEmpty() ? trAppR("(no old match)") : m.oldName.left(120), m.newName.isEmpty() ? trAppR("(no new match)") : m.newName.left(120)));
+                     row.insert(QStringLiteral("subtitle"), QStringLiteral("%1 · confidence %2 · similarity %3 · old 0x%4 (%5 B) -> new 0x%6 (%7 B)").arg(m.classificationLabel, m.confidenceLabel, QString::number(m.similarity, 'f', 3)).arg(m.oldEntry, 0, 16).arg(m.oldSize).arg(m.newEntry, 0, 16).arg(m.newSize));
+                     row.insert(QStringLiteral("detail"), m.evidence.join(QLatin1Char('\n')) + QLatin1Char('\n') + m.limitation);
+                     row.insert(QStringLiteral("oldExcerpt"), m.oldNormalizedExcerpt);
+                     row.insert(QStringLiteral("newExcerpt"), m.newNormalizedExcerpt);
+                     row.insert(QStringLiteral("oldName"), m.oldName);
+                     row.insert(QStringLiteral("newName"), m.newName);
+                     row.insert(QStringLiteral("similarity"), m.similarity);
+                     row.insert(QStringLiteral("confidenceLabel"), m.confidenceLabel);
+                     row.insert(QStringLiteral("evidence"), m.evidence.join(QStringLiteral(" | ")));
+                     row.insert(QStringLiteral("callRelationshipsChanged"), m.callRelationshipsChanged);
+                     row.insert(QStringLiteral("limitation"), m.limitation);
+                     result->rows.append(row);
+                 } }, [this, result]() {
+                 if (!result->error.isEmpty()) {
+                     researchFunctionCompareInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), result->error.left(400)}};
+                     researchFunctionRows_.clear();
+                     emit researchAnalysisChanged();
+                     setResearchState(QStringLiteral("failed"), QStringLiteral("function-compare"), trAppR("Function comparison failed: %1").arg(result->error.left(240)), result->error);
+                     showMessage(QStringLiteral("error"), trAppR("Function comparison failed: %1").arg(result->error));
+                     return;
+                 }
+                 researchFunctionCompareInfo_ = result->info;
+                 researchFunctionRows_ = result->rows;
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("done"), QStringLiteral("function-compare"), researchFunctionCompareInfo_.value(QStringLiteral("summary")).toString()); }, [this](const QString &error) {
+                 const QString msg = error == QStringLiteral("__fs_cancelled__") ? trAppR("Function comparison cancelled.") : error;
+                 researchFunctionCompareInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), msg.left(400)}};
+                 researchFunctionRows_.clear();
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("failed"), QStringLiteral("function-compare"), msg, msg); });
+}
+
+void AppController::researchRunDependencyResearch(const QString &firmwareSha)
+{
+    if (researchCorpusDir_.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppR("Open a research corpus before dependency research."));
+        return;
+    }
+    const QString sha = firmwareSha.trimmed().toLower();
+    if (sha.size() != 64) {
+        showMessage(QStringLiteral("warning"), trAppR("Select an indexed 64-character firmware SHA-256 scope."));
+        return;
+    }
+    struct Payload {
+        QVariantMap info;
+        QVariantList rows;
+        QString error;
+    };
+    auto result = std::make_shared<Payload>();
+    const QString corpusDir = researchCorpusDir_;
+    researchDependencyInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("running")}, {QStringLiteral("firmwareSha"), sha}};
+    researchDependencyImpactInfo_.clear();
+    emit researchAnalysisChanged();
+    setResearchState(QStringLiteral("running"), QStringLiteral("binary-deps"), trAppR("Analyzing declared executable and package dependencies within selected firmware scope…"));
+    startJob(trAppR("Declared dependency research"), QStringLiteral("research"), [result, corpusDir, sha](const CancellationToken &token, const std::function<void(int, const QString &)> &) {
+                 CorpusIndex idx;
+                 QString err;
+                 if (!idx.open(corpusDir, &err)) {
+                     result->error = err;
+                     return;
+                 }
+                 const DependencyResearchResult dep = analyzeCorpusDependencies(idx, sha, DependencyResearchOptions{}, token);
+                 if (!dep.ok) {
+                     result->error = dep.error;
+                     return;
+                 }
+                 result->info = dependencyResearchToJson(dep).toVariantMap();
+                 result->info.insert(QStringLiteral("state"), QStringLiteral("done"));
+                 result->info.insert(QStringLiteral("summary"), dep.summary);
+                 for (const DependencyDeclarationEdge &e : dep.edges) {
+                     QVariantMap row;
+                     row.insert(QStringLiteral("kind"), e.stateKey);
+                     row.insert(QStringLiteral("title"), QStringLiteral("%1 -> %2").arg(e.fromNodeId.left(100), e.targetName.left(120)));
+                     row.insert(QStringLiteral("subtitle"), QStringLiteral("%1 · %2 · %3 candidate(s)").arg(dependencyEdgeStateLabel(e.state), e.declarationKind).arg(e.candidateNodeIds.size()));
+                     row.insert(QStringLiteral("detail"), e.resolutionBasis + QLatin1Char('\n') + e.provenance + QLatin1Char('\n') + e.limitation);
+                     row.insert(QStringLiteral("fromNodeId"), e.fromNodeId);
+                     row.insert(QStringLiteral("toNodeId"), e.toNodeId);
+                     row.insert(QStringLiteral("targetName"), e.targetName);
+                     row.insert(QStringLiteral("stateKey"), e.stateKey);
+                     row.insert(QStringLiteral("stateLabel"), dependencyEdgeStateLabel(e.state));
+                     row.insert(QStringLiteral("declarationKind"), e.declarationKind);
+                     row.insert(QStringLiteral("candidateNodeIds"), QVariant::fromValue(e.candidateNodeIds));
+                     row.insert(QStringLiteral("provenance"), e.provenance);
+                     row.insert(QStringLiteral("limitation"), e.limitation);
+                     result->rows.append(row);
+                 } }, [this, result]() {
+                 if (!result->error.isEmpty()) {
+                     researchDependencyInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), result->error.left(400)}};
+                     researchDependencyRows_.clear();
+                     emit researchAnalysisChanged();
+                     setResearchState(QStringLiteral("failed"), QStringLiteral("binary-deps"), trAppR("Dependency research failed: %1").arg(result->error.left(240)), result->error);
+                     showMessage(QStringLiteral("error"), trAppR("Dependency research failed: %1").arg(result->error));
+                     return;
+                 }
+                 researchDependencyInfo_ = result->info;
+                 researchDependencyRows_ = result->rows;
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("done"), QStringLiteral("binary-deps"), researchDependencyInfo_.value(QStringLiteral("summary")).toString()); }, [this](const QString &error) {
+                 const QString msg = error == QStringLiteral("__fs_cancelled__") ? trAppR("Dependency research cancelled.") : error;
+                 researchDependencyInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), msg.left(400)}};
+                 researchDependencyRows_.clear();
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("failed"), QStringLiteral("binary-deps"), msg, msg); });
+}
+
+void AppController::researchRunDependencyImpact(const QString &firmwareSha, const QString &nodeId, int depth)
+{
+    if (researchCorpusDir_.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppR("Open a research corpus before dependency impact projection."));
+        return;
+    }
+    const QString sha = firmwareSha.trimmed().toLower();
+    const QString target = nodeId.trimmed();
+    if (sha.size() != 64 || target.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppR("Select a firmware SHA-256 scope and a dependency node id for impact projection."));
+        return;
+    }
+    struct Payload {
+        QVariantMap info;
+        QString error;
+    };
+    auto result = std::make_shared<Payload>();
+    const QString corpusDir = researchCorpusDir_;
+    setResearchState(QStringLiteral("running"), QStringLiteral("binary-deps-impact"), trAppR("Projecting bounded reverse declared dependencies…"));
+    startJob(trAppR("Dependency impact projection"), QStringLiteral("research"), [result, corpusDir, sha, target, depth](const CancellationToken &token, const std::function<void(int, const QString &)> &) {
+                 CorpusIndex idx;
+                 QString err;
+                 if (!idx.open(corpusDir, &err)) {
+                     result->error = err;
+                     return;
+                 }
+                 const DependencyResearchResult dep = analyzeCorpusDependencies(idx, sha, DependencyResearchOptions{}, token);
+                 if (!dep.ok) {
+                     result->error = dep.error;
+                     return;
+                 }
+                 const DependencyImpactProjection impact = projectDependencyImpact(dep, target, depth, 200);
+                 if (!impact.ok) {
+                     result->error = impact.error;
+                     return;
+                 }
+                 result->info = dependencyImpactToJson(impact).toVariantMap();
+                 result->info.insert(QStringLiteral("state"), QStringLiteral("done"));
+                 result->info.insert(QStringLiteral("summary"), impact.explanation); }, [this, result]() {
+                 if (!result->error.isEmpty()) {
+                     researchDependencyImpactInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), result->error.left(400)}};
+                     emit researchAnalysisChanged();
+                     setResearchState(QStringLiteral("failed"), QStringLiteral("binary-deps-impact"), trAppR("Dependency impact projection failed: %1").arg(result->error.left(240)), result->error);
+                     showMessage(QStringLiteral("error"), trAppR("Dependency impact projection failed: %1").arg(result->error));
+                     return;
+                 }
+                 researchDependencyImpactInfo_ = result->info;
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("done"), QStringLiteral("binary-deps-impact"), researchDependencyImpactInfo_.value(QStringLiteral("summary")).toString()); }, [this](const QString &error) {
+                 const QString msg = error == QStringLiteral("__fs_cancelled__") ? trAppR("Dependency impact projection cancelled.") : error;
+                 researchDependencyImpactInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), msg.left(400)}};
+                 emit researchAnalysisChanged();
+                 setResearchState(QStringLiteral("failed"), QStringLiteral("binary-deps-impact"), msg, msg); });
+}
+
+void AppController::setResearchBinaryTab(int tab)
+{
+    const int clamped = std::clamp(tab, 0, 3);
+    if (researchBinaryTab_ == clamped)
+        return;
+    researchBinaryTab_ = clamped;
+    emit researchAnalysisChanged();
 }
 
 } // namespace fs

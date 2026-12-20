@@ -182,7 +182,7 @@ private slots:
     void qmlNavigatesEmptyPages()
     {
         const QStringList pages = {"overview", "explorer", "embedded", "layout", "hex", "compare", "executables", "disassembly", "acpi",
-                                   "graph", "entropy", "strings", "security", "securityinventory", "components", "knowledge", "reports", "ghidra", "assistant", "settings"};
+                                   "graph", "entropy", "strings", "security", "securityinventory", "components", "knowledge", "reports", "ghidra", "assistant", "settings", "binary"};
         for (const QString &p : pages) {
             gQmlWarnings.clear();
             app_->setCurrentPage(p);
@@ -1487,6 +1487,47 @@ private slots:
         QFile mdFile(dossierMd);
         QVERIFY(mdFile.open(QIODevice::ReadOnly));
         QVERIFY(mdFile.readAll().contains("Research dossier:"));
+
+        // 1.2 native Binary Research workspace: binary intelligence, function compare, lineage pages and dependency research.
+        app_->setCurrentPage(QStringLiteral("binary"));
+        checkQml("binary research page empty");
+        app_->researchRunBinaryExact(executableSha);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 60000));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchBinaryInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->researchBinaryInfo().value(QStringLiteral("groupCount")).toInt() >= 1);
+        QVERIFY(app_->researchBinaryRows().size() >= 1);
+        checkQml("binary exact match results");
+        app_->researchRunBinarySearch(executableSha);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 60000));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchBinaryInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->researchBinaryInfo().contains(QStringLiteral("candidatesGenerated")));
+        checkQml("binary candidate search results");
+        const QString elfFixture = QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/embedded/elf-sample.bin");
+        app_->researchRunFunctionCompare(elfFixture, elfFixture);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 60000));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchFunctionCompareInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->researchFunctionRows().size() >= 1);
+        QVERIFY(app_->researchFunctionCompareInfo().value(QStringLiteral("exactContentMatches")).toInt() >= 1);
+        checkQml("function comparison results");
+        app_->researchRunDependencyResearch(sha0);
+        QVERIFY(waitUntil([&]() { return app_->researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 60000));
+        QCOMPARE(app_->researchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("done"));
+        QVERIFY(app_->researchDependencyInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->researchDependencyInfo().value(QStringLiteral("nodeCount")).toInt() >= 1);
+        checkQml("dependency research results");
+        app_->setResearchBinaryTab(1);
+        checkQml("binary workspace function compare tab");
+        app_->setResearchBinaryTab(2);
+        checkQml("binary workspace component evolution tab");
+        app_->setResearchBinaryTab(3);
+        checkQml("binary workspace dependency research tab");
+        app_->setResearchBinaryTab(0);
+        checkQml("binary workspace binary intelligence tab");
+        app_->setCurrentPage(QStringLiteral("research"));
+        checkQml("research page after binary workspace");
 
         // Verify and explicit removal semantics (source file remains).
         app_->researchVerifyFirmware(sha0);

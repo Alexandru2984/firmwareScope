@@ -1,5 +1,55 @@
 # Changelog
 
+## [1.2.0-dev] — 2026-12-20
+
+Development milestone on `development/1.2.0` based on verified 1.1.0-dev; immutable
+`main`/`1.0.0-rc.3` at `11e605b` preserved. No final release, license, signing or publication.
+
+- **Versioned binary features and exact identity:** added `BinaryResearch.{h,cpp}` with
+  `firmwarescope.binary-features.v1` feature records, explicit content basis, section hashes and
+  ELF `PT_LOAD` segment fallback, exact full-byte / normalized-content / section-content /
+  segment-content groups with occurrence provenance, and corpus schema v4 `binary_features`
+  table/indexes with additive v3→v4 migration (existing rows preserved). Fixed a real
+  sectionless-ELF identity defect exposed by OpenWrt sstrip-style binaries where empty section
+  lists previously produced a constant normalized digest.
+- **Explainable approximate similarity and bounded indexing:** implemented deterministic
+  weighted-Jaccard dimension scoring, feature coverage/threshold policy, matching/conflicting
+  feature samples, cross-architecture/format metadata-only boundaries and an inverted-index
+  candidate search with posting/token/candidate/comparison/result bounds and truncation reasons.
+  Preserves existing similarity level semantics as an independent compatible subsystem.
+- **Function metadata/correspondence:** added explicit feature schema/algorithm/origin fields,
+  similarity/confidence labels, incomparable/unavailable states, unmatched counts, ambiguity
+  handling and Markdown reports; Ghidra cache identity now includes function feature schema and
+  analysis profile.
+- **Dependencies, lineage, SBOM and advisory research:** added declared ELF/PE/package dependency
+  resolution states, bounded reverse declared-impact projection, SPDX 2.3/CycloneDX 1.5 document
+  comparison via existing validators and generated-vs-external basis, and offline advisory dataset
+  correlation with explicit dataset identity/version/source/timestamp and unconfirmed applicability
+  states. Existing component lineage/SBOM evolution/SBOM exports preserved.
+- **Native workspace and CLI:** added `qml/pages/BinaryPage.qml` with Binary Intelligence, Function
+  Compare, Component Evolution and Dependency Research tabs and controller background jobs; added
+  CLI commands `binary-features`, `binary-similar`, `binary-search`, `binary-exact`, `binary-deps`,
+  `advisory-match`, `sbom-compare`, `binary-eval` with JSON/Markdown output and bounded options.
+- **Deterministic evaluation and real acceptance:** added source-controlled benign compile
+  variants, evaluation manifest and `binary-eval` metrics/calibration sweep/retrieval recall;
+  completed read-only release acceptance with official OpenWrt 23.05.5 x86-64 and MediaTek
+  Filogic FIT, owner-authorized RAX40 and ASUS 317 artifacts (never committed); synthetic
+  owner-authored advisory dataset and SPDX/CycloneDX self-comparison recorded separately from
+  real evidence.
+- **Fuzzing/memory audit:** extended libFuzzer with binary feature/similarity/function/SBOM
+  targets; measured default ASan quarantine RSS versus reduced quarantine and empty-corpus runs,
+  demonstrating allocator/corpus instrumentation contribution without suppressing diagnostics;
+  0 findings. Updated QML screenshot harness/campaign for four Binary Research views (88 actual
+  offscreen captures, 0 QML warnings) and completed Romanian catalog at 7,747 messages with
+  native review still pending.
+- **Tests/docs/oracle:** Debug/Release CTest 168 passed + 1 opt-in real-Ghidra skipped of 169;
+  Catch2 156 cases/10,822 assertions; ASan/UBSan 165/166; TSan (documented AI exclusion) 164/165;
+  Qt 6.4.2 container 19/19 plus 10/10 fresh-process workflow cycles; local differential 6 passed/
+  0 failed/4 skipped; exchange conformance unchanged (FirmwareScope 0 failures, 9 external Rust
+  mismatches recorded). Real Ghidra `[real]` attempted but blocked by local Ghidra 12.2/Java 25
+  requirement versus Java 17.
+
+
 ## [1.0.0-rc.3] — 2026-12-20
 
 Final interoperability and release-qualification release candidate based on verified rc.2

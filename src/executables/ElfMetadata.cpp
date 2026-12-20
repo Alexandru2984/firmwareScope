@@ -178,6 +178,21 @@ ElfMetadata parseElfMetadata(Bytes data, const CancellationToken &token)
     }
     out.segmentCount = programs.size();
     for (const ProgramRec &p : programs) {
+        if (out.segments.size() >= 64)
+            break;
+        if (p.type != 1 || p.filesz == 0 || p.filesz > 64ULL * 1024 * 1024 || p.offset > data.size() ||
+            p.filesz > data.size() - p.offset)
+            continue;
+        ElfSegmentSummary seg;
+        seg.type = p.type;
+        seg.flags = p.flags;
+        seg.offset = p.offset;
+        seg.virtualAddress = p.vaddr;
+        seg.fileSize = p.filesz;
+        seg.sha256 = sha256Hex(Bytes(data.data() + p.offset, static_cast<size_t>(p.filesz))).left(64);
+        out.segments.append(seg);
+    }
+    for (const ProgramRec &p : programs) {
         if (p.type == 3 && p.filesz > 0 && p.filesz <= 4096) { // PT_INTERP
             out.hasInterpreter = true;
             out.interpreter = r.cstring(p.offset, std::min<uint64_t>(data.size(), p.offset + p.filesz), 512);

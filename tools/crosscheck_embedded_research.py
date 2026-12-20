@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential checks for FirmwareScope 1.1.0-dev embedded research parsers.
+"""Differential checks for FirmwareScope 1.2.0-dev embedded research parsers.
 
 Available local authoritative tools are used strictly read-only on synthetic temp files or
 repository fixtures: readelf (ELF header fields), sfdisk (MBR/GPT partition geometry) and file

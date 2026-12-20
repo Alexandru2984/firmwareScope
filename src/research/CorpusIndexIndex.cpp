@@ -11,6 +11,7 @@
 #include "firmware/FirmwareParser.h"
 #include "formats/EmbeddedFirmware.h"
 #include "formats/EmbeddedResearch.h"
+#include "research/BinaryResearch.h"
 #include "security/SecurityInventory.h"
 
 #include <QCoreApplication>
@@ -98,6 +99,14 @@ QString cleanPathComponent(QString text, int maxLength = 96)
     return text.left(maxLength);
 }
 
+bool brecSeenCheck(QSet<QString> &seen, const QString &sha)
+{
+    if (sha.isEmpty() || seen.contains(sha))
+        return true;
+    seen.insert(sha);
+    return false;
+}
+
 QString embeddedNodePath(const EmbeddedNode &node)
 {
     return node.path.isEmpty() ? node.name.left(512) : node.path.left(512);
@@ -182,6 +191,22 @@ bool isMetadataSection(const NormalizedSection &s)
 
 QString normalizedContentHash(const NormalizedExecutable &norm)
 {
+    QStringList sectionTokens;
+    for (const NormalizedSection &s : norm.sections) {
+        if (isMetadataSection(s) || s.sha256.isEmpty() || s.size == 0 || s.sha256.startsWith(QStringLiteral("nobits:")) ||
+            s.sha256.startsWith(QStringLiteral("unmapped:")))
+            continue;
+        sectionTokens.append(s.name + QLatin1Char(':') + s.sha256);
+    }
+    QStringList segmentTokens;
+    if (sectionTokens.isEmpty()) {
+        for (const NormalizedSegment &seg : norm.segments) {
+            if (seg.type == 1 && !seg.sha256.isEmpty() && seg.size > 0)
+                segmentTokens.append(QStringLiteral("PT_LOAD:") + seg.sha256);
+        }
+    }
+    if (sectionTokens.isEmpty() && segmentTokens.isEmpty())
+        return {};
     QCryptographicHash h(QCryptographicHash::Sha256);
     h.addData(norm.formatKey.toUtf8());
     h.addData("|");
@@ -190,13 +215,16 @@ QString normalizedContentHash(const NormalizedExecutable &norm)
     h.addData(QByteArray::number(norm.bits));
     h.addData("|");
     h.addData(norm.endianness.toUtf8());
-    for (const NormalizedSection &s : norm.sections) {
-        if (isMetadataSection(s))
-            continue;
+    for (const QString &t : sectionTokens) {
         h.addData("|");
-        h.addData(s.name.toUtf8());
-        h.addData(":");
-        h.addData(s.sha256.toUtf8());
+        h.addData(t.toUtf8());
+    }
+    if (sectionTokens.isEmpty()) {
+        h.addData("|basis:pt_load_segments");
+        for (const QString &t : segmentTokens) {
+            h.addData("|");
+            h.addData(t.toUtf8());
+        }
     }
     return QString::fromLatin1(h.result().toHex());
 }
@@ -214,6 +242,12 @@ QJsonObject normalizedMetadata(const NormalizedExecutable &norm)
     o.insert(QStringLiteral("soname"), norm.soname);
     o.insert(QStringLiteral("interpreter"), norm.interpreter);
     o.insert(QStringLiteral("needed"), QJsonArray::fromStringList(norm.needed.mid(0, 256)));
+    o.insert(QStringLiteral("rpath"), QJsonArray::fromStringList(norm.rpath.mid(0, 16)));
+    o.insert(QStringLiteral("runpath"), QJsonArray::fromStringList(norm.runpath.mid(0, 16)));
+    o.insert(QStringLiteral("pie"), norm.pie);
+    o.insert(QStringLiteral("sharedObject"), norm.sharedObject);
+    o.insert(QStringLiteral("elfType"), norm.sharedObject ? QStringLiteral("shared_object") : norm.pie ? QStringLiteral("pie_executable")
+                                                                                                       : QStringLiteral("other_or_pe_te"));
     o.insert(QStringLiteral("buildId"), norm.buildId.left(256));
     o.insert(QStringLiteral("compilerComment"), norm.compilerComment.left(256));
     o.insert(QStringLiteral("strippedForSymbols"), norm.strippedForSymbols);
@@ -240,6 +274,19 @@ QJsonObject normalizedMetadata(const NormalizedExecutable &norm)
         sections.append(so);
     }
     o.insert(QStringLiteral("sections"), sections);
+    QJsonArray segments;
+    for (const NormalizedSegment &seg : norm.segments) {
+        if (segments.size() >= 64)
+            break;
+        segments.append(QJsonObject{{QStringLiteral("type"), static_cast<int>(seg.type)},
+                                    {QStringLiteral("offset"), QStringLiteral("0x%1").arg(seg.offset, 0, 16)},
+                                    {QStringLiteral("virtualAddress"), QStringLiteral("0x%1").arg(seg.virtualAddress, 0, 16)},
+                                    {QStringLiteral("size"), static_cast<double>(seg.size)},
+                                    {QStringLiteral("sha256"), seg.sha256},
+                                    {QStringLiteral("executable"), seg.executable},
+                                    {QStringLiteral("writable"), seg.writable}});
+    }
+    o.insert(QStringLiteral("segments"), segments);
     return o;
 }
 
@@ -431,7 +478,8 @@ void appendBinaryStrings(const QByteArray &bytes, const QString &firmwareSha, co
 bool CorpusIndex::insertIndexedData(CorpusFirmwareRecord &record, const QVector<CorpusArtifactRecord> &artifacts,
                                     const QVector<CorpusComponentRecord> &components, const QVector<CorpusPackageRecord> &packages,
                                     const QVector<CorpusSymbolRecord> &symbols, const QVector<CorpusStringRecord> &strings,
-                                    const QJsonObject &analyses, QString *error, const CancellationToken &token)
+                                    const QJsonObject &analyses, const QVector<CorpusBinaryFeatureRecord> &binaryFeatures,
+                                    QString *error, const CancellationToken &token)
 {
     if (!db_.transaction()) {
         setError(error, trCorpus("Cannot start corpus indexing transaction: %1").arg(db_.lastError().text()));
@@ -679,6 +727,39 @@ bool CorpusIndex::insertIndexedData(CorpusFirmwareRecord &record, const QVector<
             aq.addBindValue(ts);
             if (!aq.exec()) {
                 err = aq.lastError().text();
+                ok = false;
+                break;
+            }
+        }
+    }
+    if (ok) {
+        QSqlQuery bq(db_);
+        bq.prepare(QStringLiteral("INSERT OR REPLACE INTO binary_features(firmware_sha, artifact_sha, schema_version, algorithm, "
+                                  "format_key, architecture, bits, endianness, artifact_size, raw_sha256, normalized_sha256, "
+                                  "feature_json, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)"));
+        QSet<QString> storedFeatureArtifacts;
+        for (const CorpusBinaryFeatureRecord &f : binaryFeatures) {
+            token.throwIfCancelled();
+            if (storedFeatureArtifacts.contains(f.artifactSha)) {
+                // parse error causes abort below
+                continue;
+            }
+            storedFeatureArtifacts.insert(f.artifactSha);
+            bq.addBindValue(nn(record.sha256, 64));
+            bq.addBindValue(nn(f.artifactSha, 64));
+            bq.addBindValue(nn(f.schemaVersion, 80));
+            bq.addBindValue(nn(f.algorithm, 120));
+            bq.addBindValue(nn(f.formatKey, 80));
+            bq.addBindValue(nn(f.architecture, 80));
+            bq.addBindValue(f.bits);
+            bq.addBindValue(nn(f.endianness, 16));
+            bq.addBindValue(QVariant::fromValue<qint64>(static_cast<qint64>(f.size)));
+            bq.addBindValue(nn(f.rawSha256, 64));
+            bq.addBindValue(nn(f.normalizedSha256, 64));
+            bq.addBindValue(nn(f.featureJson, 4 * 1024 * 1024));
+            bq.addBindValue(f.createdAt.isEmpty() ? ts : f.createdAt);
+            if (!bq.exec()) {
+                err = bq.lastError().text();
                 ok = false;
                 break;
             }
@@ -1616,8 +1697,43 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
             s.firmwareSha = rec.sha256;
         if (progress)
             progress(92, 100);
+        QVector<CorpusBinaryFeatureRecord> binaryFeatures;
+        QSet<QString> featureArtifacts;
+        int featureFailures = 0;
+        for (const CorpusArtifactRecord &a : artifacts) {
+            token.throwIfCancelled();
+            if (!(a.kind.startsWith(QStringLiteral("executable.")) || a.kind == QStringLiteral("embedded.executable") ||
+                  a.kind == QStringLiteral("executable")))
+                continue;
+            if (brecSeenCheck(featureArtifacts, a.sha256))
+                continue;
+            BinaryFeatureRecord f = extractBinaryFeaturesFromArtifact(a, token);
+            if (!f.ok) {
+                ++featureFailures;
+                continue;
+            }
+            f.firmwareSha = rec.sha256;
+            const QJsonObject fj = binaryFeaturesToJson(f);
+            CorpusBinaryFeatureRecord recFeature;
+            recFeature.firmwareSha = rec.sha256;
+            recFeature.artifactSha = f.artifactSha;
+            recFeature.schemaVersion = f.schemaVersion;
+            recFeature.algorithm = f.extractionAlgorithm;
+            recFeature.formatKey = f.formatKey;
+            recFeature.architecture = f.architecture;
+            recFeature.bits = f.bits;
+            recFeature.endianness = f.endianness;
+            recFeature.size = f.size;
+            recFeature.rawSha256 = f.rawSha256;
+            recFeature.normalizedSha256 = f.normalizedContentSha256;
+            recFeature.featureJson = QString::fromUtf8(QJsonDocument(fj).toJson(QJsonDocument::Compact));
+            recFeature.createdAt = ts;
+            binaryFeatures.append(recFeature);
+        }
+        if (featureFailures > 0)
+            addLimitation(trCorpus("Binary feature extraction was unavailable for %1 executable artifact(s); rebuild after correcting metadata to index them.").arg(featureFailures));
         QString err;
-        if (!insertIndexedData(rec, artifacts, components, packages, symbols, strings, analyses, &err, token)) {
+        if (!insertIndexedData(rec, artifacts, components, packages, symbols, strings, analyses, binaryFeatures, &err, token)) {
             setError(error, err);
             return false;
         }
@@ -1637,6 +1753,167 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
         setError(error, trCorpus("Corpus firmware indexing failed: %1").arg(QString::fromUtf8(e.what())));
         return false;
     }
+}
+
+QVector<CorpusBinaryFeatureRecord> CorpusIndex::binaryFeaturesForFirmware(const QString &sha256, QString *error) const
+{
+    QVector<CorpusBinaryFeatureRecord> out;
+    if (!open_) {
+        setError(error, trCorpus("Corpus is not open."));
+        return out;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("SELECT firmware_sha, artifact_sha, schema_version, algorithm, format_key, architecture, bits, "
+                             "endianness, artifact_size, raw_sha256, normalized_sha256, feature_json, created_at "
+                             "FROM binary_features WHERE firmware_sha = ? ORDER BY artifact_sha"));
+    q.addBindValue(sha256.trimmed().toLower());
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return out;
+    }
+    while (q.next()) {
+        CorpusBinaryFeatureRecord r;
+        r.firmwareSha = q.value(0).toString();
+        r.artifactSha = q.value(1).toString();
+        r.schemaVersion = q.value(2).toString();
+        r.algorithm = q.value(3).toString();
+        r.formatKey = q.value(4).toString();
+        r.architecture = q.value(5).toString();
+        r.bits = q.value(6).toInt();
+        r.endianness = q.value(7).toString();
+        r.size = static_cast<uint64_t>(std::max<qint64>(0, q.value(8).toLongLong()));
+        r.rawSha256 = q.value(9).toString();
+        r.normalizedSha256 = q.value(10).toString();
+        r.featureJson = q.value(11).toString();
+        r.createdAt = q.value(12).toString();
+        out.append(r);
+    }
+    return out;
+}
+
+QVector<CorpusBinaryFeatureRecord> CorpusIndex::allBinaryFeatures(int maxResults, QString *error) const
+{
+    QVector<CorpusBinaryFeatureRecord> out;
+    if (!open_) {
+        setError(error, trCorpus("Corpus is not open."));
+        return out;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("SELECT firmware_sha, artifact_sha, schema_version, algorithm, format_key, architecture, bits, "
+                             "endianness, artifact_size, raw_sha256, normalized_sha256, feature_json, created_at "
+                             "FROM binary_features ORDER BY firmware_sha, artifact_sha LIMIT ?"));
+    q.addBindValue(std::clamp(maxResults, 1, 200000));
+    if (!q.exec()) {
+        setError(error, q.lastError().text());
+        return out;
+    }
+    while (q.next()) {
+        CorpusBinaryFeatureRecord r;
+        r.firmwareSha = q.value(0).toString();
+        r.artifactSha = q.value(1).toString();
+        r.schemaVersion = q.value(2).toString();
+        r.algorithm = q.value(3).toString();
+        r.formatKey = q.value(4).toString();
+        r.architecture = q.value(5).toString();
+        r.bits = q.value(6).toInt();
+        r.endianness = q.value(7).toString();
+        r.size = static_cast<uint64_t>(std::max<qint64>(0, q.value(8).toLongLong()));
+        r.rawSha256 = q.value(9).toString();
+        r.normalizedSha256 = q.value(10).toString();
+        r.featureJson = q.value(11).toString();
+        r.createdAt = q.value(12).toString();
+        out.append(r);
+    }
+    return out;
+}
+
+bool CorpusIndex::replaceBinaryFeatures(const QString &firmwareSha, const QVector<CorpusBinaryFeatureRecord> &records, QString *error)
+{
+    if (!open_) {
+        setError(error, trCorpus("Corpus is not open."));
+        return false;
+    }
+    if (readOnly_) {
+        setError(error, trCorpus("Corpus is open read-only; binary features cannot be replaced."));
+        return false;
+    }
+    const QString sha = firmwareSha.trimmed().toLower();
+    if (!validSha256(sha) || !firmware(sha).has_value()) {
+        setError(error, trCorpus("Firmware is not registered in this corpus: %1").arg(sha.left(16)));
+        return false;
+    }
+    if (records.size() > 50000) {
+        setError(error, trCorpus("Binary feature replacement exceeded the 50,000-record bound."));
+        return false;
+    }
+    if (!db_.transaction()) {
+        setError(error, trCorpus("Cannot start binary feature replacement transaction: %1").arg(db_.lastError().text()));
+        return false;
+    }
+    QString err;
+    if (!exec(QStringLiteral("DELETE FROM binary_features WHERE firmware_sha = ?"), &err, {sha})) {
+        db_.rollback();
+        setError(error, err);
+        return false;
+    }
+    QSqlQuery q(db_);
+    q.prepare(QStringLiteral("INSERT OR REPLACE INTO binary_features(firmware_sha, artifact_sha, schema_version, algorithm, "
+                             "format_key, architecture, bits, endianness, artifact_size, raw_sha256, normalized_sha256, "
+                             "feature_json, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)"));
+    QSet<QString> seen;
+    const QString ts = timestampNow({});
+    for (const CorpusBinaryFeatureRecord &f : records) {
+        if (!validSha256(f.artifactSha) || f.featureJson.size() > 4 * 1024 * 1024 || seen.contains(f.artifactSha)) {
+            db_.rollback();
+            setError(error, trCorpus("Binary feature replacement contained an invalid, oversized or duplicate artifact record."));
+            return false;
+        }
+        seen.insert(f.artifactSha);
+        q.addBindValue(sha);
+        q.addBindValue(f.artifactSha.trimmed().toLower());
+        q.addBindValue(nn(f.schemaVersion, 80));
+        q.addBindValue(nn(f.algorithm, 120));
+        q.addBindValue(nn(f.formatKey, 80));
+        q.addBindValue(nn(f.architecture, 80));
+        q.addBindValue(f.bits);
+        q.addBindValue(nn(f.endianness, 16));
+        q.addBindValue(QVariant::fromValue<qint64>(static_cast<qint64>(f.size)));
+        q.addBindValue(nn(f.rawSha256, 64));
+        q.addBindValue(nn(f.normalizedSha256, 64));
+        q.addBindValue(nn(f.featureJson, 4 * 1024 * 1024));
+        q.addBindValue(f.createdAt.isEmpty() ? ts : f.createdAt);
+        if (!q.exec()) {
+            db_.rollback();
+            setError(error, q.lastError().text());
+            return false;
+        }
+    }
+    if (!db_.commit()) {
+        err = db_.lastError().text();
+        db_.rollback();
+        setError(error, err);
+        return false;
+    }
+    return true;
+}
+
+QJsonObject corpusBinaryFeatureToJson(const CorpusBinaryFeatureRecord &r)
+{
+    QJsonObject o;
+    o.insert(QStringLiteral("firmwareSha"), r.firmwareSha);
+    o.insert(QStringLiteral("artifactSha"), r.artifactSha);
+    o.insert(QStringLiteral("schemaVersion"), r.schemaVersion);
+    o.insert(QStringLiteral("algorithm"), r.algorithm);
+    o.insert(QStringLiteral("formatKey"), r.formatKey);
+    o.insert(QStringLiteral("architecture"), r.architecture);
+    o.insert(QStringLiteral("bits"), r.bits);
+    o.insert(QStringLiteral("endianness"), r.endianness);
+    o.insert(QStringLiteral("size"), static_cast<double>(r.size));
+    o.insert(QStringLiteral("rawSha256"), r.rawSha256);
+    o.insert(QStringLiteral("normalizedSha256"), r.normalizedSha256);
+    o.insert(QStringLiteral("featureJson"), r.featureJson);
+    o.insert(QStringLiteral("createdAt"), r.createdAt);
+    return o;
 }
 
 bool CorpusIndex::removeFirmware(const QString &sha256, QString *error)

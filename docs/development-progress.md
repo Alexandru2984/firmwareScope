@@ -1,4 +1,18 @@
-# Development Progress — FirmwareScope 1.1.0-dev
+# Development Progress — FirmwareScope 1.2.0-dev
+
+## Current development milestone
+
+`development/1.2.0` builds independently from verified `development/1.1.0` while preserving
+immutable `1.0.0-rc.3` on `main` (`11e605b`). It implements versioned binary features, exact
+section/segment/content identity, explainable weighted-Jaccard similarity, bounded candidate
+search, function correspondence metadata, declared dependency research with bounded reverse
+declared impact, SBOM document comparison, offline advisory correlation, corpus schema v4 additive
+migration, deterministic evaluation and the native Binary Research QML workspace.
+
+Details: `docs/binary-research.md`, `docs/qualification-1.2.0-dev.md`, `docs/checkpoint.md`,
+`docs/development-progress.md`, `docs/limitations.md`.
+
+## Historical 1.1.0-dev milestone
 
 ## Current development milestone
 

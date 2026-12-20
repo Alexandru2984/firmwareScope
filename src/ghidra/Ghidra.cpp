@@ -804,7 +804,7 @@ GhidraAnalysisResult parseGhidraExport(const QByteArray &json, const GhidraImpor
 QString ghidraCacheKey(const QString &payloadSha256, const QString &ghidraVersion, const QString &analysisParameters)
 {
     const QString material = QStringLiteral("firmwarescope.ghidra.cache.v2\nparser=") + QString::fromLatin1(kParserVersion) +
-                             QStringLiteral("\nexportSchema=firmwarescope.ghidra.export.v1\n") + payloadSha256.toLower() + QLatin1Char('\n') +
+                             QStringLiteral("\nexportSchema=firmwarescope.ghidra.export.v1\nfunctionFeatureSchema=firmwarescope.function-features.v1\n") + QStringLiteral("analysisProfile=firmwarescope.ghidra-profile.v1\n") + payloadSha256.toLower() + QLatin1Char('\n') +
                              ghidraVersion + QLatin1Char('\n') + analysisParameters;
     const QByteArray bytes = material.toUtf8();
     return sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())));

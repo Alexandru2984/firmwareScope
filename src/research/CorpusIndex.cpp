@@ -519,15 +519,25 @@ bool CorpusIndex::createSchema(QString *error)
                        "verification_json TEXT NOT NULL DEFAULT '{}')"),
         QStringLiteral("CREATE INDEX IF NOT EXISTS idx_bundle_case ON bundle_verifications(case_id)"),
         QStringLiteral("CREATE INDEX IF NOT EXISTS idx_bundle_sha ON bundle_verifications(bundle_sha256)"),
+        QStringLiteral("CREATE TABLE IF NOT EXISTS binary_features ("
+                       "firmware_sha TEXT NOT NULL REFERENCES firmwares(sha256) ON DELETE CASCADE, artifact_sha TEXT NOT NULL, "
+                       "schema_version TEXT NOT NULL, algorithm TEXT NOT NULL, format_key TEXT NOT NULL DEFAULT '', "
+                       "architecture TEXT NOT NULL DEFAULT '', bits INTEGER NOT NULL DEFAULT 0, endianness TEXT NOT NULL DEFAULT '', "
+                       "artifact_size INTEGER NOT NULL DEFAULT 0, raw_sha256 TEXT NOT NULL DEFAULT '', normalized_sha256 TEXT NOT NULL DEFAULT '', "
+                       "feature_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT '', PRIMARY KEY(firmware_sha, artifact_sha))"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_binf_artifact ON binary_features(artifact_sha)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_binf_raw ON binary_features(raw_sha256)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_binf_normalized ON binary_features(normalized_sha256)"),
+        QStringLiteral("CREATE INDEX IF NOT EXISTS idx_binf_arch_format ON binary_features(architecture, format_key)"),
         QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_id', 'firmwarescope.research-corpus.v1')"),
-        QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_version', '3')"),
-        QStringLiteral("PRAGMA user_version = 3"),
+        QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_version', '4')"),
+        QStringLiteral("PRAGMA user_version = 4"),
     };
     for (const QString &sql : statements) {
         if (!exec(sql, error))
             return false;
     }
-    schemaVersion_ = 3;
+    schemaVersion_ = 4;
     return true;
 }
 
@@ -847,6 +857,44 @@ bool CorpusIndex::open(const QString &rootDirectory, QString *error)
         }
         version = 3;
     }
+    if (version == 3) {
+        // Additive migration from 1.1 corpus schema v3 to 1.2 schema v4: versioned binary
+        // feature records used for indexed exact/approximate executable research. Existing rows
+        // are preserved untouched; firmware can be rebuilt explicitly to populate features.
+        if (!db_.transaction()) {
+            setError(error, trCorpus("Cannot start corpus v3 to v4 migration transaction: %1").arg(db_.lastError().text()));
+            close();
+            return false;
+        }
+        const QStringList migration = {
+            QStringLiteral("CREATE TABLE IF NOT EXISTS binary_features ("
+                           "firmware_sha TEXT NOT NULL REFERENCES firmwares(sha256) ON DELETE CASCADE, artifact_sha TEXT NOT NULL, "
+                           "schema_version TEXT NOT NULL, algorithm TEXT NOT NULL, format_key TEXT NOT NULL DEFAULT '', "
+                           "architecture TEXT NOT NULL DEFAULT '', bits INTEGER NOT NULL DEFAULT 0, endianness TEXT NOT NULL DEFAULT '', "
+                           "artifact_size INTEGER NOT NULL DEFAULT 0, raw_sha256 TEXT NOT NULL DEFAULT '', normalized_sha256 TEXT NOT NULL DEFAULT '', "
+                           "feature_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT '', PRIMARY KEY(firmware_sha, artifact_sha))"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_binf_artifact ON binary_features(artifact_sha)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_binf_raw ON binary_features(raw_sha256)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_binf_normalized ON binary_features(normalized_sha256)"),
+            QStringLiteral("CREATE INDEX IF NOT EXISTS idx_binf_arch_format ON binary_features(architecture, format_key)"),
+            QStringLiteral("INSERT OR REPLACE INTO corpus_meta(key, value) VALUES('schema_version', '4')"),
+            QStringLiteral("PRAGMA user_version = 4"),
+        };
+        for (const QString &sql : migration) {
+            if (!exec(sql, error)) {
+                db_.rollback();
+                close();
+                return false;
+            }
+        }
+        if (!db_.commit()) {
+            setError(error, trCorpus("Cannot commit corpus v3 to v4 migration: %1").arg(db_.lastError().text()));
+            db_.rollback();
+            close();
+            return false;
+        }
+        version = 4;
+    }
     if (version != kSchemaVersion) {
         setError(error, trCorpus("Unsupported corpus schema version %1 / identifier '%2' (expected %3 / %4).")
                             .arg(version)
@@ -901,7 +949,7 @@ bool CorpusIndex::deleteFirmwareData(const QString &sha256, QString *error) cons
     if (!exec(QStringLiteral("DELETE FROM artifact_contents WHERE sha256 NOT IN (SELECT DISTINCT sha256 FROM artifact_occurrences)"), error))
         return false;
     for (const QString &table : {QStringLiteral("components"), QStringLiteral("packages"), QStringLiteral("symbols"),
-                                 QStringLiteral("strings"), QStringLiteral("analyses")}) {
+                                 QStringLiteral("strings"), QStringLiteral("analyses"), QStringLiteral("binary_features")}) {
         if (!exec(QStringLiteral("DELETE FROM %1 WHERE firmware_sha = ?").arg(table), error, {sha256}))
             return false;
     }
@@ -1056,6 +1104,7 @@ CorpusSummary CorpusIndex::summary(QString *error) const
     s.caseCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM investigation_cases")));
     s.campaignCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM experiment_campaigns")));
     s.bundleVerificationCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM bundle_verifications")));
+    s.binaryFeatureCount = static_cast<int>(scalar(QStringLiteral("SELECT COUNT(*) FROM binary_features")));
     s.artifactMetadataBytes = scalar(QStringLiteral("SELECT COALESCE(SUM(LENGTH(metadata_json)), 0) FROM artifact_occurrences"));
     const QFileInfo dbfi(databasePath_);
     s.databaseSizeBytes = dbfi.exists() ? dbfi.size() : 0;
@@ -1497,6 +1546,7 @@ QJsonObject corpusSummaryToJson(const CorpusSummary &s)
     o.insert(QStringLiteral("caseCount"), s.caseCount);
     o.insert(QStringLiteral("campaignCount"), s.campaignCount);
     o.insert(QStringLiteral("bundleVerificationCount"), s.bundleVerificationCount);
+    o.insert(QStringLiteral("binaryFeatureCount"), s.binaryFeatureCount);
     o.insert(QStringLiteral("artifactMetadataBytes"), static_cast<double>(s.artifactMetadataBytes));
     o.insert(QStringLiteral("databaseSizeBytes"), static_cast<double>(s.databaseSizeBytes));
     o.insert(QStringLiteral("truncated"), s.truncated);

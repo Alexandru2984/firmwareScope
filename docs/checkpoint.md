@@ -1,5 +1,85 @@
 # FirmwareScope Milestone Checkpoints
 
+## 1.2.0-dev working checkpoint (development/1.2.0)
+
+- Branch: `development/1.2.0` created from verified `development/1.1.0` (`c91fccb` code, `06e428b`
+  CI evidence, `3303dcf` FIT CRC-32/OpenWrt Filogic acceptance); immutable `main`/`1.0.0-rc.3`
+  remains at `11e605b` (not merged, rewritten or promoted). Version/package metadata moved to
+  `1.2.0-dev`; exchange v1 canonicalization and prior schemas remain unchanged.
+- Implemented modules:
+  - `src/research/BinaryResearch.{h,cpp}`: `firmwarescope.binary-features.v1` feature records,
+    section/PT_LOAD-segment content basis, exact full-byte/normalized/section/segment groups with
+    occurrence provenance, weighted-Jaccard similarity with explicit dimensions/coverage/
+    thresholds/matching-conflicting samples and cross-architecture/format boundaries, bounded
+    inverted-index candidate search, Markdown/JSON reports.
+  - `src/research/DependencyResearch.{h,cpp}`: declared ELF/PE/package dependency states,
+    ambiguous/missing/unsupported resolution, declared cycles and bounded reverse declared-impact
+    projection, Markdown/JSON reports.
+  - `src/research/SbomEvolution.{h,cpp}` extension: validated SPDX 2.3/CycloneDX 1.5 document
+    comparison with generated-vs-external basis, metadata/version/license/relationship deltas.
+  - `src/research/AdvisoryResearch.{h,cpp}`: explicit offline advisory dataset identity/version/
+    source/timestamp/digest ingestion and unconfirmed-version-match correlation over corpus
+    components/packages.
+  - `src/research/BinaryEvaluation.{h,cpp}` + `tests/fixtures/eval/binary-evaluation.json`:
+    deterministic 14-entry/15-pair dataset, exact/approx precision/recall/F1, threshold sweep,
+    candidate retrieval recall and scoped function correspondence metrics.
+  - `CorpusIndex` schema v4 additive `binary_features` table/indexes and v3→v4 migration (existing
+    rows preserved; older read-only open explicitly refused); Ghidra cache identity extended with
+    function feature schema/analysis profile; sectionless-ELF normalized digest defect fixed with
+    hashed `PT_LOAD` segment fallback.
+  - CLI `binary-features`, `binary-similar`, `binary-search`, `binary-exact`, `binary-deps`,
+    `advisory-match`, `sbom-compare`, `binary-eval`; `function-compare` Markdown output.
+  - Native `qml/pages/BinaryPage.qml` ("Binary Research" nav) with Binary Intelligence, Function
+    Compare, Component Evolution and Dependency Research tabs; `AppController` background jobs,
+    state reset and cancellation. Existing Research Corpus page remains unchanged.
+  - Romanian catalog 7,747 complete messages (0 unfinished) including new contexts; native review
+    pending. New fixtures `research_lib_app.cpp`, `binary_eval_unrelated.cpp`, source macros for
+    renamed/modified/added/stripped/build-ID variants and extended fuzz harness.
+- Local verification evidence (gitignored `.artifacts/1.2.0-dev/`):
+  - Debug/Release CTest **168 passed + 1 skipped of 169** each; Catch2 **156 cases / 10,822
+    assertions**; ASan/UBSan **165 passed + 1 skipped of 166**; TSan (excluding documented
+    `integration:tst_ai`) **164 passed + 1 skipped of 165**; Qt 6.4.2 container GUI **19/19** plus
+    **10/10** fresh-process binary workspace workflow cycles; host Qt offscreen GUI **19/19**.
+  - Evaluation: matching precision **0.8333**, recall **1.0000**, F1 **0.9091**, accuracy 0.8667
+    (TP 10/FP 2/TN 3/FN 0); exact precision/recall/F1 **1.0000**; candidate retrieval **10/10**;
+    function correspondence TP 12/FP 0/FN 0 (scope-only). Threshold sweep recorded in
+    `docs/qualification-1.2.0-dev.md`; two weak false positives at default 0.30 threshold are
+    reported honestly.
+  - Real release read-only acceptance (`.artifacts/1.2.0-dev/release-acceptance/`): OpenWrt
+    23.05.5 x86-64 (corpus add 2.33 s/239,864 KiB; 162 features, 152 packages, 22 components;
+    dependency 314 nodes/727 declarations/724 resolved/3 missing; exact busybox group 1 full-byte
+    occurrence; search 20/20 candidates 0.02 s; impact 146 dependents 0.04 s); OpenWrt Filogic FIT
+    (1.70 s/198,816 KiB; 178 features, 172 packages, 41 components; 350 nodes/857 declarations/854
+    resolved/3 missing); RAX40 V1.0.6.106_1.0.1 (6.22 s/278,480 KiB; 4,185 artifacts `partial`,
+    727 features, 467 packages, 24 components; 1,194 nodes/4,303 declarations/4,250 resolved/53
+    missing; bounded `FunJSQ` searches 0 rows, no absence/presence claim); ASUS G614FM 317
+    (1.96 s/214,752 KiB; 3,595 artifacts, 486 features, DB 20,811,776 B); ASUS 303 still
+    unavailable and requires user-provided authorized artifact/URL. OpenWrt SPDX/CycloneDX
+    generation (23 packages / 22 components) and self-comparison passed; synthetic owner-authored
+    advisory dataset correlated busybox 1.36.1-1 as one unconfirmed potential match.
+  - Fuzzing/memory: final 20 s CI-like libFuzzer **2,345 runs / 22 s, 0 findings, peak RSS
+    1,498 MB**; reduced ASan quarantine 10 s run **1,464 runs, peak 751 MB**; empty corpus 8 s run
+    **5,772 runs, peak 717 MB**. High RSS tracks ASan quarantine/coverage/corpus rather than a
+    demonstrated parser leak; no diagnostics suppressed. Earlier CBFS lifetime fix preserved.
+  - Screenshot campaign: **88 actual offscreen captures, 0 failed, 0 QML warnings**, 18 views
+    across 4 viewports/scales, 19 Binary Research captures (3,740,544 B); manifest
+    `.artifacts/1.2.0-dev/screenshots/manifest.json`; offscreen only, not physical acceptance.
+  - Differential embedded checks **6 passed / 0 failed / 4 skipped**; exchange conformance
+    FirmwareScope **0 failures**, 9 external HardwareScope Rust mismatches recorded; real QEMU/
+    OVMF acceptance and packaging metadata/relocatable install CTest gates pass.
+  - Real Ghidra `[real]` acceptance attempted with local snap Ghidra 12.2.1 but **blocked/skipped**
+    by Java version policy (requires Java 25; host has 17); not claimed as verified.
+  - Reproducible archive A/B byte-identical: `FirmwareScope-1.2.0-dev-Linux-x86_64.tar.gz`
+    **8,433,387 B** SHA-256 `0f5ee7839cb609fdf71984dbc0af9c20f0d66ae29e46753e4ad1f5c1de77cc4f`
+    (`.artifacts/1.2.0-dev/` copy, original under `/tmp/opencode/repro-120/pkg-a/`); extracted
+    package smoke `ok=true` and packaged `binary-eval`/OpenWrt dependency counts reproduced.
+- Commit identities: implementation commit recorded in `docs/qualification-1.2.0-dev.md` and
+  `docs/checkpoint.md` after commit; CI run recorded after push/workflow dispatch (not claimed
+  until observed).
+- Remaining gates: native Romanian linguistic review; project license; production signing/
+  publication; physical desktop/accessibility/HiDPI acceptance; external HardwareScope Rust
+  fixes; local Java 25 for real Ghidra; ASUS revision 303 authorized artifact.
+
 ## 1.1.0-dev working checkpoint (development/1.1.0)
 
 - Branch: `development/1.1.0` created from immutable `11e605b` rc.3 baseline; `main` untouched.

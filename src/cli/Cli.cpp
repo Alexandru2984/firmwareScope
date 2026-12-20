@@ -344,6 +344,23 @@ Commands:
                  [--include-sbom-diff] [--references FILE] [--include-graph] [--no-notes] [--json]
   dossier inspect <file> [--json]
       Reproducible research dossier export/inspection as an extended investigation bundle (metadata only).
+  binary-features <executable> [--json] [--output FILE [--force]]
+      Versioned normalized executable features (format, architecture, sections, imports, exports, libraries, build metadata).
+  binary-similar <oldExecutable> <newExecutable> [--json] [--output FILE [--force]]
+      Explainable weighted-Jaccard binary similarity with explicit dimensions, exact identity classes and cross-architecture boundaries.
+  binary-search <corpusDir> --target SHA256 [--firmware SHA] [--path PATH] [--limit N] [--max-candidates N]
+                [--max-comparisons N] [--min-size-ratio R] [--include-cross-architecture] [--json] [--output FILE [--force]]
+      Bounded indexed approximate-candidate search over versioned corpus binary features.
+  binary-exact <corpusDir> <artifactSha256> [--firmware SHA] [--path PATH] [--json] [--output FILE [--force]]
+      Exact full-byte, exact normalized-content and exact supported-section-content match groups with occurrence provenance.
+  binary-deps <corpusDir> <firmwareSha256> [--limit N] [--impact NODE] [--depth N] [--json] [--output FILE [--force]]
+      Declared executable/package dependency research with candidate resolution states and bounded reverse declared impact projection.
+  advisory-match <corpusDir> --advisory-db FILE [--firmware SHA] [--limit N] [--json] [--output FILE [--force]]
+      Offline advisory-dataset metadata correlation with explicit dataset identity and unconfirmed-applicability limitations.
+  sbom-compare <oldSbom.json> <newSbom.json> [--format json|markdown] [--output FILE [--force]] [--json]
+      Compare generated or supplied SPDX 2.3 / CycloneDX 1.5 documents with metadata, license and relationship deltas.
+  binary-eval <dataset-manifest.json> [--fixture-dir DIR] [--limit N] [--max-pairs N] [--json] [--output FILE [--force]]
+      Execute deterministic labelled binary/function evaluation dataset and report precision/recall/F1, threshold sweep and retrieval recall.
   verify cert|pkcs7|image <path> [--trust-anchor PEM_OR_DER]... [--content DETACHED_FILE] [--json]
       Offline OpenSSL-backed signature/chain verification using explicit trust anchors only (no system CA store).
       Certificates alone never establish Secure Boot, TPM or runtime state.
@@ -2853,7 +2870,7 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "binary-features", "binary-similar", "binary-search", "binary-exact", "binary-deps", "advisory-match", "sbom-compare", "binary-eval", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
@@ -2865,7 +2882,9 @@ int runCli(int argc, char **argv)
         return runForensicsCli(command, args);
     if (command == "corpus" || command == "research" || command == "similar" || command == "function-compare" ||
         command == "lineage" || command == "fs-diff" || command == "sbom-diff" || command == "source-match" ||
-        command == "graph" || command == "dossier") {
+        command == "graph" || command == "dossier" || command == "binary-features" || command == "binary-similar" ||
+        command == "binary-search" || command == "binary-exact" || command == "binary-deps" ||
+        command == "advisory-match" || command == "sbom-compare" || command == "binary-eval") {
         return runResearchCli(command, args);
     }
 

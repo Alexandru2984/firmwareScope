@@ -12,6 +12,10 @@
 
 namespace fs {
 
+inline constexpr const char *kFunctionFeatureSchema = "firmwarescope.function-features.v1";
+inline constexpr const char *kFunctionFeatureAlgorithm = "firmwarescope.function-feature-extraction.v1";
+inline constexpr const char *kFunctionCorrespondenceAlgorithm = "firmwarescope.function-correspondence.v1";
+
 struct FunctionFeature {
     QString name;
     QStringList aliases;
@@ -35,6 +39,8 @@ struct FunctionFeature {
     QStringList callees;
     QStringList callers;
     QString disassemblyError;
+    QString analysisOrigin; // capstone-elf-symbol / capstone-pete-export / ghidra-headless-export
+    QString featureSchema = QString::fromLatin1(kFunctionFeatureSchema);
     QStringList warnings;
 };
 
@@ -53,6 +59,10 @@ struct FunctionInventory {
     QStringList exportedFunctions;
     QVector<FunctionFeature> functions;
     bool truncated = false;
+    QString featureSchema = QString::fromLatin1(kFunctionFeatureSchema);
+    QString featureAlgorithm = QString::fromLatin1(kFunctionFeatureAlgorithm);
+    QString analysisOrigin;
+    bool analysisAvailable = false;
     QStringList warnings;
 };
 
@@ -103,6 +113,9 @@ struct FunctionMatch {
     int sharedCallees = 0;
     bool callRelationshipsChanged = false;
     bool basicBlocksChanged = false;
+    double similarity = 0.0; // normalized instruction LCS ratio over the longer function; evidence indicator only
+    QString similarityBasis = QStringLiteral("normalized_instruction_lcs");
+    QString confidenceLabel; // exact_evidence | high_similarity_candidate | weak_candidate | ambiguous | unmatched | incomparable | unavailable
     QStringList evidence;
     QString limitation;
     QString oldNormalizedExcerpt;
@@ -128,6 +141,15 @@ struct FunctionCompareResult {
     int ambiguousCandidates = 0;
     int onlyOld = 0;
     int onlyNew = 0;
+    int unmatchedOld = 0;
+    int unmatchedNew = 0;
+    bool oldAnalysisAvailable = false;
+    bool newAnalysisAvailable = false;
+    bool incomparable = false;
+    QString incomparableReason;
+    QString featureSchema = QString::fromLatin1(kFunctionFeatureSchema);
+    QString featureAlgorithm = QString::fromLatin1(kFunctionFeatureAlgorithm);
+    QString correspondenceAlgorithm = QString::fromLatin1(kFunctionCorrespondenceAlgorithm);
     QVector<FunctionMatch> entries;
     QStringList warnings;
     QString limitation;
@@ -154,5 +176,6 @@ struct FunctionCompareResult {
 
 [[nodiscard]] QJsonObject functionInventoryToJson(const FunctionInventory &inventory);
 [[nodiscard]] QJsonObject functionCompareToJson(const FunctionCompareResult &result);
+[[nodiscard]] QByteArray renderFunctionCompareMarkdown(const FunctionCompareResult &result);
 
 } // namespace fs

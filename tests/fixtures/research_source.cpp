@@ -31,7 +31,11 @@ extern "C" int format_label(char *out, int capacity, int value);
 
 static int mix_step(int acc, int value)
 {
+#if defined(RESEARCH_MODIFY_IMPLEMENTATION)
+    return (acc * 35 + value) ^ 0x5a5b;
+#else
     return (acc * 33 + value) ^ 0x5a5a;
+#endif
 }
 
 #if defined(RESEARCH_RENAME_SYMBOL)
@@ -121,6 +125,13 @@ extern "C" FS_RESEARCH_EXPORT int provider_close(int handle)
 extern "C" FS_RESEARCH_EXPORT int provider_encode(int value)
 {
     return (value * 7) + 3;
+}
+#endif
+
+#if defined(RESEARCH_ADD_FUNCTION)
+extern "C" FS_RESEARCH_EXPORT int added_helper(int value)
+{
+    return (value * 13) ^ 0x1357;
 }
 #endif
 

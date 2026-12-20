@@ -49,6 +49,7 @@ ApplicationWindow {
         { id: "securityinventory", label: qsTr("Security Inventory"), code: "SI" },
         { id: "components", label: qsTr("Components & SBOM"), code: "CB" },
         { id: "research", label: qsTr("Research Corpus"), code: "RS" },
+        { id: "binary", label: qsTr("Binary Research"), code: "BI" },
         { id: "laboratory", label: qsTr("Virtual Firmware Lab"), code: "VL" },
         { id: "investigation", label: qsTr("Investigation Workbench"), code: "IW" },
         { id: "knowledge", label: qsTr("Knowledge Explorer"), code: "KN" },
@@ -100,6 +101,7 @@ ApplicationWindow {
         case "securityinventory": return "pages/SecurityInventoryPage.qml"
         case "components": return "pages/ComponentsPage.qml"
         case "research": return "pages/ResearchPage.qml"
+        case "binary": return "pages/BinaryPage.qml"
         case "laboratory": return "pages/LabPage.qml"
         case "investigation": return "pages/InvestigationPage.qml"
         case "knowledge": return "pages/KnowledgePage.qml"
