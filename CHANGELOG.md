@@ -28,7 +28,7 @@ Development milestone on `development/1.2.0` based on verified 1.1.0-dev; immuta
   0 failures/80 vectors/32 cases and local differential compatible (0 mismatches) against available
   `hardwarescope 0.10.0` SHA-256 `02caed47...` (different build from earlier pinned `762910de...`
   with 9 external mismatches; HardwareScope not modified); reproducible A/B archive
-  **8,596,276 B** SHA-256 `61dfdb57...1891d` with extracted smoke `ok=true` and packaged
+  **8,598,117 B** SHA-256 `e7e94341...c77aa` with extracted smoke `ok=true` and packaged
   binary/supply-chain evaluation metrics reproduced.
 
 - **Versioned binary features and exact identity:** added `BinaryResearch.{h,cpp}` with
