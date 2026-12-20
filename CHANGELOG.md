@@ -27,9 +27,10 @@ Development milestone on `development/1.2.0` based on verified 1.1.0-dev; immuta
   3,301 ms and sequential QEMU/OVMF before+after pass; exchange conformance FirmwareScope
   0 failures/80 vectors/32 cases and local differential compatible (0 mismatches) against available
   `hardwarescope 0.10.0` SHA-256 `02caed47...` (different build from earlier pinned `762910de...`
-  with 9 external mismatches; HardwareScope not modified); reproducible A/B archive
-  **8,598,117 B** SHA-256 `e7e94341...c77aa` with extracted smoke `ok=true` and packaged
-  binary/supply-chain evaluation metrics reproduced.
+  with 9 external mismatches; HardwareScope not modified); reproducible A/B archive with extracted smoke `ok=true`,
+  packaged `binary-eval`/`supply-chain-eval` metrics reproduced and installed
+  README/CHANGELOG/limitations matching the working tree (exact archive size/SHA-256 recorded in
+  `docs/qualification-1.2.0-dev.md`).
 
 - **Versioned binary features and exact identity:** added `BinaryResearch.{h,cpp}` with
   `firmwarescope.binary-features.v1` feature records, explicit content basis, section hashes and
