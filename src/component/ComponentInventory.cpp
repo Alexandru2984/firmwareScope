@@ -2,6 +2,7 @@
 
 #include "core/Hash.h"
 #include "binary/Binary.h"
+#include "formats/EmbeddedResearch.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -223,6 +224,10 @@ QString cycloneType(const QString &componentType)
     if (componentType == QStringLiteral("driver"))
         return QStringLiteral("device");
     if (componentType == QStringLiteral("reference"))
+        return QStringLiteral("application");
+    if (componentType == QStringLiteral("firmware_region"))
+        return QStringLiteral("firmware");
+    if (componentType == QStringLiteral("executable"))
         return QStringLiteral("application");
     if (componentType == QStringLiteral("unknown"))
         return QStringLiteral("file");
@@ -666,7 +671,7 @@ QJsonObject componentInventorySummaryJson(const ComponentInventoryResult &result
 
 ComponentInventoryResult analyzeEmbeddedComponents(const EmbeddedAnalysisResult &analysis,
                                                    const EmbeddedComponentOptions &options, const CancellationToken &token,
-                                                   const ProgressFn &progress)
+                                                   const ProgressFn &progress, const EmbeddedResearchResult *research)
 {
     ComponentInventoryResult result;
     QVector<RefEntry> entries;
@@ -723,6 +728,146 @@ ComponentInventoryResult analyzeEmbeddedComponents(const EmbeddedAnalysisResult 
         addText(f.path, f.evidenceLines.join(QLatin1Char('\n')), f.nodeIndex, trComp("Startup script static text evidence"));
     for (const EmbeddedTextFinding &f : analysis.webAssets)
         addText(f.path, f.evidenceLines.join(QLatin1Char('\n')), f.nodeIndex, trComp("Web asset static text evidence"));
+    int researchEvidenceCount = 0;
+    if (research && research->ok) {
+        auto addResearchText = [&](const QString &path, const QString &text, int nodeIndex, const QString &provenance) {
+            if (researchEvidenceCount >= 2500 || textEvidence.size() >= 4000)
+                return;
+            addText(path, text, nodeIndex, provenance);
+            ++researchEvidenceCount;
+        };
+        for (const ArtifactRecord &a : research->artifacts.mid(0, 1200)) {
+            if (a.size == 0 && a.formatKey.isEmpty())
+                continue;
+            const QString path = a.path.isEmpty() ? a.name : a.path;
+            QStringList parts;
+            parts << trComp("Embedded research artifact: kind=%1; format=%2; size=%3; derived=%4; confidence=%5; evidence=%6; provenance=%7; sha256=%8")
+                         .arg(a.kind, a.formatKey)
+                         .arg(a.size)
+                         .arg(a.derived ? QStringLiteral("yes") : QStringLiteral("no"), a.confidence, a.evidence.left(500), a.provenance.left(500), a.sha256);
+            for (auto it = a.attributes.constBegin(); it != a.attributes.constEnd() && parts.size() < 10; ++it) {
+                const QString key = it.key();
+                const QString value = it.value().toString();
+                if (!value.isEmpty() && value.size() <= 200)
+                    parts << QStringLiteral("%1=%2").arg(key.left(80), value.left(200));
+            }
+            addResearchText(path.left(1024), parts.join(QStringLiteral(" | ")).left(1800), a.embeddedNodeIndex,
+                            trComp("Bounded embedded research artifact %1 (format %2)").arg(a.id.left(120), a.formatKey).left(400));
+        }
+        for (const ExecutableResearchRecord &ex : research->executables.mid(0, 600)) {
+            const ExecutableInfo &e = ex.info;
+            QStringList parts;
+            parts << trComp("Embedded executable metadata: format=%1; formatKey=%2; arch=%3; archKey=%4; bits=%5; endianness=%6; entryPoint=0x%7; abi=%8; compilerComment=%9; buildId=%10; needed=%11; touches=%12; sections=%13; segments=%14; warnings=%15")
+                         .arg(e.format, e.formatKey, e.arch, ex.archKey)
+                         .arg(e.bits)
+                         .arg(e.endianness, QStringLiteral("%1").arg(e.entryPoint, 0, 16), ex.abiLabel, ex.compilerComment.left(240), ex.buildId.left(160),
+                              ex.needed.join(QStringLiteral(",")).left(400))
+                         .arg(ex.sha256, ex.info.sections.size())
+                         .arg(e.segments.size())
+                         .arg(ex.warnings.join(QStringLiteral(" | ")).left(300));
+            addResearchText(ex.path.left(1024), parts.join(QStringLiteral(" | ")).left(1800), -1,
+                            trComp("Static executable header/section metadata node for '%1'; never executed or loaded").arg(ex.path.left(200)).left(400));
+        }
+        for (const DeviceTreeDocument &dt : research->deviceTrees.mid(0, 24)) {
+            const QString treePath = trComp("device-tree");
+            for (const DtNode &n : dt.nodes) {
+                if (researchEvidenceCount >= 2500)
+                    break;
+                QStringList props;
+                props << trComp("Device-tree node: path=%1; compatible=%2; model=%3; deviceType=%4; phandle=%5; properties=%6")
+                             .arg(n.path.left(240), n.compatible.join(QStringLiteral(",")).left(300), n.model.left(160), n.deviceType.left(80),
+                                  n.phandle ? QStringLiteral("0x%1").arg(*n.phandle, 0, 16) : QString());
+                QStringList propPairs;
+                for (const DtProperty &p : n.properties) {
+                    propPairs << p.name + QLatin1Char('=') + p.valueSummary.left(160);
+                    if (propPairs.size() >= 24 || propPairs.join(QStringLiteral("; ")).size() > 1200)
+                        break;
+                }
+                props << propPairs.join(QStringLiteral("; "));
+                addResearchText(n.path.isEmpty() ? treePath : n.path.left(1024), props.join(QStringLiteral(" | ")).left(1800), -1,
+                                trComp("Device-tree static declaration resolved from bounded FDT blob; no runtime behavior implied").left(400));
+            }
+        }
+        for (int ii = 0; ii < research->intelDescriptors.size(); ++ii) {
+            const IntelDescriptorInfo &ifd = research->intelDescriptors.at(ii);
+            for (const IntelFlashRegion &r : ifd.regions) {
+                if (!r.used)
+                    continue;
+                addResearchText(QStringLiteral("ifd/%1").arg(r.key),
+                                trComp("Intel flash descriptor region: index=%1; key=%2; name=%3; flreg=0x%4; base=0x%5; rawLimit=0x%6; rawSize=0x%7; present=%8; supported=%9")
+                                    .arg(r.index)
+                                    .arg(r.key, r.name, QStringLiteral("%1").arg(r.flreg, 8, 16, QLatin1Char('0')), QStringLiteral("%1").arg(r.base, 0, 16),
+                                         QStringLiteral("%1").arg(r.rawLimit, 0, 16), QString::number(r.rawSize), r.presentInImage ? QStringLiteral("yes") : QStringLiteral("no"),
+                                         r.supported ? QStringLiteral("yes") : QStringLiteral("no")),
+                                -1, trComp("Intel IFD FLMAP/FLREG metadata descriptor %1").arg(ii));
+            }
+        }
+        for (int ii = 0; ii < research->cbfsImages.size(); ++ii) {
+            const CbfsInfo &c = research->cbfsImages.at(ii);
+            for (const CbfsFileEntry &f : c.files) {
+                if (f.emptyEntry)
+                    continue;
+                addResearchText(QStringLiteral("cbfs/%1").arg(f.name.left(240)),
+                                trComp("CBFS file entry: name=%1; type=%2; typeId=0x%3; length=%4; compression=%5; decompressedSize=%6; stageLoad=0x%7; entryOffset=0x%8; memoryLength=%9; attributes=%10")
+                                    .arg(f.name.left(240), f.typeName, QStringLiteral("%1").arg(f.type, 0, 16))
+                                    .arg(f.dataLength)
+                                    .arg(f.compressionName.isEmpty() ? QStringLiteral("none") : f.compressionName)
+                                    .arg(f.decompressedSize)
+                                    .arg(QStringLiteral("%1").arg(f.loadAddress, 0, 16), QStringLiteral("%1").arg(f.entryOffset, 0, 16))
+                                    .arg(f.memoryLength)
+                                    .arg(f.attributes.size()),
+                                -1, trComp("coreboot CBFS LARCHIVE metadata descriptor %1 at 0x%2").arg(ii).arg(f.headerOffset, 0, 16));
+            }
+        }
+        for (int ii = 0; ii < research->partitionTables.size(); ++ii) {
+            const PartitionTableInfo &t = research->partitionTables.at(ii);
+            for (const PartitionEntry &p : t.partitions) {
+                if (!p.used)
+                    continue;
+                addResearchText(QStringLiteral("partition%1").arg(p.index + 1),
+                                trComp("Partition entry: scheme=%1; index=%2; name=%3; startLba=%4; sectorCount=%5; byteOffset=0x%6; byteLength=%7; mbrType=0x%8; typeGuid=%9; uniqueGuid=%10; inBounds=%11; truncated=%12")
+                                    .arg(p.scheme)
+                                    .arg(p.index)
+                                    .arg(p.name.left(160))
+                                    .arg(p.startLba)
+                                    .arg(p.sectorCount)
+                                    .arg(QStringLiteral("%1").arg(p.byteOffset, 0, 16))
+                                    .arg(p.byteLength)
+                                    .arg(QStringLiteral("%1").arg(p.mbrType, 2, 16, QLatin1Char('0')), p.typeGuid, p.uniqueGuid,
+                                         p.inBounds ? QStringLiteral("yes") : QStringLiteral("no"), p.truncated ? QStringLiteral("yes") : QStringLiteral("no")),
+                                -1, trComp("Partition table metadata descriptor %1 (scheme %2)").arg(ii).arg(t.scheme));
+            }
+        }
+        for (int ii = 0; ii < research->uImages.size(); ++ii) {
+            const UImageInfo &u = research->uImages.at(ii);
+            addResearchText(QStringLiteral("uimage"),
+                            trComp("U-Boot legacy uImage: name=%1; type=%2; os=%3; arch=%4; compression=%5; dataSize=%6; loadAddress=0x%7; entryPoint=0x%8; headerCrcValid=%9; dataCrcValid=%10")
+                                .arg(u.name.left(240), u.typeName, u.osName, u.archName, u.compressionName)
+                                .arg(u.dataSize)
+                                .arg(QStringLiteral("%1").arg(u.loadAddress, 0, 16), QStringLiteral("%1").arg(u.entryPoint, 0, 16),
+                                     u.headerCrcValid ? QStringLiteral("yes") : QStringLiteral("no"), u.dataCrcValid ? QStringLiteral("yes") : QStringLiteral("no")),
+                            -1, trComp("U-Boot legacy image header metadata descriptor %1").arg(ii));
+        }
+        for (int ii = 0; ii < research->fitImages.size(); ++ii) {
+            const FitInfo &fit = research->fitImages.at(ii);
+            for (const FitImageEntry &im : fit.images) {
+                addResearchText(im.path.left(1024),
+                                trComp("FIT image node: name=%1; type=%2; arch=%3; os=%4; compression=%5; dataResolved=%6; dataOffset=%7; dataSize=%8; load=%9; entry=%10; hashes=%11; signatures=%12; signature verification not performed")
+                                    .arg(im.name.left(200), im.type, im.arch, im.os, im.compression, im.dataResolved ? QStringLiteral("yes") : QStringLiteral("no"))
+                                    .arg(im.dataOffset)
+                                    .arg(im.dataSize)
+                                    .arg(im.loadAddress, im.entryPoint)
+                                    .arg(im.hashes.size())
+                                    .arg(im.signatures.size()),
+                                -1, trComp("FIT declared image metadata %1; payload/hash observations are bounded static evidence").arg(ii));
+            }
+            for (const FitConfigEntry &cfg : fit.configurations)
+                addResearchText(cfg.path.left(1024),
+                                trComp("FIT configuration: name=%1; kernel=%2; fdt=%3; ramdisk=%4; loadables=%5; signature verification not performed")
+                                    .arg(cfg.name.left(160), cfg.kernel.left(120), cfg.fdt.left(120), cfg.ramdisk.left(120), cfg.loadables.left(160)),
+                                -1, trComp("FIT declared configuration metadata %1").arg(ii));
+        }
+    }
     struct ExecRef {
         const EmbeddedExecutable *exe = nullptr;
         QString kind;
@@ -741,6 +886,280 @@ ComponentInventoryResult analyzeEmbeddedComponents(const EmbeddedAnalysisResult 
                          .arg(textEvidence.size());
     const int maxComp = std::clamp(options.maxComponents <= 0 ? 256 : options.maxComponents, 1, 256);
     const int maxEv = std::clamp(options.maxEvidencePerComponent <= 0 ? 12 : options.maxEvidencePerComponent, 1, 48);
+    int researchStructuralCount = 0;
+    if (research && research->ok) {
+        auto addStructural = [&](const QString &id, const QString &name, const QString &vendor, const QString &componentType,
+                                 const QString &state, const QString &confidence, const QStringList &evidenceTexts,
+                                 const QString &path, uint64_t offset, const QString &provenance, const QString &evidenceKind,
+                                 const QStringList &extraPaths = {}, const QStringList &conflicts = {}) {
+            if (result.components.size() >= maxComp || evidenceTexts.isEmpty()) {
+                if (result.components.size() >= maxComp && researchStructuralCount == 0)
+                    result.warnings.append(trComp("New-format structural component evidence was truncated at the %1-entry inventory bound.").arg(maxComp));
+                return;
+            }
+            ComponentFinding f;
+            f.id = id;
+            f.name = name.left(200);
+            f.vendor = vendor;
+            f.componentType = componentType;
+            f.identificationState = state;
+            f.confidence = confidence;
+            f.versionConfidence = QStringLiteral("unknown");
+            f.source = QStringLiteral("structural-research");
+            f.provenanceSummary = trComp("%1 structural evidence item(s); static research model only; version/use not inferred")
+                                      .arg(evidenceTexts.size());
+            for (int e = 0; e < evidenceTexts.size() && f.evidenceDetails.size() < maxEv; ++e) {
+                ComponentEvidence ev;
+                ev.kind = evidenceKind;
+                ev.detail = evidenceTexts.at(e).left(600);
+                ev.offset = offset;
+                ev.provenance = provenance.left(400);
+                ev.path = path.left(1024);
+                ev.confidence = confidence;
+                ev.evidenceId = QStringLiteral("research:%1:%2").arg(id.left(120)).arg(e + 1);
+                f.evidenceDetails.append(ev);
+                f.evidence.append(ev.detail.left(400));
+                if (!f.evidenceIds.contains(ev.evidenceId))
+                    f.evidenceIds.append(ev.evidenceId);
+            }
+            if (!path.isEmpty())
+                f.sourcePaths.append(path.left(1024));
+            for (const QString &p : extraPaths)
+                if (!p.isEmpty() && f.sourcePaths.size() < 16 && !f.sourcePaths.contains(p.left(1024)))
+                    f.sourcePaths.append(p.left(1024));
+            f.conflicts = conflicts;
+            f.conflictDetected = !conflicts.isEmpty();
+            if (state == QStringLiteral("confirmed_present"))
+                ++result.confirmedCount;
+            else if (state == QStringLiteral("probable_identification"))
+                ++result.probableCount;
+            else if (state == QStringLiteral("referenced_only"))
+                ++result.referencedCount;
+            else
+                ++result.unknownCount;
+            ++result.unknownVersionCount;
+            result.components.push_back(std::move(f));
+            ++researchStructuralCount;
+        };
+
+        for (int ii = 0; ii < research->intelDescriptors.size(); ++ii) {
+            const IntelDescriptorInfo &ifd = research->intelDescriptors.at(ii);
+            for (const IntelFlashRegion &r : ifd.regions) {
+                if (!r.used)
+                    continue;
+                const bool present = r.presentInImage && r.supported && r.accessibleSize > 0;
+                QString type = QStringLiteral("firmware_region");
+                if (r.index == 1 || r.index == 6)
+                    type = QStringLiteral("vendor_bios");
+                else if (r.index == 0 || r.index == 2 || r.index == 10)
+                    type = QStringLiteral("firmware_framework");
+                addStructural(QStringLiteral("intel-ifd-region-%1-%2").arg(ii).arg(r.key),
+                              trComp("Intel IFD region: %1").arg(r.name), QStringLiteral("Intel"), type,
+                              present ? QStringLiteral("confirmed_present") : QStringLiteral("probable_identification"),
+                              present ? QStringLiteral("confirmed") : QStringLiteral("probable"),
+                              QStringList{trComp("Intel flash descriptor FLREG%1 declares key '%2' base 0x%3 limit 0x%4 size %5; present in bounded image=%6; accessible bytes=%7%8")
+                                              .arg(r.index)
+                                              .arg(r.key, QStringLiteral("%1").arg(r.base, 0, 16), QStringLiteral("%1").arg(r.rawLimit, 0, 16))
+                                              .arg(r.rawSize)
+                                              .arg(present ? QStringLiteral("yes") : QStringLiteral("no"))
+                                              .arg(r.accessibleSize)
+                                              .arg(r.warnings.isEmpty() ? QString() : QStringLiteral(" | ") + r.warnings.join(QStringLiteral(" | ")).left(200))},
+                              QStringLiteral("ifd/%1").arg(r.key), r.base,
+                              trComp("Intel flash descriptor metadata; region geometry only, no vendor policy/lock interpretation").left(400),
+                              QStringLiteral("ifd_region"));
+            }
+        }
+        for (int ii = 0; ii < research->cbfsImages.size(); ++ii) {
+            const CbfsInfo &c = research->cbfsImages.at(ii);
+            for (const CbfsFileEntry &f : c.files) {
+                if (f.emptyEntry)
+                    continue;
+                QString type = QStringLiteral("firmware_region");
+                if (f.type == 0x01 || f.type == 0x10 || f.type == 0x11)
+                    type = QStringLiteral("bootloader");
+                else if (f.type == 0x60 || f.type == 0x61 || f.type == 0x62 || f.type == 0x53 || f.type == 0x54)
+                    type = QStringLiteral("firmware_framework");
+                const bool present = f.supported && !c.truncated && f.dataLength > 0;
+                addStructural(QStringLiteral("cbfs-file-%1-%2").arg(ii).arg(f.index),
+                              trComp("CBFS file: %1").arg(f.name.left(160)), QString(), type,
+                              present ? QStringLiteral("confirmed_present") : QStringLiteral("probable_identification"),
+                              present ? QStringLiteral("confirmed") : QStringLiteral("probable"),
+                              QStringList{trComp("CBFS LARCHIVE entry '%1' type %2 (id 0x%3) length %4 compression %5; stage header=%6 load 0x%7 entryOffset 0x%8 memlen %9; attributes=%10; static metadata only, compressed/hash content not verified here")
+                                              .arg(f.name.left(240), f.typeName, QStringLiteral("%1").arg(f.type, 0, 16))
+                                              .arg(f.dataLength)
+                                              .arg(f.compressionName.isEmpty() ? QStringLiteral("none") : f.compressionName,
+                                                   f.hasStageHeader ? QStringLiteral("yes") : QStringLiteral("no"), QStringLiteral("%1").arg(f.loadAddress, 0, 16),
+                                                   QStringLiteral("%1").arg(f.entryOffset, 0, 16))
+                                              .arg(f.memoryLength)
+                                              .arg(f.attributes.size())},
+                              QStringLiteral("cbfs/%1").arg(f.name.left(240)), f.dataOffset,
+                              trComp("coreboot CBFS header at 0x%1 inside bounded view").arg(f.headerOffset, 0, 16).left(400),
+                              QStringLiteral("cbfs_file"));
+            }
+        }
+        for (int ii = 0; ii < research->partitionTables.size(); ++ii) {
+            const PartitionTableInfo &t = research->partitionTables.at(ii);
+            for (const PartitionEntry &p : t.partitions) {
+                if (!p.used)
+                    continue;
+                addStructural(QStringLiteral("partition-%1-%2-%3").arg(t.scheme).arg(ii).arg(p.index),
+                              trComp("Partition (%1): %2").arg(t.scheme, p.name.isEmpty() ? trComp("entry %1").arg(p.index + 1) : p.name).left(180),
+                              QString(), QStringLiteral("firmware_region"),
+                              p.inBounds ? QStringLiteral("confirmed_present") : QStringLiteral("probable_identification"),
+                              p.inBounds ? QStringLiteral("confirmed") : QStringLiteral("probable"),
+                              QStringList{trComp("Partition entry name=%1 scheme=%2 index=%3 startLBA=%4 sectors=%5 bytes=%6; MBR type=0x%7; GPT type=%8 unique=%9; in bounds=%10; truncated=%11%12")
+                                              .arg(p.name.left(160), p.scheme)
+                                              .arg(p.index)
+                                              .arg(p.startLba)
+                                              .arg(p.sectorCount)
+                                              .arg(p.byteLength)
+                                              .arg(QStringLiteral("%1").arg(p.mbrType, 2, 16, QLatin1Char('0')), p.typeGuid, p.uniqueGuid,
+                                                   p.inBounds ? QStringLiteral("yes") : QStringLiteral("no"), p.truncated ? QStringLiteral("yes") : QStringLiteral("no"),
+                                                   p.warnings.isEmpty() ? QString() : QStringLiteral(" | ") + p.warnings.join(QStringLiteral(" | ")).left(180))},
+                              QStringLiteral("partition%1").arg(p.index + 1), p.byteOffset == kInvalidOffset ? 0 : p.byteOffset,
+                              trComp("Partition table entry metadata (scheme %1); extent only, filesystem not mounted or written").arg(t.scheme).left(400),
+                              QStringLiteral("partition_entry"));
+            }
+        }
+        for (int ii = 0; ii < research->uImages.size(); ++ii) {
+            const UImageInfo &u = research->uImages.at(ii);
+            const bool confirmed = u.headerCrcValid && (!u.dataCrcChecked || u.dataCrcValid);
+            addStructural(QStringLiteral("uboot-uimage-%1").arg(ii),
+                          trComp("U-Boot legacy image: %1").arg(u.name.isEmpty() ? trComp("unnamed") : u.name.left(160)),
+                          QString(), QStringLiteral("bootloader"),
+                          confirmed ? QStringLiteral("confirmed_present") : QStringLiteral("probable_identification"),
+                          confirmed ? QStringLiteral("confirmed") : QStringLiteral("probable"),
+                          QStringList{trComp("uImage type=%1 os=%2 arch=%3 compression=%4 dataSize=%5 load=0x%6 entry=0x%7 headerCRC=%8 dataCRC=%9%10")
+                                          .arg(u.typeName, u.osName, u.archName, u.compressionName)
+                                          .arg(u.dataSize)
+                                          .arg(QStringLiteral("%1").arg(u.loadAddress, 0, 16), QStringLiteral("%1").arg(u.entryPoint, 0, 16),
+                                               u.headerCrcValid ? QStringLiteral("valid") : QStringLiteral("mismatch"),
+                                               !u.dataCrcChecked ? QStringLiteral("not checked") : (u.dataCrcValid ? QStringLiteral("valid") : QStringLiteral("mismatch")),
+                                               u.warnings.isEmpty() ? QString() : QStringLiteral(" | ") + u.warnings.join(QStringLiteral(" | ")).left(200))},
+                          QStringLiteral("uimage"), u.headerOffset,
+                          trComp("U-Boot legacy image header/CRC metadata; declared load/entry values are not execution proof").left(400),
+                          QStringLiteral("uboot_uimage"));
+        }
+        for (int ii = 0; ii < research->fitImages.size(); ++ii) {
+            const FitInfo &fit = research->fitImages.at(ii);
+            for (const FitImageEntry &im : fit.images) {
+                const bool present = im.dataResolved && !im.dataTruncated;
+                addStructural(QStringLiteral("fit-image-%1-%2").arg(ii).arg(im.index),
+                              trComp("FIT image: %1").arg(im.name.left(160)), QString(),
+                              im.type == QStringLiteral("kernel") || im.type == QStringLiteral("firmware") ? QStringLiteral("firmware_framework") : QStringLiteral("firmware_region"),
+                              present ? QStringLiteral("confirmed_present") : QStringLiteral("probable_identification"),
+                              present ? QStringLiteral("confirmed") : QStringLiteral("probable"),
+                              QStringList{trComp("FIT image node '%1' type=%2 arch=%3 os=%4 compression=%5 dataResolved=%6 dataOffset=%7 dataSize=%8 load=%9 entry=%10 hashes=%11 (checked=%12 verified=%13) signatureNodes=%14 (not verified)%15")
+                                              .arg(im.name.left(200), im.type, im.arch, im.os, im.compression, im.dataResolved ? QStringLiteral("yes") : QStringLiteral("no"))
+                                              .arg(im.dataOffset)
+                                              .arg(im.dataSize)
+                                              .arg(im.loadAddress, im.entryPoint)
+                                              .arg(im.hashes.size())
+                                              .arg(im.hashes.size())
+                                              .arg(std::count_if(im.hashes.cbegin(), im.hashes.cend(), [](const FitHashInfo &h) { return h.verified; }))
+                                              .arg(im.signatures.size())
+                                              .arg(im.warnings.isEmpty() ? QString() : QStringLiteral(" | ") + im.warnings.join(QStringLiteral(" | ")).left(180))},
+                              im.path.left(1024), im.dataOffset,
+                              trComp("FIT declared metadata and resolved bounded payload; signature nodes are recorded but not cryptographically verified").left(400),
+                              QStringLiteral("fit_image"));
+            }
+            for (const FitConfigEntry &cfg : fit.configurations) {
+                addStructural(QStringLiteral("fit-config-%1-%2").arg(ii).arg(cfg.index),
+                              trComp("FIT configuration: %1").arg(cfg.name.left(160)), QString(), QStringLiteral("firmware_framework"),
+                              QStringLiteral("probable_identification"), QStringLiteral("probable"),
+                              QStringList{trComp("FIT configuration '%1' references kernel='%2' fdt='%3' ramdisk='%4' loadables='%5'; resolved indexes kernel=%6 fdt=%7 ramdisk=%8 loadable=%9; signature nodes=%10 (not verified)%11")
+                                              .arg(cfg.name.left(160), cfg.kernel.left(120), cfg.fdt.left(120), cfg.ramdisk.left(120), cfg.loadables.left(160))
+                                              .arg(cfg.kernelImage)
+                                              .arg(cfg.fdtImage)
+                                              .arg(cfg.ramdiskImage)
+                                              .arg(cfg.loadableImage)
+                                              .arg(cfg.signatures.size())
+                                              .arg(cfg.warnings.isEmpty() ? QString() : QStringLiteral(" | ") + cfg.warnings.join(QStringLiteral(" | ")).left(180))},
+                              cfg.path.left(1024), 0,
+                              trComp("FIT configuration declarations; image references resolved only within the parsed blob").left(400),
+                              QStringLiteral("fit_config"));
+            }
+        }
+        for (int ii = 0; ii < research->deviceTrees.size(); ++ii) {
+            const DeviceTreeDocument &dt = research->deviceTrees.at(ii);
+            QStringList dtDetails;
+            dtDetails << trComp("Device tree: nodes=%1; memory ranges=%2; reserved ranges=%3; bus ranges=%4; interrupts=%5; clock links=%6; phandle references=%7; root compatible=%8; version=%9; truncated=%10")
+                             .arg(dt.nodes.size())
+                             .arg(dt.memoryRanges.size())
+                             .arg(dt.reservedRanges.size())
+                             .arg(dt.busRanges.size())
+                             .arg(dt.interrupts.size())
+                             .arg(dt.clockLinks.size())
+                             .arg(dt.references.size())
+                             .arg(dt.compatible.join(QStringLiteral(",")).left(240))
+                             .arg(dt.version)
+                             .arg(dt.truncated ? QStringLiteral("yes") : QStringLiteral("no"));
+            for (const DtMemoryRange &r : dt.memoryRanges.mid(0, 12))
+                dtDetails << trComp("Declared memory range %1 address=0x%2 size=0x%3").arg(r.path, QStringLiteral("%1").arg(r.address, 0, 16), QStringLiteral("%1").arg(r.size, 0, 16));
+            for (const DtMemoryRange &r : dt.reservedRanges.mid(0, 12))
+                dtDetails << trComp("Declared reserved-memory %1 address=0x%2 size=0x%3 no-map=%4 reusable=%5")
+                                 .arg(r.path, QStringLiteral("%1").arg(r.address, 0, 16), QStringLiteral("%1").arg(r.size, 0, 16),
+                                      r.noMap ? QStringLiteral("yes") : QStringLiteral("no"), r.reusable ? QStringLiteral("yes") : QStringLiteral("no"));
+            const QString treeProvenance = research->deviceTreeArtifacts.value(ii);
+            addStructural(QStringLiteral("device-tree-%1").arg(ii),
+                          trComp("Device tree blob: %1").arg(dt.compatible.isEmpty() ? trComp("tree %1").arg(ii + 1) : dt.compatible.front().left(160)),
+                          QString(), QStringLiteral("firmware_framework"),
+                          dt.truncated ? QStringLiteral("probable_identification") : QStringLiteral("confirmed_present"),
+                          dt.truncated ? QStringLiteral("probable") : QStringLiteral("confirmed"),
+                          dtDetails, QStringLiteral("/"), dt.sourceOffset,
+                          trComp("Flattened device tree static declarations (artifact %1); topology/memory/interrupt/clock interpretation is declarative, not runtime proof")
+                              .arg(treeProvenance.left(120))
+                              .left(400),
+                          QStringLiteral("device_tree"));
+        }
+        // Architecture-aware executable groups: one structural record per observed format/arch/(ABI) group.
+        QHash<QString, QVector<const ExecutableResearchRecord *>> exeGroups;
+        for (const ExecutableResearchRecord &ex : research->executables) {
+            const QString key = ex.info.formatKey + QLatin1Char('|') + ex.archKey + QLatin1Char('|') + ex.abiLabel + QLatin1Char('|') + QString::number(ex.info.bits);
+            exeGroups[key].append(&ex);
+        }
+        QStringList groupKeys = exeGroups.keys();
+        groupKeys.sort();
+        for (const QString &key : groupKeys) {
+            const auto &records = exeGroups.value(key);
+            if (records.isEmpty())
+                continue;
+            const ExecutableResearchRecord &first = *records.front();
+            QStringList details;
+            QStringList extraPaths;
+            const int show = std::min<int>(static_cast<int>(records.size()), 8);
+            for (int i = 0; i < show; ++i) {
+                const ExecutableResearchRecord &ex = *records.at(i);
+                details << trComp("Executable metadata: path=%1; format=%2; arch=%3 (%4); bits=%5; endianness=%6; entry=0x%7; abi=%8; compiler=%9; buildId=%10; sha256=%11; segments=%12; sections=%13; imports=%14; exports=%15; Ghidra hint=%16/%17")
+                               .arg(ex.path.left(240), ex.info.format, ex.info.arch, ex.archKey)
+                               .arg(ex.info.bits)
+                               .arg(ex.info.endianness, QStringLiteral("%1").arg(ex.info.entryPoint, 0, 16), ex.abiLabel, ex.compilerComment.left(160), ex.buildId.left(120), ex.sha256)
+                               .arg(ex.info.segments.size())
+                               .arg(ex.info.sections.size())
+                               .arg(ex.info.imports.size())
+                               .arg(ex.info.exports.size())
+                               .arg(ex.ghidraLanguageHint, ex.ghidraCompilerHint);
+                extraPaths << ex.path;
+            }
+            if (records.size() > show)
+                details << trComp("%1 additional executable record(s) in this architecture group were not listed in evidence details.").arg(records.size() - show);
+            const bool confirmed = first.architectureConfirmed && records.front()->info.valid;
+            const QByteArray keyBytes = key.toUtf8();
+            addStructural(QStringLiteral("executable-group-%1").arg(sha1Hex(Bytes(reinterpret_cast<const uint8_t *>(keyBytes.constData()), static_cast<size_t>(keyBytes.size()))).left(16)),
+                          trComp("Executable metadata group: %1 %2 (%3-bit)").arg(first.info.format, first.info.arch).arg(first.info.bits),
+                          QString(), QStringLiteral("executable"),
+                          confirmed ? QStringLiteral("confirmed_present") : QStringLiteral("probable_identification"),
+                          confirmed ? QStringLiteral("confirmed") : QStringLiteral("probable"),
+                          details, first.path, 0,
+                          trComp("Static executable header/section metadata only; never executed or loaded; architecture/ABI/Ghidra hints are advisory").left(400),
+                          QStringLiteral("executable_architecture"), extraPaths);
+        }
+        if (researchStructuralCount > 0) {
+            result.summary += trComp("; %1 new-format structural component record(s) and %2 research evidence text record(s) were integrated with provenance (static metadata only)")
+                                  .arg(researchStructuralCount)
+                                  .arg(researchEvidenceCount);
+        }
+    }
     int processed = 0;
     try {
         for (const RefEntry &entry : entries) {

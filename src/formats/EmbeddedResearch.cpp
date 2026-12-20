@@ -155,14 +155,13 @@ PayloadView payloadForNode(const EmbeddedNode &node, std::shared_ptr<const ByteS
         view.error = trEr("Embedded node has no readable content.");
         return view;
     }
-    if (node.size > maxBytes) {
-        view.error = trEr("Embedded node size %1 exceeds the semantic parse bound %2.").arg(node.size).arg(maxBytes);
-        return view;
-    }
     if (node.size == 0) {
         view.error = trEr("Embedded node is empty.");
         return view;
     }
+    // Direct physical slices are parsed through the original immutable byte source without
+    // copying the whole node into memory. Structural parsers (MBR/GPT, IFD, CBFS) validate
+    // their own bounded header tables and do not require loading the entire image.
     if (!node.derived && node.directSourceMapping && node.originalOffset != kInvalidOffset && original &&
         original->inRange(node.originalOffset, node.size)) {
         view.available = true;
@@ -171,6 +170,10 @@ PayloadView payloadForNode(const EmbeddedNode &node, std::shared_ptr<const ByteS
         view.source = original.get();
         view.offset = node.originalOffset;
         view.availableBytes = node.size;
+        return view;
+    }
+    if (node.size > maxBytes) {
+        view.error = trEr("Embedded node size %1 exceeds the semantic parse bound %2.").arg(node.size).arg(maxBytes);
         return view;
     }
     QString err;
@@ -699,7 +702,10 @@ EmbeddedResearchResult analyzeEmbeddedResearch(std::shared_ptr<const ByteSource>
                                 out.truncated = true;
                                 addWarningLimited(out.warnings, 1024, trEr("FIT model bound reached; additional FIT metadata was not summarized."));
                             } else {
-                                FitInfo fit = parseFitImage(stored, pv.availableBytes, pv.source, token);
+                                const uint64_t fitAvailable = pv.usedOriginal && pv.source && pv.source->size() >= pv.offset
+                                                                  ? pv.source->size() - pv.offset
+                                                                  : pv.availableBytes;
+                                FitInfo fit = parseFitImage(stored, std::max(pv.availableBytes, fitAvailable), pv.source, token);
                                 if (fit.ok) {
                                     for (const QString &w : fit.warnings)
                                         addWarningLimited(out.warnings, 1024, w);

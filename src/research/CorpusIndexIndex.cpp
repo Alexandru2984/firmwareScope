@@ -10,6 +10,7 @@
 #include "firmware/DependencyAnalysis.h"
 #include "firmware/FirmwareParser.h"
 #include "formats/EmbeddedFirmware.h"
+#include "formats/EmbeddedResearch.h"
 #include "security/SecurityInventory.h"
 
 #include <QCoreApplication>
@@ -936,9 +937,16 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
                     progress(42, 100);
                 for (const EmbeddedNode &node : embedded.nodes) {
                     token.throwIfCancelled();
+                    const bool researchStructuralNode =
+                        node.kind == EmbeddedNodeKind::Partition ||
+                        node.formatId.startsWith(QStringLiteral("flash.")) ||
+                        node.formatId.startsWith(QStringLiteral("partition.")) ||
+                        node.formatId == QStringLiteral("container.fit") || node.formatId == QStringLiteral("firmware.fdt") ||
+                        node.formatId.startsWith(QStringLiteral("fit.")) || node.formatId == QStringLiteral("container.uimage");
                     if (node.kind != EmbeddedNodeKind::File && node.kind != EmbeddedNodeKind::Kernel &&
                         node.kind != EmbeddedNodeKind::Symlink && node.kind != EmbeddedNodeKind::Hardlink &&
-                        node.kind != EmbeddedNodeKind::Certificate && node.kind != EmbeddedNodeKind::FilesystemImage)
+                        node.kind != EmbeddedNodeKind::Certificate && node.kind != EmbeddedNodeKind::FilesystemImage &&
+                        !researchStructuralNode)
                         continue;
                     const int fsIdx = [&]() {
                         int p = node.parent;
@@ -962,6 +970,7 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
                     QString nodeSha = node.sha256;
                     QJsonObject extra;
                     extra.insert(QStringLiteral("embeddedKind"), embeddedNodeKindKey(node.kind));
+                    extra.insert(QStringLiteral("embeddedFormat"), node.formatId.left(120));
                     extra.insert(QStringLiteral("fileType"), node.fileType.left(100));
                     extra.insert(QStringLiteral("mode"), QStringLiteral("0%1").arg(node.mode, 7, 8, QLatin1Char('0')));
                     extra.insert(QStringLiteral("uid"), static_cast<int>(node.uid));
@@ -997,6 +1006,21 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
                         kind = QStringLiteral("embedded.hardlink");
                     } else if (node.kind == EmbeddedNodeKind::FilesystemImage) {
                         kind = QStringLiteral("embedded.filesystem_image");
+                    } else if (node.kind == EmbeddedNodeKind::Partition) {
+                        kind = QStringLiteral("embedded.partition");
+                    } else if (node.formatId == QStringLiteral("flash.intel-ifd") || node.formatId == QStringLiteral("flash.intel-region")) {
+                        kind = node.formatId == QStringLiteral("flash.intel-ifd") ? QStringLiteral("embedded.ifd") : QStringLiteral("embedded.ifd_region");
+                    } else if (node.formatId == QStringLiteral("flash.cbfs") || node.formatId == QStringLiteral("flash.cbfs-file")) {
+                        kind = node.formatId == QStringLiteral("flash.cbfs") ? QStringLiteral("embedded.cbfs") : QStringLiteral("embedded.cbfs_file");
+                    } else if (node.formatId == QStringLiteral("firmware.fdt") || node.formatId.startsWith(QStringLiteral("fit.image")) ||
+                               node.formatId.startsWith(QStringLiteral("fit.config"))) {
+                        kind = QStringLiteral("embedded.device_tree");
+                    } else if (node.formatId == QStringLiteral("container.fit") || node.formatId == QStringLiteral("fit.decoded")) {
+                        kind = QStringLiteral("embedded.fit");
+                    } else if (node.formatId == QStringLiteral("container.uimage")) {
+                        kind = QStringLiteral("embedded.uimage");
+                    } else if (node.formatId.startsWith(QStringLiteral("flash.")) || node.formatId.startsWith(QStringLiteral("partition."))) {
+                        kind = QStringLiteral("embedded.partition");
                     } else if (node.content) {
                         const uint64_t size = node.content->size;
                         if (nodeSha.isEmpty() && size > 0) {
@@ -1149,7 +1173,30 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
                         if (options.includeComponents) {
                             EmbeddedComponentOptions copts;
                             copts.maxComponents = 256;
-                            const ComponentInventoryResult embeddedComponents = analyzeEmbeddedComponents(embeddedAnalysis, copts, token);
+                            EmbeddedResearchOptions ropts;
+                            ropts.probe = eopts;
+                            const EmbeddedResearchResult research = analyzeEmbeddedResearch(source, ropts, token);
+                            const ComponentInventoryResult embeddedComponents =
+                                analyzeEmbeddedComponents(embeddedAnalysis, copts, token, {}, research.ok ? &research : nullptr);
+                            if (research.ok) {
+                                analyses.insert(QStringLiteral("embedded.research"), QJsonObject{
+                                                                                         {QStringLiteral("ok"), research.ok},
+                                                                                         {QStringLiteral("formatKey"), research.formatKey.left(120)},
+                                                                                         {QStringLiteral("summary"), research.summary.left(1000)},
+                                                                                         {QStringLiteral("artifactCount"), static_cast<int>(research.artifacts.size())},
+                                                                                         {QStringLiteral("addressRangeCount"), static_cast<int>(research.addressRanges.size())},
+                                                                                         {QStringLiteral("deviceTreeCount"), static_cast<int>(research.deviceTrees.size())},
+                                                                                         {QStringLiteral("ifdCount"), static_cast<int>(research.intelDescriptors.size())},
+                                                                                         {QStringLiteral("cbfsCount"), static_cast<int>(research.cbfsImages.size())},
+                                                                                         {QStringLiteral("partitionTableCount"), static_cast<int>(research.partitionTables.size())},
+                                                                                         {QStringLiteral("uImageCount"), static_cast<int>(research.uImages.size())},
+                                                                                         {QStringLiteral("fitCount"), static_cast<int>(research.fitImages.size())},
+                                                                                         {QStringLiteral("executableCount"), static_cast<int>(research.executables.size())},
+                                                                                         {QStringLiteral("bootComponentCount"), static_cast<int>(research.bootComponents.size())},
+                                                                                         {QStringLiteral("bootRelationshipCount"), static_cast<int>(research.bootRelationships.size())},
+                                                                                         {QStringLiteral("truncated"), research.truncated},
+                                                                                     });
+                            }
                             if (embeddedComponents.ok) {
                                 for (const ComponentFinding &c : embeddedComponents.components) {
                                     if (components.size() >= options.maxArtifacts * 2)

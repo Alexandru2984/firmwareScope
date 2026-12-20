@@ -723,12 +723,11 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
                                    probe.id, probe.evidence, view.provenance, view, 0, total);
     if (idx < 0)
         return false;
-    EmbeddedNode &node = ctx.result->nodes[static_cast<size_t>(idx)];
     for (auto it = probe.details.constBegin(); it != probe.details.constEnd(); ++it)
-        node.attributes.insert(it.key(), it.value());
+        ctx.result->nodes[static_cast<size_t>(idx)].attributes.insert(it.key(), it.value());
     const bool dataCrcOk = probe.details.value(QStringLiteral("dataCrcValid"), true).toBool();
     if (!dataCrcOk) {
-        node.warnings.append(trEmbedded("uImage payload CRC-32 mismatch; data is retained as malformed/untrusted evidence."));
+        ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("uImage payload CRC-32 mismatch; data is retained as malformed/untrusted evidence."));
         ctx.warn(trEmbedded("uImage at %1 has a payload CRC-32 mismatch; data is retained as probable/malformed evidence.")
                      .arg(formatOffset(originalOffsetFor(view, 0))));
     }
@@ -756,7 +755,7 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
             uint64_t remaining = payloadSize - tableBytes;
             for (int i = 0; i < sizes.size(); ++i) {
                 if (sizes[static_cast<size_t>(i)] == 0 || sizes[static_cast<size_t>(i)] > remaining) {
-                    node.warnings.append(trEmbedded("uImage multi-file size table entry %1 exceeds bounded payload; remaining images were not parsed.").arg(i));
+                    ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("uImage multi-file size table entry %1 exceeds bounded payload; remaining images were not parsed.").arg(i));
                     break;
                 }
                 const SourceView part = sliceView(view, dataRel, sizes[static_cast<size_t>(i)],
@@ -781,7 +780,7 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
             }
             return true;
         }
-        node.warnings.append(trEmbedded("uImage multi-file table is invalid or empty; scanning payload for nested structures instead."));
+        ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("uImage multi-file table is invalid or empty; scanning payload for nested structures instead."));
     }
     const uint64_t dataRel = 64;
     const uint64_t dataLen = payloadSize;
@@ -793,9 +792,9 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
     ProbeHit directPayload = probeFormatAt(*view.source, dataRel, *ctx.limits, *ctx.token, false);
     if (directPayload.valid && !isCompressedWrapperFormat(directPayload.format) && directPayload.format != EmbeddedFormat::RawContainer) {
         if (comp != 0)
-            node.warnings.append(trEmbedded("uImage header compression id %1 conflicts with payload format %2; nested payload was parsed structurally as uncompressed data.")
-                                     .arg(comp)
-                                     .arg(directPayload.id));
+            ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("uImage header compression id %1 conflicts with payload format %2; nested payload was parsed structurally as uncompressed data.")
+                                                                            .arg(comp)
+                                                                            .arg(directPayload.id));
         const uint64_t innerLen = directPayload.length > 0 && directPayload.length <= dataLen ? directPayload.length : dataLen;
         const SourceView innerView = sliceView(view, dataRel, dataLen, trEmbedded("%1 payload at %2").arg(name, formatOffset(originalOffsetFor(view, dataRel))));
         if (!parseEmbeddedView(ctx, innerView, idx, depth + 1)) {
@@ -844,11 +843,11 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
         haveKind = true;
     }
     if (!haveKind) {
-        node.warnings.append(trEmbedded("uImage compression id %1 (%2) is not supported by linked decoders; payload retained as raw evidence.")
-                                 .arg(comp)
-                                 .arg(comp == 2 ? QStringLiteral("bzip2") : comp == 4 ? QStringLiteral("lzo")
-                                                                        : comp == 5   ? QStringLiteral("lz4")
-                                                                                      : QStringLiteral("unknown")));
+        ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("uImage compression id %1 (%2) is not supported by linked decoders; payload retained as raw evidence.")
+                                                                        .arg(comp)
+                                                                        .arg(comp == 2 ? QStringLiteral("bzip2") : comp == 4 ? QStringLiteral("lzo")
+                                                                                                               : comp == 5   ? QStringLiteral("lz4")
+                                                                                                                             : QStringLiteral("unknown")));
         const int rawIdx = addContentNode(ctx, idx, EmbeddedNodeKind::File, trEmbedded("uImage compressed payload"), QStringLiteral("payload"),
                                           QStringLiteral("uimage.payload"), trEmbedded("Compressed uImage payload preserved read-only"), view.provenance,
                                           view, dataRel, dataLen);
@@ -858,7 +857,7 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
     bool okRead = false;
     const QByteArray compressed = ctx.readSource(*view.source, dataRel, dataLen, &okRead);
     if (!okRead) {
-        node.warnings.append(trEmbedded("uImage payload could not be read within bounds."));
+        ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("uImage payload could not be read within bounds."));
         return true;
     }
     const uint64_t maxOut = std::min<uint64_t>(ctx.limits->maxSingleDecompressedBytes,
@@ -869,7 +868,7 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
     QString err;
     if (!decompressBounded(kind, Bytes(reinterpret_cast<const uint8_t *>(compressed.constData()), static_cast<size_t>(compressed.size())),
                            decoded, maxOut, static_cast<double>(ctx.limits->maxDecompressionRatio), *ctx.token, &err)) {
-        node.warnings.append(trEmbedded("uImage payload decompression failed: %1").arg(err));
+        ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("uImage payload decompression failed: %1").arg(err));
         ctx.warn(trEmbedded("uImage payload at %1 was not decoded: %2").arg(formatOffset(originalOffsetFor(view, dataRel)), err));
         return true;
     }
@@ -1242,13 +1241,13 @@ bool parseCbfsContainer(ParseContext &ctx, const SourceView &view, int parent, i
     root.attributes.insert(QStringLiteral("fileCount"), info.files.size());
     root.truncated = info.truncated;
     for (const QString &w : info.warnings)
-        if (root.warnings.size() < 64)
-            root.warnings.append(w);
+        if (ctx.result->nodes[static_cast<size_t>(idx)].warnings.size() < 64)
+            ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(w);
     for (const CbfsFileEntry &f : info.files) {
         if (f.emptyEntry)
             continue;
         if (f.dataOffset > view.source->size() || f.dataLength > view.source->size() - f.dataOffset) {
-            root.warnings.append(trEmbedded("CBFS entry '%1' data lies outside the bounded view; only metadata was kept.").arg(f.name.left(120)));
+            ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("CBFS entry '%1' data lies outside the bounded view; only metadata was kept.").arg(f.name.left(120)));
             continue;
         }
         const QString safe = cbfsSafePathComponent(f.name);
@@ -1286,7 +1285,7 @@ bool parseCbfsContainer(ParseContext &ctx, const SourceView &view, int parent, i
         } else if (f.compressionId == 1 || f.compressionId == 3) {
             if (f.dataLength > ctx.limits->maxReadBytes) {
                 fn.warnings.append(trEmbedded("Compressed CBFS file %1 exceeds the bounded read size and was not decoded.").arg(f.name));
-                root.warnings.append(trEmbedded("Compressed CBFS file %1 exceeds the bounded read size and was not decoded.").arg(f.name));
+                ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("Compressed CBFS file %1 exceeds the bounded read size and was not decoded.").arg(f.name));
                 continue;
             }
             bool okRead = false;
@@ -1301,7 +1300,7 @@ bool parseCbfsContainer(ParseContext &ctx, const SourceView &view, int parent, i
             if (!okRead || !decompressBounded(ck, Bytes(reinterpret_cast<const uint8_t *>(compressed.constData()), static_cast<size_t>(compressed.size())),
                                               decoded, maxOut, static_cast<double>(ctx.limits->maxDecompressionRatio), *ctx.token, &err)) {
                 fn.warnings.append(trEmbedded("CBFS compressed file %1 was not decoded: %2").arg(f.name, okRead ? err : trEmbedded("read bound")));
-                root.warnings.append(trEmbedded("CBFS compressed file %1 was not decoded: %2").arg(f.name, okRead ? err : trEmbedded("read bound")));
+                ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("CBFS compressed file %1 was not decoded: %2").arg(f.name, okRead ? err : trEmbedded("read bound")));
                 continue;
             }
             if (!ctx.consumeDecompressed(static_cast<uint64_t>(decoded.size()), f.dataLength, trEmbedded("decoding CBFS file")))
@@ -1320,7 +1319,7 @@ bool parseCbfsContainer(ParseContext &ctx, const SourceView &view, int parent, i
             }
         } else {
             fn.warnings.append(trEmbedded("CBFS compression '%1' is not supported by linked bounded decoders; payload remains raw metadata.").arg(f.compressionName));
-            root.warnings.append(trEmbedded("CBFS file %1 uses unsupported compression '%2'; payload remains raw metadata.").arg(f.name, f.compressionName));
+            ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("CBFS file %1 uses unsupported compression '%2'; payload remains raw metadata.").arg(f.name, f.compressionName));
         }
     }
     return true;

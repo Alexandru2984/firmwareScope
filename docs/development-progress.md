@@ -7,10 +7,16 @@ the first complete embedded research slice: unified bounded artifact/address-spa
 model; strict FDT semantics/comparison; Intel IFD, coreboot CBFS, MBR/GPT, richer U-Boot
 legacy/FIT models; architecture-aware ELF/PE/TE profiles with advisory Ghidra hints; evidence-
 classified boot-chain and platform topology projections; CLI and native QML Layout & Boot Chain
-workspace; additive report/AI/corpus integration; deterministic synthetic fixtures/unit tests,
-extended fuzz seeds/harness and differential validation with local read-only tools. Exchange v1
-semantics and rc.3 canonicalization are unchanged; all prior release gates remain open. Details:
-`docs/embedded-research.md`, `docs/checkpoint.md`, `docs/limitations.md`.
+workspace; additive report/AI/corpus integration; structural component-inventory/SBOM/provenance
+integration for IFD/CBFS/partition/FIT/device-tree/executable groups; deterministic synthetic
+fixtures/unit tests including multi-architecture ELF/PE/TE coverage; extended fuzz seeds/harness
+and differential validation with local read-only tools. Real official OpenWrt 23.05.5 image was
+verified against official checksums and investigated read-only (MBR, research, components, SBOM);
+Romanian catalog is complete at 7,460 messages with newly added strings translated via the local
+loopback model and manually placeholder-checked (native review still pending). Exchange v1
+semantics and rc.3 canonicalization are unchanged; remote CI and prior release gates remain open.
+Details: `docs/embedded-research.md`, `docs/qualification-1.1.0-dev.md`, `docs/checkpoint.md`,
+`docs/limitations.md`.
 
 # Development Progress — FirmwareScope 1.0.0-rc.3
 

@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include "component/ComponentInventory.h"
 #include "core/Cancellation.h"
 #include "core/Hash.h"
 #include "formats/DeviceTree.h"
@@ -9,6 +10,8 @@
 
 #include <QByteArray>
 #include <QCryptographicHash>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -510,6 +513,130 @@ QByteArray makeGptFixture(bool corruptEntryCrc = false)
     writeGptHeader(image, 512, 1, 63, 2, 4, 128, entryCrc);
     writeGptHeader(image, 63 * 512, 63, 1, 2, 4, 128, entryCrc);
     return image;
+}
+
+void putEndian16(QByteArray &out, qsizetype offset, quint16 v, bool big)
+{
+    if (big) {
+        out[offset] = static_cast<char>((v >> 8) & 0xFF);
+        out[offset + 1] = static_cast<char>(v & 0xFF);
+    } else {
+        out[offset] = static_cast<char>(v & 0xFF);
+        out[offset + 1] = static_cast<char>((v >> 8) & 0xFF);
+    }
+}
+
+void putEndian32(QByteArray &out, qsizetype offset, quint32 v, bool big)
+{
+    if (big)
+        putBe32(out, offset, v);
+    else
+        putLe32(out, offset, v);
+}
+
+void putEndian64(QByteArray &out, qsizetype offset, quint64 v, bool big)
+{
+    if (big)
+        putBe64(out, offset, v);
+    else
+        putLe64(out, offset, v);
+}
+
+QByteArray makeElfArch(quint16 machine, bool is64, bool bigEndian, quint64 entry = 0x1000, quint8 osAbi = 3,
+                       quint32 flags = 0)
+{
+    QByteArray out(is64 ? 64 : 52, '\0');
+    out[0] = 0x7F;
+    out[1] = 'E';
+    out[2] = 'L';
+    out[3] = 'F';
+    out[4] = is64 ? 2 : 1;
+    out[5] = bigEndian ? 2 : 1;
+    out[6] = 1;
+    out[7] = static_cast<char>(osAbi);
+    putEndian16(out, 16, 2, bigEndian); // ET_EXEC
+    putEndian16(out, 18, machine, bigEndian);
+    putEndian32(out, 20, 1, bigEndian);
+    if (is64)
+        putEndian64(out, 24, entry, bigEndian);
+    else
+        putEndian32(out, 24, static_cast<quint32>(entry), bigEndian);
+    putEndian32(out, is64 ? 48 : 36, flags, bigEndian);
+    putEndian16(out, is64 ? 52 : 40, is64 ? 64 : 52, bigEndian);
+    putEndian16(out, is64 ? 54 : 42, is64 ? 56 : 32, bigEndian);
+    putEndian16(out, is64 ? 56 : 44, 0, bigEndian); // phnum
+    putEndian16(out, is64 ? 58 : 46, is64 ? 64 : 40, bigEndian);
+    putEndian16(out, is64 ? 60 : 48, 0, bigEndian); // shnum
+    putEndian16(out, is64 ? 62 : 50, 0, bigEndian);
+    return out;
+}
+
+QByteArray makePeArch(quint16 machine, bool is64)
+{
+    QByteArray image(0x220, '\0');
+    image[0] = 'M';
+    image[1] = 'Z';
+    putLe32(image, 0x3C, 0x40);
+    std::memcpy(image.data() + 0x40, "PE\0\0", 4);
+    putLe16(image, 0x44, machine);
+    putLe16(image, 0x46, 1); // one section
+    putLe16(image, 0x54, 0xE0); // optional header size
+    putLe16(image, 0x56, 0x0022);
+    const qsizetype opt = 0x58;
+    putLe16(image, opt, is64 ? 0x20B : 0x10B);
+    putLe32(image, opt + 16, 0x1000); // entry RVA
+    putLe32(image, opt + 20, 0x1000); // base of code
+    if (is64)
+        putLe64(image, opt + 24, 0x140000000ULL);
+    else
+        putLe32(image, opt + 28, 0x00400000u);
+    putLe32(image, opt + 32, 0x1000);
+    putLe32(image, opt + 36, 0x200);
+    putLe32(image, opt + 56, 0x2000);
+    putLe32(image, opt + 60, 0x200);
+    putLe16(image, opt + 68, 2);
+    putLe32(image, opt + (is64 ? 108 : 92), 0); // NumberOfRvaAndSizes
+    const qsizetype sec = opt + 0xE0;
+    std::memcpy(image.data() + sec, ".text\0\0\0", 8);
+    putLe32(image, sec + 8, 0x20);
+    putLe32(image, sec + 12, 0x1000);
+    putLe32(image, sec + 16, 0x20);
+    putLe32(image, sec + 20, 0x200);
+    putLe32(image, sec + 36, 0x60000020u);
+    for (int i = 0; i < 32; ++i)
+        image[0x200 + i] = static_cast<char>(0x90);
+    return image;
+}
+
+QByteArray makeTeArch(quint16 machine)
+{
+    QByteArray image(0x80, '\0');
+    image[0] = 'V';
+    image[1] = 'Z';
+    putLe16(image, 2, machine);
+    image[4] = 1; // one section
+    image[5] = 10; // EFI application subsystem
+    putLe16(image, 6, 40); // StrippedSize
+    putLe32(image, 8, 0x1000);
+    putLe32(image, 12, 0x1000);
+    putLe64(image, 16, 0x140000000ULL);
+    const qsizetype sec = 40;
+    std::memcpy(image.data() + sec, ".text\0\0\0", 8);
+    putLe32(image, sec + 8, 0x20);
+    putLe32(image, sec + 12, 0x1000);
+    putLe32(image, sec + 16, 0x20);
+    putLe32(image, sec + 20, 0x60);
+    putLe32(image, sec + 36, 0x60000020u);
+    for (int i = 0; i < 32; ++i)
+        image[0x60 + i] = static_cast<char>(0xCC);
+    return image;
+}
+
+QByteArray readFixture(const QString &relativePath)
+{
+    QFile f(QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QLatin1Char('/') + relativePath);
+    REQUIRE(f.open(QIODevice::ReadOnly));
+    return f.readAll();
 }
 
 QByteArray makePeFixture()
@@ -1183,6 +1310,342 @@ TEST_CASE("Embedded analysis integrates Intel IFD, CBFS and MBR/GPT regions into
         REQUIRE(r.ok);
         REQUIRE(r.partitionTables.size() == 1);
         REQUIRE(r.partitionTables.front().scheme == QStringLiteral("mbr"));
+    }
+}
+
+TEST_CASE("Architecture-aware executable metadata covers x86/x86-64/ARM/AArch64/MIPS/RISC-V across ELF, PE and TE", "[embedded][research][multiarch]")
+{
+    struct ElfCase {
+        const char *label;
+        quint16 machine;
+        bool is64;
+        bool big;
+        const char *formatKey;
+        const char *format;
+        const char *archKey;
+        const char *arch;
+        const char *ghidra;
+    };
+    const ElfCase elfCases[] = {
+        {"elf-x86", 3, false, false, "elf32", "ELF32", "x86", "x86", "x86:LE:32:default"},
+        {"elf-x86-64", 62, true, false, "elf64", "ELF64", "x64", "x86-64", "x86:LE:64:default"},
+        {"elf-arm-le", 40, false, false, "elf32", "ELF32", "arm", "ARM", "ARM:LE:32:default"},
+        {"elf-arm-be", 40, false, true, "elf32", "ELF32", "arm", "ARM", "ARM:BE:32:default"},
+        {"elf-aarch64", 183, true, false, "elf64", "ELF64", "arm64", "AArch64", "AARCH64:LE:64:v8A"},
+        {"elf-mips32", 8, false, false, "elf32", "ELF32", "mips", "MIPS", "MIPS:LE:32:default"},
+        {"elf-mips64-be", 8, true, true, "elf64", "ELF64", "mips", "MIPS", "MIPS:BE:64:default"},
+        {"elf-riscv32", 243, false, false, "elf32", "ELF32", "riscv32", "RISC-V 32", "RISCV:LE:32:RV32G"},
+        {"elf-riscv64", 243, true, false, "elf64", "ELF64", "riscv64", "RISC-V 64", "RISCV:LE:64:RV64G"},
+    };
+    for (const ElfCase &c : elfCases) {
+        INFO(c.label);
+        const QByteArray bytes = makeElfArch(c.machine, c.is64, c.big, 0x4000 + (c.is64 ? 0x100 : 0), 3);
+        const ExecutableInfo info = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())));
+        REQUIRE(info.valid);
+        REQUIRE(info.formatKey == QString::fromLatin1(c.formatKey));
+        REQUIRE(info.format == QString::fromLatin1(c.format));
+        REQUIRE(info.archKey == QString::fromLatin1(c.archKey));
+        REQUIRE(info.arch == QString::fromLatin1(c.arch));
+        REQUIRE(info.bits == (c.is64 ? 64 : 32));
+        REQUIRE(info.endianness == (c.big ? QStringLiteral("big") : QStringLiteral("little")));
+        REQUIRE(info.entryPoint == 0x4000 + (c.is64 ? 0x100 : 0));
+        REQUIRE(info.elfOsAbi == 3);
+        const ElfMetadata meta = parseElfMetadata(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())));
+        REQUIRE(meta.ok);
+        REQUIRE(meta.bits == (c.is64 ? 64 : 32));
+        REQUIRE(meta.endian == (c.big ? Endian::Big : Endian::Little));
+        const EmbeddedResearchResult research = analyzeEmbeddedResearch(std::make_shared<VectorByteSource>(bytes));
+        REQUIRE(research.ok);
+        REQUIRE(research.executables.size() == 1);
+        const ExecutableResearchRecord &rec = research.executables.front();
+        REQUIRE(rec.architectureConfirmed);
+        REQUIRE(rec.archKey == QString::fromLatin1(c.archKey));
+        REQUIRE(rec.ghidraLanguageHint == QString::fromLatin1(c.ghidra));
+        REQUIRE(rec.abiDeclared);
+        REQUIRE(rec.abiLabel == QStringLiteral("Linux"));
+    }
+
+    struct PeCase {
+        const char *label;
+        quint16 machine;
+        bool is64;
+        const char *formatKey;
+        const char *archKey;
+        const char *arch;
+        const char *ghidra;
+    };
+    const PeCase peCases[] = {
+        {"pe-x86", 0x014C, false, "pe32", "x86", "x86", "x86:LE:32:default"},
+        {"pe-x86-64", 0x8664, true, "pe32plus", "x64", "x86-64", "x86:LE:64:default"},
+        {"pe-arm", 0x01C0, false, "pe32", "arm", "ARM", "ARM:LE:32:default"},
+        {"pe-aarch64", 0xAA64, true, "pe32plus", "arm64", "AArch64", "AARCH64:LE:64:v8A"},
+        {"pe-mips", 0x0166, false, "pe32", "mips", "MIPS", "MIPS:LE:32:default"},
+        {"pe-riscv32", 0x5032, false, "pe32", "riscv32", "RISC-V 32", "RISCV:LE:32:RV32G"},
+        {"pe-riscv64", 0x5064, true, "pe32plus", "riscv64", "RISC-V 64", "RISCV:LE:64:RV64G"},
+    };
+    for (const PeCase &c : peCases) {
+        INFO(c.label);
+        const QByteArray bytes = makePeArch(c.machine, c.is64);
+        const ExecutableInfo info = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())));
+        REQUIRE(info.valid);
+        REQUIRE(info.formatKey == QString::fromLatin1(c.formatKey));
+        REQUIRE(info.archKey == QString::fromLatin1(c.archKey));
+        REQUIRE(info.arch == QString::fromLatin1(c.arch));
+        REQUIRE(info.bits == (c.is64 ? 64 : 32));
+        REQUIRE(info.endianness == QStringLiteral("little"));
+        REQUIRE(info.entryPoint == 0x1000);
+        REQUIRE(info.sections.size() == 1);
+        REQUIRE(info.sections.front().rawSize == 0x20);
+        REQUIRE(info.rvaToOffset(0x1000) == std::optional<uint64_t>(0x200));
+        const EmbeddedResearchResult research = analyzeEmbeddedResearch(std::make_shared<VectorByteSource>(bytes));
+        REQUIRE(research.ok);
+        REQUIRE(research.executables.size() == 1);
+        REQUIRE(research.executables.front().architectureConfirmed);
+        REQUIRE(research.executables.front().ghidraLanguageHint == QString::fromLatin1(c.ghidra));
+    }
+
+    struct TeCase {
+        const char *label;
+        quint16 machine;
+        bool is64;
+        const char *archKey;
+        const char *arch;
+        const char *ghidra;
+    };
+    const TeCase teCases[] = {
+        {"te-x86-64", 0x8664, true, "x64", "x86-64", "x86:LE:64:default"},
+        {"te-arm", 0x01C0, false, "arm", "ARM", "ARM:LE:32:default"},
+        {"te-aarch64", 0xAA64, true, "arm64", "AArch64", "AARCH64:LE:64:v8A"},
+        {"te-riscv64", 0x5064, true, "riscv64", "RISC-V 64", "RISCV:LE:64:RV64G"},
+    };
+    for (const TeCase &c : teCases) {
+        INFO(c.label);
+        const QByteArray bytes = makeTeArch(c.machine);
+        const ExecutableInfo info = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())));
+        REQUIRE(info.valid);
+        REQUIRE(info.formatKey == QStringLiteral("te"));
+        REQUIRE(info.archKey == QString::fromLatin1(c.archKey));
+        REQUIRE(info.arch == QString::fromLatin1(c.arch));
+        REQUIRE(info.bits == (c.is64 ? 64 : 32));
+        REQUIRE(info.endianness == QStringLiteral("little"));
+        REQUIRE(info.sections.size() == 1);
+        const EmbeddedResearchResult research = analyzeEmbeddedResearch(std::make_shared<VectorByteSource>(bytes));
+        REQUIRE(research.ok);
+        REQUIRE(research.executables.size() == 1);
+        REQUIRE(research.executables.front().architectureConfirmed);
+        REQUIRE(research.executables.front().ghidraLanguageHint == QString::fromLatin1(c.ghidra));
+    }
+
+    // Unknown machine IDs keep explicit unknown state and do not fabricate an architecture hint.
+    const QByteArray unknownElf = makeElfArch(0x1234, false, false, 0x1000, 3);
+    const ExecutableInfo unknownInfo = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(unknownElf.constData()), static_cast<size_t>(unknownElf.size())));
+    REQUIRE(unknownInfo.valid);
+    REQUIRE(unknownInfo.archKey == QStringLiteral("unknown"));
+    REQUIRE(unknownInfo.arch.contains(QStringLiteral("4660")));
+    const EmbeddedResearchResult unknownResearch = analyzeEmbeddedResearch(std::make_shared<VectorByteSource>(unknownElf));
+    REQUIRE(unknownResearch.ok);
+    REQUIRE(unknownResearch.executables.size() == 1);
+    REQUIRE_FALSE(unknownResearch.executables.front().architectureConfirmed);
+    REQUIRE(unknownResearch.executables.front().ghidraLanguageHint.isEmpty());
+    REQUIRE(unknownResearch.executables.front().warnings.join(QStringLiteral(" ")).contains(QStringLiteral("not mapped")));
+}
+
+TEST_CASE("Research formats integrate structural component inventory, provenance and SBOM exports", "[embedded][research][components]")
+{
+    auto buildInventory = [](const QByteArray &bytes, EmbeddedResearchResult &research, EmbeddedAnalysisResult &analysis,
+                             const EmbeddedComponentOptions &options = {}) {
+        const auto source = std::make_shared<VectorByteSource>(bytes);
+        EmbeddedResearchOptions ropts;
+        ropts.maxSemanticPayloadBytes = 4 * 1024 * 1024;
+        research = analyzeEmbeddedResearch(source, ropts);
+        REQUIRE(research.ok);
+        analysis = analyzeEmbeddedLinux(research.embedded);
+        REQUIRE(analysis.ok);
+        return analyzeEmbeddedComponents(analysis, options, CancellationToken{}, {}, &research);
+    };
+    auto findComponent = [](const ComponentInventoryResult &inv, const QString &id) -> const ComponentFinding * {
+        for (const ComponentFinding &c : inv.components)
+            if (c.id == id)
+                return &c;
+        return nullptr;
+    };
+
+    SECTION("Intel IFD regions carry structural provenance and declared/confirmed status")
+    {
+        EmbeddedResearchResult research;
+        EmbeddedAnalysisResult analysis;
+        const ComponentInventoryResult inv = buildInventory(makeIfdFixture(), research, analysis);
+        REQUIRE(inv.ok);
+        INFO(inv.summary.toStdString());
+        const ComponentFinding *bios = findComponent(inv, QStringLiteral("intel-ifd-region-0-bios"));
+        REQUIRE(bios != nullptr);
+        REQUIRE(bios->source == QStringLiteral("structural-research"));
+        REQUIRE(bios->componentType == QStringLiteral("vendor_bios"));
+        REQUIRE(bios->identificationState == QStringLiteral("confirmed_present"));
+        REQUIRE(bios->confidence == QStringLiteral("confirmed"));
+        REQUIRE(bios->versionConfidence == QStringLiteral("unknown"));
+        REQUIRE_FALSE(bios->evidenceDetails.isEmpty());
+        REQUIRE(bios->evidenceDetails.front().kind == QStringLiteral("ifd_region"));
+        REQUIRE(bios->evidenceDetails.front().offset == 0x1000);
+        REQUIRE(bios->sourcePaths.contains(QStringLiteral("ifd/bios")));
+        REQUIRE(bios->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("present in bounded image=yes")));
+        const ComponentFinding *pd = findComponent(inv, QStringLiteral("intel-ifd-region-0-pd"));
+        REQUIRE(pd != nullptr);
+        REQUIRE(pd->identificationState == QStringLiteral("probable_identification"));
+        REQUIRE(pd->confidence == QStringLiteral("probable"));
+        REQUIRE(pd->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("present in bounded image=no")));
+        REQUIRE(inv.summary.contains(QStringLiteral("new-format structural component")));
+        // Out-of-image metadata remains explicit rather than becoming confirmed bytes.
+        REQUIRE(pd->conflicts.isEmpty());
+    }
+    SECTION("CBFS entries integrate into inventory, user-reference matching, SPDX and CycloneDX")
+    {
+        QTemporaryDir temp;
+        REQUIRE(temp.isValid());
+        const QString dbPath = temp.filePath(QStringLiteral("research-user-db.json"));
+        QFile db(dbPath);
+        REQUIRE(db.open(QIODevice::WriteOnly));
+        db.write(QJsonDocument(QJsonObject{
+                                   {QStringLiteral("schema"), QStringLiteral("firmwarescope.component-reference.v1")},
+                                   {QStringLiteral("version"), QStringLiteral("test-research-1")},
+                                   {QStringLiteral("entries"),
+                                    QJsonArray{QJsonObject{{QStringLiteral("id"), QStringLiteral("research-stage-marker")},
+                                                           {QStringLiteral("name"), QStringLiteral("CBFS stage reference marker")},
+                                                           {QStringLiteral("vendor"), QStringLiteral("Synthetic")},
+                                                           {QStringLiteral("componentType"), QStringLiteral("bootloader")},
+                                                           {QStringLiteral("patterns"), QJsonArray{QStringLiteral("stage1")}}}}}})
+                     .toJson(QJsonDocument::Compact));
+        db.close();
+        EmbeddedComponentOptions opts;
+        opts.userReferenceDbPath = dbPath;
+        EmbeddedResearchResult research;
+        EmbeddedAnalysisResult analysis;
+        const ComponentInventoryResult inv = buildInventory(makeCbfsFixture(), research, analysis, opts);
+        REQUIRE(inv.ok);
+        const ComponentFinding *stage = findComponent(inv, QStringLiteral("cbfs-file-0-1"));
+        REQUIRE(stage != nullptr);
+        REQUIRE(stage->componentType == QStringLiteral("bootloader"));
+        REQUIRE(stage->identificationState == QStringLiteral("confirmed_present"));
+        REQUIRE(stage->evidenceDetails.front().kind == QStringLiteral("cbfs_file"));
+        REQUIRE(stage->sourcePaths.contains(QStringLiteral("cbfs/stage1")));
+        REQUIRE(stage->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("LARCHIVE")));
+        REQUIRE(stage->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("load 0x82000000")));
+        const ComponentFinding *matched = findComponent(inv, QStringLiteral("research-stage-marker"));
+        REQUIRE(matched != nullptr);
+        REQUIRE(matched->identificationState == QStringLiteral("probable_identification"));
+        REQUIRE(matched->confidence == QStringLiteral("probable"));
+        REQUIRE_FALSE(matched->evidenceDetails.isEmpty());
+        REQUIRE(matched->evidenceDetails.front().kind == QStringLiteral("embedded_config_text"));
+        REQUIRE(matched->evidenceDetails.front().provenance.contains(QStringLiteral("CBFS"), Qt::CaseInsensitive));
+
+        SbomOptions sbomOpts;
+        sbomOpts.timestamp = QStringLiteral("2026-12-20T00:00:00Z");
+        const QByteArray spdx = exportSpdxSbom(inv, QStringLiteral("cbfs.img"), QString(64, QLatin1Char('a')), sbomOpts);
+        const QByteArray cdx = exportCycloneDxSbom(inv, QStringLiteral("cbfs.img"), QString(64, QLatin1Char('a')), sbomOpts);
+        QString err;
+        REQUIRE(validateSpdxSbom(spdx, &err));
+        REQUIRE(validateCycloneDxSbom(cdx, &err));
+        const QJsonObject spdxObj = QJsonDocument::fromJson(spdx).object();
+        const QJsonObject cdxObj = QJsonDocument::fromJson(cdx).object();
+        REQUIRE(spdxObj.value(QStringLiteral("packages")).toArray().size() >= 3);
+        REQUIRE(cdxObj.value(QStringLiteral("components")).toArray().size() >= 3);
+        bool sawCbfsPackage = false;
+        for (const QJsonValue &v : spdxObj.value(QStringLiteral("packages")).toArray()) {
+            const QJsonObject p = v.toObject();
+            if (p.value(QStringLiteral("name")).toString().contains(QStringLiteral("CBFS file: stage1"))) {
+                sawCbfsPackage = true;
+                REQUIRE(p.value(QStringLiteral("comment")).toString().contains(QStringLiteral("sourcePaths=cbfs/stage1")));
+                REQUIRE(p.value(QStringLiteral("comment")).toString().contains(QStringLiteral("provenance=")));
+            }
+        }
+        REQUIRE(sawCbfsPackage);
+        bool sawCbfsCdx = false;
+        for (const QJsonValue &v : cdxObj.value(QStringLiteral("components")).toArray()) {
+            const QJsonObject c = v.toObject();
+            if (c.value(QStringLiteral("name")).toString().contains(QStringLiteral("CBFS file: stage1"))) {
+                sawCbfsCdx = true;
+                REQUIRE(c.value(QStringLiteral("type")).toString() == QStringLiteral("application"));
+                bool sawPathProp = false;
+                for (const QJsonValue &pv : c.value(QStringLiteral("properties")).toArray()) {
+                    if (pv.toObject().value(QStringLiteral("name")).toString() == QStringLiteral("firmwarescope:sourcePaths"))
+                        sawPathProp = pv.toObject().value(QStringLiteral("value")).toString().contains(QStringLiteral("cbfs/stage1"));
+                }
+                REQUIRE(sawPathProp);
+            }
+        }
+        REQUIRE(sawCbfsCdx);
+    }
+    SECTION("GPT, FDT, FIT, uImage and executable groups preserve state and never overclaim verification")
+    {
+        {
+            EmbeddedResearchResult research;
+            EmbeddedAnalysisResult analysis;
+            const ComponentInventoryResult inv = buildInventory(makeGptFixture(), research, analysis);
+            const ComponentFinding *p0 = findComponent(inv, QStringLiteral("partition-gpt-0-0"));
+            REQUIRE(p0 != nullptr);
+            REQUIRE(p0->identificationState == QStringLiteral("confirmed_present"));
+            REQUIRE(p0->evidenceDetails.front().kind == QStringLiteral("partition_entry"));
+            REQUIRE(p0->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("EFI System")));
+        }
+        {
+            const QByteArray blob = makeTestFdt(makeRichFdt());
+            EmbeddedResearchResult research;
+            EmbeddedAnalysisResult analysis;
+            const ComponentInventoryResult inv = buildInventory(blob, research, analysis);
+            const ComponentFinding *dt = findComponent(inv, QStringLiteral("device-tree-0"));
+            REQUIRE(dt != nullptr);
+            REQUIRE(dt->evidenceDetails.front().kind == QStringLiteral("device_tree"));
+            REQUIRE(dt->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("Declared memory range")));
+            REQUIRE(dt->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("Declared reserved-memory")));
+        }
+        {
+            const QByteArray kernel = QByteArrayLiteral("FIT-KERNEL-COMPONENT-TEST");
+            const QByteArray fdtPayload = makeTestFdt(makeRichFdt());
+            const QByteArray blob = makeFitBlob(kernel, fdtPayload, false, false);
+            EmbeddedResearchResult research;
+            EmbeddedAnalysisResult analysis;
+            const ComponentInventoryResult inv = buildInventory(blob, research, analysis);
+            const ComponentFinding *img = findComponent(inv, QStringLiteral("fit-image-0-0"));
+            REQUIRE(img != nullptr);
+            REQUIRE(img->evidenceDetails.front().kind == QStringLiteral("fit_image"));
+            REQUIRE(img->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("not verified")));
+            const ComponentFinding *cfg = findComponent(inv, QStringLiteral("fit-config-0-0"));
+            REQUIRE(cfg != nullptr);
+            REQUIRE(cfg->evidenceDetails.front().kind == QStringLiteral("fit_config"));
+            REQUIRE(cfg->identificationState == QStringLiteral("probable_identification"));
+        }
+        {
+            const QByteArray payload = QByteArrayLiteral("UBOOT-COMPONENT-PAYLOAD");
+            const QByteArray img = makeUImagePayload(payload, 2, 1);
+            EmbeddedResearchResult research;
+            EmbeddedAnalysisResult analysis;
+            const ComponentInventoryResult inv = buildInventory(img, research, analysis);
+            const ComponentFinding *u = findComponent(inv, QStringLiteral("uboot-uimage-0"));
+            REQUIRE(u != nullptr);
+            REQUIRE(u->identificationState == QStringLiteral("confirmed_present"));
+            REQUIRE(u->evidenceDetails.front().kind == QStringLiteral("uboot_uimage"));
+            REQUIRE(u->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("type=kernel")));
+            REQUIRE(u->evidence.join(QStringLiteral(" ")).contains(QStringLiteral("load=0x80008000")));
+        }
+        {
+            const QByteArray elf = readFixture(QStringLiteral("embedded/elf-sample.bin"));
+            EmbeddedResearchResult research;
+            EmbeddedAnalysisResult analysis;
+            const ComponentInventoryResult inv = buildInventory(elf, research, analysis);
+            bool sawExecutableGroup = false;
+            for (const ComponentFinding &c : inv.components) {
+                if (c.id.startsWith(QStringLiteral("executable-group-"))) {
+                    sawExecutableGroup = true;
+                    REQUIRE(c.evidenceDetails.front().kind == QStringLiteral("executable_architecture"));
+                    REQUIRE(c.evidence.join(QStringLiteral(" ")).contains(QStringLiteral("arch=x86-64")));
+                    REQUIRE(c.evidence.join(QStringLiteral(" ")).contains(QStringLiteral("Ghidra hint=x86:LE:64:default/gcc")));
+                    const bool pathOk = c.sourcePaths.contains(QStringLiteral("bin/sample")) ||
+                                        c.sourcePaths.contains(QStringLiteral("executable"));
+                    REQUIRE(pathOk);
+                }
+            }
+            REQUIRE(sawExecutableGroup);
+        }
     }
 }
 

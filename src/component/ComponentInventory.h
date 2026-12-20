@@ -19,6 +19,8 @@
 
 namespace fs {
 
+struct EmbeddedResearchResult;
+
 struct ComponentEvidence {
     QString kind; // string | executable_import | executable_export | module_name | acpi | aml | reference |
         // embedded_package | embedded_elf_import | embedded_elf_export | embedded_elf_needed | embedded_file_path | embedded_config_text
@@ -123,7 +125,8 @@ struct EmbeddedComponentOptions {
 [[nodiscard]] ComponentInventoryResult analyzeEmbeddedComponents(const EmbeddedAnalysisResult &analysis,
                                                                  const EmbeddedComponentOptions &options = {},
                                                                  const CancellationToken &token = {},
-                                                                 const ProgressFn &progress = {});
+                                                                 const ProgressFn &progress = {},
+                                                                 const EmbeddedResearchResult *research = nullptr);
 
 struct ComponentVersionDelta {
     QString componentId;

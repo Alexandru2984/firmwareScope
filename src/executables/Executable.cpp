@@ -607,7 +607,7 @@ bool parseTe(Bytes data, ExecutableInfo &info, const CancellationToken &token)
     info.sectionCount = sectionCount;
     info.arch = executableArchLabel(static_cast<uint16_t>(info.machine));
     info.archKey = executableArchKey(static_cast<uint16_t>(info.machine));
-    info.bits = (info.machine == 0x8664 || info.machine == 0xAA64 || info.machine == 0x200) ? 64 : 32;
+    info.bits = (info.machine == 0x8664 || info.machine == 0xAA64 || info.machine == 0x200 || info.machine == 0x5064 || info.machine == 0x01F1 || info.machine == 0x0284) ? 64 : 32;
     info.endianness = QStringLiteral("little");
     info.entryPoint = loadU32(data.data() + 8, Endian::Little);
     const uint32_t baseOfCode = loadU32(data.data() + 12, Endian::Little);

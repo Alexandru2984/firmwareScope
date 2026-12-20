@@ -23,13 +23,22 @@
 - **Differential tools:** local `readelf`, `sfdisk`, `parted`, `objdump`, `file` were available;
   `dtc`, `ifdtool`, `cbfstool`, `dumpimage`, `mkimage` were not installed and no packages were
   installed. Differential checks cover available domains only; unavailable tools are recorded as
-  skipped. Real local probes used authorized ASUS 317 and RAX40 read-only; ASUS 303 and OpenWrt
-  23.05.5 were unavailable locally and no download was attempted. Bounded node cap results are
-  not global absence claims.
-- **Localization/GUI:** new QML workspace and parser/report strings are included in the Romanian
-  catalog with placeholder/newline checks; new technical strings added in 1.1.0-dev include
-  English fallback/machine-assisted text and have not had native-speaker review. Offscreen Qt
-  tests do not constitute physical desktop, screen-reader, multi-monitor or real-HiDPI acceptance.
+  skipped. Real local probes used authorized ASUS 317 and RAX40 read-only; OpenWrt 23.05.5 was
+  obtained from the official open-source server into `/tmp/opencode`, verified against official
+  `sha256sums`, and investigated read-only (MBR geometry matched `sfdisk`; bounded research and
+  component/SBOM outputs recorded; image never committed). ASUS 303 was not available locally and
+  still requires a user-provided authorized artifact/URL; no vendor download was attempted.
+  Bounded node cap results are not global absence claims.
+- **Component/SBOM provenance:** structural inventory records (IFD regions, CBFS files,
+  partitions, uImage, FIT nodes/configs, device-tree blobs, executable architecture groups) are
+  static evidence with explicit declared/probable/confirmed states and unknown versions. They
+  do not establish third-party identity, active use, vulnerability applicability or license
+  conclusions; reference-database matches remain heuristic/probable unless corroborated.
+- **Localization/GUI:** Romanian catalog has 7,460 complete messages; new fallback strings were
+  translated into Romanian with a local loopback model and manually corrected for placeholder/
+  newline integrity. Technical identifiers remain unchanged where appropriate, and native-
+  speaker linguistic review remains pending. Offscreen Qt tests do not constitute physical
+  desktop, screen-reader, multi-monitor or real-HiDPI acceptance.
 
 ## 1.0.0-rc.3 limitations (current)
 

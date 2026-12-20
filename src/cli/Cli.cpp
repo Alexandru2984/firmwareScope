@@ -1356,7 +1356,10 @@ int cmdEmbeddedComponents(OptionReader r, const QString &path, const QString &fo
         }
         EmbeddedComponentOptions copts;
         copts.userReferenceDbPath = componentDb;
-        components = analyzeEmbeddedComponents(analysis, copts, gCliToken);
+        EmbeddedResearchOptions ropts;
+        ropts.probe = opts;
+        const EmbeddedResearchResult research = analyzeEmbeddedResearch(source, ropts, gCliToken);
+        components = analyzeEmbeddedComponents(analysis, copts, gCliToken, {}, research.ok ? &research : nullptr);
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
@@ -1602,7 +1605,10 @@ int cmdBundle(OptionReader r, const QString &mode, const QString &path, const QS
             if (eanalysis.ok) {
                 EmbeddedComponentOptions eco;
                 eco.userReferenceDbPath = componentDb;
-                ecomponents = analyzeEmbeddedComponents(eanalysis, eco, gCliToken);
+                EmbeddedResearchOptions ropts;
+                ropts.probe = eopts;
+                const EmbeddedResearchResult research = analyzeEmbeddedResearch(source, ropts, gCliToken);
+                ecomponents = analyzeEmbeddedComponents(eanalysis, eco, gCliToken, {}, research.ok ? &research : nullptr);
             }
         }
         std::unique_ptr<FirmwareImage> firmware;

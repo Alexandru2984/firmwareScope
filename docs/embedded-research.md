@@ -15,7 +15,8 @@ capability is added.
 | Embedded tree integration | `src/formats/EmbeddedParser.cpp`, `FormatProbe.cpp`, `EmbeddedFirmware.h`, `EmbeddedInternal.h` | New formats are detected structurally and exposed as nested tree nodes/partitions/regions/files; FDT parsing is shared with the semantic parser; CBFS compressed files decode through linked bounded decoders only. |
 | CLI | `src/cli/Cli.cpp` | `embedded-research`, `layout`, `bootchain`, `dt`, `compare-research`, `compare-dt`, `exe-profile` with text and JSON output. |
 | Native QML workspace | `qml/pages/LayoutPage.qml`, `src/app/AppController.{h,cpp}` | Layout & Boot Chain workspace tabs for address ranges, artifacts, boot-chain/topology evidence rows, device-tree nodes and executable profiles; background job with cancellation and Hex navigation. |
-| Reports / AI context / corpus | `src/reporting/Reporting.{h,cpp}`, `src/app/AppController.cpp`, existing corpus indexing path | Additive report JSON/HTML/CSV/TXT sections; assistant summary evidence section; embedded tree nodes from new formats are indexed by the existing corpus metadata path. Exchange v1 and historical schemas are unchanged. |
+| Component inventory / SBOM / provenance | `src/component/ComponentInventory.{h,cpp}`, `src/cli/Cli.cpp`, `src/app/AppController.cpp`, `src/research/CorpusIndexIndex.cpp` | `analyzeEmbeddedComponents` accepts an optional bounded `EmbeddedResearchResult`; adds structural findings for IFD regions, CBFS files, MBR/GPT partitions, U-Boot uImage, FIT images/configs, device-tree blobs and executable architecture groups with `source=structural-research`, stable evidence IDs, source paths and provenance summaries; research text/executable evidence feeds reference-database matching; SPDX 2.3 / CycloneDX 1.5 exports preserve evidence/source paths; CLI `embedded-components`, bundle export, GUI embedded analysis and corpus indexing pass research results; corpus stores `embedded.research` analysis metadata and structural artifacts. |
+| Reports / AI context / corpus | `src/reporting/Reporting.{h,cpp}`, `src/app/AppController.cpp`, existing corpus indexing path | Additive report JSON/HTML/CSV/TXT sections; assistant summary evidence section; embedded tree nodes and structural new-format artifacts are indexed by the corpus metadata path. Exchange v1 and historical schemas are unchanged. |
 
 ## Evidence model and honesty rules
 
@@ -96,12 +97,16 @@ JSON schemas are additive versioned objects:
   semantic comparison, uImage enums/CRCs, FIT data/config/hash/signature rules, Intel IFD bounds,
   CBFS entries/attributes/limits, MBR/GPT geometry and CRC validation, unified research model,
   artifact/range/topology/boot-chain evidence and integrated tree parsing for IFD/CBFS/MBR/GPT.
-  Full Catch2 suite: **148 test cases / 10,000 assertions passed** (Release); the new research
-  tests alone are **21 cases / 1,812 assertions** and also pass under the Qt 6.4.2 container.
-- CTest: Debug and Release each **157 passed + 1 skipped of 158** (opt-in real-Ghidra gate
-  skipped without explicit environment; real QEMU/OVMF acceptance passed). ASan+UBSan
-  **154 passed + 1 skipped of 155**; TSan excluding documented `integration:tst_ai`
-  **153 passed + 1 skipped of 154**. Fault-injection and relocatable-install gates passed.
+  It also covers multi-architecture synthetic ELF/PE/TE fixtures (x86, x86-64, ARM little/big,
+  AArch64, MIPS32/64, RISC-V 32/64 and explicit unknown-machine state) and structural component
+  inventory/provenance/SPDX/CycloneDX integration, including user-reference matching from research
+  evidence. Full Catch2 suite: **150 test cases / 10,422 assertions passed** (Release and Debug);
+  the new research tag alone is **23 cases / 2,234 assertions** under Qt 6.4.2.
+- CTest: Debug and Release each **159 passed + 1 skipped of 160** (opt-in real-Ghidra gate
+  skipped without explicit environment; real QEMU/OVMF acceptance and embedded differential gate
+  passed). ASan+UBSan **156 passed + 1 skipped of 157**; TSan excluding documented
+  `integration:tst_ai` **155 passed + 1 skipped of 156**. Fault-injection and relocatable-install
+  gates passed.
 - Differential validation: `tools/crosscheck_embedded_research.py` generated
   `6 passed / 0 failed / 4 skipped` checks in `.artifacts/1.1.0-dev/crosscheck-embedded.json`
   using local `readelf`, `sfdisk` and `file` on synthetic temporary images and repository
@@ -112,14 +117,29 @@ JSON schemas are additive versioned objects:
   `2fd697391ed1d8bddf7641bbe0d3060a429a427764832144f1aec8bb07806952` (UEFI capsule probable;
   33,556,480 bytes), NETGEAR RAX40 firmware SHA-256
   `f05acc7e03be14014c70746c896fcf6d0a4a00a95a9f12797700c2b1c75be417` (raw container with
-  uImage/SquashFS, bounded node cap reached; 39,706,833 bytes). ASUS 303 and OpenWrt 23.05.5 were
-  not available locally; no download was attempted. Summary:
+  uImage/SquashFS, bounded node cap reached; 39,706,833 bytes).
+  **OpenWrt 23.05.5** (`openwrt-23.05.5-x86-64-generic-squashfs-combined.img.gz`, downloaded
+  from official `downloads.openwrt.org` into `/tmp/opencode/openwrt-23.05.5`, verified against
+  official `sha256sums`; compressed SHA-256
+  `788a786a7c2692cce1ac8922b71c4030958cb8ddd7f6b507fbba79c757a04fdf`, decompressed 126,353,408
+  bytes SHA-256 `9a720d0f41301469eb83d7a22a4e3763b31eb10c7db9f65efe6c17baab48eb91`): format probe
+  detects `partition.mbr` (2 primary entries); sfdisk differential check matched both start/size
+  values (512/32768 and 33792/212992 sectors). Bounded `embedded-research --max-nodes 8000`
+  produced 1,414 artifacts, 2,875 address ranges, 1 partition table, 162 executables, 7 boot
+  components and 0 warnings; `embedded-components` produced 22 findings including 4
+  `structural-research` records (2 MBR partitions + ELF64/PE32+ x86-64 executable groups), 1,364
+  research evidence text records, SPDX 2.3 (23 packages) and CycloneDX 1.5 (22 components).
+  ASUS 303 was not present locally and requires a user-provided authorized artifact/URL; no
+  vendor download was attempted. Summary and exact hashes:
   `.artifacts/1.1.0-dev/real-inputs-1.1.0.json`. Absence of a format under a bounded scan is not
   a global absence claim.
-- Fuzzing: seed corpus extended to **35 seeds** including valid IFD, CBFS, MBR, GPT, FDT, FIT
-  and uImage inputs; the harness exercises all new parsers and unified research with tight
-  budgets. Local libFuzzer run: **5,606 executions in 21 s**, peak RSS 1,258 MB, **no findings**
-  (Clang 21 `fuzz_firmware`, `.artifacts/1.1.0-dev/fuzz-1.1.0-dev.log`).
+- Fuzzing: seed corpus extended to **35 generated seeds** including valid IFD, CBFS, MBR, GPT,
+  FDT, FIT and uImage inputs; the harness exercises all new parsers and unified research with
+  tight budgets. Local libFuzzer run with CI-like bounds (`-max_total_time=20 -max_len=4096
+  -timeout=3 -rss_limit_mb=2048`): **3,625 executions in 21 s**, peak RSS 1,424 MB, **no
+  findings** (Clang 21, `.artifacts/1.1.0-dev/fuzz-1.1.0-dev-final.log`). The earlier run exposed
+  a real CBFS parser lifetime bug (dangling `EmbeddedNode&` after vector growth); references were
+  replaced with index access and the leak/corruption no longer reproduces.
 - GUI: Qt offscreen host suite (Qt 6.10.2) passed **19/19** and the same full GUI suite passed
   **19/19** inside the existing Qt 6.4.2 Ubuntu 24.04 container; the new workspace test passed
   **20/20** fresh-process lifecycle cycles. It covers navigating to Layout & Boot Chain, running
@@ -130,9 +150,10 @@ JSON schemas are additive versioned objects:
   single-host measurements, not performance guarantees.
 - Packaging/reproducibility: Debug-built package smoke passed with `1.1.0-dev` version/doctor/
   demo/search/backup/verify/restore; reproducible archive A/B:
-  `FirmwareScope-1.1.0-dev-Linux-x86_64.tar.gz` **7,853,125 bytes**, SHA-256
-  `793ff3f56ce544435892b935bb1a003b0b62634dc66bd05c33d829095ac42316` (byte-identical A/B,
-  extracted smoke and differential cross-check passed).
+  `FirmwareScope-1.1.0-dev-Linux-x86_64.tar.gz` **7,916,668 bytes**, SHA-256
+  `b815f9252f2b9264e69e46ee5d639cfe3c6675ccd4f6d6b5d0e901e68e53b288` (byte-identical A/B,
+  extracted smoke and differential cross-check passed; packaged binary reproduced OpenWrt
+  partition geometry and 1,414 bounded research artifacts).
 
 ## Limitations
 
@@ -143,5 +164,8 @@ JSON schemas are additive versioned objects:
 - Device-tree properties exceeding metadata bounds are referenced by offset/size rather than
   copied; comparisons involving truncated values explicitly avoid equality claims.
 - Unsupported compression/attributes/formats remain explicit rather than being guessed.
-- Native Romanian review of the newly added translation entries remains pending; new strings
-  added in 1.1.0-dev preserve the catalog structure but require native review.
+- Romanian catalog now contains **7,460 complete messages (0 unfinished)**; newly added English
+  fallback strings were replaced with Romanian translations produced with the local loopback
+  Ollama model and manually corrected for placeholder/newline correctness. Technical identifiers
+  (FIT, CBFS, IFD, uImage, SHA-256, etc.) remain unchanged where appropriate. Native-speaker
+  linguistic review remains pending as an owner gate.

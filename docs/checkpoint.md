@@ -21,16 +21,25 @@
   ASUS 317 and RAX40 with exact SHA-256s (no vendor bytes committed; ASUS 303/OpenWrt unavailable
   locally); unit/integration tests under `tests/unit/test_embedded_research.cpp`; GUI workflow
   added to `tests/qt/tst_gui.cpp`; fuzz seeds/harness extended for all new parsers.
-- Local final matrix recorded in `docs/qualification-1.1.0-dev.md`: Debug/Release CTest
-  157 passed + 1 skipped of 158 each; ASan/UBSan 154 passed + 1 skipped of 155; TSan (excluding
-  documented `integration:tst_ai`) 153 passed + 1 skipped of 154; Catch2 148 cases / 10,000
+- Local matrix after SBOM/component/provenance integration, multi-architecture fixtures and
+  Romanian translation completion (`docs/qualification-1.1.0-dev.md`): Debug/Release CTest
+  159 passed + 1 skipped of 160 each; ASan/UBSan 156 passed + 1 skipped of 157; TSan (excluding
+  documented `integration:tst_ai`) 155 passed + 1 skipped of 156; Catch2 150 cases / 10,422
   assertions; Qt 6.4.2 container full GUI suite 19/19 plus 20/20 fresh-process workspace cycles;
-  differential cross-check 6 passed/0 failed/4 skipped (now a CTest gate); fuzzing 5,606 runs /
-  21 s with 35 seeds, 0 findings; reproducible archive A/B byte-identical SHA-256
-  `793ff3f56ce544435892b935bb1a003b0b62634dc66bd05c33d829095ac42316` and packaged smoke ok.
-- Remaining 1.1.0 work: remote CI has not been triggered (development branch push/workflow
-  dispatch pending); native Romanian review/full localization quality review, optional broader
-  corpus/SBOM semantic integration, and all pre-existing release gates (license, production
+  differential cross-check 6 passed/0 failed/4 skipped; fuzzing 3,625 runs / 21 s with CI-like
+  bounds, 0 findings after fixing a CBFS dangling-reference bug; reproducible archive A/B byte-identical 7,916,668 bytes SHA-256
+  `b815f9252f2b9264e69e46ee5d639cfe3c6675ccd4f6d6b5d0e901e68e53b288`, packaged smoke and
+  differential cross-check ok, packaged binary reproduced OpenWrt partition geometry and 1,414
+  bounded research artifacts.
+- Real OpenWrt 23.05.5 official image investigated read-only and verified: MBR detection and
+  partition geometry matched `sfdisk`, 1,414 artifacts / 2,875 ranges / 162 executables / 0
+  warnings, component inventory integrated 4 structural records (2 partitions + 2 executable
+  architecture groups) and emitted SPDX/CycloneDX. Romanization complete: 7,460 messages,
+  0 unfinished, with local-model + manual translation and placeholder/newline validation
+  (native review still pending). ASUS 303 remains unavailable locally and requires a
+  user-provided authorized artifact/URL.
+- Remaining 1.1.0 work: commit/push `development/1.1.0` and trigger existing CI matrix (not yet
+  run); native Romanian linguistic review; all pre-existing release gates (license, production
   signing/publication, physical accessibility acceptance, external HardwareScope Rust defects).
 - Honest boundaries: see `docs/embedded-research.md` and `docs/limitations.md` 1.1.0-dev section.
 

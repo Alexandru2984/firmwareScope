@@ -4272,6 +4272,7 @@ void AppController::runEmbeddedLinuxAnalysis()
     struct EmbeddedLinuxPack {
         EmbeddedImageResult embedded;
         EmbeddedAnalysisResult analysis;
+        EmbeddedResearchResult research;
         ComponentInventoryResult components;
     };
     auto source = doc->fileSource_;
@@ -4295,9 +4296,18 @@ void AppController::runEmbeddedLinuxAnalysis()
                             trApp("Analyzing embedded Linux content..."));
                  });
                  token.throwIfCancelled();
-                 report(82, trApp("Linking embedded component evidence and provenance..."));
+                 report(80, trApp("Building unified embedded research model for components and provenance..."));
+                 EmbeddedResearchOptions researchOpts;
+                 researchOpts.probe = opts;
+                 pack->research = analyzeEmbeddedResearch(source, researchOpts, token, [&](uint64_t done, uint64_t total) {
+                     report(total ? static_cast<int>(80.0 + 10.0 * static_cast<double>(done) / static_cast<double>(total)) : 90,
+                            trApp("Building embedded research layout/boot-chain model..."));
+                 });
+                 token.throwIfCancelled();
+                 report(91, trApp("Linking embedded component evidence and provenance..."));
                  EmbeddedComponentOptions compOpts;
-                 pack->components = analyzeEmbeddedComponents(pack->analysis, compOpts, token);
+                 pack->components = analyzeEmbeddedComponents(pack->analysis, compOpts, token, {},
+                                                               pack->research.ok ? &pack->research : nullptr);
                  report(100, trApp("Embedded Linux analysis complete")); }, [this, ptr, pack]() {
                  if (!ptr || ptr->closed)
                      return;
@@ -4309,6 +4319,14 @@ void AppController::runEmbeddedLinuxAnalysis()
                  ptr->embeddedAnalysisError_ = pack->analysis.ok ? QString() : pack->analysis.error;
                  ptr->embeddedComponents_ = pack->components;
                  ptr->embeddedComponentsState_ = pack->components.ok ? QStringLiteral("done") : QStringLiteral("failed");
+                 if (pack->research.ok) {
+                     ptr->research_ = pack->research;
+                     ptr->researchState_ = QStringLiteral("done");
+                     ptr->researchError_.clear();
+                 } else if (ptr->researchState_ != QStringLiteral("done")) {
+                     ptr->researchState_ = QStringLiteral("failed");
+                     ptr->researchError_ = pack->research.error;
+                 }
                  if (activeDocument() == ptr.data())
                      refreshEmbeddedModels();
                  recordTimeline(QStringLiteral("embedded"), trApp("Embedded Linux content analysis completed"),
