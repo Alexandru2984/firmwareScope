@@ -294,6 +294,12 @@ QByteArray makeFitBlob(const QByteArray &kernel, const QByteArray &fdtPayload, b
         expected[0] = static_cast<char>(expected[0] ^ 0xFF);
     hash.props = {{QStringLiteral("algo"), cstr(QStringLiteral("sha256"))}, {QStringLiteral("value"), expected}};
     kernelNode.children.append(hash);
+    TestNode crcHash;
+    crcHash.name = QStringLiteral("hash@2");
+    QByteArray crcValue(4, '\0');
+    putBe32(crcValue, 0, crc32Of(kernel));
+    crcHash.props = {{QStringLiteral("algo"), cstr(QStringLiteral("crc32"))}, {QStringLiteral("value"), crcValue}};
+    kernelNode.children.append(crcHash);
     TestNode sig;
     sig.name = QStringLiteral("signature@1");
     sig.props = {{QStringLiteral("algo"), cstr(QStringLiteral("sha256,rsa2048"))},
@@ -952,10 +958,22 @@ TEST_CASE("FIT parser resolves inline data, configurations, hashes and signature
     REQUIRE(k.dataOffset + k.dataSize <= static_cast<uint64_t>(blob.size()));
     const QByteArray extracted(reinterpret_cast<const char *>(blob.constData() + k.dataOffset), static_cast<qsizetype>(k.dataSize));
     REQUIRE(extracted == kernel);
-    REQUIRE(k.hashes.size() == 1);
-    REQUIRE(k.hashes.front().algorithm == QStringLiteral("sha256"));
-    REQUIRE(k.hashes.front().checked);
-    REQUIRE(k.hashes.front().verified);
+    REQUIRE(k.hashes.size() == 2);
+    bool sawSha256 = false, sawCrc32 = false;
+    for (const FitHashInfo &h : k.hashes) {
+        REQUIRE(h.checked);
+        REQUIRE(h.verified);
+        if (h.algorithm == QStringLiteral("sha256")) {
+            sawSha256 = true;
+            REQUIRE(h.actualHex.size() == 64);
+        }
+        if (h.algorithm == QStringLiteral("crc32")) {
+            sawCrc32 = true;
+            REQUIRE(h.actualHex.size() == 8);
+        }
+    }
+    REQUIRE(sawSha256);
+    REQUIRE(sawCrc32);
     REQUIRE(fit.signaturePresent);
     REQUIRE_FALSE(fit.signaturesVerified);
     REQUIRE_FALSE(k.signatures.isEmpty());

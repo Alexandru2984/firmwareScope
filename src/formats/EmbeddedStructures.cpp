@@ -1651,6 +1651,22 @@ bool computeHashBytes(const ByteSource *source, uint64_t offset, uint64_t length
     if (offset > source->size() || length > source->size() - offset)
         return false;
     QByteArray alg = algorithm.trimmed().toLower().toLatin1();
+    if (alg == "crc32") {
+        uLong crc = crc32(0L, Z_NULL, 0);
+        uint64_t done = 0;
+        while (done < length) {
+            token.throwIfCancelled();
+            const uint64_t take = std::min<uint64_t>(length - done, 1ULL << 20);
+            const Bytes b = source->read(offset + done, take);
+            if (b.size() != take)
+                return false;
+            crc = crc32(crc, b.data(), static_cast<uInt>(b.size()));
+            done += take;
+        }
+        const uint32_t v = static_cast<uint32_t>(crc & 0xFFFFFFFFu);
+        outHex = QStringLiteral("%1").arg(v, 8, 16, QLatin1Char('0'));
+        return true;
+    }
     if (alg == "sha1" || alg == "sha256" || alg == "sha512" || alg == "md5") {
         QCryptographicHash hash(alg == "sha1"     ? QCryptographicHash::Sha1
                                 : alg == "sha256" ? QCryptographicHash::Sha256

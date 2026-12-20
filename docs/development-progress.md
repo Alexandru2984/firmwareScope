@@ -10,8 +10,9 @@ classified boot-chain and platform topology projections; CLI and native QML Layo
 workspace; additive report/AI/corpus integration; structural component-inventory/SBOM/provenance
 integration for IFD/CBFS/partition/FIT/device-tree/executable groups; deterministic synthetic
 fixtures/unit tests including multi-architecture ELF/PE/TE coverage; extended fuzz seeds/harness
-and differential validation with local read-only tools. Real official OpenWrt 23.05.5 image was
-verified against official checksums and investigated read-only (MBR, research, components, SBOM);
+and differential validation with local read-only tools. Real official OpenWrt 23.05.5 x86-64 and MediaTek Filogic FIT artifacts were
+verified against official checksums and investigated read-only (MBR, FIT/FDT, 14/14 SHA1+CRC32
+hashes verified, research, components, SBOM);
 Romanian catalog is complete at 7,460 messages with newly added strings translated via the local
 loopback model and manually placeholder-checked (native review still pending). Exchange v1
 semantics and rc.3 canonicalization are unchanged; remote CI and prior release gates remain open.

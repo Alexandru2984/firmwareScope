@@ -31,18 +31,23 @@
   `b815f9252f2b9264e69e46ee5d639cfe3c6675ccd4f6d6b5d0e901e68e53b288`, packaged smoke and
   differential cross-check ok, packaged binary reproduced OpenWrt partition geometry and 1,414
   bounded research artifacts.
-- Real OpenWrt 23.05.5 official image investigated read-only and verified: MBR detection and
-  partition geometry matched `sfdisk`, 1,414 artifacts / 2,875 ranges / 162 executables / 0
+- Real OpenWrt 23.05.5 official x86-64 image investigated read-only and verified: MBR detection
+  and partition geometry matched `sfdisk`, 1,414 artifacts / 2,875 ranges / 162 executables / 0
   warnings, component inventory integrated 4 structural records (2 partitions + 2 executable
-  architecture groups) and emitted SPDX/CycloneDX. Romanization complete: 7,460 messages,
-  0 unfinished, with local-model + manual translation and placeholder/newline validation
-  (native review still pending). ASUS 303 remains unavailable locally and requires a
-  user-provided authorized artifact/URL.
+  architecture groups) and emitted SPDX/CycloneDX. Real OpenWrt 23.05.5 MediaTek Filogic FIT
+  (`bananapi_bpi-r3-squashfs-sysupgrade.itb`, SHA-256 `0f44eaf9...07953d4e`) was also verified
+  read-only: 1 FIT / 7 resolved images / 5 configurations / 11 device trees / 14-of-14 SHA1+CRC32
+  hashes verified / 37 boot components / 42 relationships / 1,701 artifacts; 24 structural
+  component records and SPDX 42 packages. FIT CRC-32 support was added after this real input.
+  Romanization complete: 7,460 messages, 0 unfinished, with local-model + manual translation and
+  placeholder/newline validation (native review still pending). ASUS 303 remains unavailable
+  locally and requires a user-provided authorized artifact/URL.
 - Existing GitHub Actions `CI` workflow dispatched on `development/1.1.0` at code commit
   `c91fccb1aaf32b7c6e021b33899f8b5b662d6133`: **run 50665537764 completed success on all six
   jobs** (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`),
-  including the new `embedded:crosscheck` gate and extended libFuzzer corpus. `main` remains
-  untouched at immutable rc.3 `11e605b`; no merge/publication occurred.
+  including the new `embedded:crosscheck` gate and extended libFuzzer corpus. A follow-up commit
+  adds FIT CRC-32 verification and real FIT acceptance evidence; its CI run is recorded after
+  dispatch. `main` remains untouched at immutable rc.3 `11e605b`; no merge/publication occurred.
 - Remaining 1.1.0 work: native Romanian linguistic review; all pre-existing release gates
   (license, production signing/publication, physical accessibility acceptance, external
   HardwareScope Rust defects).

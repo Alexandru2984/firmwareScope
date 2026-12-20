@@ -100,7 +100,7 @@ JSON schemas are additive versioned objects:
   It also covers multi-architecture synthetic ELF/PE/TE fixtures (x86, x86-64, ARM little/big,
   AArch64, MIPS32/64, RISC-V 32/64 and explicit unknown-machine state) and structural component
   inventory/provenance/SPDX/CycloneDX integration, including user-reference matching from research
-  evidence. Full Catch2 suite: **150 test cases / 10,422 assertions passed** (Release and Debug);
+  evidence. Full Catch2 suite: **150 test cases / 10,427 assertions passed** (Release and Debug);
   the new research tag alone is **23 cases / 2,234 assertions** under Qt 6.4.2.
 - CTest: Debug and Release each **159 passed + 1 skipped of 160** (opt-in real-Ghidra gate
   skipped without explicit environment; real QEMU/OVMF acceptance and embedded differential gate
@@ -130,16 +130,29 @@ JSON schemas are additive versioned objects:
   `structural-research` records (2 MBR partitions + ELF64/PE32+ x86-64 executable groups), 1,364
   research evidence text records, SPDX 2.3 (23 packages) and CycloneDX 1.5 (22 components).
   ASUS 303 was not present locally and requires a user-provided authorized artifact/URL; no
-  vendor download was attempted. Summary and exact hashes:
-  `.artifacts/1.1.0-dev/real-inputs-1.1.0.json`. Absence of a format under a bounded scan is not
-  a global absence claim.
+  vendor download was attempted.
+  **OpenWrt 23.05.5 MediaTek Filogic FIT/FDT** (`bananapi_bpi-r3-squashfs-sysupgrade.itb`,
+  official `downloads.openwrt.org` artifact verified against `sha256sums`, SHA-256
+  `0f44eaf9bdcfd761b6e855f5c38112abf72646762cff5128dd88344807953d4e`, 11,010,653 bytes,
+  never committed/executed): detected `container.fit` confirmed; bounded research produced 1
+  FIT containing 7 resolved images (kernel arm64 gzip, five FDT variants, rootfs), 5 resolved
+  configurations, 11 parsed device trees, 37 boot components, 42 relationships, 178
+  executables and 1,701 artifacts. Both `sha1` and `crc32` hashes were checked and verified for
+  all 7 images (**14/14 verified**); FIT CRC-32 verification was added after this real
+  input exposed that only SHA hashes were previously verified. Component inventory produced
+  41 findings including 24 structural research records (7 FIT images, 5 configurations, 11
+  device-tree blobs and one ELF64 AArch64 executable group) and SPDX 2.3 output (42 packages).
+  Real-device-tree static anomalies (PWM specifier width mismatch and a 3-cell PCI ranges tuple
+  wider than 64-bit projection) were reported explicitly as warnings rather than guessed.
+  Summary and exact hashes: `.artifacts/1.1.0-dev/real-inputs-1.1.0.json`. Absence of a format
+  under a bounded scan is not a global absence claim.
 - Fuzzing: seed corpus extended to **35 generated seeds** including valid IFD, CBFS, MBR, GPT,
   FDT, FIT and uImage inputs; the harness exercises all new parsers and unified research with
-  tight budgets. Local libFuzzer run with CI-like bounds (`-max_total_time=20 -max_len=4096
-  -timeout=3 -rss_limit_mb=2048`): **3,625 executions in 21 s**, peak RSS 1,424 MB, **no
-  findings** (Clang 21, `.artifacts/1.1.0-dev/fuzz-1.1.0-dev-final.log`). The earlier run exposed
-  a real CBFS parser lifetime bug (dangling `EmbeddedNode&` after vector growth); references were
-  replaced with index access and the leak/corruption no longer reproduces.
+  tight budgets. Latest local libFuzzer run with CI-like bounds (`-max_total_time=20
+  -max_len=4096 -timeout=3 -rss_limit_mb=2048`): **1,838 executions in 21 s**, peak RSS 1,324 MB,
+  **no findings** (Clang 21, `.artifacts/1.1.0-dev/fuzz-1.1.0-dev-crc32.log`; earlier 20 s runs
+  executed 3,625 seeds/inputs, including the run that exposed a CBFS parser dangling-reference
+  bug subsequently fixed).
 - GUI: Qt offscreen host suite (Qt 6.10.2) passed **19/19** and the same full GUI suite passed
   **19/19** inside the existing Qt 6.4.2 Ubuntu 24.04 container; the new workspace test passed
   **20/20** fresh-process lifecycle cycles. It covers navigating to Layout & Boot Chain, running
