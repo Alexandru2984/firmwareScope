@@ -1,6 +1,10 @@
-# Development Progress — FirmwareScope 1.0.0-rc.1
+# Development Progress — FirmwareScope 1.0.0-rc.2
 
 ## Current milestone
+
+FirmwareScope **1.0.0-rc.2** reliability-qualified release candidate on verified rc.1 (`f254af0`, which preserved 0.9.0 `665fcae`). Completed: Qt 6.4.2 GUI crash reproduction/root-cause repair + lifecycle regressions; real HardwareScope 0.10.0 metadata acceptance and import defect fix with contract disagreements recorded; QML layout/usability fixes verified by actual offscreen screenshots; endurance/fault/migration qualification; binary and archive reproducibility scripts; owner acceptance kit and unreviewed Romanian review CSV; full Debug/Release/GUI/sanitizer/fuzz/real-tool/package/CI verification. Owner/external gates remain open (project license, production signing/public distribution, native Romanian review, physical desktop/accessibility/HiDPI/multi-monitor acceptance, coordinated clarification of the two HardwareScope v1 ambiguities; HardwareScope telemetry export blocked externally). Exact evidence: `docs/qualification-rc2.md`, `docs/checkpoint.md`, `docs/release-readiness.md`.
+
+## Historical 1.0.0-rc.1 milestone
 
 FirmwareScope **1.0.0-rc.1** release-candidate preparation on verified 0.9.0 (`665fcae`). Implementation of workspace tools/search/onboarding/templates/backup-restore, hardening, tests, benchmarks/endurance, dependency inventory and documentation and local verification/package smoke are complete; remote CI evidence is recorded in `docs/checkpoint.md`. External/owner gates remain open (live HardwareScope Rust round-trip, project license/signing/public distribution, native Romanian review, physical desktop/accessibility/HiDPI). Final 1.0.0 is intentionally not promoted yet; exact final results are in `docs/checkpoint.md` and `docs/release-readiness.md`.
 

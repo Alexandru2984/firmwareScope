@@ -54,7 +54,7 @@ def ldd_runtime_libraries(binary):
 
 def build_bom(binary=None, skip_manifest=False):
     data = load_manifest()
-    version = "1.0.0-rc.1"
+    version = "1.0.0-rc.2"
     components = []
     deps = []
     for idx, c in enumerate(data["components"], start=1):

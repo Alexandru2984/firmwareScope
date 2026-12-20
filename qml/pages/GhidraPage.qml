@@ -14,6 +14,37 @@ Item {
     property string profileName: ""
     property string historySearch: ""
 
+    function detailRowKey(i) {
+        var keys = [qsTr("Entry address"), qsTr("RVA (derived)"), qsTr("Mapped file offset"), qsTr("Mapping status"),
+                    qsTr("Parameters"), qsTr("Body size"), qsTr("Basic blocks"), qsTr("External / thunk"),
+                    qsTr("Labels"), qsTr("Constants")]
+        return keys[i] || ""
+    }
+    function detailRowValue(i) {
+        if (i === 0) return page.detail.entry || ""
+        if (i === 1) return page.detail.rva || ""
+        if (i === 2) return page.detail.fileOffset || ""
+        if (i === 3) return (page.detail.offsetMapping || "") + (page.detail.offsetMappingNote ? " · " + page.detail.offsetMappingNote : "")
+        if (i === 4) return page.detail.parameters || ""
+        if (i === 5) return (page.detail.bodySize !== undefined ? page.detail.bodySize : 0) + " bytes"
+        if (i === 6) return "" + (page.detail.blockCount || 0)
+        if (i === 7) return (page.detail.external ? qsTr("external") : qsTr("internal")) + (page.detail.thunk ? qsTr(" · thunk") : "")
+        if (i === 8) return page.detail.labels || ""
+        if (i === 9) return page.detail.constants || ""
+        return ""
+    }
+    function relationKey(i) {
+        return i === 0 ? qsTr("CALLERS") : i === 1 ? qsTr("CALLEES") : qsTr("CROSS REFERENCES TO ENTRY")
+    }
+    function relationValue(i) {
+        return i === 0 ? (page.detail.callers || "") : i === 1 ? (page.detail.callees || "") : (page.detail.xrefs || "")
+    }
+    function relationHint(i) {
+        return i === 0 ? qsTr("Functions calling the selected function, with file offsets when the validated section table maps them.")
+             : i === 1 ? qsTr("Functions called by the selected function.")
+             : qsTr("References reported by Ghidra to the entry address.")
+    }
+
     PageHeader {
         id: header
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
@@ -22,12 +53,18 @@ Item {
         subtitle: qsTr("Optional headless analysis of explicitly selected executable payloads in isolated application-owned projects. Deterministic parsers and Capstone remain fully usable without Ghidra.")
     }
 
-    ColumnLayout {
+    ScrollView {
+        id: pageScroll
         anchors.top: header.bottom
         anchors.topMargin: 6
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
+        clip: true
+        contentWidth: availableWidth
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        ColumnLayout {
+        width: pageScroll.availableWidth - 4
         spacing: 8
 
         // Status and actions
@@ -52,8 +89,8 @@ Item {
                     }
                     TechButton { small: true; text: qsTr("Settings…"); onClicked: app.currentPage = "settings" }
                 }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 8
+                Flow {
+                    Layout.fillWidth: true; spacing: 6
                     TechButton {
                         text: page.doc && page.doc.ghidraState === "running" ? qsTr("Ghidra analysis running…") : qsTr("Analyze selected executable with Ghidra")
                         primary: true
@@ -74,9 +111,8 @@ Item {
                     TechButton { text: qsTr("Function bytes"); enabled: page.doc && page.doc.selectedGhidraFunction >= 0 && page.detail.offsetMapping === "mapped"; onClicked: app.navigateGhidraFunctionToHex() }
                     TechButton { text: qsTr("Executable node"); enabled: page.doc && page.doc.ghidraState === "done"; onClicked: app.navigateGhidraToExecutableTree() }
                     TechButton { text: qsTr("Explain selected function"); enabled: page.doc && page.doc.selectedGhidraFunction >= 0; onClicked: app.askAssistant("ghidra") }
-                    Item { Layout.fillWidth: true }
-                    Text { text: page.doc ? qsTr("Selected executable: %1").arg(page.doc.selectedExecutableIndex >= 0 ? "yes" : qsTr("none (select in Executables)")) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                 }
+                Text { Layout.fillWidth: true; text: page.doc ? qsTr("Selected executable: %1").arg(page.doc.selectedExecutableIndex >= 0 ? "yes" : qsTr("none (select in Executables)")) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
             }
         }
 
@@ -125,13 +161,13 @@ Item {
                     }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 5
-                        RowLayout {
+                        Flow {
                             Layout.fillWidth: true; spacing: 5
                             TechButton { small: true; text: qsTr("Select all"); onClicked: app.selectAllGhidraBatchModules(true) }
                             TechButton { small: true; text: qsTr("Clear selection"); onClicked: app.selectAllGhidraBatchModules(false) }
                             ComboBox {
                                 id: profileBox
-                                Layout.preferredWidth: 130
+                                width: 140
                                 model: app.ghidraBatchProfiles
                                 textRole: "name"
                                 onActivated: app.applyGhidraBatchProfile(app.ghidraBatchProfiles[index].name)
@@ -142,7 +178,7 @@ Item {
                             }
                             TextField {
                                 id: profileNameField
-                                Layout.preferredWidth: 120
+                                width: 130
                                 placeholderText: qsTr("New profile name")
                                 text: page.profileName
                                 onTextEdited: page.profileName = text
@@ -151,14 +187,14 @@ Item {
                             }
                             TechButton { small: true; text: qsTr("Save profile"); onClicked: if (app.saveGhidraBatchProfile(page.profileName)) page.profileName = "" }
                         }
-                        RowLayout {
+                        Flow {
                             Layout.fillWidth: true; spacing: 5
                             Text { text: qsTr("Concurrency"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
-                            TextField { id: concField; Layout.preferredWidth: 38; text: "" + (app.ghidraBatchInfo.maxConcurrency || 2); onEditingFinished: app.setGhidraBatchConcurrency(parseInt(text)); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
+                            TextField { id: concField; width: 44; text: "" + (app.ghidraBatchInfo.maxConcurrency || 2); onEditingFinished: app.setGhidraBatchConcurrency(parseInt(text)); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
                             Text { text: qsTr("Params"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
-                            TextField { Layout.preferredWidth: 150; text: app.ghidraBatchInfo.analysisParameters || "default"; onEditingFinished: app.setGhidraBatchAnalysisParameters(text); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
+                            TextField { width: 140; text: app.ghidraBatchInfo.analysisParameters || "default"; onEditingFinished: app.setGhidraBatchAnalysisParameters(text); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
                             Text { text: qsTr("Timeout ms"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
-                            TextField { Layout.preferredWidth: 78; text: "" + (app.ghidraBatchInfo.timeoutMs || 300000); onEditingFinished: app.setGhidraBatchTimeoutMs(parseInt(text)); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
+                            TextField { width: 82; text: "" + (app.ghidraBatchInfo.timeoutMs || 300000); onEditingFinished: app.setGhidraBatchTimeoutMs(parseInt(text)); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
                             Rectangle {
                                 width: 13; height: 13; radius: 2
                                 color: app.ghidraBatchInfo.useCache ? app.theme.accent : "transparent"; border.width: 1; border.color: app.ghidraBatchInfo.useCache ? app.theme.accent : app.theme.borderStrong
@@ -167,7 +203,7 @@ Item {
                             }
                             Text { text: qsTr("cache"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
-                        RowLayout {
+                        Flow {
                             Layout.fillWidth: true; spacing: 5
                             TechButton { small: true; primary: true; text: qsTr("Run batch"); enabled: !!page.doc && app.ghidraInstallation.valid && (app.ghidraBatchInfo.selectionCount || 0) > 0 && app.ghidraBatchInfo.state !== "running" && app.ghidraBatchInfo.state !== "paused"; onClicked: app.runGhidraBatchOnSelection() }
                             TechButton { small: true; text: qsTr("Pause"); enabled: app.ghidraBatchInfo.state === "running"; onClicked: app.pauseGhidraBatch() }
@@ -179,16 +215,32 @@ Item {
                         }
                     }
                 }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 6
-                    Text { text: qsTr("HISTORY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
-                    TextField {
-                        Layout.preferredWidth: 220
-                        placeholderText: qsTr("Filter batch history…")
-                        text: page.historySearch
-                        onTextEdited: { page.historySearch = text; app.ghidraBatchHistorySearch = text }
-                        font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint
-                        background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 3 }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 5
+                    Flow {
+                        Layout.fillWidth: true; spacing: 6
+                        Text { text: qsTr("HISTORY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                        TextField {
+                            width: 220
+                            placeholderText: qsTr("Filter batch history…")
+                            text: page.historySearch
+                            onTextEdited: { page.historySearch = text; app.ghidraBatchHistorySearch = text }
+                            font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint
+                            background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 3 }
+                        }
+                        TechButton { small: true; text: qsTr("Projects (%1)").arg(app.ghidraProjects.length); onClicked: app.refreshGhidraProjects() }
+                        TechButton {
+                            small: true; danger: true
+                            visible: app.ghidraProjects.length > 0
+                            text: visible ? qsTr("Remove ") + app.ghidraProjects[0].projectName : ""
+                            onClicked: { if (app.ghidraProjects.length > 0) app.removeGhidraProject(app.ghidraProjects[0].projectName) }
+                        }
+                        TechButton {
+                            small: true; danger: true
+                            visible: app.ghidraProjects.length > 1
+                            text: visible ? qsTr("Remove ") + app.ghidraProjects[1].projectName : ""
+                            onClicked: { if (app.ghidraProjects.length > 1) app.removeGhidraProject(app.ghidraProjects[1].projectName) }
+                        }
                     }
                     ListView {
                         Layout.fillWidth: true; Layout.preferredHeight: 24; orientation: ListView.Horizontal; clip: true; spacing: 5
@@ -199,11 +251,6 @@ Item {
                             Text { id: histLabel; anchors.centerIn: parent; text: model.time + " · " + model.profileName + " · " + model.summary; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8 }
                         }
                     }
-                    TechButton { small: true; text: qsTr("Projects (%1)").arg(app.ghidraProjects.length); onClicked: app.refreshGhidraProjects() }
-                    Repeater {
-                        model: app.ghidraProjects.length > 0 ? app.ghidraProjects.slice(0, 2) : []
-                        TechButton { small: true; text: qsTr("Remove ") + modelData.projectName; danger: true; onClicked: app.removeGhidraProject(modelData.projectName) }
-                    }
                 }
             }
         }
@@ -211,12 +258,14 @@ Item {
         // Main analysis workspace
         RowLayout {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.preferredHeight: 430
+            Layout.minimumHeight: 320
             spacing: 8
 
             // Left: functions or state
             Rectangle {
-                Layout.preferredWidth: 350
+                Layout.minimumWidth: 230
+                Layout.preferredWidth: Math.min(350, Math.max(230, page.width * 0.34))
                 Layout.fillHeight: true
                 color: app.theme.surface; border.width: 1; border.color: app.theme.border; radius: 6; clip: true
                 ColumnLayout {
@@ -360,13 +409,24 @@ Item {
                             visible: page.detail.name !== undefined
                             RowLayout {
                                 Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8; Layout.topMargin: 5; spacing: 6
+                                // Constant model: rebuilding delegates inside a RowLayout when
+                                // page.detail changes corrupted the Qt 6.4 layout engine item map.
+                                // The instruction count now updates inside the stable delegate.
                                 Repeater {
-                                    model: [qsTr("Pseudocode"), qsTr("Instructions (%1)").arg((page.detail.instructionCount || 0)), qsTr("Relations · xrefs · metadata")]
+                                    model: 3
                                     Rectangle {
                                         implicitWidth: tabLabel.implicitWidth + 20; implicitHeight: 25; radius: 3
                                         color: page.detailTab === index ? app.theme.selection : (tabMouse.containsMouse ? app.theme.surface2 : "transparent")
                                         border.width: 1; border.color: page.detailTab === index ? app.theme.accent : "transparent"
-                                        Text { id: tabLabel; anchors.centerIn: parent; text: modelData; color: page.detailTab === index ? app.theme.text : app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                                        Text {
+                                            id: tabLabel
+                                            anchors.centerIn: parent
+                                            text: index === 0 ? qsTr("Pseudocode")
+                                                  : index === 1 ? qsTr("Instructions (%1)").arg((page.detail.instructionCount || 0))
+                                                  : qsTr("Relations · xrefs · metadata")
+                                            color: page.detailTab === index ? app.theme.text : app.theme.muted
+                                            font.family: app.theme.uiFont; font.pixelSize: 10
+                                        }
                                         MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.detailTab = index }
                                     }
                                 }
@@ -423,34 +483,21 @@ Item {
                                         spacing: 9
                                         GridLayout {
                                             Layout.fillWidth: true; columns: 2; columnSpacing: 12; rowSpacing: 5
+                                            // Constant model keeps GridLayout delegates stable while detail data changes
+                                            // (dynamic delegate recreation inside QtQuick.Layouts crashed Qt 6.4).
                                             Repeater {
-                                                model: [
-                                                    { k: qsTr("Entry address"), v: page.detail.entry || "" },
-                                                    { k: qsTr("RVA (derived)"), v: page.detail.rva || "" },
-                                                    { k: qsTr("Mapped file offset"), v: page.detail.fileOffset || "" },
-                                                    { k: qsTr("Mapping status"), v: (page.detail.offsetMapping || "") + (page.detail.offsetMappingNote ? " · " + page.detail.offsetMappingNote : "") },
-                                                    { k: qsTr("Parameters"), v: page.detail.parameters || "" },
-                                                    { k: qsTr("Body size"), v: (page.detail.bodySize !== undefined ? page.detail.bodySize : 0) + " bytes" },
-                                                    { k: qsTr("Basic blocks"), v: "" + (page.detail.blockCount || 0) },
-                                                    { k: qsTr("External / thunk"), v: (page.detail.external ? qsTr("external") : qsTr("internal")) + (page.detail.thunk ? qsTr(" · thunk") : "") },
-                                                    { k: qsTr("Labels"), v: page.detail.labels || "" },
-                                                    { k: qsTr("Constants"), v: page.detail.constants || "" }
-                                                ]
-                                                Text { text: modelData.k; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.6; Layout.preferredWidth: 160; Layout.alignment: Qt.AlignTop }
-                                                Text { Layout.fillWidth: true; text: modelData.v; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
+                                                model: 10
+                                                Text { text: page.detailRowKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.6; Layout.preferredWidth: 160; Layout.alignment: Qt.AlignTop }
+                                                Text { Layout.fillWidth: true; text: page.detailRowValue(index); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
                                             }
                                         }
                                         Repeater {
-                                            model: [
-                                                { k: qsTr("CALLERS"), v: page.detail.callers || "", hint: qsTr("Functions calling the selected function, with file offsets when the validated section table maps them.") },
-                                                { k: qsTr("CALLEES"), v: page.detail.callees || "", hint: qsTr("Functions called by the selected function.") },
-                                                { k: qsTr("CROSS REFERENCES TO ENTRY"), v: page.detail.xrefs || "", hint: qsTr("References reported by Ghidra to the entry address.") }
-                                            ]
+                                            model: 3
                                             ColumnLayout {
                                                 Layout.fillWidth: true; spacing: 2
-                                                Text { text: modelData.k; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.7; font.weight: Font.DemiBold }
-                                                Text { Layout.fillWidth: true; text: modelData.v.length > 0 ? modelData.v : qsTr("None exported."); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
-                                                Text { Layout.fillWidth: true; text: modelData.hint; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                                                Text { text: page.relationKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.7; font.weight: Font.DemiBold }
+                                                Text { Layout.fillWidth: true; text: page.relationValue(index).length > 0 ? page.relationValue(index) : qsTr("None exported."); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
+                                                Text { Layout.fillWidth: true; text: page.relationHint(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                                             }
                                         }
                                     }
@@ -491,7 +538,9 @@ Item {
                     Layout.fillWidth: true; spacing: 8
                     ListView {
                         id: cmpList
-                        Layout.preferredWidth: 560
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: Math.min(560, Math.max(240, page.width * 0.45))
+                        Layout.minimumWidth: 220
                         Layout.preferredHeight: 116
                         clip: true; model: app.ghidraCompareProxy
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
@@ -539,6 +588,7 @@ Item {
                     color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
                 }
             }
+        }
         }
     }
 }

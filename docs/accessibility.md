@@ -1,5 +1,12 @@
 # Accessibility, High-DPI and Manual Desktop Checklist
 
+## 1.0.0-rc.2 accessibility/usability fixes
+
+- Rendered offscreen QML screenshots at 1280×720, 1366×768, 1920×1080, 2560×1440 and 1.25/1.5/2.0 scale factors exposed and fixed: ACPI summary label/control overlap (wrapping `Flow`, elided table/detail header captions at narrow widths), Embedded controls/stat clipping (wrapping controls and horizontally scrollable three-pane workspace, hide secondary captions on narrow widths), Ghidra action/batch/history control overflow (wrapping `Flow` rows, vertically scrollable page, responsive left pane and comparison list), and page overflow painting under the inspector (central `clip`).
+- Qt 6.4.2 layout engine crash hardening (constant `Repeater` models or plain positioners; no dynamic delegates inside layout-owned containers) is also an accessibility/stability requirement for future QML changes. New Ghidra detail-selection and batch cancel/close/reopen lifecycle tests run under the QML warning gate.
+- These rendered checks are offscreen virtual displays, not physical keyboard-only/screen-reader/multi-monitor/HiDPI acceptance. The owner manual acceptance kit is `docs/owner-acceptance-kit-rc2.md`; every physical check remains delegated to the owner.
+
+
 ## 1.0.0-rc.1 accessibility updates
 
 - Global search overlay opened with Ctrl+Shift+F: accessible search text/scope controls, Esc closes, Tab focus order, exact/substring text badges (not color-only), result rows exposed as ListItem with names; onboarding overlay uses native focusable buttons/check label, Esc/Continue offline, no color-only status; back/forward navigation accessible top-bar buttons + Alt+Left/Right history; workspace backup/health panel uses textual state/errors/warnings; template selector labeled.

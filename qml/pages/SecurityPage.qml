@@ -8,6 +8,21 @@ Item {
     property var doc: app.activeDocument
     property var summary: page.doc ? page.doc.findingsSummary : ({})
 
+    function cardKey(i) {
+        var keys = [qsTr("TOTAL"), qsTr("HIGH"), qsTr("MEDIUM"), qsTr("LOW"), qsTr("INFO")]
+        return keys[i] || ""
+    }
+    function cardValue(i) {
+        if (i === 0) return page.summary.total || 0
+        if (i === 1) return page.summary.high || 0
+        if (i === 2) return page.summary.medium || 0
+        if (i === 3) return page.summary.low || 0
+        return page.summary.info || 0
+    }
+    function cardColor(i) {
+        return i === 0 ? app.theme.text : i === 1 ? app.theme.danger : i === 2 ? app.theme.warning : i === 3 ? app.theme.secondary : app.theme.muted
+    }
+
     PageHeader {
         id: header
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
@@ -29,18 +44,12 @@ Item {
             Layout.fillWidth: true
             spacing: 8
             Repeater {
-                model: [
-                    { k: qsTr("TOTAL"), v: page.summary.total || 0, c: app.theme.text },
-                    { k: qsTr("HIGH"), v: page.summary.high || 0, c: app.theme.danger },
-                    { k: qsTr("MEDIUM"), v: page.summary.medium || 0, c: app.theme.warning },
-                    { k: qsTr("LOW"), v: page.summary.low || 0, c: app.theme.secondary },
-                    { k: qsTr("INFO"), v: page.summary.info || 0, c: app.theme.muted }
-                ]
+                model: 5
                 Rectangle {
                     Layout.fillWidth: true; height: 56; radius: 5; color: app.theme.surface; border.width: 1; border.color: app.theme.border
                     ColumnLayout { anchors.centerIn: parent; spacing: 0
-                        Text { Layout.alignment: Qt.AlignHCenter; text: "" + modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 20; font.weight: Font.DemiBold }
-                        Text { Layout.alignment: Qt.AlignHCenter; text: modelData.k; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                        Text { Layout.alignment: Qt.AlignHCenter; text: "" + page.cardValue(index); color: page.cardColor(index); font.family: app.theme.monoFont; font.pixelSize: 20; font.weight: Font.DemiBold }
+                        Text { Layout.alignment: Qt.AlignHCenter; text: page.cardKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                     }
                 }
             }

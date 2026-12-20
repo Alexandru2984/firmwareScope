@@ -29,8 +29,8 @@ Item {
             implicitHeight: embTop.implicitHeight + 26
             ColumnLayout {
                 id: embTop; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 7
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 8
+                Flow {
+                    Layout.fillWidth: true; spacing: 6
                     TechButton { text: qsTr("Analyze embedded tree"); primary: true; enabled: !!page.doc && page.info.state !== "running" && page.info.analysisState !== "running"; onClicked: app.runEmbeddedAnalysis() }
                     TechButton { text: qsTr("Analyze Linux content"); enabled: !!page.doc && page.info.analysisState !== "running"; onClicked: app.runEmbeddedLinuxAnalysis() }
                     TechButton { text: qsTr("Cancel"); danger: true; visible: page.info.state === "running" || page.info.analysisState === "running"; onClicked: app.cancelEmbeddedAnalysis() }
@@ -38,9 +38,8 @@ Item {
                     TechButton { text: qsTr("Export SPDX"); small: true; enabled: page.info.componentsState === "done"; onClicked: app.exportEmbeddedSbomDialog("spdx") }
                     TechButton { text: qsTr("Export CycloneDX"); small: true; enabled: page.info.componentsState === "done"; onClicked: app.exportEmbeddedSbomDialog("cyclonedx") }
                     TechButton { text: qsTr("Export component JSON"); small: true; enabled: page.info.componentsState === "done"; onClicked: app.exportEmbeddedSbomDialog("json") }
-                    Item { Layout.fillWidth: true }
-                    Text { text: page.doc ? qsTr("Tree: %1 · Linux content: %2").arg(page.info.state || "idle").arg(page.info.analysisState || "idle") : qsTr("No image open"); color: (page.info.state === "failed" || page.info.analysisState === "failed") ? app.theme.danger : app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
                 }
+                Text { text: page.doc ? qsTr("Tree: %1 · Linux content: %2").arg(page.info.state || "idle").arg(page.info.analysisState || "idle") : qsTr("No image open"); color: (page.info.state === "failed" || page.info.analysisState === "failed") ? app.theme.danger : app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
                 Text {
                     Layout.fillWidth: true
                     text: (page.info.summary || "").length > 0 ? page.info.summary : (page.info.state === "running" || page.info.analysisState === "running" ? qsTr("Analyzing embedded containers/filesystems in a bounded background job…") : qsTr("Run embedded analysis to inventory containers, filesystems, files, links, ELF metadata and configuration evidence. No content is mounted or executed."))
@@ -86,11 +85,21 @@ Item {
             }
         }
 
-        RowLayout {
-            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 8
+        ScrollView {
+            id: embScroll
+            Layout.fillWidth: true; Layout.fillHeight: true
+            clip: true
+            ScrollBar.horizontal.policy: ScrollBar.AsNeeded
+            ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+            contentWidth: Math.max(embScroll.width, 1160)
+            RowLayout {
+                id: embPanes
+                width: embScroll.contentWidth
+                height: embScroll.height
+                spacing: 8
 
             Rectangle {
-                Layout.fillWidth: true; Layout.preferredWidth: 520; Layout.fillHeight: true
+                Layout.fillWidth: true; Layout.minimumWidth: 360; Layout.preferredWidth: 460; Layout.fillHeight: true
                 color: app.theme.surface; border.width: 1; border.color: app.theme.border; radius: 6; clip: true
                 ColumnLayout {
                     anchors.fill: parent; spacing: 0
@@ -137,7 +146,7 @@ Item {
             }
 
             Rectangle {
-                Layout.fillWidth: true; Layout.preferredWidth: 380; Layout.fillHeight: true
+                Layout.fillWidth: true; Layout.minimumWidth: 300; Layout.preferredWidth: 350; Layout.fillHeight: true
                 color: app.theme.surface; border.width: 1; border.color: app.theme.border; radius: 6; clip: true
                 ColumnLayout {
                     anchors.fill: parent; spacing: 0
@@ -224,6 +233,7 @@ Item {
                     }
                 }
             }
+        }
         }
     }
 }

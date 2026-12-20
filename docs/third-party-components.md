@@ -1,5 +1,14 @@
 # Third-Party Components and Provenance
 
+## 1.0.0-rc.2 dependency and distribution status
+
+No new mandatory or bundled third-party component/license was added for rc.2. The curated
+inventory and deterministic CycloneDX BOM were regenerated for `1.0.0-rc.2`; advisory feeds were
+not configured offline, so no vulnerability/exploitability conclusion is claimed. Real rc.2
+acceptance used user-provided external tools only (Ghidra 12.2 with bundled JDK 25 from Snap,
+extracted ACPICA iasl 20251212, system QEMU 10.2.1/OVMF and MinGW lab apps); none is bundled or
+committed. FirmwareScope still has no project license selected.
+
 ## 1.0.0-rc.1 dependency inventory and distribution status
 
 No new mandatory/bundled third-party component or license was added. `resources/dependency-inventory/direct-v1.json` + `tools/generate_dependency_inventory.py` generate deterministic CycloneDX 1.5 BOM `docs/dependency-inventory.cdx.json` with explicit direct-only/transitive-limitation notes; CTest `packaging:dependency-inventory` self-tests it. External QEMU/OVMF/EDK II/Ghidra/JDK/ACPICA/MinGW/Ollama remain user-provided unbundled tools. FirmwareScope itself has no selected project license; no public distribution/signing/publication occurred. See `docs/dependency-inventory.md`.

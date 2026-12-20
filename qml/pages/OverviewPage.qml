@@ -22,6 +22,44 @@ Item {
         return out
     }
 
+    function statKey(i) {
+        var keys = [qsTr("Firmware volumes"), qsTr("FFS files"), qsTr("Sections"), qsTr("Decoded payload"),
+                    qsTr("Validated executables"), qsTr("ACPI tables"), qsTr("Findings"), qsTr("Average entropy")]
+        return keys[i] || ""
+    }
+    function statValue(i) {
+        if (!page.doc) return ""
+        var s = page.doc.summary || ({})
+        if (i === 0) return "" + (s.firmwareVolumeCount || 0)
+        if (i === 1) return "" + (s.fileCount || 0)
+        if (i === 2) return "" + (s.sectionCount || 0)
+        if (i === 3) return s.decompressedText || "0 B"
+        if (i === 4) return "" + (s.executableCount || 0)
+        if (i === 5) return "" + (s.acpiTableCount || 0)
+        if (i === 6) return "" + (s.findingCount || 0)
+        return (s.entropyMean || 0).toFixed(2)
+    }
+    function statSub(i) {
+        if (!page.doc) return ""
+        var s = page.doc.summary || ({})
+        if (i === 0) return qsTr("Parsed UEFI volumes")
+        if (i === 1) return qsTr("Across matched volumes")
+        if (i === 2) return qsTr("%1 unsupported").arg(s.unsupportedSectionCount || 0)
+        if (i === 3) return qsTr("Bounded decompressed bytes")
+        if (i === 4) return qsTr("PE32/PE32+, TE, ELF")
+        if (i === 5) return qsTr("Signature + checksum validated")
+        if (i === 6) return qsTr("%1 high · %2 medium").arg(s.findingsHigh || 0).arg(s.findingsMedium || 0)
+        return qsTr("bits/byte (window based)")
+    }
+    function statColor(i) {
+        if (!page.doc) return app.theme.text
+        var s = page.doc.summary || ({})
+        if (i === 0) return app.theme.secondary
+        if (i === 3) return app.theme.derived
+        if (i === 6) return (s.findingsHigh || 0) > 0 ? app.theme.danger : app.theme.accent
+        return app.theme.text
+    }
+
     PageHeader {
         id: header
         anchors.left: parent.left
@@ -145,16 +183,7 @@ Item {
                 columnSpacing: 10
                 rowSpacing: 10
                 Repeater {
-                    model: page.doc ? [
-                        { k: qsTr("Firmware volumes"), v: "" + (page.doc.summary.firmwareVolumeCount || 0), s: qsTr("Parsed UEFI volumes"), c: app.theme.secondary },
-                        { k: qsTr("FFS files"), v: "" + (page.doc.summary.fileCount || 0), s: qsTr("Across matched volumes"), c: app.theme.text },
-                        { k: qsTr("Sections"), v: "" + (page.doc.summary.sectionCount || 0), s: qsTr("%1 unsupported").arg(page.doc.summary.unsupportedSectionCount || 0), c: app.theme.text },
-                        { k: qsTr("Decoded payload"), v: page.doc.summary.decompressedText || "0 B", s: qsTr("Bounded decompressed bytes"), c: app.theme.derived },
-                        { k: qsTr("Validated executables"), v: "" + (page.doc.summary.executableCount || 0), s: qsTr("PE32/PE32+, TE, ELF"), c: app.theme.text },
-                        { k: qsTr("ACPI tables"), v: "" + (page.doc.summary.acpiTableCount || 0), s: qsTr("Signature + checksum validated"), c: app.theme.text },
-                        { k: qsTr("Findings"), v: "" + (page.doc.summary.findingCount || 0), s: qsTr("%1 high · %2 medium").arg(page.doc.summary.findingsHigh || 0).arg(page.doc.summary.findingsMedium || 0), c: (page.doc.summary.findingsHigh || 0) > 0 ? app.theme.danger : app.theme.accent },
-                        { k: qsTr("Average entropy"), v: (page.doc.summary.entropyMean || 0).toFixed(2), s: qsTr("bits/byte (window based)"), c: app.theme.text }
-                    ] : []
+                    model: 8
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 200
@@ -163,12 +192,12 @@ Item {
                         color: app.theme.surface2
                         border.width: 1
                         border.color: app.theme.border
-                        Rectangle { x: 0; y: 10; width: 2; height: parent.height - 20; color: modelData.c }
+                        Rectangle { x: 0; y: 10; width: 2; height: parent.height - 20; color: page.statColor(index) }
                         ColumnLayout {
                             anchors.fill: parent; anchors.leftMargin: 15; anchors.rightMargin: 10; anchors.topMargin: 10; spacing: 1
-                            Text { text: modelData.k.toUpperCase(); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; Layout.fillWidth: true; elide: Text.ElideRight }
-                            Text { text: modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 23; font.weight: Font.DemiBold }
-                            Text { text: modelData.s; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Text { text: page.statKey(index).toUpperCase(); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Text { text: page.statValue(index); color: page.statColor(index); font.family: app.theme.monoFont; font.pixelSize: 23; font.weight: Font.DemiBold }
+                            Text { text: page.statSub(index); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
                         }
                     }
                 }
@@ -329,14 +358,17 @@ Item {
                     }
                     Text { Layout.fillWidth: true; text: qsTr("Timeline entries record session actions (opens, analyses, comparisons, annotations, exports, saved searches, project changes and AI responses). They are workspace history, not firmware evidence, and are not persisted to project manifests."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
                     Text { visible: page.filteredTimeline().length === 0; Layout.fillWidth: true; text: app.timelineEvents.length === 0 ? qsTr("Open an image, compare revisions or annotate evidence to populate the timeline.") : qsTr("No timeline entries match the filter."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
-                    ColumnLayout {
+                    // Timeline rows update as session events/filters change; use a positioner
+                    // rather than a layout-owned Repeater (Qt 6.4 layout-engine safety).
+                    Column {
+                        Layout.preferredWidth: 0
                         Layout.fillWidth: true
                         spacing: 2
                         Repeater {
                             model: page.filteredTimeline()
                             Rectangle {
-                                Layout.fillWidth: true
-                                implicitHeight: 30; radius: 3
+                                width: parent.width
+                                height: 30; radius: 3
                                 color: app.theme.surface2
                                 border.width: 1; border.color: app.theme.border
                                 RowLayout {

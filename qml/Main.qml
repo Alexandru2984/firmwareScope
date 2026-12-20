@@ -359,46 +359,51 @@ ApplicationWindow {
                         font.letterSpacing: 0.9
                         font.weight: Font.DemiBold
                     }
-                    Repeater {
-                        model: app.projectTabs
-                        delegate: Rectangle {
-                            Layout.preferredHeight: 24
-                            Layout.preferredWidth: Math.min(250, projectTabLabel.implicitWidth + 44)
-                            radius: 3
-                            color: modelData.active ? app.theme.surface2 : app.theme.surface
-                            border.width: 1
-                            border.color: modelData.active ? app.theme.accent : app.theme.border
-                            Text {
-                                id: projectTabLabel
-                                anchors.left: parent.left; anchors.leftMargin: 8; anchors.right: projectClose.left; anchors.rightMargin: 2
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: (modelData.active ? "● " : "") + (modelData.name || qsTr("project")) + " · " + modelData.imageCount
-                                color: modelData.active ? app.theme.text : app.theme.muted
-                                font.family: app.theme.monoFont
-                                font.pixelSize: 9
-                                elide: Text.ElideMiddle
-                            }
-                            Item {
-                                id: projectClose
-                                anchors.right: parent.right
-                                width: 20; height: parent.height
+                    // Positioner-owned delegates avoid recreating layout items inside this RowLayout
+                    // whenever project tabs are opened, switched or closed.
+                    Row {
+                        spacing: 6
+                        Repeater {
+                            model: app.projectTabs
+                            delegate: Rectangle {
+                                width: Math.min(250, projectTabLabel.implicitWidth + 44)
+                                height: 24
+                                radius: 3
+                                color: modelData.active ? app.theme.surface2 : app.theme.surface
+                                border.width: 1
+                                border.color: modelData.active ? app.theme.accent : app.theme.border
                                 Text {
-                                    anchors.centerIn: parent
-                                    text: "×"
-                                    color: projectCloseMouse.containsMouse ? app.theme.danger : app.theme.faint
-                                    font.pixelSize: 13
+                                    id: projectTabLabel
+                                    anchors.left: parent.left; anchors.leftMargin: 8; anchors.right: projectClose.left; anchors.rightMargin: 2
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: (modelData.active ? "● " : "") + (modelData.name || qsTr("project")) + " · " + modelData.imageCount
+                                    color: modelData.active ? app.theme.text : app.theme.muted
+                                    font.family: app.theme.monoFont
+                                    font.pixelSize: 9
+                                    elide: Text.ElideMiddle
+                                }
+                                Item {
+                                    id: projectClose
+                                    anchors.right: parent.right
+                                    width: 20; height: parent.height
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "×"
+                                        color: projectCloseMouse.containsMouse ? app.theme.danger : app.theme.faint
+                                        font.pixelSize: 13
+                                    }
+                                    MouseArea {
+                                        id: projectCloseMouse
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: app.closeProjectTab(modelData.index)
+                                    }
                                 }
                                 MouseArea {
-                                    id: projectCloseMouse
-                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: app.closeProjectTab(modelData.index)
+                                    anchors.fill: parent
+                                    anchors.rightMargin: 20
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: app.selectProjectTab(modelData.index)
                                 }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.rightMargin: 20
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: app.selectProjectTab(modelData.index)
                             }
                         }
                     }
@@ -528,6 +533,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     color: app.theme.bg
+                    clip: true
                     Loader {
                         id: pageLoader
                         anchors.fill: parent
@@ -613,21 +619,28 @@ ApplicationWindow {
                         Layout.preferredHeight: 28
                         Layout.leftMargin: 12
                         spacing: 4
+                        // Keep the Repeater model constant: mutating a JS object-array model on every
+                        // job/message/finding notification recreates delegates inside a QtQuick.Layouts
+                        // row, which triggered a Qt 6.4 layout-engine use-after-free. Labels/badges bind
+                        // inside the stable delegates instead.
                         Repeater {
-                            model: [
-                                { label: qsTr("Jobs"), badge: app.jobs.length > 0 ? (" " + app.jobs.length) : "" },
-                                { label: qsTr("Messages"), badge: app.messages.length > 0 ? (" " + app.messages.length) : "" },
-                                { label: qsTr("Findings"), badge: app.activeDocument ? (" " + app.activeDocument.findingsSummary.total) : "" }
-                            ]
+                            model: 3
                             Rectangle {
                                 implicitHeight: 22
                                 implicitWidth: dockLabel.implicitWidth + 18
                                 radius: 3
+                                Accessible.role: Accessible.Button
+                                Accessible.name: dockLabel.text
+                                Accessible.focusable: true
                                 color: win.dockTab === index && win.dockOpen ? app.theme.selection : (dockTabMouse.containsMouse ? app.theme.surface2 : "transparent")
                                 Text {
                                     id: dockLabel
                                     anchors.centerIn: parent
-                                    text: modelData.label + modelData.badge
+                                    text: index === 0
+                                          ? qsTr("Jobs") + (app.jobs.length > 0 ? (" " + app.jobs.length) : "")
+                                          : index === 1
+                                            ? qsTr("Messages") + (app.messages.length > 0 ? (" " + app.messages.length) : "")
+                                            : qsTr("Findings") + (app.activeDocument ? (" " + app.activeDocument.findingsSummary.total) : "")
                                     color: win.dockTab === index && win.dockOpen ? app.theme.text : app.theme.muted
                                     font.family: app.theme.uiFont
                                     font.pixelSize: 11
@@ -816,17 +829,20 @@ ApplicationWindow {
                                 font.pixelSize: 12
                             }
                             Repeater {
-                                model: app.activeDocument ? [
-                                    { k: qsTr("HIGH"), v: app.activeDocument.findingsSummary.high || 0, c: app.theme.danger },
-                                    { k: qsTr("MEDIUM"), v: app.activeDocument.findingsSummary.medium || 0, c: app.theme.warning },
-                                    { k: qsTr("LOW"), v: app.activeDocument.findingsSummary.low || 0, c: app.theme.secondary },
-                                    { k: qsTr("INFO"), v: app.activeDocument.findingsSummary.info || 0, c: app.theme.muted }
-                                ] : []
+                                model: 4
                                 Rectangle {
+                                    visible: !!app.activeDocument
                                     width: 100; height: 62; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
+                                    property color severityColor: index === 0 ? app.theme.danger : index === 1 ? app.theme.warning : index === 2 ? app.theme.secondary : app.theme.muted
+                                    property int severityCount: {
+                                        if (!app.activeDocument) return 0
+                                        var s = app.activeDocument.findingsSummary
+                                        return index === 0 ? (s.high || 0) : index === 1 ? (s.medium || 0) : index === 2 ? (s.low || 0) : (s.info || 0)
+                                    }
+                                    property string severityLabel: index === 0 ? qsTr("HIGH") : index === 1 ? qsTr("MEDIUM") : index === 2 ? qsTr("LOW") : qsTr("INFO")
                                     ColumnLayout { anchors.centerIn: parent; spacing: 1
-                                        Text { text: modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 19; font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
-                                        Text { text: modelData.k; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.7; Layout.alignment: Qt.AlignHCenter }
+                                        Text { text: parent.parent.severityCount; color: parent.parent.severityColor; font.family: app.theme.monoFont; font.pixelSize: 19; font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
+                                        Text { text: parent.parent.severityLabel; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.7; Layout.alignment: Qt.AlignHCenter }
                                     }
                                 }
                             }

@@ -1,5 +1,14 @@
 # Building and Development
 
+## 1.0.0-rc.2 version, dependency inventory and packaging notes
+
+- Display/package version is `1.0.0-rc.2` while CMake project numeric base remains `1.0.0`; `FIRMWARESCOPE_DISPLAY_VERSION` feeds the compile definition, AppStream generator invocation and CPack archive name/version. Do not promote to final `1.0.0` until owner/external gates in `docs/release-readiness.md` close.
+- Optional qualification targets/tools added: `firmware_screenshots` (`tools/NativeScreenshotTool.cpp`) for actual offscreen QML renders with synthetic fixtures; Python runners for endurance, fault injection, HardwareScope interop acceptance, screenshot campaign, Romanian review CSV and reproducible archives. These are not runtime app dependencies.
+- Reproducibility is verified in two separate forms: executable A/B via `tools/check_reproducible_builds.sh` (normalized Release trees, identical binaries) and archive A/B via `tools/check_reproducible_archives.sh` (two independent normalized Release trees packaged with CPack under `SOURCE_DATE_EPOCH`, identical TGZ bytes). Archive and binary results are recorded separately in `docs/checkpoint.md`.
+- Local dependency prefix for verification can live under `.deps/` (ignored): configure with `-DFIRMWARESCOPE_DEPENDENCY_PREFIX="$PWD/.deps/qt-dev/usr"` and Qt CMake dir hints as documented below. No host package/configuration change or `sudo` is used.
+- Runtime prerequisite remains Qt 6.4+ base/declarative/QML modules and system libraries; package is Linux x86_64 CPack TGZ via `tools/package_linux.sh`, checksum emitted/verified, no `.deb`/`.rpm`/Flatpak/AppImage. See `docs/checkpoint.md` for rc.2 archive size/SHA-256 and `docs/qualification-rc2.md` for distribution smoke.
+
+
 ## 1.0.0-rc.1 version, dependency inventory and packaging notes
 
 - Display/package version is `1.0.0-rc.1` while CMake project numeric base remains `1.0.0`; `FIRMWARESCOPE_DISPLAY_VERSION` feeds compile definition, AppStream generator invocation and CPack filename/version. Do not promote to final `1.0.0` until owner/external gates in `docs/release-readiness.md` close.

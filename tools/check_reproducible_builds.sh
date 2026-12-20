@@ -27,6 +27,13 @@ if [[ -n "${FIRMWARESCOPE_DEPENDENCY_PREFIX:-}" ]]; then
     "-DCMAKE_PREFIX_PATH=${FIRMWARESCOPE_DEPENDENCY_PREFIX}"
     "-DQT_ADDITIONAL_PACKAGES_PREFIX_PATH=${FIRMWARESCOPE_DEPENDENCY_PREFIX}"
   )
+  # A minimal extracted dependency prefix may supply Qt Quick module configs while
+  # the base Qt package is taken from the system; point find_package at those modules.
+  for _qt_mod in Qt6Qml Qt6Quick Qt6QmlModels Qt6QuickLayouts Qt6QuickControls2; do
+    if [[ -d "${FIRMWARESCOPE_DEPENDENCY_PREFIX}/lib/x86_64-linux-gnu/cmake/${_qt_mod}" ]]; then
+      CMAKE_ARGS+=("-D${_qt_mod}_DIR=${FIRMWARESCOPE_DEPENDENCY_PREFIX}/lib/x86_64-linux-gnu/cmake/${_qt_mod}")
+    fi
+  done
 fi
 
 for tree in a b; do

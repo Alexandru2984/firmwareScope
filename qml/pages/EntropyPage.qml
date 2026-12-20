@@ -9,6 +9,32 @@ Item {
     property var doc: app.activeDocument
     property bool ready: !!page.doc && page.doc.entropyState === "done" && page.doc.entropySummary.ok === true
 
+    function statKey(i) {
+        var keys = [qsTr("MEAN ENTROPY"), qsTr("MINIMUM"), qsTr("MAXIMUM"), qsTr("WINDOWS ≥ 7.5"), qsTr("WINDOW SIZE")]
+        return keys[i] || ""
+    }
+    function statValue(i) {
+        if (!page.doc || !page.doc.entropySummary) return ""
+        var s = page.doc.entropySummary
+        if (i === 0) return (s.meanEntropy || 0).toFixed(3)
+        if (i === 1) return (s.minEntropy || 0).toFixed(3)
+        if (i === 2) return (s.maxEntropy || 0).toFixed(3)
+        if (i === 3) return "" + (s.highWindows || 0)
+        return "" + (s.windowSize || 4096)
+    }
+    function statSub(i) {
+        if (i === 4) return qsTr("bytes per point")
+        if (i === 3) return qsTr("of %1 windows").arg((page.doc && page.doc.entropySummary ? page.doc.entropySummary.windowCount : 0) || 0)
+        return qsTr("bits / byte")
+    }
+    function statColor(i) {
+        if (i === 0) return app.theme.secondary
+        if (i === 1) return app.theme.text
+        if (i === 2) return page.doc && page.doc.entropySummary && (page.doc.entropySummary.maxEntropy || 0) >= 7.5 ? app.theme.accent : app.theme.text
+        if (i === 3) return app.theme.accent
+        return app.theme.muted
+    }
+
     PageHeader {
         id: header
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
@@ -58,20 +84,14 @@ Item {
             visible: page.ready
             spacing: 8
             Repeater {
-                model: page.ready ? [
-                    { k: qsTr("MEAN ENTROPY"), v: (page.doc.entropySummary.meanEntropy || 0).toFixed(3), s: qsTr("bits / byte"), c: app.theme.secondary },
-                    { k: qsTr("MINIMUM"), v: (page.doc.entropySummary.minEntropy || 0).toFixed(3), s: qsTr("bits / byte"), c: app.theme.text },
-                    { k: qsTr("MAXIMUM"), v: (page.doc.entropySummary.maxEntropy || 0).toFixed(3), s: qsTr("bits / byte"), c: (page.doc.entropySummary.maxEntropy || 0) >= 7.5 ? app.theme.accent : app.theme.text },
-                    { k: qsTr("WINDOWS ≥ 7.5"), v: "" + (page.doc.entropySummary.highWindows || 0), s: qsTr("of %1 windows").arg(page.doc.entropySummary.windowCount || 0), c: app.theme.accent },
-                    { k: qsTr("WINDOW SIZE"), v: "" + (page.doc.entropySummary.windowSize || 4096), s: qsTr("bytes per point"), c: app.theme.muted }
-                ] : []
+                model: 5
                 Rectangle {
                     Layout.fillWidth: true; height: 66; radius: 5; color: app.theme.surface; border.width: 1; border.color: app.theme.border
-                    Rectangle { x: 0; y: 10; width: 2; height: parent.height - 20; color: modelData.c }
+                    Rectangle { x: 0; y: 10; width: 2; height: parent.height - 20; color: page.statColor(index) }
                     ColumnLayout { anchors.fill: parent; anchors.leftMargin: 14; anchors.topMargin: 8; spacing: 0
-                        Text { text: modelData.k; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
-                        Text { text: modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 21; font.weight: Font.DemiBold }
-                        Text { text: modelData.s; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                        Text { text: page.statKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                        Text { text: page.statValue(index); color: page.statColor(index); font.family: app.theme.monoFont; font.pixelSize: 21; font.weight: Font.DemiBold }
+                        Text { text: page.statSub(index); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                     }
                 }
             }

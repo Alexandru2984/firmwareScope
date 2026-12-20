@@ -17,6 +17,46 @@ Item {
         if (kind === "moved") return app.theme.derived
         return app.theme.secondary
     }
+    function rawStatKey(i) {
+        var keys = [qsTr("EQUAL"), qsTr("CHANGED A/B"), qsTr("ONLY IN A"), qsTr("ONLY IN B"), qsTr("SEGMENTS")]
+        return keys[i] || ""
+    }
+    function rawStatValue(i) {
+        if (i === 0) return page.rawSummary.equalBytes || 0
+        if (i === 1) return (page.rawSummary.changedBytesA || 0) + " / " + (page.rawSummary.changedBytesB || 0)
+        if (i === 2) return page.rawSummary.removedBytes || 0
+        if (i === 3) return page.rawSummary.insertedBytes || 0
+        if (i === 4) return (page.rawSummary.segmentCount || 0) + (page.rawSummary.truncated ? " (capped)" : "")
+        return ""
+    }
+    function rawStatColor(i) {
+        return i === 0 ? app.theme.success : i === 1 ? app.theme.accent : (i === 2 || i === 4) ? app.theme.danger : i === 3 ? app.theme.secondary : app.theme.muted
+    }
+    function structStatKey(i) {
+        var keys = [qsTr("ADDED"), qsTr("REMOVED"), qsTr("CONTENT CHANGED"), qsTr("METADATA CHANGED"),
+                    qsTr("MOVED / RELOCATED"), qsTr("UNCHANGED FILES"), qsTr("FVs COMPARED")]
+        return keys[i] || ""
+    }
+    function structStatValue(i) {
+        if (i === 0) return page.structSummary.added || 0
+        if (i === 1) return page.structSummary.removed || 0
+        if (i === 2) return page.structSummary.contentChanged || 0
+        if (i === 3) return page.structSummary.metadataChanged || 0
+        if (i === 4) return page.structSummary.moved || 0
+        if (i === 5) return page.structSummary.unchanged || 0
+        if (i === 6) return page.structSummary.volumesCompared || 0
+        return 0
+    }
+    function structStatColor(i) {
+        return i === 0 ? app.theme.secondary : i === 1 ? app.theme.danger : i === 2 ? app.theme.accent : i === 3 ? app.theme.warning : i === 4 ? app.theme.derived : i === 5 ? app.theme.success : app.theme.muted
+    }
+    function detailPaneTitle(i) {
+        return (i === 0 ? (page.detail.leftTitle || "A") : (page.detail.rightTitle || "B"))
+    }
+    function detailPaneHtml(i) {
+        if (page.detail.mode !== "raw" && page.detail.mode !== "structural") return ""
+        return i === 0 ? (page.detail.leftHtml || "") : (page.detail.rightHtml || "")
+    }
 
     PageHeader {
         id: header
@@ -113,18 +153,16 @@ Item {
                 Text { visible: app.rawCompareState === "running"; text: qsTr("Comparing bytes in background…"); color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 11 }
                 Text { visible: app.rawCompareState === "failed"; Layout.fillWidth: true; text: app.rawCompareError; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
                 Text { visible: app.rawCompareState === "idle"; Layout.fillWidth: true; text: qsTr("Choose A and B and run a raw comparison. Identical regions, changed bytes, insertions and deletions are reported."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                // Constant repeater models keep layout-owned delegates alive while comparison
+                // results and tab data update (avoids Qt 6.4 layout-engine stale items).
                 Repeater {
-                    model: page.rawCompareState === "done" ? [
-                        { k: qsTr("EQUAL"), v: page.rawSummary.equalBytes || 0, c: app.theme.success },
-                        { k: qsTr("CHANGED A/B"), v: (page.rawSummary.changedBytesA || 0) + " / " + (page.rawSummary.changedBytesB || 0), c: app.theme.accent },
-                        { k: qsTr("ONLY IN A"), v: page.rawSummary.removedBytes || 0, c: app.theme.danger },
-                        { k: qsTr("ONLY IN B"), v: page.rawSummary.insertedBytes || 0, c: app.theme.secondary },
-                        { k: qsTr("SEGMENTS"), v: (page.rawSummary.segmentCount || 0) + (page.rawSummary.truncated ? " (capped)" : ""), c: app.theme.muted }
-                    ] : []
+                    model: 5
                     RowLayout {
+                        id: rawStat
+                        visible: page.rawCompareState === "done"
                         spacing: 5
-                        Text { text: modelData.k; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; font.letterSpacing: 0.4 }
-                        Text { text: "" + modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        Text { text: page.rawStatKey(index); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; font.letterSpacing: 0.4 }
+                        Text { text: "" + page.rawStatValue(index); color: page.rawStatColor(index); font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.DemiBold }
                     }
                 }
             }
@@ -217,13 +255,11 @@ Item {
                                 x: 10; y: 8
                                 spacing: 10
                                 Repeater {
-                                    model: page.detail.mode === "raw" ? [
-                                        { title: page.detail.leftTitle || "A", html: page.detail.leftHtml || "" },
-                                        { title: page.detail.rightTitle || "B", html: page.detail.rightHtml || "" }
-                                    ] : []
+                                    model: 2
                                     ColumnLayout {
+                                        visible: page.detail.mode === "raw"
                                         spacing: 4
-                                        Text { text: modelData.title; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold }
+                                        Text { text: page.detailPaneTitle(index); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold }
                                         Rectangle {
                                             width: Math.min(590, Math.max(430, excerptText.implicitWidth + 16))
                                             height: excerptText.implicitHeight + 14
@@ -232,7 +268,7 @@ Item {
                                                 id: excerptText
                                                 x: 8; y: 7
                                                 textFormat: Text.RichText
-                                                text: modelData.html
+                                                text: page.detailPaneHtml(index)
                                                 color: app.theme.text
                                                 font.family: app.theme.monoFont
                                                 font.pixelSize: 11
@@ -274,20 +310,12 @@ Item {
                     Layout.fillWidth: true
                     spacing: 7
                     Repeater {
-                        model: [
-                            { k: qsTr("ADDED"), v: page.structSummary.added || 0, c: app.theme.secondary },
-                            { k: qsTr("REMOVED"), v: page.structSummary.removed || 0, c: app.theme.danger },
-                            { k: qsTr("CONTENT CHANGED"), v: page.structSummary.contentChanged || 0, c: app.theme.accent },
-                            { k: qsTr("METADATA CHANGED"), v: page.structSummary.metadataChanged || 0, c: app.theme.warning },
-                            { k: qsTr("MOVED / RELOCATED"), v: page.structSummary.moved || 0, c: app.theme.derived },
-                            { k: qsTr("UNCHANGED FILES"), v: page.structSummary.unchanged || 0, c: app.theme.success },
-                            { k: qsTr("FVs COMPARED"), v: page.structSummary.volumesCompared || 0, c: app.theme.muted }
-                        ]
+                        model: 7
                         Rectangle {
                             Layout.fillWidth: true; height: 46; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                             ColumnLayout { anchors.centerIn: parent; spacing: 0
-                                Text { text: "" + modelData.v; color: modelData.c; font.family: app.theme.monoFont; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
-                                Text { text: modelData.k; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.5; Layout.alignment: Qt.AlignHCenter }
+                                Text { text: "" + page.structStatValue(index); color: page.structStatColor(index); font.family: app.theme.monoFont; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
+                                Text { text: page.structStatKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.5; Layout.alignment: Qt.AlignHCenter }
                             }
                         }
                     }
@@ -383,18 +411,15 @@ Item {
                                 id: sidePanes
                                 x: 10; y: 8; spacing: 10
                                 Repeater {
-                                    model: [
-                                        { title: page.detail.leftTitle || "A", html: page.detail.leftHtml || "" },
-                                        { title: page.detail.rightTitle || "B", html: page.detail.rightHtml || "" }
-                                    ]
+                                    model: 2
                                     ColumnLayout {
                                         spacing: 3
-                                        Text { text: modelData.title; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                        Text { text: page.detailPaneTitle(index); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                                         Rectangle {
                                             width: Math.min(480, Math.max(360, sideText.implicitWidth + 14))
                                             height: sideText.implicitHeight + 12
                                             color: app.theme.surface; border.width: 1; border.color: app.theme.border; radius: 3
-                                            Text { id: sideText; x: 7; y: 6; textFormat: Text.RichText; text: modelData.html; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.NoWrap }
+                                            Text { id: sideText; x: 7; y: 6; textFormat: Text.RichText; text: page.detailPaneHtml(index); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.NoWrap }
                                         }
                                     }
                                 }

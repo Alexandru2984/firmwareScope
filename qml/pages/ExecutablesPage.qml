@@ -170,16 +170,21 @@ Item {
                                         Text { text: qsTr("CHARACTERISTICS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.fillWidth: true }
                                     }
                                 }
-                                Repeater {
-                                    model: page.detail.sections || []
-                                    Rectangle {
-                                        Layout.fillWidth: true; Layout.preferredHeight: 25; color: app.theme.bg; radius: 3; border.width: 1; border.color: app.theme.border
-                                        RowLayout { anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
-                                            Text { text: modelData.name; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 92; elide: Text.ElideRight }
-                                            Text { text: modelData.virtualAddress; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 84 }
-                                            Text { text: modelData.rawOffset; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 92 }
-                                            Text { text: "" + modelData.rawSize; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 74 }
-                                            Text { text: modelData.characteristics + (modelData.writable && modelData.executable ? qsTr("  ·  W+X observation") : ""); color: modelData.writable && modelData.executable ? app.theme.warning : app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true; elide: Text.ElideRight }
+                                Column {
+                                    Layout.preferredWidth: 0
+                                    Layout.fillWidth: true
+                                    spacing: 10
+                                    Repeater {
+                                        model: page.detail.sections || []
+                                        Rectangle {
+                                            width: parent.width; height: 25; color: app.theme.bg; radius: 3; border.width: 1; border.color: app.theme.border
+                                            RowLayout { anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
+                                                Text { text: modelData.name; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 92; elide: Text.ElideRight }
+                                                Text { text: modelData.virtualAddress; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 84 }
+                                                Text { text: modelData.rawOffset; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 92 }
+                                                Text { text: "" + modelData.rawSize; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 74 }
+                                                Text { text: modelData.characteristics + (modelData.writable && modelData.executable ? qsTr("  ·  W+X observation") : ""); color: modelData.writable && modelData.executable ? app.theme.warning : app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true; elide: Text.ElideRight }
+                                            }
                                         }
                                     }
                                 }
@@ -188,18 +193,28 @@ Item {
                                     ColumnLayout {
                                         Layout.fillWidth: true; spacing: 4
                                         Text { text: qsTr("IMPORTS (%1)").arg((page.detail.imports || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                                        Repeater {
-                                            model: (page.detail.imports || []).slice(0, 24)
-                                            Text { Layout.fillWidth: true; text: modelData.library + "!" + modelData.name; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                        Column {
+                                            Layout.preferredWidth: 0
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            Repeater {
+                                                model: (page.detail.imports || []).slice(0, 24)
+                                                Text { width: parent.width; text: modelData.library + "!" + modelData.name; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                            }
                                         }
                                         Text { visible: (page.detail.imports || []).length === 0; text: qsTr("No import directory entries parsed (normal for UEFI TE images)."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                     }
                                     ColumnLayout {
                                         Layout.fillWidth: true; spacing: 4
                                         Text { text: qsTr("EXPORTS (%1)").arg((page.detail.exports || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                                        Repeater {
-                                            model: (page.detail.exports || []).slice(0, 24)
-                                            Text { Layout.fillWidth: true; text: modelData.name + "  #" + modelData.ordinal + "  " + modelData.rva; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                        Column {
+                                            Layout.preferredWidth: 0
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            Repeater {
+                                                model: (page.detail.exports || []).slice(0, 24)
+                                                Text { width: parent.width; text: modelData.name + "  #" + modelData.ordinal + "  " + modelData.rva; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                            }
                                         }
                                         Text { visible: (page.detail.exports || []).length === 0; text: qsTr("No exports parsed."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                                     }

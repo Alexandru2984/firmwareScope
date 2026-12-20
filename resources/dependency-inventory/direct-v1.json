@@ -1,6 +1,6 @@
 {
   "schema": "firmwarescope.dependency-inventory.manifest.v1",
-  "note": "Curated direct build/runtime/optional dependency inventory for FirmwareScope 1.0.0-rc.1. External optional tools are never downloaded, bundled or installed by FirmwareScope. No project license is selected for FirmwareScope itself.",
+  "note": "Curated direct build/runtime/optional dependency inventory for FirmwareScope 1.0.0-rc.2. External optional tools are never downloaded, bundled or installed by FirmwareScope. No project license is selected for FirmwareScope itself.",
   "components": [
     {"name":"Qt 6","version":"6.10.2 locally verified; minimum 6.4","type":"library","role":"required runtime/build (Core, Gui, Sql, Network; Widgets, Qml, Quick, Concurrent for GUI; Test for tests)","distribution":"system packages, not bundled","license":"LGPL-3.0-only / GPL-3.0-only / commercial (Qt Company)"},
     {"name":"SQLite","version":"3.46.1 via Qt QSQLITE locally","type":"library","role":"required runtime SQLite engine for project/corpus/CI persistence","distribution":"system package via Qt SQL driver, not bundled","license":"Public Domain"},

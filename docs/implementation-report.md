@@ -1,4 +1,10 @@
-# Implementation Report — FirmwareScope 1.0.0-rc.1
+# Implementation Report — FirmwareScope 1.0.0-rc.2
+
+## 1.0.0-rc.2 implementation summary
+
+Reliability-qualified release candidate on verified rc.1 (`f254af0`), not final 1.0.0. Added demonstrated root-cause repair of the intermittent Qt 6.4.2 Release offscreen Ghidra GUI SIGSEGV (constant/positioned QML delegates across affected pages, wrapping/scrollable/eliding fixes from real rendered screenshots) with focused detail-selection and cancellation/close/reopen GUI regressions; fixed real HardwareScope import for observations without firmware digest; real bidirectional HardwareScope 0.10.0 metadata exchange and 15/15 fixture parity with recorded contract disagreements/external telemetry defect; expanded configurable endurance profiles + resource trajectories with optional sequential real QEMU/Ghidra acceptance; fault-injection qualification and populated historical project/corpus migration + newer-schema rejection coverage; native offscreen screenshot campaign tool/runner; owner acceptance kit and prioritized unreviewed Romanian review generator; reproducibility of binaries and CPack archives checked separately; version/docs/BOM updated to 1.0.0-rc.2. Exact test/sanitizer/fuzz/real-tool/endurance/package/CI evidence is recorded in `docs/checkpoint.md` and `docs/qualification-rc2.md`. Owner/external gates remain open.
+
+# Historical Implementation Report — FirmwareScope 1.0.0-rc.1
 
 ## 1.0.0-rc.1 implementation summary
 

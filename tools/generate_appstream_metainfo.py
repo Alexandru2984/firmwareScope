@@ -90,7 +90,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--project-license")
     parser.add_argument("--metadata-license")
-    parser.add_argument("--version", default="1.0.0-rc.1")
+    parser.add_argument("--version", default="1.0.0-rc.2")
     parser.add_argument("--output")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()

@@ -94,41 +94,48 @@ Rectangle {
                 width: root.width - 34
                 spacing: 11
 
-                Repeater {
-                    model: root.fields
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 2
-                        visible: (modelData.value !== undefined && ("" + modelData.value).length > 0)
-                        Text {
-                            text: ("" + modelData.name).toUpperCase()
-                            color: app.theme.faint
-                            font.family: app.theme.uiFont
-                            font.pixelSize: 9
-                            font.letterSpacing: 0.8
-                            Layout.fillWidth: true
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: modelData.value !== undefined ? ("" + modelData.value) : ""
-                            color: app.theme.text
-                            font.family: app.theme.monoFont
-                            font.pixelSize: 11
-                            lineHeight: 1.25
-                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                            textFormat: Text.PlainText
+                // Repeaters live inside plain positioners (not QtQuick.Layouts containers):
+                // inspector fields/actions are replaced frequently, and dynamically
+                // destroying layout-owned delegates triggered a Qt 6.4 layout crash.
+                Column {
+                    Layout.fillWidth: true
+                    spacing: 11
+                    Repeater {
+                        model: root.fields
+                        Column {
+                            width: root.width - 34
+                            spacing: 2
+                            visible: (modelData.value !== undefined && ("" + modelData.value).length > 0)
+                            Text {
+                                text: ("" + modelData.name).toUpperCase()
+                                color: app.theme.faint
+                                font.family: app.theme.uiFont
+                                font.pixelSize: 9
+                                font.letterSpacing: 0.8
+                                width: parent.width
+                            }
+                            Text {
+                                width: parent.width
+                                text: modelData.value !== undefined ? ("" + modelData.value) : ""
+                                color: app.theme.text
+                                font.family: app.theme.monoFont
+                                font.pixelSize: 11
+                                lineHeight: 1.25
+                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                textFormat: Text.PlainText
+                            }
                         }
                     }
                 }
 
                 Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border; visible: root.actions.length > 0 }
-                ColumnLayout {
+                Column {
                     Layout.fillWidth: true
                     spacing: 6
                     Repeater {
                         model: root.actions
                         TechButton {
-                            Layout.fillWidth: true
+                            width: parent.width
                             text: modelData.label
                             primary: modelData.primary === true
                             enabled: modelData.enabled !== false

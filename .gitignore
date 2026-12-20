@@ -30,6 +30,8 @@ ccache/
 
 # Test and analysis outputs
 /test-output/
+/.artifacts/
+/artifacts/
 /test-outputs/
 /analysis-output/
 *.gcda

@@ -1,5 +1,12 @@
 # Architecture
 
+## 1.0.0-rc.2 reliability and qualification additions
+
+- **QML stability/usability:** repaired the Qt 6.4.2 offscreen layout crash by removing dynamic `Repeater` delegates from structured `QtQuick.Layouts` containers (constant models + delegate-computed values or plain positioners) across Ghidra, Main, InspectorPanel, Compare, Overview, Entropy, Security, ACPI, Executables, Lab and Settings QML; Ghidra page now uses a vertical scroll view with wrapping action/settings/history rows and responsive panes; ACPI/Embedded layouts wrap/scroll cleanly at narrow widths. No C++/persistence schema change was needed for the GUI fix.
+- **Interoperability fix:** `src/forensics/CorpusForensics.cpp` binds empty non-null firmware digest strings for observations lacking `firmwareSha256`, enabling real HardwareScope platform/benchmark imports without schema change.
+- **Qualification tooling (not runtime app dependencies):** `tools/EnduranceWorkload.cpp` profiles/extended cycles; `tools/run_qualification_endurance.py`; `tools/run_fault_injection_qualification.py`; `tools/run_hardwarescope_interop_acceptance.py`; `tools/NativeScreenshotTool.cpp` (`firmware_screenshots` target, synthetic/demo data) + `tools/run_native_screenshot_campaign.py`; `tools/generate_romanian_review.py`; `tools/check_reproducible_archives.sh`. Tests added in `tests/qt/tst_gui.cpp` and `tests/unit/test_workspace.cpp`; CTest `qualification:fault-injection` registered. Details and exact outcomes: `docs/qualification-rc2.md`, `docs/crash-investigation-rc2.md`, `docs/endurance-rc2.md`, `docs/fault-injection-rc2.md`, `docs/hardwarescope-integration-rc2.md`.
+
+
 ## 1.0.0-rc.1 additions: workspace tools, search, templates and onboarding
 
 - `src/workspace/WorkspaceTools.{h,cpp}`: read-only SQLite health (`quick_check`, foreign-key check, schema/migration-needed reporting, bounded indexed-image checks/digest option), read-only `VACUUM INTO` consistent snapshots, metadata-only backup directory with manifest/component digests and sanitized settings, independent read-only verification, transactional restore into a brand-new directory with migrations only on restored copies, no-clobber/symlink/staging hardening.

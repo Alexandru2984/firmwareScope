@@ -1,12 +1,12 @@
-# FirmwareScope 1.0.0-rc.1
+# FirmwareScope 1.0.0-rc.2
 
 **Native, offline-first, read-only firmware research and forensic investigation workbench** built with C++23, Qt 6 and Qt Quick/QML.
 
-FirmwareScope opens hostile firmware and binary artifacts read-only, never flashes hardware, accesses raw devices/`/dev/mem`/host EFI variables, executes untrusted firmware or uploads data. This release candidate matures the verified 0.9.0 comparative forensics/laboratory baseline (`665fcae`) into a production-readiness candidate: unified bounded global search, first-run onboarding and safe synthetic demo workspace, investigation templates, metadata-only workspace backup/health/restore with transactional migration, dependency inventory/SBOM, hardened workspace/database/search paths, expanded knowledge indexing and complete user/developer/release documentation.
+FirmwareScope opens hostile firmware and binary artifacts read-only, never flashes hardware, accesses raw devices/`/dev/mem`/host EFI variables, executes untrusted firmware or uploads data. FirmwareScope **1.0.0-rc.2** is a reliability-qualified release candidate built on the verified rc.1 commit `f254af0`: it reproduces and fixes the intermittent Qt 6.4 Release offscreen Ghidra GUI SIGSEGV, hardens dynamic QML layout models, adds a Qt 6.4.2/lifecycle regression suite, exercises real bidirectional HardwareScope 0.10.0 metadata exchange, expands fault-injection and populated historical migration coverage, adds a configurable end-to-end qualification endurance profile with resource trajectories, fixes a real interop import defect for observations without a firmware digest, delivers an actual offscreen screenshot campaign, and updates the owner acceptance/Romanian review kits. The rc.2 candidate preserves the verified 0.9.0 comparative forensics/laboratory baseline (`665fcae`) capabilities: unified bounded global search, first-run onboarding and safe synthetic demo workspace, investigation templates, metadata-only workspace backup/health/restore with transactional migration, dependency inventory/SBOM, hardened workspace/database/search paths, expanded knowledge indexing and complete user/developer/release documentation.
 
-> **Status:** `1.0.0-rc.1` is a verified **release candidate**, not a final public 1.0.0 release. Live HardwareScope Rust round-trip acceptance, project license selection, production signing/publication, native Romanian review and physical desktop/accessibility acceptance remain open external/owner gates. See [docs/release-readiness.md](docs/release-readiness.md), [docs/limitations.md](docs/limitations.md) and [docs/checkpoint.md](docs/checkpoint.md).
+> **Status:** `1.0.0-rc.2` is a reliability-qualified **release candidate**, not a final public 1.0.0 release. Real HardwareScope 0.10.0 metadata exchange was exercised in isolated scratch stores (with two recorded unresolved v1 contract ambiguities and an external HardwareScope telemetry-export defect); project license selection, production signing/publication, coordinated contract clarification, native Romanian review and physical desktop/accessibility acceptance remain open external/owner gates. See [docs/release-readiness.md](docs/release-readiness.md), [docs/qualification-rc2.md](docs/qualification-rc2.md), [docs/crash-investigation-rc2.md](docs/crash-investigation-rc2.md), [docs/limitations.md](docs/limitations.md) and [docs/checkpoint.md](docs/checkpoint.md).
 
-## 1.0.0-rc.1 capabilities
+## 1.0.0-rc.2 capabilities
 
 | Area | Implemented | Honest boundaries |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ build/release/firmwareScope --help
 
 Required dependencies remain Qt 6.4+ (Core/Gui/Sql/Network; Widgets/Qml/Quick/Concurrent for GUI), Capstone, liblzma, zlib, OpenSSL 3 libcrypto, Zstandard and SQLite via Qt `QSQLITE`; optional external tools are discovered/configured explicitly and never installed/downloaded. See [docs/building.md](docs/building.md), [docs/platform-support.md](docs/platform-support.md) and [docs/dependency-inventory.md](docs/dependency-inventory.md).
 
-Key CLI additions in 1.0.0-rc.1:
+Key CLI additions in 1.0.0-rc.2:
 
 ```sh
 firmwareScope workspace demo --output NEW_DIR --json
@@ -55,14 +55,15 @@ All earlier 0.7/0.8/0.9 CLI families (`inspect/hash/strings/entropy/validate/com
 ## Packaging and verification
 
 - CPack Linux x86_64 TGZ: `tools/package_linux.sh build/release /tmp/opencode/pkg-artifacts`; archive contains binary, desktop entry, original SVG icon, README/CHANGELOG/limitations/third-party notices and EDK II license; no QEMU/OVMF/EDK II binaries or vendor firmware. No license/publication/signing key included. See [packaging/linux/README.md](packaging/linux/README.md).
-- Verification evidence (Debug/Release CTest, GUI offscreen, ASan/UBSan, TSan, libFuzzer, real QEMU/OVMF acceptance, real Ghidra `[real]`, ACPICA 74/74 tables, real vendor read-only workflows, CLI acceptance, Release workload/endurance, reproducible A/B hashes, package checksum/smoke, GitHub Actions six-job run) is recorded with exact outcomes and limitations in [docs/checkpoint.md](docs/checkpoint.md) and [docs/testing.md](docs/testing.md). Claims are not made beyond actual recorded evidence.
+- Reliability qualification evidence for rc.2 (Qt 6.4.2 controlled reproduction and fix, lifecycle/cancellation regression tests, populated historical migrations, fault injection, standard endurance, actual HardwareScope 0.10.0 exchange results, actual screenshots, Debug/Release/GUI/sanitizers/fuzzing, real tools, packaging/reproducibility and CI) is recorded with exact outcomes and limitations in [docs/qualification-rc2.md](docs/qualification-rc2.md), [docs/checkpoint.md](docs/checkpoint.md) and [docs/testing.md](docs/testing.md). Claims are not made beyond actual recorded evidence.
 
 ## Documentation
 
 - User: [user guide](docs/user-guide.md), [tutorials](docs/tutorials.md), [troubleshooting](docs/troubleshooting.md), [platform support](docs/platform-support.md), [limitations](docs/limitations.md)
 - Research/forensics: [interoperability](docs/interoperability.md), [HardwareScope handoff](docs/hardware-scope-handoff.md), [forensics workbench](docs/forensics-workbench.md), [evidence integrity](docs/evidence-integrity.md), [experiment campaigns](docs/experiment-campaigns.md), [investigation bundles](docs/investigation-bundles.md), [virtual UEFI laboratory](docs/virtual-uefi-laboratory.md), [research workbench](docs/research-workbench.md), [AI assistant](docs/ai-assistant.md)
+- Reliability/owner: [rc.2 qualification report](docs/qualification-rc2.md), [Ghidra crash investigation](docs/crash-investigation-rc2.md), [endurance qualification](docs/endurance-rc2.md), [fault injection](docs/fault-injection-rc2.md), [HardwareScope integration](docs/hardwarescope-integration-rc2.md), [native screenshot campaign](docs/screenshot-manifest-rc2.md), [owner acceptance kit](docs/owner-acceptance-kit-rc2.md), [Romanian review support](docs/romanian-review-rc2.md)
 - Developer/release: [developer guide](docs/developer-guide.md), [architecture](docs/architecture.md), [CLI policy](docs/cli-policy.md), [security model](docs/security-model.md), [security audit](docs/security-audit.md), [testing](docs/testing.md), [performance](docs/performance.md), [dependency inventory](docs/dependency-inventory.md), [release readiness](docs/release-readiness.md), [checkpoint](docs/checkpoint.md)
 
 ## Known limitations / external gates
 
-See [docs/limitations.md](docs/limitations.md) and [docs/release-readiness.md](docs/release-readiness.md). Principal items: no live HardwareScope app round trip; no project license/public signing/distribution; no physical desktop/screen-reader/HiDPI or native Romanian review; physical hardware/real vendor cold-I/O/virtualization boundaries; no KVM/other arch/physical firmware flashing or proprietary execution; deterministic AI/redaction rubrics not guarantees; real benchmark values are single-host measurements.
+See [docs/limitations.md](docs/limitations.md) and [docs/release-readiness.md](docs/release-readiness.md). Principal items: HardwareScope 0.10.0 metadata exchange verified with two unresolved v1 contract ambiguities (binary64 canonical formatting and legacy conversion payload shape) and its telemetry live export blocked by an external defect; no project license/public signing/distribution; no physical desktop/screen-reader/HiDPI or native Romanian review; general Qt 6.4 layout-engine weakness remains third-party; physical hardware/real vendor cold-I/O/virtualization boundaries; no KVM/other arch/physical firmware flashing or proprietary execution; deterministic AI/redaction rubrics not guarantees; real benchmark/endurance values are single-host measurements.

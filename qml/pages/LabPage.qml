@@ -270,13 +270,20 @@ Item {
                                     TextField { Layout.preferredWidth: 230; text: page.repositoryText; placeholderText: qsTr("Source repository URL"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.repositoryText = text }
                                     TechButton { text: qsTr("Register source"); primary: true; small: true; enabled: page.sourcePath.length > 0 && page.info.state !== "running"; onClicked: app.labRegisterEdk2Source(page.sourcePath, page.repositoryText) }
                                 }
-                                Repeater {
-                                    model: app.labSources
-                                    Rectangle {
-                                        Layout.fillWidth: true; height: 40; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
-                                        ColumnLayout { anchors.fill: parent; anchors.margins: 5; spacing: 1
-                                            Text { Layout.fillWidth: true; text: (modelData.commit || "").substring(0, 16) + " · " + page.clip(modelData.repository || "", 70); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                            Text { Layout.fillWidth: true; text: page.clip(modelData.path || "", 110) + " · " + (modelData.sourceTreeState || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                Column {
+                                    Layout.preferredWidth: 0
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    visible: sourceRep.count > 0
+                                    Repeater {
+                                        id: sourceRep
+                                        model: app.labSources
+                                        Rectangle {
+                                            width: parent.width; height: 40; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
+                                            ColumnLayout { anchors.fill: parent; anchors.margins: 5; spacing: 1
+                                                Text { Layout.fillWidth: true; text: (modelData.commit || "").substring(0, 16) + " · " + page.clip(modelData.repository || "", 70); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                Text { Layout.fillWidth: true; text: page.clip(modelData.path || "", 110) + " · " + (modelData.sourceTreeState || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                            }
                                         }
                                     }
                                 }
@@ -300,13 +307,20 @@ Item {
                                     TechButton { text: qsTr("Build OVMF"); small: true; enabled: page.ovmfSource.length > 0 && page.info.state !== "running"; onClicked: app.labBuildOvmf(page.ovmfSource, page.buildProfile, page.buildShell) }
                                 }
                                 Text { text: page.ovmfSource.length > 0 && (page.build.error || "").length > 0 ? qsTr("Build diagnostics: %1").arg(page.clip(page.build.error || "", 260)) : qsTr("Build status: %1").arg(page.build.state || qsTr("idle")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true; wrapMode: Text.Wrap }
-                                Repeater {
-                                    model: app.labBuildArtifacts
-                                    Rectangle {
-                                        Layout.fillWidth: true; height: 38; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
-                                        ColumnLayout { anchors.fill: parent; anchors.margins: 4; spacing: 1
-                                            Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.kind || "") + " · " + (modelData.variant || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                            Text { Layout.fillWidth: true; text: (modelData.sha256 || "").substring(0, 32) + " · " + page.clip(modelData.path || "", 65); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                Column {
+                                    Layout.preferredWidth: 0
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    visible: artifactsRep.count > 0
+                                    Repeater {
+                                        id: artifactsRep
+                                        model: app.labBuildArtifacts
+                                        Rectangle {
+                                            width: parent.width; height: 38; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
+                                            ColumnLayout { anchors.fill: parent; anchors.margins: 4; spacing: 1
+                                                Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.kind || "") + " · " + (modelData.variant || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                Text { Layout.fillWidth: true; text: (modelData.sha256 || "").substring(0, 32) + " · " + page.clip(modelData.path || "", 65); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                            }
                                         }
                                     }
                                 }
@@ -649,13 +663,20 @@ Item {
                                     color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9
                                 }
                                 Text { text: qsTr("RECORDED CAMPAIGNS IN WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                                Repeater {
-                                    model: page.campaigns
-                                    Rectangle {
-                                        Layout.fillWidth: true; height: 32; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
-                                        RowLayout { anchors.fill: parent; anchors.margins: 4; spacing: 6
-                                            Text { Layout.fillWidth: true; text: (modelData.campaignId || "") + " · " + (modelData.state || "") + " · " + (modelData.completedExperiments || 0) + "/" + (modelData.totalExperiments || 0) + " completed · failed " + (modelData.failedExperiments || 0) + " · cached " + (modelData.cachedExperiments || 0) + " · " + page.clip(modelData.campaignDir || "", 120); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
-                                            TechButton { text: qsTr("Load"); small: true; onClicked: { page.campaignDir = modelData.campaignDir; app.labLoadCampaign(modelData.campaignDir) } }
+                                Column {
+                                    Layout.preferredWidth: 0
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    visible: campaignsRep.count > 0
+                                    Repeater {
+                                        id: campaignsRep
+                                        model: page.campaigns
+                                        Rectangle {
+                                            width: parent.width; height: 32; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
+                                            RowLayout { anchors.fill: parent; anchors.margins: 4; spacing: 6
+                                                Text { Layout.fillWidth: true; text: (modelData.campaignId || "") + " · " + (modelData.state || "") + " · " + (modelData.completedExperiments || 0) + "/" + (modelData.totalExperiments || 0) + " completed · failed " + (modelData.failedExperiments || 0) + " · cached " + (modelData.cachedExperiments || 0) + " · " + page.clip(modelData.campaignDir || "", 120); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                TechButton { text: qsTr("Load"); small: true; onClicked: { page.campaignDir = modelData.campaignDir; app.labLoadCampaign(modelData.campaignDir) } }
+                                            }
                                         }
                                     }
                                 }

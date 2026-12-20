@@ -1,5 +1,9 @@
 # Evidence Integrity, Signatures, Redaction and Portable Case Bundles (0.9.0)
 
+## 1.0.0-rc.2 verification status
+
+Evidence/signature/redaction schemas are unchanged (project schema 4, corpus schema 3, portable metadata-only case bundles v2). rc.2 fault-injection qualification re-verified tampered backup/bundle rejection, no-clobber export/restore, secret-settings refusal, missing/corrupt source inspection and transient write-limit failures with no partial published manifest/artifact; unit migration tests cover populated historical project/corpus backup+restore with migration only on restored copies and newer-schema rejection. Real HardwareScope metadata acceptance verified provenance/redaction preservation for metadata-only observations without claiming signature trust or factual accuracy. No production keys exist in the repository. See `docs/fault-injection-rc2.md`.
+
 ## 1.0.0-rc.1 verification status
 
 Contract/schema behavior is unchanged and preserved in 1.0.0-rc.1. Workspace backup manifest integrity is a separate mechanism (not a portable case bundle/signature): `workspace verify` checks manifest/component SHA-256 + SQLite integrity, while `case bundle verify` keeps manifest integrity, Ed25519 signature validity, explicit signer trust and factual correctness separate. Release candidate CLI acceptance re-verified signed/redacted bundle export/verify/inspect/tamper/import/overwrite and metadata-only workspace backup/restore with new 1.0 tests; no production key material exists in the repository.

@@ -180,7 +180,9 @@ bool CorpusIndex::importObservationBytes(const QByteArray &exchangeBytes, bool *
         observedAt = obs.observedAt;
         metadata = QJsonObject{{QStringLiteral("provenance"), QJsonObject{{QStringLiteral("sourceId"), doc.provenance.sourceId}, {QStringLiteral("sourceKind"), doc.provenance.sourceKind}, {QStringLiteral("producer"), doc.producerName}}},
                                {QStringLiteral("synthetic"), doc.synthetic},
-                               {QStringLiteral("missingFields"), doc.payload.value(QStringLiteral("missingFields"))}};
+                               {QStringLiteral("missingFields"), doc.payload.value(QStringLiteral("missingFields"))},
+                               {QStringLiteral("redactedFields"), doc.payload.value(QStringLiteral("redactedFields"))},
+                               {QStringLiteral("redaction"), doc.payload.value(QStringLiteral("redaction"))}};
     } else if (doc.documentType == QStringLiteral("virtual_laboratory_observation")) {
         const PlatformSnapshot snap = platformSnapshotFromExchange(doc);
         manufacturer = snap.manufacturer;
@@ -253,7 +255,7 @@ bool CorpusIndex::importObservationBytes(const QByteArray &exchangeBytes, bool *
     q.addBindValue(nonNull(manufacturer, 256));
     q.addBindValue(nonNull(productName, 256));
     q.addBindValue(nonNull(boardProduct, 256));
-    q.addBindValue(isHexSha(firmwareSha) ? firmwareSha : QString());
+    q.addBindValue(isHexSha(firmwareSha) ? firmwareSha : QStringLiteral(""));
     q.addBindValue(nonNull(observedAt, 64));
     q.addBindValue(nowUtc());
     q.addBindValue(QString::fromUtf8(canonicalStored));

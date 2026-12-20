@@ -9,6 +9,7 @@
 #include <QTemporaryDir>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 
 #include "app/AppController.h"
 #include "app/HexView.h"
@@ -923,9 +924,15 @@ private slots:
     {"name": "GuiBatchEntry", "entry": "0x180001000", "signature": "int GuiBatchEntry(void)", "callingConvention": "",
      "decompiled": "int GuiBatchEntry(void)\n{\n  return 0;\n}\n", "parameters": [],
      "instructions": [{"address": "0x180001000", "mnemonic": "RET", "operands": "", "bytes": "c3"}],
+     "basicBlocks": [], "callers": [], "callees": [], "xrefs": [], "constants": [], "labels": [], "external": false, "thunk": false},
+    {"name": "GuiBatchSecond", "entry": "0x180001020", "signature": "int GuiBatchSecond(void)", "callingConvention": "",
+     "decompiled": "int GuiBatchSecond(void)\n{\n  return 1;\n}\n", "parameters": [],
+     "instructions": [{"address": "0x180001020", "mnemonic": "NOP", "operands": "", "bytes": "90"},
+                      {"address": "0x180001021", "mnemonic": "RET", "operands": "", "bytes": "c3"}],
      "basicBlocks": [], "callers": [], "callees": [], "xrefs": [], "constants": [], "labels": [], "external": false, "thunk": false}
   ],
-  "symbols": [{"name": "GuiBatchEntry", "address": "0x180001000", "type": "Function", "namespace": "Global"}],
+  "symbols": [{"name": "GuiBatchEntry", "address": "0x180001000", "type": "Function", "namespace": "Global"},
+              {"name": "GuiBatchSecond", "address": "0x180001020", "type": "Function", "namespace": "Global"}],
   "dataTypes": [], "warnings": [], "errors": []
 })JSON";
         const QByteArray script = QByteArrayLiteral("#!/bin/sh\nout=\"\"\nprev=\"\"\nfor a in \"$@\"; do\n  if [ \"$prev\" = \"FirmwareScopeExport.java\" ]; then out=\"$a\"; fi\n  prev=\"$a\"\ndone\nif [ -z \"$out\" ]; then exit 9; fi\ncat > \"$out\" <<'FSEXPORT_JSON'\n") + exportJson + QByteArrayLiteral("\nFSEXPORT_JSON\nexit 0\n");
@@ -963,6 +970,26 @@ private slots:
         QVERIFY(sawBatchFunction);
         checkQml("ghidra batch imported result");
 
+        // Regression for the intermittent Qt 6.4 layout crash: changing the selected
+        // function changes detail row values and instructionCount. Dynamic Repeater
+        // models inside RowLayout/GridLayout recreated delegates while layout polish
+        // was pending and left a dangling QGridLayoutItem. Repeated selection must
+        // update the detail view without corrupting layout-owned items.
+        QVERIFY(doc->ghidraFunctionsModel()->rowCount() >= 2);
+        QSet<int> seenInstructionCounts;
+        for (int i = 0; i < 80; ++i) {
+            app_->selectGhidraFunctionRow(i % 2);
+            if (i % 8 == 0)
+                QCoreApplication::processEvents();
+            const QVariantMap detail = doc->ghidraFunctionDetail_;
+            if (!detail.isEmpty())
+                seenInstructionCounts.insert(detail.value(QStringLiteral("instructionCount")).toInt());
+        }
+        QVERIFY(seenInstructionCounts.contains(1));
+        QVERIFY(seenInstructionCounts.contains(2));
+        QCoreApplication::processEvents();
+        checkQml("ghidra detail selection stress");
+
         // Cache invalidation/cleanup actions run offline against the application-owned workspace.
         app_->invalidateSelectedGhidraCache();
         app_->clearAllGhidraCache();
@@ -972,6 +999,75 @@ private slots:
         checkQml("ghidra batch cleanup actions");
 
         app_->setGhidraInstallDir(QString());
+        app_->closeImage(before);
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == before, 5000);
+    }
+
+    void ghidraBatchCancellationLifecycle()
+    {
+        const QString imagePath = temp_->filePath(QStringLiteral("gui-fixture-cancel.bin"));
+        if (!QFileInfo::exists(imagePath))
+            QVERIFY(test::writeFile(imagePath, buildImage("CANCEL GUI WORLD")));
+        const int before = app_->imageCount();
+        QVERIFY(app_->openImagePath(imagePath));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == before + 1 && app_->activeDocument() != nullptr, 12000);
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc);
+        QVERIFY(!doc->execRecords_.empty());
+        app_->setCurrentPage(QStringLiteral("ghidra"));
+        checkQml("ghidra cancellation page");
+
+        const QString fakeRoot = temp_->filePath(QStringLiteral("gui-fake-ghidra-cancel"));
+        const QString marker = temp_->filePath(QStringLiteral("ghidra-cancel-started"));
+        QFile::remove(marker);
+        QDir().mkpath(fakeRoot + QStringLiteral("/Ghidra"));
+        QDir().mkpath(fakeRoot + QStringLiteral("/support"));
+        QVERIFY(test::writeFile(fakeRoot + QStringLiteral("/Ghidra/application.properties"), "application.version=10.4.2-FAKE\n"));
+        const QByteArray script = QByteArrayLiteral("#!/bin/sh\ntouch '") + marker.toUtf8() +
+                                  QByteArrayLiteral("'\nsleep 5\nexit 0\n");
+        const QString scriptPath = fakeRoot + QStringLiteral("/support/analyzeHeadless");
+        QVERIFY(test::writeFile(scriptPath, script));
+        QFile::setPermissions(scriptPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner |
+                                              QFileDevice::ReadGroup | QFileDevice::ExeGroup |
+                                              QFileDevice::ReadOther | QFileDevice::ExeOther);
+        app_->setGhidraInstallDir(fakeRoot);
+        QVERIFY2(app_->ghidraInstallation().value(QStringLiteral("valid")).toBool(),
+                 qPrintable(app_->ghidraInstallation().value(QStringLiteral("error")).toString()));
+
+        app_->selectAllGhidraBatchModules(true);
+        QVERIFY(app_->ghidraBatchInfo().value(QStringLiteral("selectionCount")).toInt() >= 1);
+        app_->runGhidraBatchOnSelection();
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(marker), 5000);
+        QCOMPARE(app_->ghidraBatchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("running"));
+        QElapsedTimer cancelTimer;
+        cancelTimer.start();
+        app_->cancelGhidraBatch();
+        QTRY_VERIFY_WITH_TIMEOUT(app_->ghidraBatchInfo().value(QStringLiteral("state")).toString() == QStringLiteral("cancelled") ||
+                                     app_->ghidraBatchInfo().value(QStringLiteral("state")).toString() == QStringLiteral("failed"),
+                                 6000);
+        const qint64 cancelMs = cancelTimer.elapsed();
+        QVERIFY2(cancelMs < 4000, qPrintable(QStringLiteral("Ghidra cancellation took %1 ms").arg(cancelMs)));
+        QCOMPARE(app_->ghidraBatchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("cancelled"));
+        QVERIFY(app_->imageCount() == before + 1);
+        QVERIFY(app_->activeDocument() == doc);
+        checkQml("ghidra batch after cancellation");
+
+        // Closing the image while a batch is active must cancel/detach work without touching
+        // another owner's processes, and a subsequent image can still be opened and used.
+        QFile::remove(marker);
+        app_->runGhidraBatchOnSelection();
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(marker), 5000);
+        QCOMPARE(app_->ghidraBatchInfo().value(QStringLiteral("state")).toString(), QStringLiteral("running"));
+        app_->closeImage(before);
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == before, 6000);
+        checkQml("ghidra batch image closed");
+        app_->setGhidraInstallDir(QString());
+        QCoreApplication::processEvents();
+        QVERIFY(app_->openImagePath(imagePath));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == before + 1, 8000);
+        QVERIFY(app_->activeDocument() != nullptr);
+        app_->setCurrentPage(QStringLiteral("overview"));
+        checkQml("ghidra lifecycle reopened image");
         app_->closeImage(before);
         QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == before, 5000);
     }

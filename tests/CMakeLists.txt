@@ -151,6 +151,34 @@ if(FIRMWARESCOPE_BUILD_GUI)
     endif()
     add_test(NAME gui:tst_gui COMMAND tst_gui)
     set_tests_properties(gui:tst_gui PROPERTIES TIMEOUT 180 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(firmware_screenshots
+        ${CMAKE_SOURCE_DIR}/tools/NativeScreenshotTool.cpp
+        fixtures/Fixtures.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/AppController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/ResearchController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/LabController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/ForensicsController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/WorkspaceController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/HexView.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/VisualItems.cpp
+    )
+    target_include_directories(firmware_screenshots PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures" "${CMAKE_SOURCE_DIR}/src")
+    target_link_libraries(firmware_screenshots PRIVATE firmware_core firmware_cli Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
+    target_compile_definitions(firmware_screenshots PRIVATE FIRMWARESCOPE_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    target_compile_options(firmware_screenshots PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+    qt_add_resources(firmware_screenshots "firmware_screenshots_qml"
+        PREFIX "/"
+        BASE "${CMAKE_SOURCE_DIR}"
+        FILES ${FIRMWARESCOPE_TEST_QML_FILES})
+    if(EXISTS "${CMAKE_SOURCE_DIR}/translations/firmwareScope_ro.qm")
+        qt_add_resources(firmware_screenshots "firmware_screenshots_i18n"
+            PREFIX "/i18n"
+            BASE "${CMAKE_SOURCE_DIR}/translations"
+            FILES "${CMAKE_SOURCE_DIR}/translations/firmwareScope_ro.qm")
+    endif()
 endif()
 
 add_executable(tst_ai qt/tst_ai.cpp)
@@ -180,6 +208,13 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME packaging:ghidra-portable-installer
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/test_ghidra_portable.py")
     set_tests_properties(packaging:ghidra-portable-installer PROPERTIES TIMEOUT 60)
+    if(TARGET firmwareScope)
+        add_test(NAME qualification:fault-injection
+                 COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_fault_injection_qualification.py"
+                         --binary "$<TARGET_FILE:firmwareScope>"
+                         --output "${CMAKE_BINARY_DIR}/fault-injection-qualification.json")
+        set_tests_properties(qualification:fault-injection PROPERTIES TIMEOUT 120)
+    endif()
     add_test(NAME integration:real_ghidra_acceptance
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_real_ghidra_acceptance.py"
                      "$<TARGET_FILE:firmware_tests>")

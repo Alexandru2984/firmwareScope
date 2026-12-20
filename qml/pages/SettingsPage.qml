@@ -152,23 +152,30 @@ Item {
                     Text { Layout.fillWidth: true; text: qsTr("Managed root: %1 · registry %2").arg(app.managedToolsSummary.root || qsTr("unavailable")).arg(app.managedToolsSummary.registryOk ? qsTr("valid") : qsTr("unavailable/invalid")); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle }
                     Text { visible: (app.managedToolsSummary.error || "").length > 0; Layout.fillWidth: true; text: app.managedToolsSummary.error || ""; color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                     Text { visible: app.managedTools.length === 0; Layout.fillWidth: true; text: qsTr("No tool directories are registered under the managed root. Install the optional portable Ghidra archive with tools/install_ghidra_portable.py or configure an existing installation above."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
-                    Repeater {
-                        model: app.managedTools
-                        Rectangle {
-                            Layout.fillWidth: true; implicitHeight: managedRow.implicitHeight + 14; radius: 4
-                            color: app.theme.bg; border.width: 1
-                            border.color: modelData.status === "ok" ? app.theme.border : modelData.status === "unmanaged" ? app.theme.border : app.theme.warning
-                            ColumnLayout {
-                                id: managedRow
-                                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8; spacing: 3
-                                RowLayout {
-                                    Layout.fillWidth: true; spacing: 8
-                                    Text { text: (modelData.id || "") + " · " + (modelData.version || qsTr("version unknown")); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold }
-                                    Text { text: (modelData.status || "").toUpperCase(); color: modelData.status === "ok" ? app.theme.success : modelData.status === "unmanaged" ? app.theme.faint : app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true }
-                                    Text { text: modelData.statusDetail || ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 420 }
+                    Column {
+                        Layout.preferredWidth: 0
+                        Layout.fillWidth: true
+                        spacing: 7
+                        visible: managedToolsRep.count > 0
+                        Repeater {
+                            id: managedToolsRep
+                            model: app.managedTools
+                            Rectangle {
+                                width: parent.width; height: managedRow.implicitHeight + 14; radius: 4
+                                color: app.theme.bg; border.width: 1
+                                border.color: modelData.status === "ok" ? app.theme.border : modelData.status === "unmanaged" ? app.theme.border : app.theme.warning
+                                ColumnLayout {
+                                    id: managedRow
+                                    anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8; spacing: 3
+                                    RowLayout {
+                                        Layout.fillWidth: true; spacing: 8
+                                        Text { text: (modelData.id || "") + " · " + (modelData.version || qsTr("version unknown")); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                        Text { text: (modelData.status || "").toUpperCase(); color: modelData.status === "ok" ? app.theme.success : modelData.status === "unmanaged" ? app.theme.faint : app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true }
+                                        Text { text: modelData.statusDetail || ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 420 }
+                                    }
+                                    Text { Layout.fillWidth: true; text: qsTr("Path: %1 · manifest %2 · archive %3").arg(modelData.installPath || "").arg((modelData.manifestSha256 || "").substring(0, 12)).arg((modelData.archiveSha256 || "").substring(0, 12)); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle }
+                                    Text { Layout.fillWidth: true; text: qsTr("Provenance: %1 · source: %2 · installed: %3").arg(modelData.provenance || "").arg(modelData.source || "").arg(modelData.installedAt || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                                 }
-                                Text { Layout.fillWidth: true; text: qsTr("Path: %1 · manifest %2 · archive %3").arg(modelData.installPath || "").arg((modelData.manifestSha256 || "").substring(0, 12)).arg((modelData.archiveSha256 || "").substring(0, 12)); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle }
-                                Text { Layout.fillWidth: true; text: qsTr("Provenance: %1 · source: %2 · installed: %3").arg(modelData.provenance || "").arg(modelData.source || "").arg(modelData.installedAt || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                             }
                         }
                     }

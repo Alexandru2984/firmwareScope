@@ -1,5 +1,12 @@
 # Roadmap
 
+## 1.0.0-rc.2 delivered / remaining external gates
+
+Delivered in 1.0.0-rc.2 on verified rc.1 (`f254af0`): demonstrated Qt 6.4.2 Release offscreen GUI SIGSEGV root cause and fix + focused lifecycle/selection stress regressions; QML usability/layout fixes from actual offscreen screenshots at multiple viewports/scales; real bidirectional HardwareScope 0.10.0 metadata acceptance (platform/benchmark → FirmwareScope; FirmwareScope virtual-lab → HardwareScope; 15/15 fixture parity; negative no-partial-row checks) with two contract disagreements recorded and HardwareScope telemetry external defect documented; FirmwareScope empty-firmware-digest import defect fixed; configurable endurance profiles with resource trajectories and optional sequential real QEMU/Ghidra acceptance; fault-injection qualification including simulated storage limits; populated historical project/corpus migration + newer-schema rejection tests; separate executable and archive reproducibility verification; owner acceptance kit; unreviewed prioritized Romanian review CSV; updated dependency BOM/docs/packaging.
+
+Remaining gates (not implementation-only): owner project license selection, production signing key and public distribution authorization; native Romanian linguistic review; physical desktop/keyboard/screen-reader/multi-monitor/HiDPI manual acceptance; coordinated HardwareScope contract clarification for binary64 canonical formatting and legacy conversion payload shape, plus HardwareScope's own telemetry export validator defect blocking live telemetry-window artifacts. Optional future work: full OVMF Secure Boot/TPM harness, KVM/other architecture/QEMU version support, additional package formats/platforms, real `llama-server` validation, cross-host campaign/reproducibility studies, multi-day endurance. None is claimed now.
+
+
 ## 1.0.0-rc.1 delivered / remaining external gates
 
 Delivered in 1.0.0-rc.1 on verified 0.9.0 (`665fcae`): workspace health/backup/verify/transactional restore with migration-only-restored-copy and no-clobber/symlink hardening; unified global search overlay + corpus/knowledge extensions (ACPI/AML/components/embedded/packages/executables); first-run onboarding + synthetic demo; persisted last-workspace hints; back/forward navigation history; investigation templates + custom template loading; dependency inventory/CycloneDX BOM + self-test; bounded endurance workload; expanded unit/CLI/GUI tests/fuzz paths; release-candidate version/docs/security audit/release-readiness checklist; Linux packaging smoke evidence.

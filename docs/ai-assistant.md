@@ -1,5 +1,9 @@
 # Local AI Assistant
 
+## 1.0.0-rc.2 status
+
+The assistant remains optional, explicit, loopback-only and non-executing; no AI runtime, credential or model is bundled and no code/network boundary changed in rc.2. Existing deterministic datasets/rubrics are preserved; optional local Ollama evaluation is re-run only when the local loopback server/model is available and recorded in `docs/checkpoint.md` (otherwise reported Not run, never invented). `llama-server` remains absent/mock-only unless locally supplied by the user.
+
 ## 1.0.0-rc.1 status
 
 The assistant remains optional, explicit, loopback-only and non-executing. Existing datasets `benign-v4` (23), `corpus-v1` (12), `laboratory-v1` (8) and `investigation-v1` (10) are preserved unchanged. Final candidate Release live loopback Ollama `gemma3:4b` `investigation-v1` measurement: **10/10 citation-correct, 10/10 factual-consistent, 0 unsupported assertions, 0 empty, 2/2 abstention matches**, latency min/median/max/mean **1,186/1,582/4,716/1,869.7 ms**; 3 uncited-claim responses were flagged by the deterministic audit (local report `/tmp/firmwarescope-ai-eval-ollama-20261219-162358.json`, not committed). Deterministic citation/phrase rubric is not semantic entailment; `llama-server` remains absent/mock-only. No AI runtime is required for 1.0 workflows and no model/credential is bundled.

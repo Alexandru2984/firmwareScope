@@ -1,5 +1,9 @@
 # Comparative Forensics Workbench (0.9.0)
 
+## 1.0.0-rc.2 reliability extensions
+
+Preserved all 0.9/rc.1 forensic workflows and schemas. Fixed import of real HardwareScope `platform_inventory`/`benchmark_metadata` observations lacking `firmwareSha256` (empty non-null digest persisted; redaction, source/provenance and domain preserved; duplicates deduplicated). Real HardwareScope 0.10.0 validation/import was exercised for both directions in isolated scratch stores with 15/15 fixture parity and no partial rows on invalid imports; two remaining v1 contract ambiguities and the external HardwareScope telemetry defect are recorded in `docs/hardwarescope-integration-rc2.md`. Fault-injection and historical migration coverage expanded (`docs/fault-injection-rc2.md`).
+
 ## 1.0.0-rc.1 extensions
 
 Preserved all 0.9 forensic workflows; added investigation templates (`CaseTemplates`, CLI `case templates`/`--template`, QML selector), workspace health/backup/restore with project/corpus/settings metadata, global search direct case/evidence/corpus navigation, and knowledge indexing coverage for ACPI/AML/components/embedded/executables. Evidence availability/hypothesis/finding separation unchanged; no fabricated evidence from templates. Candidate Release CLI/GUI acceptance and unit totals are recorded in `docs/checkpoint.md`.

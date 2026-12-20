@@ -1,8 +1,8 @@
-# FirmwareScope 1.0.0-rc.1 User Guide
+# FirmwareScope 1.0.0-rc.2 User Guide
 
 FirmwareScope is an offline-first, read-only native desktop and CLI workbench for static firmware analysis, embedded filesystem inspection, comparative research, isolated virtual UEFI experiments, evidence-driven forensic investigations and metadata-only interoperability.
 
-**Version status:** `1.0.0-rc.1` is a release candidate. External gates (live HardwareScope round trip, owner license/signing/distribution decisions, native Romanian review, physical desktop/accessibility acceptance) remain open; see [release-readiness.md](release-readiness.md). Do not present it as a final 1.0.0 public release until those gates are resolved.
+**Version status:** `1.0.0-rc.2` is a release candidate. The Qt 6.4 offscreen GUI crash was investigated and fixed, real HardwareScope 0.10.0 metadata exchange was exercised with recorded contract limitations, and reliability/fault/migration/endurance qualification evidence is in [qualification-rc2.md](qualification-rc2.md). Owner/external gates (project license, production signing/distribution, native Romanian review, physical desktop/accessibility acceptance, coordinated clarification of the two HardwareScope v1 ambiguities) remain open; see [release-readiness.md](release-readiness.md). Do not present it as a final 1.0.0 public release until those gates are resolved.
 
 ## Safety boundary
 
@@ -74,7 +74,7 @@ Selecting a firmware tree node, finding, ACPI table, executable, string, embedde
 
 ## HardwareScope exchange observations
 
-`interop validate/catalog/export` and `observation import/list/show/export/convert` handle `firmwarescope.hardwarescope.exchange.v1` metadata-only documents (10 types, 7 explicit observation domains, bounded 16 MiB/depth 32/60k nodes). Synthetic fixtures and golden expectations live in `tests/fixtures/interop/`; see [interoperability.md](interoperability.md) and [hardware-scope-handoff.md](hardware-scope-handoff.md). No live HardwareScope Rust application is available locally; that cross-application gate remains pending. Physical and virtual observations are never relabeled as each other.
+`interop validate/catalog/export` and `observation import/list/show/export/convert` handle `firmwarescope.hardwarescope.exchange.v1` metadata-only documents (10 types, 7 explicit observation domains, bounded 16 MiB/depth 32/60k nodes). Synthetic fixtures and golden expectations live in `tests/fixtures/interop/`; see [interoperability.md](interoperability.md) and [hardware-scope-handoff.md](hardware-scope-handoff.md). rc.2 exercised real HardwareScope 0.10.0 metadata exchange in isolated stores, recording two unresolved v1 ambiguities and an external telemetry-export defect; see [hardwarescope-integration-rc2.md](hardwarescope-integration-rc2.md). Physical and virtual observations are never relabeled as each other.
 
 ## Evidence integrity, redaction and bundles
 

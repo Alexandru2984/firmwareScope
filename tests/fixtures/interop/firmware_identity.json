@@ -8,7 +8,7 @@
   "createdAt": "2026-12-19T00:00:00.000Z",
   "producer": {
     "name": "FirmwareScope synthetic fixture",
-    "version": "1.0.0-rc.1"
+    "version": "1.0.0-rc.2"
   },
   "capabilities": {
     "required": [
@@ -29,7 +29,7 @@
   "payload": {
     "firmwareSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "formatKey": "uefi.fv",
-    "parserVersion": "1.0.0-rc.1",
+    "parserVersion": "1.0.0-rc.2",
     "versionLabel": "synthetic-r2",
     "manufacturer": "SyntheticBoardCo",
     "productName": "LabBoard X1",

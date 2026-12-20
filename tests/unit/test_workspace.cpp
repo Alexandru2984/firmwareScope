@@ -343,6 +343,77 @@ TEST_CASE("workspace restore migrates historical project schema copies only", "[
     REQUIRE(sha256File(legacyProject) == legacyBefore);
 }
 
+TEST_CASE("corpus imports a real platform inventory without firmware digest or host serial data", "[workspace][corpus][interop]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    QJsonObject doc = QJsonDocument::fromJson(observationFixture()).object();
+    QJsonObject payload = doc.value(QStringLiteral("payload")).toObject();
+    payload.remove(QStringLiteral("firmwareSha256"));
+    QJsonObject identity = payload.value(QStringLiteral("identity")).toObject();
+    identity.insert(QStringLiteral("hostname"), QStringLiteral("[REDACTED:hostname]"));
+    identity.remove(QStringLiteral("systemSerial"));
+    identity.remove(QStringLiteral("systemUuid"));
+    payload.insert(QStringLiteral("identity"), identity);
+    payload.insert(QStringLiteral("redactedFields"), QJsonArray{QStringLiteral("hostname")});
+    payload.insert(QStringLiteral("missingFields"), QJsonArray{QStringLiteral("firmwareSha256"), QStringLiteral("acpiTables"), QStringLiteral("smbiosStructures")});
+    doc.insert(QStringLiteral("payload"), payload);
+    QJsonObject provenance = doc.value(QStringLiteral("provenance")).toObject();
+    provenance.insert(QStringLiteral("synthetic"), false);
+    provenance.insert(QStringLiteral("sourceKind"), QStringLiteral("local_read_only_collection"));
+    provenance.insert(QStringLiteral("collectionMethod"), QStringLiteral("proc_sysfs_dmi_hwmon"));
+    provenance.insert(QStringLiteral("notes"), QStringLiteral("Local read-only test observation without serial or UUID fields."));
+    doc.insert(QStringLiteral("provenance"), provenance);
+    doc.insert(QStringLiteral("observationDomain"), QStringLiteral("physical_hardware_observation"));
+    doc.insert(QStringLiteral("documentId"), QStringLiteral("real-hardware-no-fw-digest"));
+    const QByteArray bytes = QJsonDocument(doc).toJson(QJsonDocument::Compact);
+    const ExchangeDocument parsed = parseExchangeDocument(bytes);
+    REQUIRE(parsed.ok);
+
+    const QString corpusDir = temp.filePath(QStringLiteral("corpus"));
+    QString err;
+    CorpusIndex corpus;
+    REQUIRE(corpus.createNew(corpusDir, &err));
+    bool inserted = false;
+    REQUIRE(corpus.importObservationBytes(bytes, &inserted, &err));
+    REQUIRE(err.isEmpty());
+    REQUIRE(inserted);
+    const auto rec = corpus.observation(parsed.canonicalSha256, &err);
+    REQUIRE(rec.has_value());
+    REQUIRE(rec->firmwareSha.isEmpty());
+    REQUIRE_FALSE(rec->synthetic);
+    REQUIRE(rec->documentType == QStringLiteral("platform_inventory"));
+    REQUIRE(rec->observationDomain == QStringLiteral("physical_hardware_observation"));
+    REQUIRE(rec->metadata.value(QStringLiteral("missingFields")).toArray().contains(QStringLiteral("firmwareSha256")));
+    REQUIRE(rec->metadata.value(QStringLiteral("redactedFields")).toArray().contains(QStringLiteral("hostname")));
+    REQUIRE(corpus.importObservationBytes(bytes, &inserted, &err));
+    REQUIRE(err.isEmpty());
+    REQUIRE_FALSE(inserted);
+    // Other real exchange categories without a firmware digest (benchmark metadata and
+    // telemetry windows) must also import with an empty firmware reference, never NULL.
+    for (const QString &fixture : {QStringLiteral("benchmark_metadata.json"), QStringLiteral("telemetry_window.json")}) {
+        const QByteArray docBytes = readAll(fixturePath(QStringLiteral("interop/") + fixture));
+        const ExchangeDocument parsedDoc = parseExchangeDocument(docBytes);
+        REQUIRE(parsedDoc.ok);
+        REQUIRE(corpus.importObservationBytes(docBytes, &inserted, &err));
+        REQUIRE(err.isEmpty());
+        REQUIRE(inserted);
+        const auto imported = corpus.observation(parsedDoc.canonicalSha256, &err);
+        REQUIRE(imported.has_value());
+        REQUIRE(imported->firmwareSha.isEmpty());
+    }
+    corpus.close();
+
+    CorpusIndex ro;
+    REQUIRE(ro.openReadOnly(corpusDir, &err));
+    const auto rows = ro.observations(QStringLiteral("platform_inventory"), QStringLiteral("physical_hardware_observation"),
+                                      QStringLiteral("no-fw-digest"), 10, 0, &err);
+    REQUIRE(rows.size() == 1);
+    REQUIRE(rows.first().firmwareSha.isEmpty());
+    REQUIRE(rows.first().sourceId == parsed.provenance.sourceId);
+    ro.close();
+}
+
 TEST_CASE("corpus read-only mode, snapshots and deep case search are bounded and non-mutating", "[workspace][corpus]")
 {
     QTemporaryDir temp;
@@ -825,4 +896,178 @@ TEST_CASE("knowledge indexing covers ACPI/AML, components and embedded paths for
     REQUIRE(embNav);
     REQUIRE(pkgNav);
     REQUIRE(exeNav);
+}
+
+TEST_CASE("workspace backup restore migrates populated historical corpus snapshots and rejects future schemas", "[workspace][migration][corpus]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    QString err;
+    const QString legacyFirmware = temp.filePath(QStringLiteral("legacy-corpus-firmware.bin"));
+    REQUIRE(writeFile(legacyFirmware, QByteArrayLiteral("LEGACY-CORPUS-SYNTHETIC-FIRMWARE")));
+
+    auto downgradeCorpus = [](const QString &dbPath, int version) {
+        const QString conn = uniqueConn(QStringLiteral("downgrade"));
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), conn);
+        db.setDatabaseName(dbPath);
+        REQUIRE(db.open());
+        QSqlQuery q(db);
+        if (version <= 2) {
+            for (const QString &table : {QStringLiteral("bundle_verifications"), QStringLiteral("case_evidence_links"),
+                                         QStringLiteral("case_findings"), QStringLiteral("case_hypotheses"),
+                                         QStringLiteral("case_evidence"), QStringLiteral("investigation_cases"),
+                                         QStringLiteral("campaign_experiment_links"), QStringLiteral("experiment_campaigns"),
+                                         QStringLiteral("hardware_observations")})
+                REQUIRE(q.exec(QStringLiteral("DROP TABLE IF EXISTS %1").arg(table)));
+        }
+        if (version <= 1)
+            REQUIRE(q.exec(QStringLiteral("DROP TABLE lab_records")));
+        REQUIRE(q.exec(QStringLiteral("UPDATE corpus_meta SET value='%1' WHERE key='schema_version'").arg(version)));
+        REQUIRE(q.exec(QStringLiteral("PRAGMA user_version = %1").arg(version)));
+        db.close();
+        db = QSqlDatabase();
+        QSqlDatabase::removeDatabase(conn);
+    };
+
+    // Populated 0.8-era corpus schema v2 (firmware metadata + preserved laboratory record).
+    const QString v2Dir = temp.filePath(QStringLiteral("corpus-v2"));
+    {
+        CorpusIndex creator;
+        REQUIRE(creator.createNew(v2Dir, &err));
+        CorpusAddOptions opts;
+        opts.label = QStringLiteral("Historical v2 firmware");
+        opts.includeEmbedded = false;
+        opts.includeComponents = false;
+        CorpusFirmwareRecord fw;
+        bool inserted = false;
+        REQUIRE(creator.addFirmware(legacyFirmware, opts, &fw, &inserted, &err));
+        REQUIRE(inserted);
+        CorpusLabRecord lab;
+        lab.id = QStringLiteral("lab:v2-history");
+        lab.kind = QStringLiteral("experiment_result");
+        lab.title = QStringLiteral("Historical v2 lab record");
+        lab.createdAt = QStringLiteral("2026-12-19T00:00:00.000Z");
+        REQUIRE(creator.addLabRecord(lab, &err));
+        creator.close();
+    }
+    downgradeCorpus(QDir(v2Dir).filePath(QStringLiteral("corpus.sqlite")), 2);
+    const QString v2DbBefore = sha256File(QDir(v2Dir).filePath(QStringLiteral("corpus.sqlite")));
+    const QJsonObject v2Health = inspectWorkspaceHealth({}, v2Dir, false, &err);
+    REQUIRE(v2Health.value(QStringLiteral("ok")).toBool());
+    REQUIRE(v2Health.value(QStringLiteral("corpus")).toObject().value(QStringLiteral("schemaVersion")).toInt() == 2);
+    REQUIRE(v2Health.value(QStringLiteral("corpus")).toObject().value(QStringLiteral("migrationRequired")).toBool());
+    REQUIRE(sha256File(QDir(v2Dir).filePath(QStringLiteral("corpus.sqlite"))) == v2DbBefore);
+
+    const QString v2Backup = temp.filePath(QStringLiteral("backup-v2"));
+    WorkspaceBackupOptions bo;
+    bo.corpusDir = v2Dir;
+    const QJsonObject v2BackupResult = createWorkspaceBackup(v2Backup, bo, &err);
+    INFO(err.toStdString());
+    REQUIRE(v2BackupResult.value(QStringLiteral("ok")).toBool());
+    REQUIRE(v2BackupResult.value(QStringLiteral("manifest")).toObject().value(QStringLiteral("corpus")).toObject().value(QStringLiteral("schemaVersion")).toInt() == 2);
+    REQUIRE(sha256File(QDir(v2Dir).filePath(QStringLiteral("corpus.sqlite"))) == v2DbBefore);
+    REQUIRE(verifyWorkspaceBackup(v2Backup, &err).value(QStringLiteral("valid")).toBool());
+    const QString v2Restored = temp.filePath(QStringLiteral("restored-v2"));
+    const QJsonObject v2RestoreResult = restoreWorkspaceBackup(v2Backup, v2Restored, &err);
+    INFO(err.toStdString());
+    REQUIRE(v2RestoreResult.value(QStringLiteral("ok")).toBool());
+    REQUIRE(v2RestoreResult.value(QStringLiteral("corpusBackupSchemaVersion")).toInt() == 2);
+    REQUIRE(v2RestoreResult.value(QStringLiteral("corpusSchemaVersion")).toInt() == CorpusIndex::kSchemaVersion);
+    REQUIRE(v2RestoreResult.value(QStringLiteral("corpusMigratedOnRestore")).toBool());
+    {
+        CorpusIndex restored;
+        REQUIRE(restored.open(v2RestoreResult.value(QStringLiteral("restoredCorpusDir")).toString(), &err));
+        REQUIRE(restored.schemaVersion() == 3);
+        const auto labs = restored.labRecords({}, {}, 10, 0, &err);
+        REQUIRE(labs.size() == 1);
+        REQUIRE(labs.first().id == QStringLiteral("lab:v2-history"));
+        REQUIRE(restored.firmwares(&err).size() == 1);
+        REQUIRE(restored.integrityCheck(&err));
+        restored.close();
+    }
+    // Source historical v2 corpus was not migrated by backup/verify/restore.
+    REQUIRE(sha256File(QDir(v2Dir).filePath(QStringLiteral("corpus.sqlite"))) == v2DbBefore);
+
+    // Populated 0.7-era schema v1 corpus (firmware metadata only).
+    const QString v1Dir = temp.filePath(QStringLiteral("corpus-v1"));
+    {
+        CorpusIndex creator;
+        REQUIRE(creator.createNew(v1Dir, &err));
+        CorpusAddOptions opts;
+        opts.label = QStringLiteral("Historical v1 firmware");
+        opts.includeEmbedded = false;
+        opts.includeComponents = false;
+        CorpusFirmwareRecord fw;
+        bool inserted = false;
+        REQUIRE(creator.addFirmware(legacyFirmware, opts, &fw, &inserted, &err));
+        REQUIRE(inserted);
+        creator.close();
+    }
+    downgradeCorpus(QDir(v1Dir).filePath(QStringLiteral("corpus.sqlite")), 1);
+    const QString v1DbBefore = sha256File(QDir(v1Dir).filePath(QStringLiteral("corpus.sqlite")));
+    const QString v1Backup = temp.filePath(QStringLiteral("backup-v1"));
+    WorkspaceBackupOptions bo1;
+    bo1.corpusDir = v1Dir;
+    const QJsonObject v1BackupResult = createWorkspaceBackup(v1Backup, bo1, &err);
+    INFO(err.toStdString());
+    REQUIRE(v1BackupResult.value(QStringLiteral("ok")).toBool());
+    REQUIRE(v1BackupResult.value(QStringLiteral("manifest")).toObject().value(QStringLiteral("corpus")).toObject().value(QStringLiteral("schemaVersion")).toInt() == 1);
+    REQUIRE(verifyWorkspaceBackup(v1Backup, &err).value(QStringLiteral("valid")).toBool());
+    REQUIRE(sha256File(QDir(v1Dir).filePath(QStringLiteral("corpus.sqlite"))) == v1DbBefore);
+    const QString v1Restored = temp.filePath(QStringLiteral("restored-v1"));
+    const QJsonObject v1RestoreResult = restoreWorkspaceBackup(v1Backup, v1Restored, &err);
+    INFO(err.toStdString());
+    REQUIRE(v1RestoreResult.value(QStringLiteral("ok")).toBool());
+    REQUIRE(v1RestoreResult.value(QStringLiteral("corpusBackupSchemaVersion")).toInt() == 1);
+    REQUIRE(v1RestoreResult.value(QStringLiteral("corpusSchemaVersion")).toInt() == CorpusIndex::kSchemaVersion);
+    {
+        CorpusIndex restored;
+        REQUIRE(restored.open(v1RestoreResult.value(QStringLiteral("restoredCorpusDir")).toString(), &err));
+        REQUIRE(restored.schemaVersion() == 3);
+        REQUIRE(restored.firmwares(&err).size() == 1);
+        REQUIRE(restored.integrityCheck(&err));
+        restored.close();
+    }
+    REQUIRE(sha256File(QDir(v1Dir).filePath(QStringLiteral("corpus.sqlite"))) == v1DbBefore);
+
+    // Newer unsupported schemas must be rejected without modification or downgrade.
+    const QString futureDir = temp.filePath(QStringLiteral("corpus-future"));
+    REQUIRE(QDir().mkpath(futureDir));
+    REQUIRE(QFile::copy(QDir(v2Dir).filePath(QStringLiteral("corpus.sqlite")), QDir(futureDir).filePath(QStringLiteral("corpus.sqlite"))));
+    downgradeCorpus(QDir(futureDir).filePath(QStringLiteral("corpus.sqlite")), 4);
+    const QString futureBefore = sha256File(QDir(futureDir).filePath(QStringLiteral("corpus.sqlite")));
+    const QJsonObject futureHealth = inspectWorkspaceHealth({}, futureDir, false, &err);
+    REQUIRE_FALSE(futureHealth.value(QStringLiteral("healthy")).toBool());
+    REQUIRE_FALSE(futureHealth.value(QStringLiteral("errors")).toArray().isEmpty());
+    REQUIRE(sha256File(QDir(futureDir).filePath(QStringLiteral("corpus.sqlite"))) == futureBefore);
+    CorpusIndex futureOpen;
+    REQUIRE_FALSE(futureOpen.open(futureDir, &err));
+    REQUIRE((err.contains(QStringLiteral("newer"), Qt::CaseInsensitive) || err.contains(QStringLiteral("unsupported"), Qt::CaseInsensitive)));
+    REQUIRE(sha256File(QDir(futureDir).filePath(QStringLiteral("corpus.sqlite"))) == futureBefore);
+
+    const QString futureProject = temp.filePath(QStringLiteral("future.fsproj"));
+    {
+        ProjectStore creator;
+        REQUIRE(creator.createDatabase(futureProject, ProjectStore::kSchemaVersion, &err));
+    }
+    {
+        const QString conn = uniqueConn(QStringLiteral("futureproj"));
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), conn);
+        db.setDatabaseName(futureProject);
+        REQUIRE(db.open());
+        QSqlQuery q(db);
+        REQUIRE(q.exec(QStringLiteral("PRAGMA user_version = 5")));
+        db.close();
+        db = QSqlDatabase();
+        QSqlDatabase::removeDatabase(conn);
+    }
+    const QString futureProjectBefore = sha256File(futureProject);
+    ProjectStore futureStore;
+    REQUIRE_FALSE(futureStore.openReadOnly(futureProject, &err));
+    REQUIRE_FALSE(futureStore.open(futureProject, &err));
+    REQUIRE(err.contains(QStringLiteral("newer"), Qt::CaseInsensitive));
+    REQUIRE(sha256File(futureProject) == futureProjectBefore);
+    const QJsonObject futureProjectHealth = inspectWorkspaceHealth(futureProject, {}, false, &err);
+    REQUIRE_FALSE(futureProjectHealth.value(QStringLiteral("healthy")).toBool());
+    REQUIRE(sha256File(futureProject) == futureProjectBefore);
 }

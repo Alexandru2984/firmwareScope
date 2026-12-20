@@ -26,21 +26,25 @@ Item {
         anchors.bottom: parent.bottom
         spacing: 8
 
-        // Summary strip
+        // Summary strip: Flow wraps metrics/actions at narrower desktop widths instead of
+        // squeezing or overlapping the table workspace underneath.
         Rectangle {
-            Layout.fillWidth: true; Layout.preferredHeight: 64; radius: 5
+            Layout.fillWidth: true; implicitHeight: summaryFlow.implicitHeight + 18; radius: 5
             color: app.theme.surface; border.width: 1; border.color: app.theme.border
-            RowLayout {
-                anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 18
-                ColumnLayout { spacing: 1
+            Flow {
+                id: summaryFlow
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                anchors.leftMargin: 10; anchors.rightMargin: 10; anchors.topMargin: 9
+                spacing: 12
+                Column { spacing: 1
                     Text { text: qsTr("DETECTED TABLES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                     Text { text: page.doc ? ("" + (page.doc.summary.acpiTableCount || 0)) : "0"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 19; font.weight: Font.DemiBold }
                 }
-                ColumnLayout { spacing: 1
+                Column { spacing: 1
                     Text { text: qsTr("RSDP"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                     Text { text: page.doc ? (page.doc.summary.rsdpPresent ? (page.doc.acpiSummary.rsdpChecksumValid ? qsTr("found · checksum valid") : qsTr("found · checksum mismatch")) : qsTr("not found at offset 0")) : "-"; color: page.doc && page.doc.summary.rsdpPresent && page.doc.acpiSummary.rsdpChecksumValid ? app.theme.success : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 11 }
                 }
-                ColumnLayout { spacing: 1
+                Column { spacing: 1
                     Text { text: qsTr("ACPICA / AML STATE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                     Text {
                         text: page.doc ? qsTr("%1 · %2").arg(page.doc.amlState || "idle").arg((page.amlInfo.backend || "not run")) : "-"
@@ -48,7 +52,6 @@ Item {
                         font.family: app.theme.monoFont; font.pixelSize: 10
                     }
                 }
-                Item { Layout.fillWidth: true }
                 TechButton { text: qsTr("Analyze ACPICA / AML"); primary: true; enabled: !!page.doc && (page.doc.amlState !== "running") && (page.doc.summary.acpiTableCount || 0) > 0; onClicked: { page.detailTab = 1; app.analyzeAcpiAml(true) } }
                 TechButton { text: qsTr("Heuristic only"); enabled: !!page.doc && page.doc.amlState !== "running" && (page.doc.summary.acpiTableCount || 0) > 0; onClicked: { page.detailTab = 1; app.analyzeAcpiAml(false) } }
                 TechButton { small: true; text: qsTr("Cancel"); danger: true; visible: page.doc && page.doc.amlState === "running"; onClicked: app.cancelAcpiAmlAnalysis() }
@@ -72,8 +75,8 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 27; color: app.theme.surface2
                         RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-                            Text { text: qsTr("VALIDATED ACPI TABLES · click to select"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                            Text { text: qsTr("OFFSET · LENGTH · CHECKSUM"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8 }
+                            Text { text: qsTr("VALIDATED ACPI TABLES · click to select"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Text { visible: page.width > 1100; text: qsTr("OFFSET · LENGTH · CHECKSUM"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8 }
                         }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                     }
@@ -131,7 +134,8 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 30; color: app.theme.surface2
                         RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 6
-                            Text { text: page.acpiSel ? qsTr("TABLE DETAIL · %1").arg(page.acpiSel.title) : qsTr("TABLE DETAIL"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Text { visible: page.width > 1100; text: page.acpiSel ? qsTr("TABLE DETAIL · %1").arg(page.acpiSel.title) : qsTr("TABLE DETAIL"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Item { Layout.fillWidth: true; visible: page.width <= 1100 }
                             TechButton { small: true; text: qsTr("Fields"); active: page.detailTab === 0; onClicked: page.detailTab = 0 }
                             TechButton { small: true; text: qsTr("ASL"); active: page.detailTab === 1; onClicked: page.detailTab = 1 }
                             TechButton { small: true; text: qsTr("Namespace (%1)").arg(app.amlObjectsModel.count); active: page.detailTab === 2; onClicked: page.detailTab = 2 }
@@ -179,16 +183,18 @@ Item {
                                     Layout.fillWidth: true; Layout.fillHeight: true
                                     clip: true; contentWidth: availableWidth
                                     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                                    ColumnLayout {
+                                    // Positioner-owned field rows update safely when a different ACPI table is selected.
+                                    Column {
                                         width: parent.width - 8
                                         spacing: 6
                                         Repeater {
                                             model: page.acpiSel ? page.acpiSel.fields : []
-                                            ColumnLayout {
-                                                Layout.fillWidth: true; spacing: 1
-                                                Text { text: ("" + modelData.name).toUpperCase(); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.8 }
-                                                Text { Layout.fillWidth: true; text: "" + modelData.value; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
-                                                Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(app.theme.border.r, app.theme.border.g, app.theme.border.b, 0.45) }
+                                            Column {
+                                                width: parent.width
+                                                spacing: 1
+                                                Text { width: parent.width; text: ("" + modelData.name).toUpperCase(); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.8 }
+                                                Text { width: parent.width; text: "" + modelData.value; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
+                                                Rectangle { width: parent.width; height: 1; color: Qt.rgba(app.theme.border.r, app.theme.border.g, app.theme.border.b, 0.45) }
                                             }
                                         }
                                     }

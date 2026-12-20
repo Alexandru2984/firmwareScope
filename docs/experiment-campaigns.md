@@ -1,5 +1,9 @@
 # Isolated Experiment Campaigns and Regression Matrices (0.9.0)
 
+## 1.0.0-rc.2 verification status
+
+Campaign isolation restrictions and cache/regression semantics are unchanged from 0.9.0/rc.1. rc.2 real acceptance ran both sequential QEMU/OVMF phases before/after the 20-minute standard endurance workload (see `docs/endurance-rc2.md`/`docs/checkpoint.md`), and the interop acceptance used an actual isolated QEMU/OVMF experiment result to export a real `virtual_laboratory_observation` consumed by HardwareScope 0.10.0. No KVM/other arch/network/USB/passthrough/host sharing/physical hardware claim.
+
 ## 1.0.0-rc.1 verification status
 
 Campaign implementation/isolation restrictions are preserved unchanged. Release candidate real QEMU 10.2.1/system OVMF 2025.11 acceptance re-verified reference/instrumented runs, campaign creation with 3 experiments (2 executed + 1 cache hit), regression classification (1 configuration + 1 semantic difference, 0 observed regressions, 0 failures), explicit trust block/allow and timeout cleanup (3,324 ms, `timed_out`, `processCleanedUp=true`). Workspace backup intentionally excludes external lab workspace/campaign files unless indexed into corpus metadata; see limitations. No KVM/other arch/physical hardware claim.

@@ -1,4 +1,23 @@
-# Dependency and Supply-Chain Inventory (1.0.0-rc.1)
+# Dependency and Supply-Chain Inventory (1.0.0-rc.2)
+
+## 1.0.0-rc.2 dependency and advisory review status
+
+- The direct-dependency manifest is unchanged (17 direct components; no new mandatory runtime or
+  bundled third-party component). `docs/dependency-inventory.cdx.json` was regenerated for
+  version `1.0.0-rc.2`; the self-test passes.
+- Verified build/runtime configurations: host Ubuntu 26.04 with Qt 6.10.2 and CI/Ubuntu 24.04
+  with Qt 6.4.2. The distribution package is built and smoke-tested against Ubuntu 24.04 system
+  packages (`qt6` 6.4.2 runtime/QML, Capstone 5, liblzma 5, zlib, OpenSSL 3, zstd). No host
+  package was upgraded, installed or removed for qualification.
+- **Security advisory investigation (local/offline limitation):** this offline environment had no
+  configured advisory feed/OSV/NVD database and no inventory vulnerability scanner. No confirmed
+  affected dependency, patched-CVE claim or exploitability conclusion is asserted. Versions in the
+  manifest/SBOM are factual local observations; owners should run their distribution's security
+  update/advisory tooling before redistribution. A missing advisory source is not evidence that a
+  component is unaffected.
+- Optional external tools (Ghidra/JDK/ACPICA iasl/QEMU/OVMF/EDK II/MinGW/Ollama) remain
+  unbundled, user-supplied executables with external licenses; the QC environment used local
+  Snap Ghidra 12.2 (bundled JDK 25), extracted ACPICA iasl 20251212 and system QEMU/OVMF.
 
 ## Methodology
 

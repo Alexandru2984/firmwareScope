@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(FirmwareScope VERSION 1.0.0 LANGUAGES CXX)
-set(FIRMWARESCOPE_DISPLAY_VERSION "1.0.0-rc.1" CACHE STRING "Release candidate / display/package version")
+set(FIRMWARESCOPE_DISPLAY_VERSION "1.0.0-rc.2" CACHE STRING "Release candidate / display/package version")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)

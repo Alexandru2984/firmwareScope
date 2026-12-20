@@ -1,4 +1,16 @@
-# 1.0.0-rc.1 Security, Reliability and Concurrency Audit
+# 1.0.0-rc.1/1.0.0-rc.2 Security, Reliability and Concurrency Audit
+
+## 1.0.0-rc.2 audit additions
+
+1. **Intermittent Qt 6.4 Release offscreen GUI SIGSEGV investigated and fixed (root cause demonstrated):** reproduced in an Ubuntu 24.04 Qt 6.4.2 Release container (`18/400` targeted runs; `8–13/100` full suite runs) and diagnosed from cores with Qt debug symbols to `QGridLayoutEngine`/`QQuickGridLayoutItem::stretchFactor`/`QQuickLayout::effectiveSizePolicy_helper`/`QMetaObject::cast` on a stale item owned by the Ghidra detail-tab layout. Dynamic `Repeater` model arrays embedding changing values (`page.detail.instructionCount`, etc.) inside `QtQuick.Layouts` recreated delegates during pending polish. Fixed by constant repeater models/delegate-computed values or plain positioners across Ghidra/Main/Inspector/Compare/Overview/Entropy/Security/Acpi/Executables/Lab/Settings QML; added two-function alternating detail-selection stress and cancellation/close-during-batch/reopen lifecycle GUI tests. Same Qt 6.4.2 environment after fix: 1000/1000 targeted and 100/100 full-suite runs clean with QML warning gate. The third-party Qt 6.4 layout weakness itself is not patched upstream.
+2. **Real HardwareScope import/SQLite defect fixed:** observations without a firmware digest (real platform inventory) bound a SQL NULL into `hardware_observations.firmware_sha NOT NULL`; fixed to a non-null empty string with regression tests. No schema change.
+3. **Layout/usability fixes from rendered screenshots:** ACPI summary strip no longer overlaps the table layout; Embedded controls wrap and its three-pane workspace scrolls horizontally at narrower widths; Ghidra action/settings/history controls wrap in a vertically scrollable page with responsive panes; central page area clips overflow. QML warning gate clean.
+4. **Real cross-application exchange:** actual HardwareScope 0.10.0 metadata exchange verified in isolated scratch stores (15/15 fixture parity, real platform/benchmark/virtual-lab imports/dedupes, negative no-partial-row checks); two contract ambiguities and HardwareScope telemetry external defect recorded. No unilateral v1 semantic change and no HardwareScope repository modification.
+5. **Fault injection and migrations:** `tools/run_fault_injection_qualification.py` covers tampered backups/bundles, no-clobber destinations, secret settings, missing/corrupt sources, report no-clobber, RLIMIT_FSIZE insufficient-storage failures with no published manifest/partial artifact, tampered case-bundle/malformed import rejection and logical source integrity. Unit tests cover populated historical project schema v3 and corpus schemas v1/v2 backup/verify/restore with migration only on restored copies and rejection of newer unsupported schemas without mutation.
+6. **Endurance/resource measurement:** expanded `firmware_endurance` profiles quick/standard/extended with real synthetic project/corpus/compare/preview/bundle/observation/backup/restore/child-cancel cycles, 5-second RSS/FD/thread/child/temp trajectory, and sequential optional real QEMU/Ghidra acceptance before/after. Single-host bounded qualification, not a multi-day leak guarantee; exact numbers in `docs/endurance-rc2.md`.
+7. **Distribution/reproducibility:** checksums generated and verified for the rc.2 archive, extracted packaged smoke and offscreen GUI launch run, executable A/B reproducibility and archive A/B reproducibility verified separately; no public upload, signing key or license selection. Dependency BOM regenerated; offline advisory-feed limitation recorded.
+
+Residual risks: the general Qt 6.4 layout-engine defect is external; HardwareScope binary64 canonicalization and legacy-conversion payload shape need coordinated clarification; HardwareScope telemetry live export is externally blocked; Romanian review CSV is unreviewed machine-assisted; physical desktop/accessibility and owner license/signing/distribution gates remain open. All 0.9.0/rc.1 issues below remain historical fixes.
 
 ## Scope and method
 
@@ -34,7 +46,7 @@ Audited the 0.9.0 verified baseline (`665fcae`/code `f925a22`) across parsers, e
 
 ## Residual risks and owner/external gates
 
-- Live HardwareScope Rust integration remains unverified (artifacts unavailable); synthetic fixtures/schema/validator only.
+- rc.2 exercised real HardwareScope 0.10.0 metadata exchange with recorded contract disagreements and external telemetry-export defect; real telemetry-window live export remains blocked externally.
 - Physical desktop, screen-reader, multi-monitor/HiDPI and native Romanian linguistic review remain manual owner gates.
 - Virtual-lab validation is x86_64 QEMU 10.2.1 TCG with trusted OVMF/owner apps; not an absolute hypervisor security proof. KVM/other arch/network/USB/host share/passthrough/proprietary firmware remain unsupported.
 - Redaction is deterministic pattern/category-based; cannot guarantee discovery of arbitrary unknown/low-entropy secrets. Manual review is required before sharing exports.

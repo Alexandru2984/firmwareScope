@@ -1,5 +1,9 @@
 # Virtual UEFI Research Laboratory (0.8.0)
 
+## 1.0.0-rc.2 verification
+
+Laboratory trust/isolation restrictions are unchanged. rc.2 real acceptance re-ran the isolated QEMU 10.2.1 TCG + trusted OVMF/owner lab-app workflow (before/after endurance qualification) and used a real completed experiment result in bidirectional HardwareScope 0.10.0 metadata acceptance (`virtual_laboratory_observation`). See `docs/endurance-rc2.md`, `docs/hardwarescope-integration-rc2.md` and `docs/checkpoint.md`. No KVM/other architecture/guest-network/USB/passthrough/host-share/proprietary firmware execution or physical flashing was tested or introduced.
+
 ## 1.0.0-rc.1 verification
 
 Laboratory trust/isolation restrictions are unchanged. Candidate Release acceptance re-verified QEMU 10.2.1 TCG, trusted OVMF/system + owner apps, reference/instrumented experiments, campaign/cache/regression, explicit trust block/allow and timeout cleanup. No KVM/other architecture/guest-network/USB/passthrough/host-share/proprietary firmware execution or physical flashing was tested or introduced.
