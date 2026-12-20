@@ -1,5 +1,7 @@
 # FirmwareScope 1.2.0-dev Local Qualification Report
 
+Implementation commit: `c079371f41b0b00b7c898104a2f804351ec2ecac` on `development/1.2.0`.
+
 This report records actual local verification on branch `development/1.2.0`, based on verified
 `development/1.1.0` (`c91fccb` implementation, `06e428b` CI evidence, `3303dcf` FIT CRC-32/OpenWrt
 Filogic acceptance) and preserving immutable `1.0.0-rc.3` on `main` (`11e605b`). It is a development

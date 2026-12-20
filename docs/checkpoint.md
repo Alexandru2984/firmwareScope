@@ -73,9 +73,9 @@
     **8,433,387 B** SHA-256 `0f5ee7839cb609fdf71984dbc0af9c20f0d66ae29e46753e4ad1f5c1de77cc4f`
     (`.artifacts/1.2.0-dev/` copy, original under `/tmp/opencode/repro-120/pkg-a/`); extracted
     package smoke `ok=true` and packaged `binary-eval`/OpenWrt dependency counts reproduced.
-- Commit identities: implementation commit recorded in `docs/qualification-1.2.0-dev.md` and
-  `docs/checkpoint.md` after commit; CI run recorded after push/workflow dispatch (not claimed
-  until observed).
+- Commit identities: implementation commit `c079371f41b0b00b7c898104a2f804351ec2ecac`; this checkpoint/qualification
+  evidence update is the immediately following documentation commit. CI run is recorded only
+  after push/workflow dispatch and observed completion.
 - Remaining gates: native Romanian linguistic review; project license; production signing/
   publication; physical desktop/accessibility/HiDPI acceptance; external HardwareScope Rust
   fixes; local Java 25 for real Ghidra; ASUS revision 303 authorized artifact.
