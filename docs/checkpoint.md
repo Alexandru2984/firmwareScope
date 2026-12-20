@@ -38,9 +38,14 @@
   0 unfinished, with local-model + manual translation and placeholder/newline validation
   (native review still pending). ASUS 303 remains unavailable locally and requires a
   user-provided authorized artifact/URL.
-- Remaining 1.1.0 work: commit/push `development/1.1.0` and trigger existing CI matrix (not yet
-  run); native Romanian linguistic review; all pre-existing release gates (license, production
-  signing/publication, physical accessibility acceptance, external HardwareScope Rust defects).
+- Existing GitHub Actions `CI` workflow dispatched on `development/1.1.0` at code commit
+  `c91fccb1aaf32b7c6e021b33899f8b5b662d6133`: **run 50665537764 completed success on all six
+  jobs** (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`),
+  including the new `embedded:crosscheck` gate and extended libFuzzer corpus. `main` remains
+  untouched at immutable rc.3 `11e605b`; no merge/publication occurred.
+- Remaining 1.1.0 work: native Romanian linguistic review; all pre-existing release gates
+  (license, production signing/publication, physical accessibility acceptance, external
+  HardwareScope Rust defects).
 - Honest boundaries: see `docs/embedded-research.md` and `docs/limitations.md` 1.1.0-dev section.
 
 # FirmwareScope Milestone Checkpoint — 1.0.0-rc.3

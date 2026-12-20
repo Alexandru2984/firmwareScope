@@ -62,5 +62,9 @@ was published, signed or installed system-wide.
   unchanged where appropriate; native-speaker review remains an owner gate. Existing rc.3 gates
   (project license, production signing/public distribution, external HardwareScope Rust defects,
   physical desktop/screen-reader/HiDPI acceptance) remain open.
-- Remote CI is pending the development-branch push/workflow dispatch; no CI success is claimed
-  until the workflow completes.
+- Existing GitHub Actions workflow `CI` was manually dispatched on `development/1.1.0` at commit
+  `c91fccb1aaf32b7c6e021b33899f8b5b662d6133`: **run 50665537764 completed success on all six
+  jobs** (hygiene, linux-debug, linux-release, sanitizers, tsan, fuzz-smoke). The new
+  `embedded:crosscheck` CTest ran in linux-debug/release/sanitizers/tsan, and the 20-second
+  libFuzzer smoke passed with the extended 35-seed corpus. No merge to `main` or stable release
+  publication occurred.

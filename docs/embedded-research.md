@@ -155,6 +155,11 @@ JSON schemas are additive versioned objects:
   extracted smoke and differential cross-check passed; packaged binary reproduced OpenWrt
   partition geometry and 1,414 bounded research artifacts).
 
+- Existing CI: GitHub Actions workflow `CI` was dispatched on `development/1.1.0` at commit
+  `c91fccb1aaf32b7c6e021b33899f8b5b662d6133` and run **50665537764 completed success on all six
+  jobs** (hygiene, linux-debug, linux-release, sanitizers, tsan, fuzz-smoke), running the new
+  `embedded:crosscheck` and extended fuzz corpus gates; `main` was not merged or modified.
+
 ## Limitations
 
 - All evidence is static and read-only. No claim is made about actual boot success, runtime
