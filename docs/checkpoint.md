@@ -90,8 +90,8 @@
   - Real Ghidra `[real]` acceptance remains **blocked/skipped** by local Java 25 requirement
     versus host Java 17; not claimed.
   - Reproducible archive A/B byte-identical from current code:
-    `FirmwareScope-1.2.0-dev-Linux-x86_64.tar.gz` **8,598,117 B** SHA-256
-    `e7e94341f19b64afd20f7d7caaff06cd331f6d7bf99c22507c769e203ebc77aa` (`.artifacts/1.2.0-dev/`
+    `FirmwareScope-1.2.0-dev-Linux-x86_64.tar.gz` **8,598,105 B** SHA-256
+    `391ee4cf572cf8dfd7451c73d2743d616d8c3ed46cca47c485dc3af9471ff741` (`.artifacts/1.2.0-dev/`
     copy with `.sha256`); extracted package smoke `ok=true`, packaged `binary-eval` and
     `supply-chain-eval` reproduced release metrics.
   - Earlier GitHub Actions `CI` run 50677349377 succeeded on all six jobs for prior evidence

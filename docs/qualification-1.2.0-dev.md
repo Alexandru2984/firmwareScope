@@ -66,7 +66,7 @@ keys or privileged operations were used.
 | Differential embedded checks | **6 passed / 0 failed / 4 skipped** | `build/release/embedded-crosscheck.json`; available read/fdisk tools; `dtc`/`ifdtool`/`cbfstool`/`dumpimage` absent/skipped; embedded parser code unchanged in this increment |
 | Exchange v1 / HardwareScope conformance | FirmwareScope **0 failures on 80 vectors / 32 cases**; differential **compatible, 0 mismatches** against available `hardwarescope 0.10.0` SHA-256 `02caed47...1bc7e` | `tools/run_interop_conformance.py` with current release binary; `.artifacts/1.2.0-dev/conformance.json`. This observed local binary is a different build from the earlier pinned rc.3 handoff binary (`762910de...`), for which 9 external Rust mismatches remain documented; HardwareScope was not modified by FirmwareScope and prior defects are not claimed as fixed here |
 | Real Ghidra acceptance | **blocked/skipped, not claimed** | Local snap Ghidra 12.2.1 requires Java 25; host has OpenJDK 17.0.21.1. Running `[real]` with explicit `FS_REAL_GHIDRA_DIR=/snap/ghidra/49/ghidra` failed validation with version policy error, so CTest opt-in gate remains skipped. No unsupported override was used. |
-| Reproducible archive | **byte-identical A/B** | `FirmwareScope-1.2.0-dev-Linux-x86_64.tar.gz` **8,598,117 B** SHA-256 `e7e94341f19b64afd20f7d7caaff06cd331f6d7bf99c22507c769e203ebc77aa` (A/B identical, `.sha256` verified); extracted package smoke `ok=true`; packaged `binary-eval` reproduced 17 entries/18 pairs/precision 0.8462/recall 1.0/F1 0.9167/zero boundary violations and packaged `supply-chain-eval` reproduced component/dependency precision/recall/F1 1.0 and 5/5 ambiguity detection |
+| Reproducible archive | **byte-identical A/B** | `FirmwareScope-1.2.0-dev-Linux-x86_64.tar.gz` **8,598,105 B** SHA-256 `391ee4cf572cf8dfd7451c73d2743d616d8c3ed46cca47c485dc3af9471ff741` (A/B identical, `.sha256` verified); extracted package smoke `ok=true`; packaged `binary-eval` reproduced 17 entries/18 pairs/precision 0.8462/recall 1.0/F1 0.9167/zero boundary violations and packaged `supply-chain-eval` reproduced component/dependency precision/recall/F1 1.0 and 5/5 ambiguity detection |
 | Real authorized corpora recheck | dependency counts reproduced read-only with current release binary | OpenWrt x86-64 314 nodes/727 declarations (724 resolved/3 missing); Filogic FIT 350/857 (854/3); RAX40 1,194/4,303 (4,250/53); ASUS 317 486 nodes/0 declarations. Earlier corpus-add storage/timing evidence under `.artifacts/1.2.0-dev/release-acceptance/` remains valid (see below) |
 
 ## Deterministic evaluation results
@@ -166,9 +166,9 @@ Artifacts are under `.artifacts/1.2.0-dev/release-acceptance/`; no images are co
 ## Development package (not published or installed system-wide)
 
 Reproducible archive built from current code commit: A/B byte-identical
-`FirmwareScope-1.2.0-dev-Linux-x86_64.tar.gz`, **8,598,117 B**, SHA-256
-`e7e94341f19b64afd20f7d7caaff06cd331f6d7bf99c22507c769e203ebc77aa` (A/B trees under
-`/tmp/opencode/repro-120c`, copied locally to `.artifacts/1.2.0-dev/` with `.sha256`). Extracted
+`FirmwareScope-1.2.0-dev-Linux-x86_64.tar.gz`, **8,598,105 B**, SHA-256
+`391ee4cf572cf8dfd7451c73d2743d616d8c3ed46cca47c485dc3af9471ff741` (A/B trees under
+`/tmp/opencode/repro-120d`, copied locally to `.artifacts/1.2.0-dev/` with `.sha256`). Extracted
 package smoke `ok=true`; packaged `binary-eval`/`supply-chain-eval` reproduced release metrics;
 no package was uploaded, signed or installed system-wide.
 

@@ -22,8 +22,8 @@ detection on the small synthetic dataset); bounded `DependencyGraphView` renderi
 **170/171**, TSan **169/170** (documented AI test exclusion), Qt host/Qt 6.4.2 GUI **19/19** plus
 **10/10** workflow cycles, 88 screenshots/0 warnings, **7,883** Romanian messages/0 unfinished,
 4,990 fuzz runs/21 s/0 findings, **20-minute standard endurance 11,269 cycles/1,200,089.978 ms**
-with QEMU/OVMF before+after pass, and reproducible archive **8,598,117 B** SHA-256
-`e7e94341...c77aa` (A/B identical, packaged smoke `ok=true`). Honest gates unchanged: real
+with QEMU/OVMF before+after pass, and reproducible archive **8,598,105 B** SHA-256
+`391ee4cf...1ff741` (A/B identical, packaged smoke `ok=true`). Honest gates unchanged: real
 Ghidra blocked by Java version, ASUS 303 absent, native Romanian review/license/signing/physical
 acceptance remain owner gates.
 
