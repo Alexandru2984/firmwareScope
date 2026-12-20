@@ -94,9 +94,13 @@
     `391ee4cf572cf8dfd7451c73d2743d616d8c3ed46cca47c485dc3af9471ff741` (`.artifacts/1.2.0-dev/`
     copy with `.sha256`); extracted package smoke `ok=true`, packaged `binary-eval` and
     `supply-chain-eval` reproduced release metrics.
-  - Earlier GitHub Actions `CI` run 50677349377 succeeded on all six jobs for prior evidence
-    commit `1e35cb5`; CI for the follow-up implementation commit is recorded only after actual
-    push/dispatch and observed completion.
+  - GitHub Actions `CI` run [50686155583](https://github.com/Alexandru2984/firmwareScope/actions/runs/50686155583)
+    was dispatched on `development/1.2.0` at commit `75748d6f3e186142af10931441e8f153e2487b46`
+    (code commit `2c35a67dcd630d91c5802f5307916eab5cfa11ff`): **completed success on all six jobs**
+    (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`); evidence
+    `.artifacts/1.2.0-dev/ci-run-50686155583.json`. Later commits (`c113711`, `98ad48b`, `44e9134`
+    and this CI record) change only documentation/evidence, not code/tests; `main` was untouched at
+    `11e605b`. Earlier CI run 50677349377 passed all six jobs for prior evidence commit `1e35cb5`.
 - Remaining gates: native Romanian linguistic review; project license; production signing/
   publication; physical desktop/accessibility/HiDPI acceptance; external HardwareScope Rust
   action/ownership; local Java 25 for real Ghidra; ASUS revision 303 authorized artifact.

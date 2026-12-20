@@ -25,7 +25,9 @@ detection on the small synthetic dataset); bounded `DependencyGraphView` renderi
 with QEMU/OVMF before+after pass, and reproducible archive **8,598,105 B** SHA-256
 `391ee4cf...1ff741` (A/B identical, packaged smoke `ok=true`). Honest gates unchanged: real
 Ghidra blocked by Java version, ASUS 303 absent, native Romanian review/license/signing/physical
-acceptance remain owner gates.
+acceptance remain owner gates. GitHub Actions CI run [50686155583](https://github.com/Alexandru2984/firmwareScope/actions/runs/50686155583)
+on commit `75748d6` (code `2c35a67`) passed all six jobs (`hygiene`, `linux-debug`,
+`linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`); subsequent commits are docs/evidence only.
 
 Details: `docs/binary-research.md`, `docs/qualification-1.2.0-dev.md`, `docs/checkpoint.md`,
 `docs/development-progress.md`, `docs/limitations.md`.
