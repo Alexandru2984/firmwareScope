@@ -56,6 +56,10 @@ enum class EmbeddedFormat {
     UImage,
     FitImage,
     DeviceTreeBlob,
+    IntelFlashDescriptor,
+    Cbfs,
+    MbrPartitionTable,
+    GptPartitionTable,
     SquashFs,
     CramFs,
     CpioNewc,
@@ -155,6 +159,7 @@ struct EmbeddedNode {
     uint64_t inode = 0;
     uint32_t nlink = 0;
     bool derived = false;
+    bool directSourceMapping = false; // true only when content is a direct bounded slice of non-derived backing bytes
     bool truncated = false;
     bool hashTruncated = false;
     bool executable = false;

@@ -1,6 +1,8 @@
 #include <catch2/catch_session.hpp>
 #include <QCoreApplication>
 
+#include "core/Version.h"
+
 #include <vector>
 #include <string>
 
@@ -20,6 +22,6 @@ int main(int argc, char **argv)
     QCoreApplication app(qtArgc, qtArgv.data());
     QCoreApplication::setOrganizationName(QStringLiteral("FirmwareScope"));
     QCoreApplication::setApplicationName(QStringLiteral("FirmwareScopeTests"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("1.0.0-rc.3"));
+    QCoreApplication::setApplicationVersion(QString::fromLatin1(fs::kAppVersion));
     return Catch::Session().run(argc, argv);
 }

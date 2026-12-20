@@ -9,6 +9,8 @@
 #include "comparison/ExecutableCompare.h"
 #include "firmware/FirmwareParser.h"
 #include "formats/EmbeddedFirmware.h"
+#include "formats/EmbeddedResearch.h"
+#include "formats/DeviceTree.h"
 #include "firmware/StructureScanner.h"
 #include "firmware/UefiDecompress.h"
 #include "search/Search.h"
@@ -174,6 +176,43 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                     if (node.content && node.content->size <= 256)
                         (void)fs::readEmbeddedNodeAll(node, nullptr, token, 256);
                 }
+            }
+            // 1.1.0 embedded research: bounded device-tree semantics, IFD/CBFS/partition
+            // structures, FIT/uImage models and unified artifact/address-space/boot-chain analysis.
+            {
+                fs::DeviceTreeLimits dt;
+                dt.maxNodes = 96;
+                dt.maxDepth = 12;
+                dt.maxProperties = 256;
+                dt.maxTokens = 1024;
+                dt.maxMetadataBytes = 64 * 1024;
+                dt.maxBlobBytes = 8192;
+                dt.maxTopologyNodes = 64;
+                dt.maxPropertyBytes = 4096;
+                const fs::DeviceTreeDocument tree = fs::parseDeviceTree(*source, 0, size, dt, token);
+                if (tree.ok) {
+                    (void)fs::deviceTreeToJson(tree, true, true);
+                    (void)fs::deviceTreeSummaryToJson(tree);
+                    (void)fs::compareDeviceTrees(tree, tree, 64);
+                    (void)fs::parseFitImage(tree, size, source.get(), token);
+                }
+                (void)fs::parseIntelDescriptor(*source, 0, size, token);
+                (void)fs::parseCbfs(*source, 0, size, embeddedOptions.limits, token);
+                (void)fs::parsePartitionTable(*source, 0, size, token);
+                (void)fs::parseUImageLegacy(*source, 0, size, token);
+                fs::EmbeddedResearchOptions ro;
+                ro.probe = embeddedOptions;
+                ro.probe.limits.maxCpuTimeMs = 60;
+                ro.maxSemanticPayloadBytes = 64 * 1024;
+                ro.maxHashBytes = 64 * 1024;
+                ro.maxArtifacts = 160;
+                ro.maxAddressRanges = 256;
+                ro.maxDeviceTrees = 2;
+                ro.maxExecutables = 8;
+                ro.maxArtifactsHashed = 32;
+                const fs::EmbeddedResearchResult rr = fs::analyzeEmbeddedResearch(source, ro, token);
+                (void)fs::embeddedResearchToJson(rr, true, true, false);
+                (void)fs::compareEmbeddedResearch(rr, rr, 64);
             }
             // Normalized executable comparison of two bounded slices.
             const fs::Bytes slice(data, std::min<size_t>(size, 2048));

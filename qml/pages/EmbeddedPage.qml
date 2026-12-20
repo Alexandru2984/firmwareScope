@@ -32,6 +32,7 @@ Item {
                 Flow {
                     Layout.fillWidth: true; spacing: 6
                     TechButton { text: qsTr("Analyze embedded tree"); primary: true; enabled: !!page.doc && page.info.state !== "running" && page.info.analysisState !== "running"; onClicked: app.runEmbeddedAnalysis() }
+                    TechButton { text: qsTr("Layout, DT & boot chain"); enabled: !!page.doc; onClicked: app.currentPage = "layout" }
                     TechButton { text: qsTr("Analyze Linux content"); enabled: !!page.doc && page.info.analysisState !== "running"; onClicked: app.runEmbeddedLinuxAnalysis() }
                     TechButton { text: qsTr("Cancel"); danger: true; visible: page.info.state === "running" || page.info.analysisState === "running"; onClicked: app.cancelEmbeddedAnalysis() }
                     TechButton { text: qsTr("Extract filesystems…"); enabled: !!page.doc && page.info.state === "done"; onClicked: app.extractEmbeddedDialog() }

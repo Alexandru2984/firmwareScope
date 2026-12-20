@@ -654,6 +654,91 @@ const QStringList kEmbeddedComponentRoles = {
     QStringLiteral("sourcePaths"),
     QStringLiteral("search"),
 };
+const QStringList kResearchArtifactRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("embeddedNodeIndex"),
+    QStringLiteral("kind"),
+    QStringLiteral("path"),
+    QStringLiteral("formatKey"),
+    QStringLiteral("size"),
+    QStringLiteral("sizeText"),
+    QStringLiteral("provenance"),
+    QStringLiteral("sha256"),
+    QStringLiteral("shaState"),
+    QStringLiteral("physicalOffsetText"),
+    QStringLiteral("derived"),
+    QStringLiteral("executable"),
+    QStringLiteral("confidence"),
+    QStringLiteral("evidence"),
+    QStringLiteral("search"),
+};
+const QStringList kResearchRangeRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("space"),
+    QStringLiteral("kind"),
+    QStringLiteral("start"),
+    QStringLiteral("startHex"),
+    QStringLiteral("length"),
+    QStringLiteral("lengthHex"),
+    QStringLiteral("endHex"),
+    QStringLiteral("label"),
+    QStringLiteral("evidence"),
+    QStringLiteral("artifactId"),
+    QStringLiteral("provenance"),
+    QStringLiteral("truncated"),
+    QStringLiteral("overflow"),
+    QStringLiteral("search"),
+};
+const QStringList kResearchBootRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("rowKind"),
+    QStringLiteral("id"),
+    QStringLiteral("fromId"),
+    QStringLiteral("toId"),
+    QStringLiteral("name"),
+    QStringLiteral("detail"),
+    QStringLiteral("evidence"),
+    QStringLiteral("resolved"),
+    QStringLiteral("property"),
+    QStringLiteral("formatKey"),
+    QStringLiteral("architecture"),
+    QStringLiteral("search"),
+};
+const QStringList kResearchDtRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("treeIndex"),
+    QStringLiteral("nodeIndex"),
+    QStringLiteral("path"),
+    QStringLiteral("name"),
+    QStringLiteral("depth"),
+    QStringLiteral("kind"),
+    QStringLiteral("label"),
+    QStringLiteral("compatible"),
+    QStringLiteral("properties"),
+    QStringLiteral("phandle"),
+    QStringLiteral("search"),
+};
+const QStringList kResearchExecRoles = {
+    QStringLiteral("index"),
+    QStringLiteral("path"),
+    QStringLiteral("format"),
+    QStringLiteral("formatKey"),
+    QStringLiteral("arch"),
+    QStringLiteral("bits"),
+    QStringLiteral("endianness"),
+    QStringLiteral("entryPoint"),
+    QStringLiteral("loadInfo"),
+    QStringLiteral("ghidraLanguageHint"),
+    QStringLiteral("ghidraCompilerHint"),
+    QStringLiteral("segments"),
+    QStringLiteral("sections"),
+    QStringLiteral("imports"),
+    QStringLiteral("exports"),
+    QStringLiteral("abi"),
+    QStringLiteral("compilerComment"),
+    QStringLiteral("sha256"),
+    QStringLiteral("search"),
+};
 const QStringList kCryptoRoles = {
     QStringLiteral("index"),
     QStringLiteral("source"),
@@ -1038,6 +1123,11 @@ AppController::AppController(QObject *parent)
     embeddedAnalysisProxy_ = new SearchFilterProxy(this);
     embeddedAnalysisProxy_->setSource(embeddedAnalysisModel_);
     embeddedComponentsModel_ = new RecordListModel(kEmbeddedComponentRoles, this);
+    researchArtifactModel_ = new RecordListModel(kResearchArtifactRoles, this);
+    researchRangeModel_ = new RecordListModel(kResearchRangeRoles, this);
+    researchBootModel_ = new RecordListModel(kResearchBootRoles, this);
+    researchDeviceTreeModel_ = new RecordListModel(kResearchDtRoles, this);
+    researchExecutableModel_ = new RecordListModel(kResearchExecRoles, this);
     cryptoModel_ = new RecordListModel(kCryptoRoles, this);
     dependencyModel_ = new RecordListModel(kDependencyRoles, this);
 
@@ -3353,6 +3443,10 @@ void AppController::setCurrentPage(const QString &page)
         if (ImageDocument *doc = activeDocument(); doc && doc->embeddedState_ == QStringLiteral("idle"))
             runEmbeddedAnalysis();
     }
+    if (page == QStringLiteral("layout")) {
+        if (ImageDocument *doc = activeDocument(); doc && doc->researchState_ == QStringLiteral("idle"))
+            runEmbeddedResearch();
+    }
     if (page == QStringLiteral("ghidra")) {
         refreshGhidraBatchModels();
         refreshGhidraProjects();
@@ -4111,6 +4205,7 @@ void AppController::refreshEmbeddedModels()
     embeddedAnalysisProxy_->setFilterText(embeddedAnalysisFilter_);
     embeddedComponentsModel_->setRecords(componentRows);
     emit embeddedChanged();
+    refreshResearchWorkspace();
 }
 
 void AppController::runEmbeddedAnalysis()
@@ -4239,6 +4334,305 @@ void AppController::cancelEmbeddedAnalysis()
         cancelJobsByTag(QStringLiteral("embedded:%1").arg(doc->docId));
         cancelJobsByTag(QStringLiteral("embeddedlinux:%1").arg(doc->docId));
     }
+}
+
+namespace {
+QString researchSizeText(uint64_t bytes)
+{
+    if (bytes < 1024)
+        return QStringLiteral("%1 B").arg(bytes);
+    if (bytes < 1024ULL * 1024)
+        return QStringLiteral("%1 KiB").arg(static_cast<double>(bytes) / 1024.0, 0, 'f', 1);
+    return QStringLiteral("%1 MiB").arg(static_cast<double>(bytes) / (1024.0 * 1024.0), 0, 'f', 2);
+}
+} // namespace
+
+void AppController::refreshResearchWorkspace()
+{
+    ImageDocument *doc = activeDocument();
+    researchWorkspaceInfo_.clear();
+    researchWorkspaceInfo_.insert(QStringLiteral("state"), doc ? doc->researchState_ : QStringLiteral("idle"));
+    researchWorkspaceInfo_.insert(QStringLiteral("error"), doc ? doc->researchError_ : QString());
+    researchWorkspaceInfo_.insert(QStringLiteral("hasDocument"), doc != nullptr);
+    researchWorkspaceInfo_.insert(QStringLiteral("evidencePolicy"),
+                                  trApp("Declared, observed, inferred and unknown evidence classes are kept distinct. Static metadata never proves runtime boot behavior."));
+    QList<QVariantMap> artifactRows;
+    QList<QVariantMap> rangeRows;
+    QList<QVariantMap> bootRows;
+    QList<QVariantMap> dtRows;
+    QList<QVariantMap> execRows;
+    if (doc && doc->research_.ok) {
+        const EmbeddedResearchResult &r = doc->research_;
+        researchWorkspaceInfo_.insert(QStringLiteral("formatKey"), r.formatKey);
+        researchWorkspaceInfo_.insert(QStringLiteral("formatLabel"), r.formatLabel);
+        researchWorkspaceInfo_.insert(QStringLiteral("summary"), r.summary);
+        researchWorkspaceInfo_.insert(QStringLiteral("imageSha256"), r.imageSha256);
+        researchWorkspaceInfo_.insert(QStringLiteral("truncated"), r.truncated);
+        researchWorkspaceInfo_.insert(QStringLiteral("artifactCount"), static_cast<int>(r.artifacts.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("rangeCount"), static_cast<int>(r.addressRanges.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("deviceTreeCount"), static_cast<int>(r.deviceTrees.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("fitCount"), static_cast<int>(r.fitImages.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("uImageCount"), static_cast<int>(r.uImages.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("ifdCount"), static_cast<int>(r.intelDescriptors.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("cbfsCount"), static_cast<int>(r.cbfsImages.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("partitionTableCount"), static_cast<int>(r.partitionTables.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("executableCount"), static_cast<int>(r.executables.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("bootComponentCount"), static_cast<int>(r.bootComponents.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("bootRelationshipCount"), static_cast<int>(r.bootRelationships.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("topologyNodeCount"), static_cast<int>(r.topologyNodes.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("topologyEdgeCount"), static_cast<int>(r.topologyEdges.size()));
+        researchWorkspaceInfo_.insert(QStringLiteral("warnings"), r.warnings);
+        researchWorkspaceInfo_.insert(QStringLiteral("limitations"), r.limitations);
+        researchWorkspaceInfo_.insert(QStringLiteral("supportMatrixCount"), static_cast<int>(r.supportMatrix.size()));
+        for (const ArtifactRecord &a : r.artifacts.mid(0, 8000)) {
+            const QString sizeText = researchSizeText(a.size);
+            const QString offsetText = a.physicalOffset != kInvalidOffset
+                                           ? QStringLiteral("0x%1").arg(a.physicalOffset, 0, 16)
+                                           : (a.derived ? trApp("derived stream") : trApp("not directly mapped"));
+            const QString shaState = a.sha256.isEmpty() ? (a.hashTruncated ? trApp("hash omitted/truncated") : trApp("not hashed")) : QStringLiteral("sha256");
+            artifactRows.append(QVariantMap{
+                {QStringLiteral("index"), a.index},
+                {QStringLiteral("embeddedNodeIndex"), a.embeddedNodeIndex},
+                {QStringLiteral("kind"), a.kind},
+                {QStringLiteral("path"), a.path.isEmpty() ? a.name : a.path},
+                {QStringLiteral("formatKey"), a.formatKey},
+                {QStringLiteral("size"), static_cast<double>(a.size)},
+                {QStringLiteral("sizeText"), sizeText},
+                {QStringLiteral("provenance"), a.provenance},
+                {QStringLiteral("sha256"), a.sha256},
+                {QStringLiteral("shaState"), shaState},
+                {QStringLiteral("physicalOffsetText"), offsetText},
+                {QStringLiteral("derived"), a.derived},
+                {QStringLiteral("executable"), a.executable},
+                {QStringLiteral("confidence"), a.confidence},
+                {QStringLiteral("evidence"), a.evidence},
+            });
+        }
+        for (const AddressRangeRecord &range : r.addressRanges.mid(0, 5000)) {
+            const QString startHex = QStringLiteral("0x%1").arg(range.start, 0, 16);
+            const QString lenHex = QStringLiteral("0x%1").arg(range.length, 0, 16);
+            rangeRows.append(QVariantMap{
+                {QStringLiteral("index"), range.index},
+                {QStringLiteral("space"), range.space},
+                {QStringLiteral("kind"), range.kind},
+                {QStringLiteral("start"), static_cast<double>(range.start)},
+                {QStringLiteral("startHex"), startHex},
+                {QStringLiteral("length"), static_cast<double>(range.length)},
+                {QStringLiteral("lengthHex"), lenHex},
+                {QStringLiteral("endHex"), range.overflow ? trApp("overflow") : QStringLiteral("0x%1").arg(range.endExclusive, 0, 16)},
+                {QStringLiteral("label"), range.label},
+                {QStringLiteral("evidence"), researchEvidenceKey(range.evidence)},
+                {QStringLiteral("artifactId"), range.artifactId},
+                {QStringLiteral("provenance"), range.provenance},
+                {QStringLiteral("truncated"), range.truncated},
+                {QStringLiteral("overflow"), range.overflow},
+            });
+        }
+        int bootCap = 0;
+        for (const BootComponent &c : r.bootComponents) {
+            if (bootCap++ >= 2500)
+                break;
+            QStringList details;
+            details << c.kind;
+            if (!c.formatKey.isEmpty())
+                details << c.formatKey;
+            if (!c.architecture.isEmpty())
+                details << trApp("arch=%1").arg(c.architecture);
+            if (!c.loadAddress.isEmpty())
+                details << trApp("load=%1").arg(c.loadAddress);
+            if (!c.entryPoint.isEmpty())
+                details << trApp("entry=%1").arg(c.entryPoint);
+            if (!c.compression.isEmpty() && c.compression != QStringLiteral("none"))
+                details << trApp("compression=%1").arg(c.compression);
+            if (!c.present)
+                details << trApp("not present in image");
+            bootRows.append(QVariantMap{
+                {QStringLiteral("index"), bootRows.size()},
+                {QStringLiteral("rowKind"), QStringLiteral("component")},
+                {QStringLiteral("id"), c.id},
+                {QStringLiteral("fromId"), c.id},
+                {QStringLiteral("toId"), QString()},
+                {QStringLiteral("name"), c.name},
+                {QStringLiteral("detail"), details.join(QStringLiteral(" · ")) + (c.limitations.isEmpty() ? QString() : QStringLiteral(" · ") + c.limitations.join(QStringLiteral("; ")).left(300))},
+                {QStringLiteral("evidence"), researchEvidenceKey(c.evidence)},
+                {QStringLiteral("resolved"), c.resolved},
+                {QStringLiteral("property"), QString()},
+                {QStringLiteral("formatKey"), c.formatKey},
+                {QStringLiteral("architecture"), c.architecture},
+            });
+        }
+        for (const BootRelationship &rel : r.bootRelationships) {
+            if (bootCap++ >= 6000)
+                break;
+            bootRows.append(QVariantMap{
+                {QStringLiteral("index"), bootRows.size()},
+                {QStringLiteral("rowKind"), QStringLiteral("relationship")},
+                {QStringLiteral("id"), rel.id},
+                {QStringLiteral("fromId"), rel.fromId},
+                {QStringLiteral("toId"), rel.resolved ? rel.toId : trApp("unresolved:%1").arg(rel.targetName)},
+                {QStringLiteral("name"), rel.kind},
+                {QStringLiteral("detail"), (rel.property.isEmpty() ? QString() : trApp("property=%1 · ").arg(rel.property)) + rel.explanation},
+                {QStringLiteral("evidence"), researchEvidenceKey(rel.evidence)},
+                {QStringLiteral("resolved"), rel.resolved},
+                {QStringLiteral("property"), rel.property},
+                {QStringLiteral("formatKey"), QString()},
+                {QStringLiteral("architecture"), QString()},
+            });
+        }
+        for (const PlatformTopologyNodeRecord &t : r.topologyNodes) {
+            if (bootCap++ >= 7000)
+                break;
+            bootRows.append(QVariantMap{
+                {QStringLiteral("index"), bootRows.size()},
+                {QStringLiteral("rowKind"), QStringLiteral("topology-node")},
+                {QStringLiteral("id"), t.id},
+                {QStringLiteral("fromId"), t.id},
+                {QStringLiteral("toId"), QString()},
+                {QStringLiteral("name"), t.path.isEmpty() ? t.name : t.path},
+                {QStringLiteral("detail"), t.kind + (t.label.isEmpty() ? QString() : QStringLiteral(" · ") + t.label)},
+                {QStringLiteral("evidence"), QStringLiteral("declared")},
+                {QStringLiteral("resolved"), true},
+                {QStringLiteral("property"), QString()},
+                {QStringLiteral("formatKey"), QStringLiteral("firmware.fdt")},
+                {QStringLiteral("architecture"), QString()},
+            });
+        }
+        for (const PlatformTopologyEdgeRecord &e : r.topologyEdges) {
+            if (bootCap++ >= 9000)
+                break;
+            bootRows.append(QVariantMap{
+                {QStringLiteral("index"), bootRows.size()},
+                {QStringLiteral("rowKind"), QStringLiteral("topology-edge")},
+                {QStringLiteral("id"), QStringLiteral("topoedge:%1").arg(e.index)},
+                {QStringLiteral("fromId"), e.fromId},
+                {QStringLiteral("toId"), e.toId},
+                {QStringLiteral("name"), e.kind},
+                {QStringLiteral("detail"), (e.property.isEmpty() ? QString() : trApp("property=%1 · ").arg(e.property)) + e.detail},
+                {QStringLiteral("evidence"), researchEvidenceKey(e.evidence)},
+                {QStringLiteral("resolved"), true},
+                {QStringLiteral("property"), e.property},
+                {QStringLiteral("formatKey"), QString()},
+                {QStringLiteral("architecture"), QString()},
+            });
+        }
+        int dtCap = 0;
+        for (int ti = 0; ti < r.deviceTrees.size(); ++ti) {
+            const DeviceTreeDocument &dt = r.deviceTrees.at(ti);
+            const QString artifactId = r.deviceTreeArtifacts.value(ti);
+            for (const DtNode &n : dt.nodes) {
+                if (dtCap++ >= 6000)
+                    break;
+                QString kind = QStringLiteral("node");
+                for (const PlatformTopologyNodeRecord &t : r.topologyNodes) {
+                    if (t.dtNodeIndex == n.index && t.sourceArtifactId == artifactId) {
+                        kind = t.kind;
+                        break;
+                    }
+                }
+                QStringList props;
+                for (const DtProperty &prop : n.properties) {
+                    props << prop.name + QLatin1Char('=') + prop.valueSummary.left(240);
+                    if (props.size() >= 24 || props.join(QStringLiteral("; ")).size() > 1800)
+                        break;
+                }
+                dtRows.append(QVariantMap{
+                    {QStringLiteral("index"), dtRows.size()},
+                    {QStringLiteral("treeIndex"), ti},
+                    {QStringLiteral("nodeIndex"), n.index},
+                    {QStringLiteral("path"), n.path},
+                    {QStringLiteral("name"), n.name.isEmpty() ? QStringLiteral("/") : n.name},
+                    {QStringLiteral("depth"), n.depth},
+                    {QStringLiteral("kind"), kind},
+                    {QStringLiteral("label"), n.model.isEmpty() ? (n.compatible.isEmpty() ? QString() : n.compatible.front()) : n.model},
+                    {QStringLiteral("compatible"), n.compatible.join(QStringLiteral(", "))},
+                    {QStringLiteral("properties"), props.join(QStringLiteral("; ")).left(2200)},
+                    {QStringLiteral("phandle"), n.phandle ? QStringLiteral("0x%1").arg(*n.phandle, 0, 16) : QString()},
+                });
+            }
+        }
+        for (const ExecutableResearchRecord &ex : r.executables.mid(0, 2000)) {
+            const ExecutableInfo &e = ex.info;
+            execRows.append(QVariantMap{
+                {QStringLiteral("index"), ex.index},
+                {QStringLiteral("path"), ex.path},
+                {QStringLiteral("format"), e.format},
+                {QStringLiteral("formatKey"), e.formatKey},
+                {QStringLiteral("arch"), e.arch},
+                {QStringLiteral("bits"), e.bits},
+                {QStringLiteral("endianness"), e.endianness},
+                {QStringLiteral("entryPoint"), QStringLiteral("0x%1").arg(e.entryPoint, 0, 16)},
+                {QStringLiteral("loadInfo"), e.hasImageBase ? trApp("base=0x%1").arg(e.imageBase, 0, 16) : trApp("base unspecified")},
+                {QStringLiteral("ghidraLanguageHint"), ex.ghidraLanguageHint},
+                {QStringLiteral("ghidraCompilerHint"), ex.ghidraCompilerHint},
+                {QStringLiteral("segments"), static_cast<int>(e.segments.size())},
+                {QStringLiteral("sections"), static_cast<int>(e.sections.size())},
+                {QStringLiteral("imports"), static_cast<int>(e.imports.size())},
+                {QStringLiteral("exports"), static_cast<int>(e.exports.size())},
+                {QStringLiteral("abi"), ex.abiLabel},
+                {QStringLiteral("compilerComment"), ex.compilerComment},
+                {QStringLiteral("sha256"), ex.sha256},
+            });
+        }
+    }
+    researchArtifactModel_->setRecords(artifactRows);
+    researchRangeModel_->setRecords(rangeRows);
+    researchBootModel_->setRecords(bootRows);
+    researchDeviceTreeModel_->setRecords(dtRows);
+    researchExecutableModel_->setRecords(execRows);
+    emit researchWorkspaceChanged();
+}
+
+void AppController::runEmbeddedResearch()
+{
+    ImageDocument *doc = activeDocument();
+    if (!doc || !doc->fileSource_) {
+        showMessage(QStringLiteral("warning"), trApp("Open an image before running embedded research."));
+        return;
+    }
+    if (doc->researchState_ == QStringLiteral("running"))
+        return;
+    auto source = doc->fileSource_;
+    const QString tag = QStringLiteral("embeddedresearch:%1").arg(doc->docId);
+    const QPointer<ImageDocument> ptr(doc);
+    doc->researchState_ = QStringLiteral("running");
+    doc->researchError_.clear();
+    refreshResearchWorkspace();
+    auto result = std::make_shared<EmbeddedResearchResult>();
+    startJob(trApp("Embedded layout, device-tree and boot-chain research"), tag, [result, source](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 report(8, trApp("Probing bounded artifacts and regions..."));
+                 EmbeddedResearchOptions opts;
+                 *result = analyzeEmbeddedResearch(source, opts, token, [&](uint64_t done, uint64_t total) {
+                     report(total ? static_cast<int>(8.0 + 86.0 * static_cast<double>(done) / static_cast<double>(total)) : 94,
+                            trApp("Building address ranges, device-tree semantics and boot-chain evidence..."));
+                 });
+                 report(100, trApp("Embedded research complete")); }, [this, ptr, result]() {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->research_ = *result;
+                 ptr->researchState_ = result->ok ? QStringLiteral("done") : QStringLiteral("failed");
+                 ptr->researchError_ = result->ok ? QString() : result->error;
+                 if (activeDocument() == ptr.data())
+                     refreshResearchWorkspace();
+                 recordTimeline(QStringLiteral("embedded"),
+                                trApp("Embedded research and boot-chain model completed"),
+                                trApp("%1 · %2 artifact(s) · %3 range(s) · %4 boot component(s)")
+                                    .arg(result->formatKey).arg(result->artifacts.size()).arg(result->addressRanges.size()).arg(result->bootComponents.size()));
+                 showMessage(result->ok ? QStringLiteral("info") : QStringLiteral("warning"),
+                             result->ok ? trApp("Embedded research finished: %1").arg(result->summary) : result->error);
+                 updateInspector(); }, [this, ptr](const QString &error) {
+                 if (!ptr || ptr->closed)
+                     return;
+                 ptr->researchState_ = QStringLiteral("failed");
+                 ptr->researchError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Embedded research cancelled.") : error;
+                 if (activeDocument() == ptr.data())
+                     refreshResearchWorkspace();
+                 updateInspector(); });
+}
+
+void AppController::cancelEmbeddedResearch()
+{
+    if (ImageDocument *doc = activeDocument())
+        cancelJobsByTag(QStringLiteral("embeddedresearch:%1").arg(doc->docId));
 }
 
 bool AppController::extractEmbeddedToPath(const QString &parentDir)
@@ -7044,11 +7438,37 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
                          .arg(doc->componentInventory_.probableCount)
                          .arg(doc->componentInventory_.referencedCount)
                          .arg(doc->componentInventory_.advisories.size());
+        if (doc->researchState_ == QStringLiteral("done") && doc->research_.ok)
+            lines << trApp("Embedded research: %1; %2 artifact(s), %3 address range(s), %4 device tree(s), %5 boot component(s), %6 relationship(s); static evidence only, not proof of runtime boot behavior")
+                         .arg(doc->research_.formatKey)
+                         .arg(doc->research_.artifacts.size())
+                         .arg(doc->research_.addressRanges.size())
+                         .arg(doc->research_.deviceTrees.size())
+                         .arg(doc->research_.bootComponents.size())
+                         .arg(doc->research_.bootRelationships.size());
         if (semanticResult_.ok)
             lines << trApp("Semantic comparison: %1; potential functional changes require further investigation and are not vulnerability findings")
                          .arg(semanticResult_.summary);
         add(QStringLiteral("image:summary"), trApp("Firmware image summary"), lines.join(QLatin1Char('\n')), 10,
             QStringLiteral("imageSha256=%1;size=%2").arg(doc->sha256_).arg(doc->image_->imageSize));
+        if (doc->researchState_ == QStringLiteral("done") && doc->research_.ok) {
+            QStringList researchLines;
+            researchLines << trApp("Embedded research evidence classes: declared, observed, inferred and unknown are distinct; runtime boot behavior is not established.");
+            int shown = 0;
+            for (const BootComponent &c : doc->research_.bootComponents) {
+                if (++shown > 40)
+                    break;
+                researchLines << trApp("%1 [%2] %3 (%4)").arg(researchEvidenceKey(c.evidence), c.kind, c.name, c.formatKey);
+            }
+            shown = 0;
+            for (const BootRelationship &rel : doc->research_.bootRelationships) {
+                if (++shown > 50)
+                    break;
+                researchLines << trApp("%1 --%2[%3]--> %4").arg(rel.fromId, rel.kind, researchEvidenceKey(rel.evidence), rel.resolved ? rel.toId : QStringLiteral("unresolved:%1").arg(rel.targetName));
+            }
+            add(QStringLiteral("embedded:research"), trApp("Embedded layout, device-tree and boot-chain evidence"),
+                researchLines.join(QLatin1Char('\n')), 35, QStringLiteral("researchSchema=%1").arg(doc->research_.schema));
+        }
         if (doc->entropyReady && doc->entropy_.ok) {
             add(QStringLiteral("entropy:summary"), trApp("Entropy summary"),
                 trApp("Window size %1 bytes; mean %2, min %3, max %4 bits/byte; %5 windows at or above 7.5 bits/byte. High entropy is not proof of encryption.")

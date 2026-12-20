@@ -312,7 +312,7 @@ TEST_CASE("persistent corpus stores content-addressed metadata, deduplicates and
     REQUIRE(r1.artifactCount > 0);
     REQUIRE(r1.fileCount > 0);
     REQUIRE(r1.packageCount >= 3);
-    REQUIRE(r1.parserVersion == QStringLiteral("1.0.0-rc.3"));
+    REQUIRE(r1.parserVersion == QString::fromLatin1(kParserVersion));
     REQUIRE(r1.manufacturer == QStringLiteral("SyntheticVendor"));
     REQUIRE(r1.releaseDate == QStringLiteral("2025-01-01"));
     REQUIRE(r1.tags.contains(QStringLiteral("synthetic")));
@@ -1998,7 +1998,7 @@ TEST_CASE("reproducible research dossiers extend investigation bundles, validate
     REQUIRE(dossier.evidence.size() == 4); // duplicate evidence id renamed plus unknown-reference placeholder added
     REQUIRE(dossier.warnings.size() >= 4);
     REQUIRE_FALSE(dossier.toolVersions.isEmpty());
-    REQUIRE(dossier.toolVersions.join(QStringLiteral("|")).contains(QStringLiteral("FirmwareScope 1.0.0-rc.3")));
+    REQUIRE(dossier.toolVersions.join(QStringLiteral("|")).contains(QStringLiteral("FirmwareScope ") + QString::fromLatin1(kAppVersion)));
     REQUIRE(dossier.contradictions.join(QStringLiteral("|")).contains(QStringLiteral("None observed")));
     bool sawSyntheticEvidence = false;
     for (const DossierEvidenceRef &e : dossier.evidence) {

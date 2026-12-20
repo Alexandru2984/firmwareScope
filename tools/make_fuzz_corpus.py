@@ -241,6 +241,95 @@ def main():
     hdr[4:8] = struct.pack(">I", crc)
     seeds["uimage_gzip_cpio"] = bytes(hdr) + gz
 
+    # 1.1.0 seeds: properly bounded Intel flash descriptor, CBFS, MBR and GPT.
+    ifd = bytearray(0x2800)
+    ifd[0x10:0x14] = struct.pack("<I", 0x0FF0A55A)
+    put32(ifd, 0x14, 0x00050002)  # FCBA=2 -> 0x20, FRBA=5 -> 0x50
+    put32(ifd, 0x18, 0x00060003)
+    put32(ifd, 0x1C, 0x00070004)
+    put32(ifd, 0x20, 0x12345678)
+    put32(ifd, 0x50, 0x00000000)  # FD descriptor region
+    put32(ifd, 0x54, 0x00010001)  # BIOS region 0x1000..0x1FFF
+    put32(ifd, 0x58, 0x00020002)  # ME region clipped at end
+    put32(ifd, 0x5C, 0xFFFFFFFF)
+    seeds["intel_ifd_v2"] = bytes(ifd)
+
+    def cbfs_entry(name, typ, body, with_attrs=False):
+        nb = name.encode() + b"\x00"
+        attr_off = ((24 + len(nb) + 3) & ~3) if with_attrs else 0
+        attrs = b""
+        if with_attrs:
+            comp = struct.pack(">IIII", 0x42435A4C, 16, 0, len(body))
+            stage = struct.pack(">IIQII", 0x53746748, 24, 0x82000000, 0x20, len(body) + 0x1000)
+            attrs = comp + stage
+        data_off = attr_off + len(attrs) + 24 + len(nb)
+        data_off = (data_off + 3) & ~3
+        head = b"LARCHIVE" + struct.pack(">IIII", len(body), typ, attr_off, data_off)
+        out_entry = bytearray(data_off + len(body))
+        out_entry[0:24] = head
+        out_entry[24:24 + len(nb)] = nb
+        if attrs:
+            out_entry[attr_off:attr_off + len(attrs)] = attrs
+        out_entry[data_off:] = body
+        return bytes(out_entry)
+
+    cbfs = bytearray(0x400)
+    cbfs[0:32] = struct.pack(">IIIIIII", 0x4F524243, 0x31313132, 0x400, 0x40, 64, 0x40, 0xAA64) + b"\x00\x00\x00\x00"
+    e1 = cbfs_entry("bootblock", 0x01, b"BOOTBLOCK-DATA")
+    cbfs[0x40:0x40 + len(e1)] = e1
+    nxt = 0x40 + ((len(e1) + 63) & ~63)
+    e2 = cbfs_entry("stage1", 0x11, b"STAGE-DATA", True)
+    cbfs[nxt:nxt + len(e2)] = e2
+    seeds["cbfs_minimal"] = bytes(cbfs)
+
+    mbr = bytearray(4096)
+    mbr[446] = 0x80
+    mbr[450] = 0x83
+    put32(mbr, 454, 1)
+    put32(mbr, 458, 2)
+    mbr[462 + 4] = 0x07
+    put32(mbr, 462 + 8, 3)
+    put32(mbr, 462 + 12, 2)
+    mbr[510:512] = b"\x55\xAA"
+    seeds["mbr_partitioned"] = bytes(mbr)
+
+    # GPT with protective MBR, valid header/entry CRC and a backup header.
+    gpt = bytearray(64 * 512)
+    gpt[446 + 4] = 0xEE
+    put32(gpt, 446 + 8, 1)
+    put32(gpt, 446 + 12, 63)
+    gpt[510:512] = b"\x55\xAA"
+    entries = bytearray(4 * 128)
+    entries[0:16] = bytes(range(1, 17))
+    entries[16:32] = bytes(range(33, 49))
+    entries[32:40] = struct.pack("<Q", 34)
+    entries[40:48] = struct.pack("<Q", 40)
+    nm = "FuzzPart".encode("utf-16le")
+    entries[56:56 + len(nm)] = nm
+    ecrc = _zlib.crc32(bytes(entries)) & 0xFFFFFFFF
+
+    def write_gpt_header(buf, off, cur, alt, elba, ecrc_value):
+        h = bytearray(92)
+        h[0:8] = b"EFI PART"
+        put32(h, 8, 0x00010000)
+        put32(h, 12, 92)
+        put64(h, 24, cur)
+        put64(h, 32, alt)
+        put64(h, 40, 34)
+        put64(h, 48, 62)
+        h[56:72] = bytes(range(0x10, 0x20))
+        put64(h, 72, elba)
+        put32(h, 80, 4)
+        put32(h, 84, 128)
+        put32(h, 88, ecrc_value)
+        put32(h, 16, _zlib.crc32(bytes(h)) & 0xFFFFFFFF)
+        buf[off:off + 92] = h
+
+    gpt[2 * 512:2 * 512 + len(entries)] = entries
+    write_gpt_header(gpt, 512, 1, 63, 2, ecrc)
+    write_gpt_header(gpt, 63 * 512, 63, 1, 2, ecrc)
+    seeds["gpt_partitioned"] = bytes(gpt)
+
     # Optional golden fixtures from the repository (exchange contracts, legacy conversion).
     fixture_root = pathlib.Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "interop"
     if fixture_root.is_dir():

@@ -5,6 +5,7 @@
 #include "core/FormatDetection.h"
 #include "core/Guid.h"
 #include "core/Hash.h"
+#include "core/Version.h"
 
 #include <QString>
 #include <QStringList>
@@ -16,7 +17,7 @@
 
 namespace fs {
 
-inline constexpr const char *kParserVersion = "1.0.0-rc.3";
+inline constexpr const char *kParserVersion = kAppVersion;
 
 enum class NodeType {
     Image,

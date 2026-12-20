@@ -80,6 +80,9 @@ struct ParseContext {
 [[nodiscard]] bool parseCpio(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
 [[nodiscard]] bool parseExtFilesystem(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
 [[nodiscard]] bool parseUbi(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
+[[nodiscard]] bool parseIntelIfd(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
+[[nodiscard]] bool parseCbfsContainer(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
+[[nodiscard]] bool parsePartitionTableContainer(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
 
 /// Parse a compressed wrapper's payload and expose its decompressed bytes to nested parsers.
 [[nodiscard]] bool parseCompressedWrapper(ParseContext &ctx, const SourceView &view, int parent, int depth,

@@ -5,6 +5,7 @@
 #include "component/ComponentInventory.h"
 #include "firmware/DependencyAnalysis.h"
 #include "formats/EmbeddedFirmware.h"
+#include "formats/EmbeddedResearch.h"
 #include "reporting/InvestigationBundle.h"
 #include "security/CryptoVerification.h"
 #include "security/SecurityInventory.h"
@@ -206,6 +207,9 @@ public:
     EmbeddedImageResult embedded_;
     EmbeddedAnalysisResult embeddedAnalysis_;
     ComponentInventoryResult embeddedComponents_;
+    EmbeddedResearchResult research_;
+    QString researchState_ = QStringLiteral("idle");
+    QString researchError_;
     QString embeddedState_ = QStringLiteral("idle");
     QString embeddedAnalysisState_ = QStringLiteral("idle");
     QString embeddedComponentsState_ = QStringLiteral("idle");
@@ -486,6 +490,12 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantMap embeddedComponentsInfo READ embeddedComponentsInfo NOTIFY embeddedChanged)
     Q_PROPERTY(QAbstractItemModel *embeddedComponentsModel READ embeddedComponentsModel CONSTANT)
     Q_PROPERTY(QVariantMap embeddedExtractionInfo READ embeddedExtractionInfo NOTIFY embeddedChanged)
+    Q_PROPERTY(QVariantMap researchWorkspaceInfo READ researchWorkspaceInfo NOTIFY researchWorkspaceChanged)
+    Q_PROPERTY(QAbstractItemModel *researchArtifactModel READ researchArtifactModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *researchRangeModel READ researchRangeModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *researchBootModel READ researchBootModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *researchDeviceTreeModel READ researchDeviceTreeModel CONSTANT)
+    Q_PROPERTY(QAbstractItemModel *researchExecutableModel READ researchExecutableModel CONSTANT)
     Q_PROPERTY(QVariantMap cryptoInfo READ cryptoInfo NOTIFY cryptoChanged)
     Q_PROPERTY(QAbstractItemModel *cryptoModel READ cryptoModel CONSTANT)
     Q_PROPERTY(QVariantMap dependencyInfo READ dependencyInfo NOTIFY dependencyChanged)
@@ -733,6 +743,12 @@ public:
     QVariantMap embeddedComponentsInfo() const { return embeddedComponentsInfo_; }
     QAbstractItemModel *embeddedComponentsModel() const { return embeddedComponentsModel_; }
     QVariantMap embeddedExtractionInfo() const { return embeddedExtractionInfo_; }
+    QVariantMap researchWorkspaceInfo() const { return researchWorkspaceInfo_; }
+    QAbstractItemModel *researchArtifactModel() const { return researchArtifactModel_; }
+    QAbstractItemModel *researchRangeModel() const { return researchRangeModel_; }
+    QAbstractItemModel *researchBootModel() const { return researchBootModel_; }
+    QAbstractItemModel *researchDeviceTreeModel() const { return researchDeviceTreeModel_; }
+    QAbstractItemModel *researchExecutableModel() const { return researchExecutableModel_; }
     QVariantMap cryptoInfo() const { return cryptoInfo_; }
     QAbstractItemModel *cryptoModel() const { return cryptoModel_; }
     QVariantMap dependencyInfo() const { return dependencyInfo_; }
@@ -1090,6 +1106,8 @@ public:
     Q_INVOKABLE void runEmbeddedAnalysis();
     Q_INVOKABLE void runEmbeddedLinuxAnalysis();
     Q_INVOKABLE void cancelEmbeddedAnalysis();
+    Q_INVOKABLE void runEmbeddedResearch();
+    Q_INVOKABLE void cancelEmbeddedResearch();
     Q_INVOKABLE void extractEmbeddedDialog();
     Q_INVOKABLE bool extractEmbeddedToPath(const QString &parentDir);
     Q_INVOKABLE void navigateEmbeddedNodeToHex(int nodeIndex);
@@ -1274,6 +1292,7 @@ signals:
     void securityInventoryChanged();
     void componentInventoryChanged();
     void embeddedChanged();
+    void researchWorkspaceChanged();
     void cryptoChanged();
     void dependencyChanged();
     void bundleChanged();
@@ -1604,6 +1623,7 @@ private:
     void refreshSecurityInventoryModels();
     void refreshComponentInventoryModels();
     void refreshEmbeddedModels();
+    void refreshResearchWorkspace();
     void refreshCryptoModels();
     void refreshDependencyModels();
     void setResearchState(const QString &state, const QString &task, const QString &message, const QString &error = {});
@@ -1654,6 +1674,12 @@ private:
     QVariantMap embeddedComponentsInfo_;
     RecordListModel *embeddedComponentsModel_ = nullptr;
     QVariantMap embeddedExtractionInfo_;
+    QVariantMap researchWorkspaceInfo_;
+    RecordListModel *researchArtifactModel_ = nullptr;
+    RecordListModel *researchRangeModel_ = nullptr;
+    RecordListModel *researchBootModel_ = nullptr;
+    RecordListModel *researchDeviceTreeModel_ = nullptr;
+    RecordListModel *researchExecutableModel_ = nullptr;
     QVariantMap cryptoInfo_;
     RecordListModel *cryptoModel_ = nullptr;
     QVariantMap dependencyInfo_;

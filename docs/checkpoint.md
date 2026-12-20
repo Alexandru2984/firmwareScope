@@ -1,3 +1,39 @@
+# FirmwareScope Milestone Checkpoints
+
+## 1.1.0-dev working checkpoint (development/1.1.0)
+
+- Branch: `development/1.1.0` created from immutable `11e605b` rc.3 baseline; `main` untouched.
+  Version metadata moved to `1.1.0-dev`; exchange v1 semantics, corpus/project schemas and rc.3
+  canonicalization remain unchanged.
+- Implemented core modules:
+  - `src/formats/DeviceTree.{h,cpp}` strict FDT parser + semantic projection + comparison.
+  - `src/formats/EmbeddedStructures.{h,cpp}` Intel IFD, CBFS, MBR/GPT, U-Boot legacy uImage/FIT
+    models, support-matrix metadata and validation.
+  - `src/formats/EmbeddedResearch.{h,cpp}` unified artifact/hash/address-range/boot-chain/topology
+    model, executable architecture profiles, semantic comparison and JSON output.
+  - Format detection/tree integration in `FormatProbe.cpp`/`EmbeddedParser.cpp`; CLI commands
+    `embedded-research`, `layout`, `bootchain`, `dt`, `compare-research`, `compare-dt`,
+    `exe-profile`; native QML `LayoutPage` workspace with AppController background job, models
+    and Hex navigation; additive report JSON/HTML/CSV/TXT and assistant summary integration.
+- Validation evidence (local, gitignored `.artifacts/1.1.0-dev/`): differential checks
+  `crosscheck-embedded.json` (6 passed/0 failed/4 skipped; GPT lastLBA bug found/fixed via
+  sfdisk); real-input probes `formats-*.json`, `research-*.json`, `real-inputs-1.1.0.json` for
+  ASUS 317 and RAX40 with exact SHA-256s (no vendor bytes committed; ASUS 303/OpenWrt unavailable
+  locally); unit/integration tests under `tests/unit/test_embedded_research.cpp`; GUI workflow
+  added to `tests/qt/tst_gui.cpp`; fuzz seeds/harness extended for all new parsers.
+- Local final matrix recorded in `docs/qualification-1.1.0-dev.md`: Debug/Release CTest
+  157 passed + 1 skipped of 158 each; ASan/UBSan 154 passed + 1 skipped of 155; TSan (excluding
+  documented `integration:tst_ai`) 153 passed + 1 skipped of 154; Catch2 148 cases / 10,000
+  assertions; Qt 6.4.2 container full GUI suite 19/19 plus 20/20 fresh-process workspace cycles;
+  differential cross-check 6 passed/0 failed/4 skipped (now a CTest gate); fuzzing 5,606 runs /
+  21 s with 35 seeds, 0 findings; reproducible archive A/B byte-identical SHA-256
+  `793ff3f56ce544435892b935bb1a003b0b62634dc66bd05c33d829095ac42316` and packaged smoke ok.
+- Remaining 1.1.0 work: remote CI has not been triggered (development branch push/workflow
+  dispatch pending); native Romanian review/full localization quality review, optional broader
+  corpus/SBOM semantic integration, and all pre-existing release gates (license, production
+  signing/publication, physical accessibility acceptance, external HardwareScope Rust defects).
+- Honest boundaries: see `docs/embedded-research.md` and `docs/limitations.md` 1.1.0-dev section.
+
 # FirmwareScope Milestone Checkpoint — 1.0.0-rc.3
 
 ## 1.0.0-rc.3 gate status (current candidate; final 1.0.0 withheld)

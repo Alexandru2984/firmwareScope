@@ -1,5 +1,6 @@
 #include "formats/EmbeddedInternal.h"
 
+#include "formats/EmbeddedResearch.h"
 #include "firmware/Decompress.h"
 
 #include <QCoreApplication>
@@ -184,6 +185,107 @@ bool probeUImage(const ByteSource &source, uint64_t offset, uint64_t &length, QS
     }
     evidence = trEmbedded("uImage magic, valid header CRC and in-bounds declared payload size%1.")
                    .arg(dcrcChecked ? (dcrcOk ? trEmbedded("; payload CRC-32 matches") : trEmbedded("; payload CRC-32 mismatches")) : QString());
+    return true;
+}
+
+bool probeIntelIfd(const ByteSource &source, uint64_t offset, uint64_t &length, QString &evidence, QVariantMap &details,
+                   const CancellationToken &token)
+{
+    const uint64_t remaining = offset < source.size() ? source.size() - offset : 0;
+    if (remaining < 0x30)
+        return false;
+    bool sigFound = false;
+    for (uint64_t rel : {uint64_t(0x10), uint64_t(0x20)}) {
+        if (rel + 16 > remaining)
+            continue;
+        const Bytes b = source.read(offset + rel, 4);
+        if (b.size() == 4 && loadU32(b.data(), Endian::Little) == 0x0FF0A55Au) {
+            sigFound = true;
+            break;
+        }
+    }
+    if (!sigFound)
+        return false;
+    const IntelDescriptorInfo info = parseIntelDescriptor(source, offset, remaining, token);
+    if (!info.ok)
+        return false;
+    length = remaining;
+    details.insert(QStringLiteral("flmap0"), QStringLiteral("0x%1").arg(info.flmap0, 8, 16, QLatin1Char('0')));
+    details.insert(QStringLiteral("flmap1"), QStringLiteral("0x%1").arg(info.flmap1, 8, 16, QLatin1Char('0')));
+    details.insert(QStringLiteral("flmap2"), QStringLiteral("0x%1").arg(info.flmap2, 8, 16, QLatin1Char('0')));
+    details.insert(QStringLiteral("flcomp"), QStringLiteral("0x%1").arg(info.flcomp, 8, 16, QLatin1Char('0')));
+    int used = 0;
+    for (const IntelFlashRegion &r : info.regions)
+        if (r.used)
+            ++used;
+    details.insert(QStringLiteral("regionCount"), used);
+    details.insert(QStringLiteral("signatureOffset"), QStringLiteral("0x%1").arg(info.signatureOffset, 0, 16));
+    evidence = trEmbedded("Intel flash descriptor signature and FLMAP-derived component/region tables are structurally valid; %1 FLREG entries are used.").arg(used);
+    return true;
+}
+
+bool probeCbfs(const ByteSource &source, uint64_t offset, uint64_t &length, QString &evidence, QVariantMap &details,
+               const EmbeddedLimits &limits, const CancellationToken &token)
+{
+    const uint64_t remaining = offset < source.size() ? source.size() - offset : 0;
+    if (remaining < 32)
+        return false;
+    // Cheap bounded check for the master header magic before invoking the full walker.
+    const uint64_t quick = std::min<uint64_t>(remaining, 64 * 1024);
+    const QByteArray head = toQByteArray(source.read(offset, quick));
+    if (!head.contains("ORBC"))
+        return false;
+    CbfsInfo info = parseCbfs(source, offset, remaining, limits, token);
+    if (!info.ok)
+        return false;
+    length = info.romSize > 0 && info.romSize <= remaining ? info.romSize : remaining;
+    details.insert(QStringLiteral("version"), info.versionNumber);
+    details.insert(QStringLiteral("architecture"), info.architectureName);
+    details.insert(QStringLiteral("alignment"), info.alignment);
+    details.insert(QStringLiteral("fileCount"), info.files.size());
+    details.insert(QStringLiteral("romSize"), static_cast<double>(info.romSize));
+    details.insert(QStringLiteral("masterHeaderOffset"), static_cast<double>(info.masterHeaderOffset - offset));
+    evidence = trEmbedded("coreboot CBFS master header and %1 aligned LARCHIVE file entr%2 validated within bounds.")
+                   .arg(info.files.size())
+                   .arg(info.files.size() == 1 ? QStringLiteral("y") : QStringLiteral("ies"));
+    return true;
+}
+
+bool probePartitionTable(const ByteSource &source, uint64_t offset, uint64_t &length, QString &evidence, QVariantMap &details,
+                         EmbeddedFormat &formatOut, Confidence &confidenceOut, const CancellationToken &token)
+{
+    const uint64_t remaining = offset < source.size() ? source.size() - offset : 0;
+    if (remaining < 512)
+        return false;
+    const Bytes sig = source.read(offset + 510, 2);
+    if (sig.size() < 2 || sig[0] != 0x55 || sig[1] != 0xAA)
+        return false;
+    const PartitionTableInfo info = parsePartitionTable(source, offset, remaining, token);
+    if (!info.ok)
+        return false;
+    formatOut = info.scheme == QStringLiteral("gpt") ? EmbeddedFormat::GptPartitionTable : EmbeddedFormat::MbrPartitionTable;
+    length = remaining;
+    details.insert(QStringLiteral("scheme"), info.scheme);
+    details.insert(QStringLiteral("sectorSize"), info.sectorSize);
+    details.insert(QStringLiteral("partitionCount"), info.partitions.size());
+    if (info.scheme == QStringLiteral("gpt")) {
+        details.insert(QStringLiteral("headerCrcValid"), info.headerCrcValid);
+        details.insert(QStringLiteral("entryArrayCrcValid"), info.entryArrayCrcValid);
+        details.insert(QStringLiteral("entryArrayCrcChecked"), info.entryArrayCrcChecked);
+        details.insert(QStringLiteral("diskGuid"), info.diskGuid);
+        confidenceOut = (info.headerCrcValid && (!info.entryArrayCrcChecked || info.entryArrayCrcValid)) ? Confidence::Confirmed : Confidence::Probable;
+        evidence = info.headerCrcValid
+                       ? trEmbedded("Protective MBR and GPT header with validated CRC structure; %1 partition entr%2 decoded.")
+                             .arg(info.partitions.size())
+                             .arg(info.partitions.size() == 1 ? QStringLiteral("y") : QStringLiteral("ies"))
+                       : trEmbedded("GPT structure is present but its header/entry CRC did not validate; reported as probable only.");
+    } else {
+        details.insert(QStringLiteral("mbrDiskSignature"), QStringLiteral("0x%1").arg(info.mbrDiskSignature, 8, 16, QLatin1Char('0')));
+        confidenceOut = Confidence::Probable;
+        evidence = trEmbedded("MBR boot signature with %1 plausible primary partition entr%2; extended chains are not followed.")
+                       .arg(info.partitions.size())
+                       .arg(info.partitions.size() == 1 ? QStringLiteral("y") : QStringLiteral("ies"));
+    }
     return true;
 }
 
@@ -656,7 +758,8 @@ bool probeCompressed(const ByteSource &source, uint64_t offset, uint64_t &length
 {
     if (!source.inRange(offset, 8))
         return false;
-    const Bytes h = source.read(offset, 16);
+    const uint64_t probeLength = std::min<uint64_t>(16, source.size() - offset);
+    const Bytes h = source.read(offset, probeLength);
     if (h.size() >= 2 && h[0] == 0x1F && h[1] == 0x8B) {
         if (h.size() < 10 || h[2] != 8)
             return false;
@@ -782,6 +885,10 @@ QString embeddedFormatKey(EmbeddedFormat format)
     case EmbeddedFormat::UImage: return QStringLiteral("container.uimage");
     case EmbeddedFormat::FitImage: return QStringLiteral("container.fit");
     case EmbeddedFormat::DeviceTreeBlob: return QStringLiteral("firmware.fdt");
+    case EmbeddedFormat::IntelFlashDescriptor: return QStringLiteral("flash.intel-ifd");
+    case EmbeddedFormat::Cbfs: return QStringLiteral("flash.cbfs");
+    case EmbeddedFormat::MbrPartitionTable: return QStringLiteral("partition.mbr");
+    case EmbeddedFormat::GptPartitionTable: return QStringLiteral("partition.gpt");
     case EmbeddedFormat::SquashFs: return QStringLiteral("filesystem.squashfs");
     case EmbeddedFormat::CramFs: return QStringLiteral("filesystem.cramfs");
     case EmbeddedFormat::CpioNewc: return QStringLiteral("archive.cpio-newc");
@@ -817,6 +924,10 @@ QString embeddedFormatLabel(EmbeddedFormat format)
     case EmbeddedFormat::UImage: return trEmbedded("U-Boot uImage");
     case EmbeddedFormat::FitImage: return trEmbedded("Flattened Image Tree (FIT)");
     case EmbeddedFormat::DeviceTreeBlob: return trEmbedded("Device tree blob (FDT)");
+    case EmbeddedFormat::IntelFlashDescriptor: return trEmbedded("Intel Flash Descriptor image");
+    case EmbeddedFormat::Cbfs: return trEmbedded("coreboot CBFS image");
+    case EmbeddedFormat::MbrPartitionTable: return trEmbedded("MBR partitioned image");
+    case EmbeddedFormat::GptPartitionTable: return trEmbedded("GPT partitioned image");
     case EmbeddedFormat::SquashFs: return trEmbedded("SquashFS filesystem");
     case EmbeddedFormat::CramFs: return trEmbedded("CramFS filesystem");
     case EmbeddedFormat::CpioNewc: return trEmbedded("CPIO newc archive");
@@ -1097,6 +1208,20 @@ ProbeHit probeFormatAt(const ByteSource &source, uint64_t offset, const Embedded
     }
     if (probeUbi(source, offset, remaining, length, evidence, details, token)) {
         setHit(EmbeddedFormat::Ubi, evidence, Confidence::Confirmed, length, details);
+        return hit;
+    }
+    if (probeIntelIfd(source, offset, length, evidence, details, token)) {
+        setHit(EmbeddedFormat::IntelFlashDescriptor, evidence, Confidence::Confirmed, length, details);
+        return hit;
+    }
+    if (probeCbfs(source, offset, length, evidence, details, limits, token)) {
+        setHit(EmbeddedFormat::Cbfs, evidence, Confidence::Confirmed, length, details);
+        return hit;
+    }
+    EmbeddedFormat partFormat = EmbeddedFormat::MbrPartitionTable;
+    Confidence partConfidence = Confidence::Probable;
+    if (probePartitionTable(source, offset, length, evidence, details, partFormat, partConfidence, token)) {
+        setHit(partFormat, evidence, partConfidence, length, details);
         return hit;
     }
     if (probeCompressed(source, offset, length, evidence, details)) {

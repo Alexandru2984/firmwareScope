@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 1.0.0 LANGUAGES CXX)
-set(FIRMWARESCOPE_DISPLAY_VERSION "1.0.0-rc.3" CACHE STRING "Release candidate / display/package version")
+project(FirmwareScope VERSION 1.1.0 LANGUAGES CXX)
+set(FIRMWARESCOPE_DISPLAY_VERSION "1.1.0-dev" CACHE STRING "Development milestone / display/package version")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -87,6 +87,9 @@ add_library(firmware_core STATIC
     src/core/FormatDetection.cpp
     src/core/Diagnostics.cpp
     src/formats/FormatProbe.cpp
+    src/formats/DeviceTree.cpp
+    src/formats/EmbeddedStructures.cpp
+    src/formats/EmbeddedResearch.cpp
     src/formats/FilesystemParsers.cpp
     src/formats/EmbeddedParser.cpp
     src/formats/EmbeddedExtract.cpp

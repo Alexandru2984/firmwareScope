@@ -1,3 +1,17 @@
+# Development Progress — FirmwareScope 1.1.0-dev
+
+## Current development milestone
+
+`development/1.1.0` builds independently on immutable verified rc.3 (`11e605b`) and implements
+the first complete embedded research slice: unified bounded artifact/address-space/container
+model; strict FDT semantics/comparison; Intel IFD, coreboot CBFS, MBR/GPT, richer U-Boot
+legacy/FIT models; architecture-aware ELF/PE/TE profiles with advisory Ghidra hints; evidence-
+classified boot-chain and platform topology projections; CLI and native QML Layout & Boot Chain
+workspace; additive report/AI/corpus integration; deterministic synthetic fixtures/unit tests,
+extended fuzz seeds/harness and differential validation with local read-only tools. Exchange v1
+semantics and rc.3 canonicalization are unchanged; all prior release gates remain open. Details:
+`docs/embedded-research.md`, `docs/checkpoint.md`, `docs/limitations.md`.
+
 # Development Progress — FirmwareScope 1.0.0-rc.3
 
 ## Current milestone

@@ -97,6 +97,7 @@ add_executable(firmware_tests
     unit/test_security_components.cpp
     unit/test_semantic.cpp
     unit/test_embedded.cpp
+    unit/test_embedded_research.cpp
     unit/test_crypto.cpp
     unit/test_forensics.cpp
     unit/test_workspace.cpp
@@ -214,6 +215,12 @@ if(Python3_Interpreter_FOUND)
                          --binary "$<TARGET_FILE:firmwareScope>"
                          --output "${CMAKE_BINARY_DIR}/fault-injection-qualification.json")
         set_tests_properties(qualification:fault-injection PROPERTIES TIMEOUT 120)
+        add_test(NAME embedded:crosscheck
+                 COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/crosscheck_embedded_research.py"
+                         --firmware-scope "$<TARGET_FILE:firmwareScope>"
+                         --fixture-dir "${CMAKE_SOURCE_DIR}/tests/fixtures"
+                         --output "${CMAKE_BINARY_DIR}/embedded-crosscheck.json")
+        set_tests_properties(embedded:crosscheck PROPERTIES TIMEOUT 120)
     endif()
     add_test(NAME integration:real_ghidra_acceptance
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_real_ghidra_acceptance.py"

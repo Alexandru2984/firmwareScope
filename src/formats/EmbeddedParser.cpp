@@ -1,6 +1,7 @@
 #include "formats/EmbeddedInternal.h"
 
 #include "core/Hash.h"
+#include "formats/EmbeddedResearch.h"
 #include "executables/Executable.h"
 
 #include <QCoreApplication>
@@ -155,154 +156,57 @@ FdtParsed parseFdtTree(const ByteSource &source, uint64_t viewOffset, uint64_t v
                        const CancellationToken &token)
 {
     FdtParsed out;
-    if (viewSize < 40 || !source.inRange(viewOffset, 40)) {
-        out.error = trEmbedded("FDT view is shorter than its header.");
+    DeviceTreeLimits dl;
+    dl.maxNodes = std::max(1, limits.maxNodes);
+    dl.maxDepth = std::max(1, limits.maxDepth);
+    dl.maxProperties = std::max(1024, limits.maxNodes * 4);
+    dl.maxTokens = std::max(8192, limits.maxNodes * 12);
+    dl.maxReservations = 1024;
+    dl.maxPropertyBytes = static_cast<int>(std::min<uint64_t>(limits.maxMetadataBytes > 0 ? limits.maxMetadataBytes : 16ULL * 1024 * 1024,
+                                                              16ULL * 1024 * 1024));
+    dl.maxMetadataBytes = std::min<uint64_t>(limits.maxMetadataBytes, 64ULL * 1024 * 1024);
+    dl.maxBlobBytes = std::min<uint64_t>(limits.maxMetadataBytes > 0 ? limits.maxMetadataBytes : 64ULL * 1024 * 1024,
+                                         256ULL * 1024 * 1024);
+    dl.maxTopologyNodes = 0; // tree rendering does not need platform topology
+    const DeviceTreeDocument doc = fs::parseDeviceTree(source, viewOffset, viewSize, dl, token);
+    if (!doc.ok) {
+        out.error = doc.error;
         return out;
     }
-    const Bytes h = source.read(viewOffset, 40);
-    if (readBe32(h.data()) != 0xd00dfeedu) {
-        out.error = trEmbedded("FDT magic mismatch.");
-        return out;
-    }
-    const uint32_t totalsize = readBe32(h.data() + 4);
-    const uint32_t offStruct = readBe32(h.data() + 8);
-    const uint32_t offStrings = readBe32(h.data() + 12);
-    const uint32_t version = readBe32(h.data() + 20);
-    const uint32_t sizeStrings = readBe32(h.data() + 32);
-    const uint32_t sizeStruct = readBe32(h.data() + 36);
-    if (totalsize < 40 || totalsize > viewSize || totalsize > limits.maxMetadataBytes * 8 ||
-        uint64_t(offStruct) + sizeStruct > totalsize || uint64_t(offStrings) + sizeStrings > totalsize) {
-        out.error = trEmbedded("FDT header bounds are inconsistent.");
-        return out;
-    }
-    out.totalsize = totalsize;
-    FdtNode root;
-    root.parent = -1;
-    out.nodes.push_back(root);
-    int current = 0;
-    QStringList paths;
-    paths.append(QString());
-    uint32_t pos = offStruct;
-    const uint64_t structEnd = uint64_t(offStruct) + sizeStruct;
-    int tokens = 0;
-    int propCount = 0;
-    bool ended = false;
-    auto fail = [&](const QString &msg) {
-        out.ok = false;
-        out.error = msg;
-        return out;
-    };
-    while (pos + 4 <= structEnd && tokens++ < 50000) {
+    out.totalsize = doc.totalsize;
+    out.truncated = doc.truncated;
+    out.fit = doc.fitDetected;
+    // Preserve the historical placeholder node at index 0 so downstream FIT/tree code
+    // continues to treat index 1 as the actual FDT root.
+    FdtNode placeholder;
+    placeholder.parent = -1;
+    out.nodes.push_back(placeholder);
+    if (!doc.nodes.isEmpty())
+        out.nodes[0].children.append(1);
+    for (int i = 0; i < doc.nodes.size(); ++i) {
         token.throwIfCancelled();
-        const Bytes tb = source.read(viewOffset + pos, 4);
-        if (tb.size() < 4)
-            return fail(trEmbedded("Truncated FDT token."));
-        const uint32_t t = readBe32(tb.data());
-        pos += 4;
-        if (t == 1) { // BEGIN_NODE
-            if (out.nodes.size() >= limits.maxNodes) {
-                out.truncated = true;
-                break;
-            }
-            const uint32_t maxName = static_cast<uint32_t>(std::min<uint64_t>(structEnd - pos, 256));
-            const Bytes nb = source.read(viewOffset + pos, maxName);
-            int nul = -1;
-            for (size_t i = 0; i < nb.size(); ++i) {
-                if (nb[i] == 0) {
-                    nul = static_cast<int>(i);
-                    break;
-                }
-            }
-            if (nul < 0)
-                return fail(trEmbedded("FDT node name is not NUL-terminated within its bound."));
-            const QString name = QString::fromLatin1(reinterpret_cast<const char *>(nb.data()), nul).left(160);
-            const int parent = current;
-            const int idx = static_cast<int>(out.nodes.size());
-            FdtNode node;
-            node.name = name;
-            node.parent = parent;
-            const QString parentPath = paths.value(parent);
-            node.path = parentPath.isEmpty() ? name : parentPath + QLatin1Char('/') + name;
-            out.nodes.push_back(node);
-            out.nodes[parent].children.append(idx);
-            current = idx;
-            paths.append(node.path);
-            pos = static_cast<uint32_t>((uint64_t(pos) + static_cast<uint64_t>(nul) + 1 + 3) & ~3ULL);
-            if (pos > structEnd)
-                return fail(trEmbedded("FDT node name padding exceeds structure block."));
-        } else if (t == 2) { // END_NODE
-            if (paths.size() <= 1)
-                return fail(trEmbedded("FDT END_NODE underflow."));
-            paths.removeLast();
-            current = out.nodes[current].parent;
-            if (current < 0)
-                return fail(trEmbedded("FDT END_NODE underflow."));
-        } else if (t == 3) { // PROP
-            if (pos + 8 > structEnd)
-                return fail(trEmbedded("Truncated FDT property header."));
-            const Bytes ph = source.read(viewOffset + pos, 8);
-            const uint32_t plen = readBe32(ph.data());
-            const uint32_t nameOff = readBe32(ph.data() + 4);
-            pos += 8;
-            if (plen > totalsize || uint64_t(pos) + ((uint64_t(plen) + 3) & ~3ULL) > structEnd)
-                return fail(trEmbedded("FDT property length exceeds structure block."));
-            if (nameOff >= sizeStrings)
-                return fail(trEmbedded("FDT property name offset exceeds strings block."));
-            const uint32_t nameRead = std::min<uint32_t>(sizeStrings - nameOff, 128);
-            const Bytes nb = source.read(viewOffset + offStrings + nameOff, nameRead);
-            int nul = -1;
-            for (size_t i = 0; i < nb.size(); ++i) {
-                if (nb[i] == 0) {
-                    nul = static_cast<int>(i);
-                    break;
-                }
-            }
-            if (nul <= 0)
-                return fail(trEmbedded("FDT property name is invalid."));
-            const QString propName = QString::fromLatin1(reinterpret_cast<const char *>(nb.data()), nul);
-            FdtProperty prop;
-            prop.name = propName;
-            prop.length = plen;
-            prop.valueOffset = viewOffset + pos;
-            const uint32_t summarizeLen = std::min<uint32_t>(plen, 128);
-            if (summarizeLen > 0)
-                prop.valueSummary = summarizeFdtValue(source.read(viewOffset + pos, summarizeLen));
+        const DtNode &dn = doc.nodes[static_cast<size_t>(i)];
+        FdtNode n;
+        n.name = dn.name;
+        n.path = dn.path == QStringLiteral("/") ? QString() : dn.path.mid(1);
+        n.parent = dn.parent < 0 ? 0 : dn.parent + 1;
+        for (int c : dn.children)
+            n.children.append(c + 1);
+        n.props.reserve(dn.properties.size());
+        for (const DtProperty &dp : dn.properties) {
+            FdtProperty fp;
+            fp.name = dp.name;
+            fp.length = dp.length;
+            fp.valueOffset = dp.valueOffset;
+            if (dp.rawTruncated)
+                fp.valueSummary = trEmbedded("(raw value exceeds metadata bound)");
             else
-                prop.valueSummary = QString();
-            if (!out.nodes.isEmpty())
-                out.nodes[current].props.append(prop);
-            ++propCount;
-            pos = static_cast<uint32_t>((uint64_t(pos) + plen + 3) & ~3ULL);
-            if (pos > structEnd)
-                return fail(trEmbedded("FDT property padding exceeds structure block."));
-        } else if (t == 4) { // NOP
-            continue;
-        } else if (t == 9) { // END
-            ended = true;
-            break;
-        } else {
-            return fail(trEmbedded("Unknown FDT structure token %1.").arg(t));
+                fp.valueSummary = dp.valueSummary;
+            n.props.append(std::move(fp));
         }
-    }
-    if (!ended && !out.truncated)
-        return fail(trEmbedded("FDT structure ended without END token."));
-    if (out.nodes.isEmpty())
-        return fail(trEmbedded("FDT contains no root node."));
-    // Detect FIT via /images/<child>/type property.
-    for (const FdtNode &n : out.nodes) {
-        if (n.parent < 0 || n.name != QStringLiteral("images"))
-            continue;
-        for (int ci : n.children) {
-            if (fitProp(out.nodes[ci], QStringLiteral("type")).has_value()) {
-                out.fit = true;
-                break;
-            }
-        }
-        if (out.fit)
-            break;
+        out.nodes.push_back(std::move(n));
     }
     out.ok = true;
-    (void)version;
     return out;
 }
 
@@ -529,6 +433,7 @@ int addContentNode(ParseContext &ctx, int parent, EmbeddedNodeKind kind, const Q
     ctx.result->nodes[static_cast<size_t>(idx)].content = ctx.sliceReader(view, offset, length);
     ctx.result->nodes[static_cast<size_t>(idx)].originalOffset = originalOffsetFor(view, offset);
     ctx.result->nodes[static_cast<size_t>(idx)].derived = view.derived;
+    ctx.result->nodes[static_cast<size_t>(idx)].directSourceMapping = !view.derived;
     return idx;
 }
 
@@ -647,6 +552,12 @@ bool parseEmbeddedView(ParseContext &ctx, const SourceView &view, int parent, in
         return handleTrailing(parseExtFilesystem(ctx, view, parent, depth, hit));
     if (hit.format == EmbeddedFormat::Ubi || hit.format == EmbeddedFormat::Ubifs)
         return handleTrailing(parseUbi(ctx, view, parent, depth, hit));
+    if (hit.format == EmbeddedFormat::IntelFlashDescriptor)
+        return handleTrailing(parseIntelIfd(ctx, view, parent, depth, hit));
+    if (hit.format == EmbeddedFormat::Cbfs)
+        return handleTrailing(parseCbfsContainer(ctx, view, parent, depth, hit));
+    if (hit.format == EmbeddedFormat::MbrPartitionTable || hit.format == EmbeddedFormat::GptPartitionTable)
+        return handleTrailing(parsePartitionTableContainer(ctx, view, parent, depth, hit));
 
     // Simple recognized files: executables, ACPI, UEFI images at top/embedded level.
     EmbeddedNodeKind kind = EmbeddedNodeKind::File;
@@ -794,6 +705,7 @@ bool parseTrx(ParseContext &ctx, const SourceView &view, int parent, int depth, 
                                          offsets[i], end - offsets[i]);
         if (partNode >= 0) {
             ctx.result->nodes[static_cast<size_t>(partNode)].content = ctx.sliceReader(view, offsets[i], end - offsets[i]);
+            ctx.result->nodes[static_cast<size_t>(partNode)].directSourceMapping = !view.derived;
             if (!parseEmbeddedView(ctx, part, partNode, depth + 1)) {
                 // Parsed view already creates raw fallback under partNode; okay.
             }
@@ -855,6 +767,7 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
                                                  dataRel, sizes[static_cast<size_t>(i)]);
                 if (compNode >= 0) {
                     ctx.result->nodes[static_cast<size_t>(compNode)].content = ctx.sliceReader(view, dataRel, sizes[static_cast<size_t>(i)]);
+                    ctx.result->nodes[static_cast<size_t>(compNode)].directSourceMapping = !view.derived;
                     if (!parseEmbeddedView(ctx, part, compNode, depth + 1)) {
                         // parser created a raw fallback child
                     }
@@ -897,6 +810,7 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
                                             dataRel, dataLen);
         if (payloadNode >= 0) {
             ctx.result->nodes[static_cast<size_t>(payloadNode)].content = ctx.sliceReader(view, dataRel, dataLen);
+            ctx.result->nodes[static_cast<size_t>(payloadNode)].directSourceMapping = !view.derived;
             if (!parseEmbeddedView(ctx, dataView, payloadNode, depth + 1)) {
                 // already added raw child
             }
@@ -1201,6 +1115,313 @@ bool parseFdt(ParseContext &ctx, const SourceView &view, int parent, int depth, 
     }
     if (imageCount > 32)
         ctx.markTruncated(trEmbedded("FIT image rendering capped at 32 images."));
+    return true;
+}
+
+QString cbfsSafePathComponent(const QString &name)
+{
+    QString out = name;
+    out.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    while (out.startsWith(QLatin1Char('/')))
+        out.remove(0, 1);
+    out.replace(QStringLiteral(".."), QStringLiteral("__"));
+    if (out.isEmpty())
+        out = QStringLiteral("unnamed");
+    return out.left(512);
+}
+
+bool parseIntelIfd(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe)
+{
+    const IntelDescriptorInfo info = fs::parseIntelDescriptor(*view.source, 0, view.source->size(), *ctx.token);
+    if (!info.ok) {
+        ctx.warn(trEmbedded("Intel flash descriptor could not be parsed: %1").arg(info.error));
+        return false;
+    }
+    const uint64_t total = std::min<uint64_t>(view.source->size(), probe.length > 0 ? probe.length : view.source->size());
+    const int idx = addContentNode(ctx, parent, EmbeddedNodeKind::Container, trEmbedded("Intel flash descriptor image"),
+                                   QStringLiteral("ifd"), QStringLiteral("flash.intel-ifd"), probe.evidence, view.provenance,
+                                   view, 0, total);
+    if (idx < 0)
+        return false;
+    EmbeddedNode &root = ctx.result->nodes[static_cast<size_t>(idx)];
+    for (auto it = probe.details.constBegin(); it != probe.details.constEnd(); ++it)
+        root.attributes.insert(it.key(), it.value());
+    root.attributes.insert(QStringLiteral("flvalsig"), QStringLiteral("0x%1").arg(info.flvalsig, 8, 16, QLatin1Char('0')));
+    root.attributes.insert(QStringLiteral("flcomp"), QStringLiteral("0x%1").arg(info.flcomp, 8, 16, QLatin1Char('0')));
+    root.attributes.insert(QStringLiteral("signatureOffset"), QStringLiteral("0x%1").arg(info.signatureOffset, 0, 16));
+    root.attributes.insert(QStringLiteral("componentBase"), QStringLiteral("0x%1").arg(info.componentBase, 0, 16));
+    root.attributes.insert(QStringLiteral("regionBase"), QStringLiteral("0x%1").arg(info.regionBase, 0, 16));
+    root.attributes.insert(QStringLiteral("declaredRegionCount"), info.declaredRegionCount);
+    for (const QString &w : info.warnings)
+        if (root.warnings.size() < 64)
+            root.warnings.append(w);
+    for (const IntelFlashRegion &r : info.regions) {
+        if (!r.used)
+            continue;
+        if (r.index == 0) {
+            // Region 0 is the descriptor block itself; represent it as a leaf to avoid recursion.
+            const int rid = ctx.addNode(idx, EmbeddedNodeKind::Partition, trEmbedded("IFD region %1 (%2)").arg(r.name, r.key),
+                                        QStringLiteral("ifd/%1").arg(r.key), QStringLiteral("flash.intel-region"),
+                                        trEmbedded("Intel flash descriptor region (FLREG%1)").arg(r.index), view.provenance,
+                                        r.base, r.accessibleSize);
+            if (rid >= 0) {
+                EmbeddedNode &rn = ctx.result->nodes[static_cast<size_t>(rid)];
+                rn.originalOffset = r.presentInImage ? originalOffsetFor(view, r.base) : kInvalidOffset;
+                rn.derived = view.derived;
+                rn.attributes.insert(QStringLiteral("regionIndex"), r.index);
+                rn.attributes.insert(QStringLiteral("regionKey"), r.key);
+                rn.attributes.insert(QStringLiteral("flreg"), QStringLiteral("0x%1").arg(r.flreg, 8, 16, QLatin1Char('0')));
+                rn.attributes.insert(QStringLiteral("base"), QStringLiteral("0x%1").arg(r.base, 0, 16));
+                rn.attributes.insert(QStringLiteral("declaredSize"), static_cast<double>(r.rawSize));
+                rn.attributes.insert(QStringLiteral("presentInImage"), r.presentInImage);
+            }
+            continue;
+        }
+        const uint64_t accessible = std::min<uint64_t>(r.accessibleSize, total > r.base ? total - r.base : 0);
+        const int rid = ctx.addNode(idx, EmbeddedNodeKind::Partition, trEmbedded("IFD region %1 (%2)").arg(r.name, r.key),
+                                    QStringLiteral("ifd/%1").arg(r.key), QStringLiteral("flash.intel-region"),
+                                    trEmbedded("Intel flash descriptor region (FLREG%1)").arg(r.index), view.provenance,
+                                    r.base, r.presentInImage ? r.accessibleSize : 0);
+        if (rid < 0)
+            break;
+        EmbeddedNode &rn = ctx.result->nodes[static_cast<size_t>(rid)];
+        rn.attributes.insert(QStringLiteral("regionIndex"), r.index);
+        rn.attributes.insert(QStringLiteral("regionKey"), r.key);
+        rn.attributes.insert(QStringLiteral("flreg"), QStringLiteral("0x%1").arg(r.flreg, 8, 16, QLatin1Char('0')));
+        rn.attributes.insert(QStringLiteral("base"), QStringLiteral("0x%1").arg(r.base, 0, 16));
+        rn.attributes.insert(QStringLiteral("declaredSize"), static_cast<double>(r.rawSize));
+        rn.attributes.insert(QStringLiteral("accessibleSize"), static_cast<double>(r.accessibleSize));
+        rn.attributes.insert(QStringLiteral("presentInImage"), r.presentInImage);
+        rn.attributes.insert(QStringLiteral("supported"), r.supported);
+        rn.attributes.insert(QStringLiteral("truncated"), r.truncated || !r.presentInImage);
+        rn.warnings = r.warnings;
+        if (!r.presentInImage || accessible == 0) {
+            if (r.presentInImage) {
+                rn.warnings.append(trEmbedded("Region has no accessible bytes inside the bounded image view."));
+                rn.truncated = true;
+            }
+            continue;
+        }
+        rn.content = ctx.sliceReader(view, r.base, accessible);
+        rn.originalOffset = originalOffsetFor(view, r.base);
+        rn.derived = view.derived;
+        rn.directSourceMapping = !view.derived;
+        rn.truncated = r.truncated;
+        if (r.index == 0 || isAllZeroOrErased(*view.source, r.base, accessible, *ctx.token))
+            continue;
+        const SourceView rv = sliceView(view, r.base, accessible,
+                                        trEmbedded("Intel IFD region %1 (%2) at %3")
+                                            .arg(r.index)
+                                            .arg(r.key, formatOffset(originalOffsetFor(view, r.base))));
+        parseEmbeddedView(ctx, rv, rid, depth + 1);
+    }
+    return true;
+}
+
+bool parseCbfsContainer(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe)
+{
+    const CbfsInfo info = fs::parseCbfs(*view.source, 0, view.source->size(), *ctx.limits, *ctx.token);
+    if (!info.ok) {
+        ctx.warn(trEmbedded("CBFS image could not be parsed: %1").arg(info.error));
+        return false;
+    }
+    const uint64_t total = std::min<uint64_t>(view.source->size(),
+                                              info.romSize > 0 && info.romSize <= view.source->size() ? info.romSize : view.source->size());
+    const int idx = addContentNode(ctx, parent, EmbeddedNodeKind::Container, trEmbedded("coreboot CBFS image"),
+                                   QStringLiteral("cbfs"), QStringLiteral("flash.cbfs"), probe.evidence, view.provenance,
+                                   view, 0, total);
+    if (idx < 0)
+        return false;
+    EmbeddedNode &root = ctx.result->nodes[static_cast<size_t>(idx)];
+    for (auto it = probe.details.constBegin(); it != probe.details.constEnd(); ++it)
+        root.attributes.insert(it.key(), it.value());
+    root.attributes.insert(QStringLiteral("version"), info.versionNumber);
+    root.attributes.insert(QStringLiteral("masterHeaderOffset"), QStringLiteral("0x%1").arg(info.masterHeaderOffset, 0, 16));
+    root.attributes.insert(QStringLiteral("architecture"), info.architectureName);
+    root.attributes.insert(QStringLiteral("alignment"), info.alignment);
+    root.attributes.insert(QStringLiteral("fileCount"), info.files.size());
+    root.truncated = info.truncated;
+    for (const QString &w : info.warnings)
+        if (root.warnings.size() < 64)
+            root.warnings.append(w);
+    for (const CbfsFileEntry &f : info.files) {
+        if (f.emptyEntry)
+            continue;
+        if (f.dataOffset > view.source->size() || f.dataLength > view.source->size() - f.dataOffset) {
+            root.warnings.append(trEmbedded("CBFS entry '%1' data lies outside the bounded view; only metadata was kept.").arg(f.name.left(120)));
+            continue;
+        }
+        const QString safe = cbfsSafePathComponent(f.name);
+        const QString path = QStringLiteral("cbfs/") + safe;
+        const EmbeddedNodeKind kind = f.type == 0x01 ? EmbeddedNodeKind::Other : EmbeddedNodeKind::File;
+        const int fid = addContentNode(ctx, idx, kind, f.name.left(256), path, QStringLiteral("flash.cbfs-file"),
+                                       trEmbedded("CBFS file %1 (type %2, %3 bytes)").arg(f.name, f.typeName).arg(f.dataLength),
+                                       view.provenance, view, f.dataOffset, f.dataLength);
+        if (fid < 0)
+            break;
+        EmbeddedNode &fn = ctx.result->nodes[static_cast<size_t>(fid)];
+        fn.fileType = f.type == 0x11 || f.type == 0x10 ? QStringLiteral("stage")
+                      : f.type == 0x20                 ? QStringLiteral("cbfs-self")
+                      : f.type == 0x63                 ? QStringLiteral("efi")
+                      : f.type == 0x50                 ? QStringLiteral("raw")
+                                                       : QString();
+        fn.attributes.insert(QStringLiteral("cbfsType"), f.type);
+        fn.attributes.insert(QStringLiteral("cbfsTypeName"), f.typeName);
+        fn.attributes.insert(QStringLiteral("headerOffset"), QStringLiteral("0x%1").arg(f.headerOffset, 0, 16));
+        fn.attributes.insert(QStringLiteral("compression"), f.compressionName.isEmpty() ? QStringLiteral("none") : f.compressionName);
+        fn.attributes.insert(QStringLiteral("decompressedSize"), static_cast<double>(f.decompressedSize));
+        if (f.hasStageHeader) {
+            fn.attributes.insert(QStringLiteral("loadAddress"), QStringLiteral("0x%1").arg(f.loadAddress, 16, 16, QLatin1Char('0')));
+            fn.attributes.insert(QStringLiteral("entryOffset"), QStringLiteral("0x%1").arg(f.entryOffset, 0, 16));
+            fn.attributes.insert(QStringLiteral("memoryLength"), static_cast<double>(f.memoryLength));
+        }
+        fn.attributes.insert(QStringLiteral("supported"), f.supported);
+        for (const QString &w : f.warnings)
+            if (fn.warnings.size() < 32)
+                fn.warnings.append(w);
+        if (f.compressionId == 0) {
+            const SourceView fv = sliceView(view, f.dataOffset, f.dataLength,
+                                            trEmbedded("CBFS file %1 at %2").arg(f.name, formatOffset(originalOffsetFor(view, f.dataOffset))));
+            parseEmbeddedView(ctx, fv, fid, depth + 1);
+        } else if (f.compressionId == 1 || f.compressionId == 3) {
+            if (f.dataLength > ctx.limits->maxReadBytes) {
+                fn.warnings.append(trEmbedded("Compressed CBFS file %1 exceeds the bounded read size and was not decoded.").arg(f.name));
+                root.warnings.append(trEmbedded("Compressed CBFS file %1 exceeds the bounded read size and was not decoded.").arg(f.name));
+                continue;
+            }
+            bool okRead = false;
+            const QByteArray compressed = ctx.readSource(*view.source, f.dataOffset, f.dataLength, &okRead);
+            QByteArray decoded;
+            QString err;
+            const uint64_t maxOut = std::min<uint64_t>(ctx.limits->maxSingleDecompressedBytes,
+                                                       ctx.limits->maxTotalDecompressedBytes > ctx.bytesDecompressed
+                                                           ? ctx.limits->maxTotalDecompressedBytes - ctx.bytesDecompressed
+                                                           : 0);
+            const CompressionKind ck = f.compressionId == 1 ? CompressionKind::LzmaAlone : CompressionKind::Zstd;
+            if (!okRead || !decompressBounded(ck, Bytes(reinterpret_cast<const uint8_t *>(compressed.constData()), static_cast<size_t>(compressed.size())),
+                                              decoded, maxOut, static_cast<double>(ctx.limits->maxDecompressionRatio), *ctx.token, &err)) {
+                fn.warnings.append(trEmbedded("CBFS compressed file %1 was not decoded: %2").arg(f.name, okRead ? err : trEmbedded("read bound")));
+                root.warnings.append(trEmbedded("CBFS compressed file %1 was not decoded: %2").arg(f.name, okRead ? err : trEmbedded("read bound")));
+                continue;
+            }
+            if (!ctx.consumeDecompressed(static_cast<uint64_t>(decoded.size()), f.dataLength, trEmbedded("decoding CBFS file")))
+                continue;
+            const SourceView dv = derivedView(decoded, originalOffsetFor(view, f.dataOffset),
+                                              trEmbedded("Decoded CBFS file %1 from %2 (derived bytes; not original physical bytes)")
+                                                  .arg(f.name, formatOffset(originalOffsetFor(view, f.dataOffset))));
+            const int dec = addContentNode(ctx, fid, EmbeddedNodeKind::File, trEmbedded("Decoded %1").arg(f.name),
+                                           path + QStringLiteral("/decoded"), QStringLiteral("flash.cbfs-decoded"),
+                                           trEmbedded("Decoded CBFS payload (%1 bytes)").arg(decoded.size()), dv.provenance,
+                                           dv, 0, decoded.size());
+            if (dec >= 0) {
+                ctx.result->nodes[static_cast<size_t>(dec)].derived = true;
+                ctx.result->nodes[static_cast<size_t>(dec)].attributes.insert(QStringLiteral("decodedSize"), static_cast<double>(decoded.size()));
+                parseEmbeddedView(ctx, dv, dec, depth + 1);
+            }
+        } else {
+            fn.warnings.append(trEmbedded("CBFS compression '%1' is not supported by linked bounded decoders; payload remains raw metadata.").arg(f.compressionName));
+            root.warnings.append(trEmbedded("CBFS file %1 uses unsupported compression '%2'; payload remains raw metadata.").arg(f.name, f.compressionName));
+        }
+    }
+    return true;
+}
+
+bool parsePartitionTableContainer(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe)
+{
+    const PartitionTableInfo info = fs::parsePartitionTable(*view.source, 0, view.source->size(), *ctx.token);
+    if (!info.ok) {
+        ctx.warn(trEmbedded("Partition table could not be parsed: %1").arg(info.error));
+        return false;
+    }
+    const bool gpt = info.scheme == QStringLiteral("gpt");
+    const int idx = addContentNode(ctx, parent, EmbeddedNodeKind::Container,
+                                   gpt ? trEmbedded("GPT partitioned image") : trEmbedded("MBR partitioned image"),
+                                   gpt ? QStringLiteral("gpt") : QStringLiteral("mbr"),
+                                   gpt ? QStringLiteral("partition.gpt") : QStringLiteral("partition.mbr"),
+                                   probe.evidence, view.provenance, view, 0, view.source->size());
+    if (idx < 0)
+        return false;
+    EmbeddedNode &root = ctx.result->nodes[static_cast<size_t>(idx)];
+    for (auto it = probe.details.constBegin(); it != probe.details.constEnd(); ++it)
+        root.attributes.insert(it.key(), it.value());
+    root.attributes.insert(QStringLiteral("scheme"), info.scheme);
+    root.attributes.insert(QStringLiteral("sectorSize"), info.sectorSize);
+    root.attributes.insert(QStringLiteral("partitionCount"), info.partitions.size());
+    if (gpt) {
+        root.attributes.insert(QStringLiteral("diskGuid"), info.diskGuid);
+        root.attributes.insert(QStringLiteral("headerCrcValid"), info.headerCrcValid);
+        root.attributes.insert(QStringLiteral("entryArrayCrcValid"), info.entryArrayCrcValid);
+        root.attributes.insert(QStringLiteral("entryArrayCrcChecked"), info.entryArrayCrcChecked);
+        root.attributes.insert(QStringLiteral("backupHeaderChecked"), info.backupHeaderChecked);
+        root.attributes.insert(QStringLiteral("backupHeaderValid"), info.backupHeaderValid);
+    } else {
+        root.attributes.insert(QStringLiteral("mbrDiskSignature"),
+                               QStringLiteral("0x%1").arg(info.mbrDiskSignature, 8, 16, QLatin1Char('0')));
+    }
+    root.truncated = info.truncated;
+    for (const QString &w : info.warnings)
+        if (root.warnings.size() < 64)
+            root.warnings.append(w);
+    for (const PartitionEntry &p : info.partitions) {
+        if (!p.used)
+            continue;
+        const QString pname = p.name.isEmpty() ? trEmbedded("Partition %1").arg(p.index + 1) : p.name;
+        int pid = -1;
+        const bool accessible = p.byteOffset != kInvalidOffset && p.byteOffset < view.source->size() && p.byteLength > 0;
+        const uint64_t avail = accessible ? std::min<uint64_t>(p.byteLength, view.source->size() - p.byteOffset) : 0;
+        if (accessible) {
+            pid = addContentNode(ctx, idx, EmbeddedNodeKind::Partition, pname, QStringLiteral("partition%1").arg(p.index + 1),
+                                 gpt ? QStringLiteral("partition.gpt-entry") : QStringLiteral("partition.mbr-entry"),
+                                 gpt ? trEmbedded("GPT partition %1 (type %2)").arg(p.name, p.typeGuid)
+                                     : trEmbedded("MBR partition %1 (type 0x%2)").arg(p.index + 1).arg(p.mbrType, 2, 16, QLatin1Char('0')),
+                                 view.provenance, view, p.byteOffset, p.byteLength);
+        } else {
+            pid = ctx.addNode(idx, EmbeddedNodeKind::Partition, pname, QStringLiteral("partition%1").arg(p.index + 1),
+                              gpt ? QStringLiteral("partition.gpt-entry") : QStringLiteral("partition.mbr-entry"),
+                              trEmbedded("Partition entry lies outside the available image view"), view.provenance,
+                              p.byteOffset, 0);
+        }
+        if (pid < 0)
+            break;
+        EmbeddedNode &pn = ctx.result->nodes[static_cast<size_t>(pid)];
+        pn.attributes.insert(QStringLiteral("scheme"), p.scheme);
+        pn.attributes.insert(QStringLiteral("startLba"), static_cast<double>(p.startLba));
+        pn.attributes.insert(QStringLiteral("sectorCount"), static_cast<double>(p.sectorCount));
+        pn.attributes.insert(QStringLiteral("byteOffset"), p.byteOffset == kInvalidOffset ? QString() : QStringLiteral("0x%1").arg(p.byteOffset, 0, 16));
+        pn.attributes.insert(QStringLiteral("byteLength"), static_cast<double>(p.byteLength));
+        pn.attributes.insert(QStringLiteral("inBounds"), p.inBounds);
+        pn.attributes.insert(QStringLiteral("truncated"), p.truncated || !p.inBounds);
+        if (p.scheme == QStringLiteral("gpt")) {
+            pn.attributes.insert(QStringLiteral("name"), p.name);
+            pn.attributes.insert(QStringLiteral("typeGuid"), p.typeGuid);
+            pn.attributes.insert(QStringLiteral("uniqueGuid"), p.uniqueGuid);
+            pn.attributes.insert(QStringLiteral("attributes"), QStringLiteral("0x%1").arg(p.attributes, 8, 16, QLatin1Char('0')));
+        } else {
+            pn.attributes.insert(QStringLiteral("mbrType"), QStringLiteral("0x%1").arg(p.mbrType, 2, 16, QLatin1Char('0')));
+            pn.attributes.insert(QStringLiteral("bootable"), p.bootable);
+            pn.attributes.insert(QStringLiteral("protective"), p.protective);
+        }
+        for (const QString &w : p.warnings)
+            if (pn.warnings.size() < 32)
+                pn.warnings.append(w);
+        if (!accessible || avail == 0) {
+            pn.warnings.append(trEmbedded("Partition bytes are not available inside this image view; only declared metadata is reported."));
+            pn.truncated = true;
+            pn.originalOffset = kInvalidOffset;
+            continue;
+        }
+        pn.content = ctx.sliceReader(view, p.byteOffset, avail);
+        pn.originalOffset = originalOffsetFor(view, p.byteOffset);
+        pn.derived = view.derived;
+        pn.directSourceMapping = !view.derived;
+        pn.truncated = p.truncated || avail < p.byteLength;
+        pn.size = avail;
+        if (isAllZeroOrErased(*view.source, p.byteOffset, avail, *ctx.token))
+            continue;
+        const SourceView pv = sliceView(view, p.byteOffset, avail,
+                                        trEmbedded("Partition %1 at %2").arg(p.index + 1).arg(formatOffset(originalOffsetFor(view, p.byteOffset))));
+        parseEmbeddedView(ctx, pv, pid, depth + 1);
+    }
     return true;
 }
 
@@ -1712,6 +1933,7 @@ EmbeddedImageResult analyzeEmbeddedImage(std::shared_ptr<const ByteSource> sourc
             node.attributes.insert(QStringLiteral("detectionEvidence"), result.evidence);
             node.content = ctx.sliceReader(rootView, 0, source->size());
             node.originalOffset = 0;
+            node.directSourceMapping = true;
             QJsonArray candidates;
             for (const FormatCandidate &c : result.detectedCandidates)
                 candidates.append(c.offset == kInvalidOffset ? QString() : formatOffset(c.offset));

@@ -15,6 +15,7 @@
 namespace fs {
 
 struct SemanticComparisonResult;
+struct EmbeddedResearchResult;
 
 enum class ReportFormat {
     Json,
@@ -48,6 +49,7 @@ struct ReportInput {
     const SecurityInventoryResult *securityInventory = nullptr;
     const ComponentInventoryResult *components = nullptr;
     const SemanticComparisonResult *semanticComparison = nullptr;
+    const EmbeddedResearchResult *embeddedResearch = nullptr;
     QString comparisonNameA;
     QString comparisonNameB;
     QString comparisonShaA;

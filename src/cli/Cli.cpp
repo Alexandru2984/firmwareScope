@@ -13,6 +13,8 @@
 #include "comparison/ExecutableCompare.h"
 #include "comparison/SemanticCompare.h"
 #include "formats/EmbeddedFirmware.h"
+#include "formats/EmbeddedResearch.h"
+#include "formats/DeviceTree.h"
 #include "component/ComponentInventory.h"
 #include "security/SecurityInventory.h"
 #include "security/CryptoVerification.h"
@@ -229,6 +231,21 @@ Commands:
       Safe bounded extraction of embedded filesystems to a new directory under PARENT_DIR (no mount/overwrite).
   embedded-analyze <image> [--json] [--max-nodes N]
       Analyze embedded Linux filesystem contents (ELF metadata, configs, packages, certificates, references).
+  embedded-research <image> [--json] [--max-nodes N] [--max-depth N]
+      Unified static research model: artifacts + hashes, address ranges, device-tree semantics,
+      IFD/CBFS/partition regions, executable architecture profiles and evidence-classified boot chain.
+  layout <image> [--json]
+      Flash/address-space layout view (alias of embedded-research with text summary boundaries).
+  bootchain <image> [--json]
+      Boot-chain components/relationships and device-tree platform topology (static evidence only).
+  dt <image> [--json] [--node PATH]
+      Device-tree explorer for embedded FDT/DTB/FIT nodes, with semantic memory/bus/interrupt/clock data.
+  compare-research <a> <b> [--json]
+      Compare two embedded research models (artifacts, ranges, device trees, models, executables).
+  compare-dt <a.dtb> <b.dtb> [--json]
+      Semantic comparison of two Flattened Device Tree blobs.
+  exe-profile <executable> [--json]
+      Architecture-aware static ELF/PE/TE metadata, segment/section map and Ghidra hint profile.
   compare-exec <executableA> <executableB> [--json] [--format json|html] [--output FILE] [--force]
       Static normalized ELF/PE/TE section/import/export/build-ID comparison with heuristic classification.
   embedded-components <image> [--format json|spdx|cyclonedx] [--output FILE [--force]]
@@ -1006,6 +1023,9 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
     const SecurityInventoryResult security = buildSecurityInventory(*analysis.image, analysis.acpi, &analysis.executables, &aml, gCliToken);
     ComponentInventoryOptions componentOpts;
     const ComponentInventoryResult components = analyzeComponents(*analysis.image, &analysis.acpi, &analysis.executables, &aml, &analysis.strings, componentOpts, gCliToken);
+    EmbeddedResearchOptions researchOptions;
+    researchOptions.probe.limits.maxNodes = 30000;
+    const EmbeddedResearchResult embeddedResearch = analyzeEmbeddedResearch(source, researchOptions, gCliToken);
 
     ReportInput in;
     in.imageLabel = QFileInfo(path).fileName();
@@ -1022,6 +1042,8 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
     in.aml = &aml;
     in.securityInventory = &security;
     in.components = &components;
+    if (embeddedResearch.ok)
+        in.embeddedResearch = &embeddedResearch;
 
     ReportFormat format = ReportFormat::Html;
     if (!formatStr.isEmpty() && !parseReportFormat(formatStr, format)) {
@@ -2058,6 +2080,452 @@ int cmdEmbedded(OptionReader r, const QString &path, int maxNodes, int maxDepth)
     return kExitOk;
 }
 
+EmbeddedResearchOptions researchOptionsFor(int maxNodes, int maxDepth)
+{
+    EmbeddedResearchOptions opts;
+    if (maxNodes > 0) {
+        opts.probe.limits.maxNodes = std::clamp(maxNodes, 1, 500000);
+        opts.maxArtifacts = std::max(opts.maxArtifacts, 1);
+    }
+    if (maxDepth > 0)
+        opts.probe.limits.maxDepth = std::clamp(maxDepth, 1, 64);
+    return opts;
+}
+
+int cmdEmbeddedResearch(OptionReader r, const QString &path, bool layoutOnly, int maxNodes, int maxDepth)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    const EmbeddedResearchResult result = analyzeEmbeddedResearch(source, researchOptionsFor(maxNodes, maxDepth), gCliToken);
+    if (!result.ok) {
+        printErr(result.error.isEmpty() ? QStringLiteral("Embedded research analysis failed.") : result.error, r.json);
+        return kExitAnalysis;
+    }
+    const QString sha = result.imageSha256;
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), layoutOnly ? QStringLiteral("firmwarescope.cli.layout.v1")
+                                                         : QStringLiteral("firmwarescope.cli.embedded-research.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, sha));
+        root.insert(QStringLiteral("result"), embeddedResearchToJson(result));
+        printOut(jsonText(root));
+        return kExitOk;
+    }
+    printOut(QStringLiteral("FirmwareScope %1 on %2").arg(layoutOnly ? QStringLiteral("address-space layout") : QStringLiteral("embedded research"), path));
+    printOut(QStringLiteral("Format: %1 [%2]; summary: %3").arg(result.formatLabel, result.formatKey, result.summary));
+    if (layoutOnly) {
+        printOut(QStringLiteral("Address spaces (%1 range records):").arg(result.addressRanges.size()));
+        for (const AddressRangeRecord &range : result.addressRanges.mid(0, 120)) {
+            const QString startHex = QStringLiteral("0x%1").arg(range.start, 0, 16);
+            const QString lenHex = QStringLiteral("0x%1").arg(range.length, 0, 16);
+            QString line = QStringLiteral("  [%1] %2 start=%3 length=%4").arg(range.space, range.kind, startHex, lenHex);
+            if (range.overflow)
+                line += QStringLiteral(" OVERFLOW");
+            if (range.truncated)
+                line += QStringLiteral(" truncated");
+            line += QStringLiteral(" — ") + range.label;
+            printOut(line);
+        }
+        if (result.addressRanges.size() > 120)
+            printOut(QStringLiteral("  ... further ranges omitted from text output (use --json)"));
+        return kExitOk;
+    }
+    printOut(QStringLiteral("Artifacts: %1; address ranges: %2; device trees: %3; IFD descriptors: %4; CBFS images: %5; partition tables: %6; uImages: %7; FIT images: %8; executables: %9")
+                 .arg(result.artifacts.size())
+                 .arg(result.addressRanges.size())
+                 .arg(result.deviceTrees.size())
+                 .arg(result.intelDescriptors.size())
+                 .arg(result.cbfsImages.size())
+                 .arg(result.partitionTables.size())
+                 .arg(result.uImages.size())
+                 .arg(result.fitImages.size())
+                 .arg(result.executables.size()));
+    for (const QString &w : result.warnings.mid(0, 40))
+        printOut(QStringLiteral("[warning] %1").arg(w));
+    for (const BootComponent &c : result.bootComponents.mid(0, 60)) {
+        QStringList bits;
+        if (!c.architecture.isEmpty())
+            bits << QStringLiteral("arch=%1").arg(c.architecture);
+        if (!c.loadAddress.isEmpty())
+            bits << QStringLiteral("load=%1").arg(c.loadAddress);
+        if (!c.entryPoint.isEmpty())
+            bits << QStringLiteral("entry=%1").arg(c.entryPoint);
+        printOut(QStringLiteral("component [%1] %2 (%3) %4").arg(c.kind, c.name, c.formatKey, bits.join(QStringLiteral(" "))));
+    }
+    if (result.bootComponents.size() > 60)
+        printOut(QStringLiteral("... further boot components omitted from text output (use --json)"));
+    for (const QString &lim : result.limitations)
+        printOut(QStringLiteral("Limitation: %1").arg(lim));
+    return kExitOk;
+}
+
+int cmdBootChain(OptionReader r, const QString &path, int maxNodes, int maxDepth)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    const EmbeddedResearchResult result = analyzeEmbeddedResearch(source, researchOptionsFor(maxNodes, maxDepth), gCliToken);
+    if (!result.ok) {
+        printErr(result.error.isEmpty() ? QStringLiteral("Boot-chain research analysis failed.") : result.error, r.json);
+        return kExitAnalysis;
+    }
+    if (r.json) {
+        const QJsonObject full = embeddedResearchToJson(result, false, false, false);
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.bootchain.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, result.imageSha256));
+        root.insert(QStringLiteral("bootComponents"), full.value(QStringLiteral("bootComponents")));
+        root.insert(QStringLiteral("bootRelationships"), full.value(QStringLiteral("bootRelationships")));
+        root.insert(QStringLiteral("topologyNodes"), full.value(QStringLiteral("topologyNodes")));
+        root.insert(QStringLiteral("topologyEdges"), full.value(QStringLiteral("topologyEdges")));
+        root.insert(QStringLiteral("limitations"), full.value(QStringLiteral("limitations")));
+        printOut(jsonText(root));
+        return kExitOk;
+    }
+    printOut(QStringLiteral("Boot-chain and platform topology on %1 (static evidence only)").arg(path));
+    printOut(QStringLiteral("Components: %1; relationships: %2; topology nodes: %3; edges: %4")
+                 .arg(result.bootComponents.size())
+                 .arg(result.bootRelationships.size())
+                 .arg(result.topologyNodes.size())
+                 .arg(result.topologyEdges.size()));
+    for (const BootComponent &c : result.bootComponents) {
+        printOut(QStringLiteral("component %1 [%2] %3%4%5")
+                     .arg(c.id, c.kind, c.name,
+                          c.architecture.isEmpty() ? QString() : QStringLiteral(" arch=") + c.architecture,
+                          c.limitations.isEmpty() ? QString() : QStringLiteral(" — ") + c.limitations.join(QStringLiteral("; ")).left(200)));
+    }
+    for (const BootRelationship &rel : result.bootRelationships.mid(0, 200)) {
+        printOut(QStringLiteral("relation %1 --%2[%3]--> %4%5%6")
+                     .arg(rel.fromId, rel.kind, researchEvidenceKey(rel.evidence),
+                          rel.resolved ? rel.toId : QStringLiteral("unresolved:%1").arg(rel.targetName),
+                          rel.property.isEmpty() ? QString() : QStringLiteral(" via ") + rel.property,
+                          rel.resolved ? QString() : QStringLiteral(" (declared but not resolved)")));
+    }
+    for (const PlatformTopologyNodeRecord &n : result.topologyNodes.mid(0, 80))
+        printOut(QStringLiteral("topology node [%1] %2 %3").arg(n.kind, n.path, n.label));
+    for (const QString &lim : result.limitations)
+        printOut(QStringLiteral("Limitation: %1").arg(lim));
+    return kExitOk;
+}
+
+int cmdDeviceTree(OptionReader r, const QString &path, const QString &nodeFilter, int maxNodes, int maxDepth)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    const EmbeddedResearchResult result = analyzeEmbeddedResearch(source, researchOptionsFor(maxNodes, maxDepth), gCliToken);
+    if (!result.ok) {
+        printErr(result.error.isEmpty() ? QStringLiteral("Device-tree analysis failed.") : result.error, r.json);
+        return kExitAnalysis;
+    }
+    if (nodeFilter.isEmpty()) {
+        if (r.json) {
+            const QJsonObject full = embeddedResearchToJson(result, false, false, false);
+            QJsonObject root;
+            root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.devicetree.v1"));
+            root.insert(QStringLiteral("tool"), toolObject());
+            root.insert(QStringLiteral("ok"), true);
+            root.insert(QStringLiteral("image"), imageObject(path, *source, result.imageSha256));
+            root.insert(QStringLiteral("deviceTrees"), full.value(QStringLiteral("deviceTrees")));
+            root.insert(QStringLiteral("topologyNodes"), full.value(QStringLiteral("topologyNodes")));
+            root.insert(QStringLiteral("topologyEdges"), full.value(QStringLiteral("topologyEdges")));
+            root.insert(QStringLiteral("limitations"), full.value(QStringLiteral("limitations")));
+            printOut(jsonText(root));
+            return kExitOk;
+        }
+        if (result.deviceTrees.isEmpty()) {
+            printErr(QStringLiteral("No structurally valid device tree blob was found in this image."), false);
+            return kExitAnalysis;
+        }
+        printOut(QStringLiteral("FirmwareScope device-tree explorer on %1 (%2 tree(s))").arg(path).arg(result.deviceTrees.size()));
+        for (int i = 0; i < result.deviceTrees.size(); ++i) {
+            const DeviceTreeDocument &doc = result.deviceTrees.at(i);
+            printOut(QStringLiteral("Tree %1: %2 node(s), %3 memory range(s), %4 reserved range(s), %5 interrupt(s), %6 clock link(s), %7 reference(s), truncated=%8")
+                         .arg(i + 1)
+                         .arg(doc.nodes.size())
+                         .arg(doc.memoryRanges.size())
+                         .arg(doc.reservedRanges.size())
+                         .arg(doc.interrupts.size())
+                         .arg(doc.clockLinks.size())
+                         .arg(doc.references.size())
+                         .arg(doc.truncated ? QStringLiteral("yes") : QStringLiteral("no")));
+            if (!doc.compatible.isEmpty())
+                printOut(QStringLiteral("  root compatible: %1").arg(doc.compatible.join(QStringLiteral(", "))));
+            for (const DtNode &n : doc.nodes.mid(0, 120)) {
+                QStringList bits;
+                if (!n.compatible.isEmpty())
+                    bits << n.compatible.join(QStringLiteral(",")).left(100);
+                if (n.phandle)
+                    bits << QStringLiteral("phandle=0x%1").arg(*n.phandle, 0, 16);
+                printOut(QStringLiteral("  %1%2 (%3 properties) %4").arg(QString(n.depth * 2, QLatin1Char(' ')), n.path, QString::number(n.properties.size()), bits.join(QStringLiteral(" "))));
+            }
+            if (doc.nodes.size() > 120)
+                printOut(QStringLiteral("  ... further nodes omitted from text output (use --json or --node PATH)"));
+            for (const DtMemoryRange &m : doc.memoryRanges)
+                printOut(QStringLiteral("  memory %1 addr=0x%2 size=0x%3").arg(m.path).arg(m.address, 0, 16).arg(m.size, 0, 16));
+            for (const DtMemoryRange &m : doc.reservedRanges)
+                printOut(QStringLiteral("  reserved %1 addr=0x%2 size=0x%3 no-map=%4 reusable=%5")
+                             .arg(m.path)
+                             .arg(m.address, 0, 16)
+                             .arg(m.size, 0, 16)
+                             .arg(m.noMap ? QStringLiteral("yes") : QStringLiteral("no"), m.reusable ? QStringLiteral("yes") : QStringLiteral("no")));
+        }
+        for (const QString &lim : result.limitations)
+            printOut(QStringLiteral("Limitation: %1").arg(lim));
+        return kExitOk;
+    }
+    QJsonArray matches;
+    QStringList textLines;
+    for (int i = 0; i < result.deviceTrees.size(); ++i) {
+        const DeviceTreeDocument &doc = result.deviceTrees.at(i);
+        for (const DtNode &n : doc.nodes) {
+            if (n.path != nodeFilter)
+                continue;
+            QJsonObject no;
+            no.insert(QStringLiteral("treeIndex"), i);
+            no.insert(QStringLiteral("index"), n.index);
+            no.insert(QStringLiteral("parent"), n.parent);
+            no.insert(QStringLiteral("name"), n.name);
+            no.insert(QStringLiteral("path"), n.path);
+            no.insert(QStringLiteral("depth"), n.depth);
+            no.insert(QStringLiteral("compatible"), QJsonArray::fromStringList(n.compatible));
+            no.insert(QStringLiteral("addressCells"), n.addressCells);
+            no.insert(QStringLiteral("sizeCells"), n.sizeCells);
+            if (n.phandle)
+                no.insert(QStringLiteral("phandle"), QStringLiteral("0x%1").arg(*n.phandle, 0, 16));
+            QJsonArray props;
+            for (const DtProperty &p : n.properties) {
+                props.append(QJsonObject{{QStringLiteral("name"), p.name},
+                                         {QStringLiteral("length"), static_cast<double>(p.length)},
+                                         {QStringLiteral("summary"), p.valueSummary},
+                                         {QStringLiteral("rawTruncated"), p.rawTruncated},
+                                         {QStringLiteral("rawSha256"), p.rawTruncated ? QString() : sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(p.raw.constData()), static_cast<size_t>(p.raw.size())))}});
+                textLines << QStringLiteral("  %1 = %2").arg(p.name, p.valueSummary.isEmpty() ? QStringLiteral("(empty)") : p.valueSummary);
+            }
+            no.insert(QStringLiteral("properties"), props);
+            matches.append(no);
+            textLines.prepend(QStringLiteral("Node %1 (%2 property(ies))").arg(n.path).arg(n.properties.size()));
+        }
+    }
+    if (matches.isEmpty()) {
+        printErr(QStringLiteral("Device-tree node path '%1' was not found.").arg(nodeFilter), r.json);
+        return kExitAnalysis;
+    }
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.devicetree-node.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, result.imageSha256));
+        root.insert(QStringLiteral("nodePath"), nodeFilter);
+        root.insert(QStringLiteral("matches"), matches);
+        printOut(jsonText(root));
+    } else {
+        for (const QString &line : textLines)
+            printOut(line);
+    }
+    return kExitOk;
+}
+
+int cmdCompareResearch(OptionReader r, const QString &pathA, const QString &pathB, int maxNodes, int maxDepth)
+{
+    CliError ea, eb;
+    auto a = loadImage(pathA, ea);
+    if (!a) {
+        printErr(ea.message, r.json);
+        return ea.code;
+    }
+    auto b = loadImage(pathB, eb);
+    if (!b) {
+        printErr(eb.message, r.json);
+        return eb.code;
+    }
+    const EmbeddedResearchResult ra = analyzeEmbeddedResearch(a, researchOptionsFor(maxNodes, maxDepth), gCliToken);
+    if (!ra.ok) {
+        printErr(ra.error.isEmpty() ? QStringLiteral("Left research analysis failed.") : ra.error, r.json);
+        return kExitAnalysis;
+    }
+    const EmbeddedResearchResult rb = analyzeEmbeddedResearch(b, researchOptionsFor(maxNodes, maxDepth), gCliToken);
+    if (!rb.ok) {
+        printErr(rb.error.isEmpty() ? QStringLiteral("Right research analysis failed.") : rb.error, r.json);
+        return kExitAnalysis;
+    }
+    const EmbeddedResearchComparison cmp = compareEmbeddedResearch(ra, rb);
+    if (!cmp.ok) {
+        printErr(cmp.error, r.json);
+        return kExitAnalysis;
+    }
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.compare-research.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("left"), imageObject(pathA, *a, ra.imageSha256));
+        root.insert(QStringLiteral("right"), imageObject(pathB, *b, rb.imageSha256));
+        root.insert(QStringLiteral("comparison"), embeddedResearchComparisonToJson(cmp));
+        printOut(jsonText(root));
+        return kExitOk;
+    }
+    printOut(QStringLiteral("FirmwareScope embedded research comparison"));
+    printOut(QStringLiteral("Left: %1 (%2)").arg(pathA, ra.formatKey));
+    printOut(QStringLiteral("Right: %1 (%2)").arg(pathB, rb.formatKey));
+    printOut(QStringLiteral("Differences: added=%1 removed=%2 changed=%3%4").arg(cmp.added).arg(cmp.removed).arg(cmp.changed).arg(cmp.truncated ? QStringLiteral(" (list truncated)") : QString()));
+    for (const ResearchDifference &d : cmp.differences)
+        printOut(QStringLiteral("[%1/%2] %3 %4%5").arg(d.category, d.change, d.key, d.left.isEmpty() ? QString() : QStringLiteral(" left=") + d.left.left(120), d.right.isEmpty() ? QString() : QStringLiteral(" right=") + d.right.left(120)));
+    return kExitOk;
+}
+
+int cmdCompareDeviceTree(OptionReader r, const QString &pathA, const QString &pathB)
+{
+    CliError ea, eb;
+    auto a = loadImage(pathA, ea);
+    if (!a) {
+        printErr(ea.message, r.json);
+        return ea.code;
+    }
+    auto b = loadImage(pathB, eb);
+    if (!b) {
+        printErr(eb.message, r.json);
+        return eb.code;
+    }
+    DeviceTreeLimits dl;
+    const DeviceTreeDocument da = parseDeviceTree(*a, 0, a->size(), dl, gCliToken);
+    if (!da.ok) {
+        printErr(QStringLiteral("Left device tree parse failed: %1").arg(da.error), r.json);
+        return kExitAnalysis;
+    }
+    const DeviceTreeDocument db = parseDeviceTree(*b, 0, b->size(), dl, gCliToken);
+    if (!db.ok) {
+        printErr(QStringLiteral("Right device tree parse failed: %1").arg(db.error), r.json);
+        return kExitAnalysis;
+    }
+    const DeviceTreeComparison cmp = compareDeviceTrees(da, db);
+    if (!cmp.ok) {
+        printErr(cmp.error, r.json);
+        return kExitAnalysis;
+    }
+    if (r.json) {
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.compare-devicetree.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("left"), imageObject(pathA, *a, sha256Hex(*a)));
+        root.insert(QStringLiteral("right"), imageObject(pathB, *b, sha256Hex(*b)));
+        root.insert(QStringLiteral("comparison"), deviceTreeComparisonToJson(cmp));
+        printOut(jsonText(root));
+        return kExitOk;
+    }
+    printOut(QStringLiteral("Device-tree semantic comparison"));
+    printOut(QStringLiteral("Nodes: %1 -> %2; added=%3 removed=%4; properties added=%5 removed=%6 changed=%7 unchanged=%8")
+                 .arg(cmp.leftNodeCount)
+                 .arg(cmp.rightNodeCount)
+                 .arg(cmp.addedNodes)
+                 .arg(cmp.removedNodes)
+                 .arg(cmp.addedProperties)
+                 .arg(cmp.removedProperties)
+                 .arg(cmp.changedProperties)
+                 .arg(cmp.unchangedProperties));
+    for (const DtDifference &d : cmp.differences)
+        printOut(QStringLiteral("[%1] %2%3%4%5")
+                     .arg(d.kindKey, d.path,
+                          d.property.isEmpty() ? QString() : QStringLiteral("::") + d.property,
+                          d.leftSummary.isEmpty() ? QString() : QStringLiteral(" | left=") + d.leftSummary.left(100),
+                          d.rightSummary.isEmpty() ? QString() : QStringLiteral(" | right=") + d.rightSummary.left(100)));
+    return kExitOk;
+}
+
+int cmdExecutableProfile(OptionReader r, const QString &path)
+{
+    CliError err;
+    auto source = loadImage(path, err);
+    if (!source) {
+        printErr(err.message, r.json);
+        return err.code;
+    }
+    const EmbeddedResearchOptions opts = researchOptionsFor(5000, 12);
+    const EmbeddedResearchResult result = analyzeEmbeddedResearch(source, opts, gCliToken);
+    if (!result.ok) {
+        printErr(result.error.isEmpty() ? QStringLiteral("Executable analysis failed.") : result.error, r.json);
+        return kExitAnalysis;
+    }
+    if (result.executables.isEmpty()) {
+        printErr(QStringLiteral("No valid ELF/PE/TE executable metadata was recognized at the image root or embedded nodes."), r.json);
+        return kExitAnalysis;
+    }
+    const ExecutableResearchRecord &rec = result.executables.front();
+    if (r.json) {
+        const QJsonObject full = embeddedResearchToJson(result, false, false, false);
+        const QJsonArray exes = full.value(QStringLiteral("executables")).toArray();
+        QJsonObject root;
+        root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.executable-profile.v1"));
+        root.insert(QStringLiteral("tool"), toolObject());
+        root.insert(QStringLiteral("ok"), true);
+        root.insert(QStringLiteral("image"), imageObject(path, *source, result.imageSha256));
+        root.insert(QStringLiteral("executable"), exes.isEmpty() ? QJsonObject() : exes.at(0).toObject());
+        printOut(jsonText(root));
+        return kExitOk;
+    }
+    const ExecutableInfo &e = rec.info;
+    printOut(QStringLiteral("FirmwareScope architecture-aware executable profile on %1").arg(path));
+    printOut(QStringLiteral("Format: %1 (%2); arch=%3 [%4]; bits=%5; endianness=%6; confirmed=%7")
+                 .arg(e.format, e.formatKey, e.arch, rec.archKey)
+                 .arg(e.bits)
+                 .arg(e.endianness, rec.architectureConfirmed ? QStringLiteral("yes") : QStringLiteral("no")));
+    printOut(QStringLiteral("Entry point: 0x%1%2; subsystem=%3; parseStatus=%4")
+                 .arg(e.entryPoint, 0, 16)
+                 .arg(e.hasImageBase ? QStringLiteral("; imageBase=0x%1").arg(e.imageBase, 0, 16) : QString(),
+                      e.subsystem, e.parseStatus));
+    printOut(QStringLiteral("ABI: %1 (declared=%2); compilerComment=%3; buildId=%4")
+                 .arg(rec.abiLabel.isEmpty() ? QStringLiteral("unknown") : rec.abiLabel,
+                      rec.abiDeclared ? QStringLiteral("yes") : QStringLiteral("no"),
+                      rec.compilerComment.isEmpty() ? QStringLiteral("not observed") : rec.compilerComment.left(120),
+                      rec.buildId.isEmpty() ? QStringLiteral("not observed") : rec.buildId));
+    printOut(QStringLiteral("Ghidra hint: language=%1 compiler=%2 (hint only; bounds/verification remain authoritative)")
+                 .arg(rec.ghidraLanguageHint.isEmpty() ? QStringLiteral("unavailable") : rec.ghidraLanguageHint, rec.ghidraCompilerHint));
+    printOut(QStringLiteral("Segments: %1; sections: %2; imports: %3; exports: %4")
+                 .arg(e.segments.size())
+                 .arg(e.sections.size())
+                 .arg(e.imports.size())
+                 .arg(e.exports.size()));
+    for (const ExecutableSegment &s : e.segments) {
+        printOut(QStringLiteral("  segment type=0x%1 off=0x%2 va=0x%3 filesz=0x%4 memsz=0x%5 flags=%6%7%8")
+                     .arg(s.type, 0, 16)
+                     .arg(s.offset, 0, 16)
+                     .arg(s.virtualAddress, 0, 16)
+                     .arg(s.fileSize, 0, 16)
+                     .arg(s.memorySize, 0, 16)
+                     .arg(s.readable ? QStringLiteral("R") : QStringLiteral("-"), s.writable ? QStringLiteral("W") : QStringLiteral("-"),
+                          s.executable ? QStringLiteral("X") : QStringLiteral("-")));
+    }
+    size_t shownSections = 0;
+    for (const ExecutableSection &s : e.sections) {
+        if (shownSections++ >= 80) {
+            printOut(QStringLiteral("  ... further sections omitted from text output (use --json)"));
+            break;
+        }
+        printOut(QStringLiteral("  section %1 va=0x%2 raw=0x%3 size=0x%4 %5")
+                     .arg(s.name.isEmpty() ? QStringLiteral("(unnamed)") : s.name, QString::number(s.virtualAddress, 16),
+                          QString::number(s.rawOffset, 16), QString::number(s.rawSize, 16), s.characteristicsText));
+    }
+    for (const QString &lim : result.limitations)
+        printOut(QStringLiteral("Limitation: %1").arg(lim));
+    return kExitOk;
+}
+
 int cmdAcpi(OptionReader r, const QString &path, const QString &iaslPath, bool useExternal)
 {
     CliError err;
@@ -2379,7 +2847,7 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
@@ -2403,7 +2871,7 @@ int runCli(int argc, char **argv)
     uint32_t windowSize = 4096;
     StringOptions stringOptions;
     QString formatStr, outputPath;
-    QString iaslPath, componentDb, advisoryDb, contentPath;
+    QString iaslPath, componentDb, advisoryDb, contentPath, nodePath;
     QStringList trustAnchors;
     bool noIasl = false, embeddedMode = false;
     for (int i = 0; i < args.size(); ++i) {
@@ -2438,6 +2906,12 @@ int runCli(int argc, char **argv)
                 componentDb = args[++i];
             else
                 advisoryDb = args[++i];
+        } else if (a == "--node") {
+            if (i + 1 >= args.size()) {
+                printErr(QStringLiteral("Option --node requires a device-tree path value."), json);
+                return kExitUsage;
+            }
+            nodePath = args[++i];
         } else if (a == "--embedded") {
             embeddedMode = true;
         } else if (a == "--structural") {
@@ -2624,6 +3098,48 @@ int runCli(int argc, char **argv)
                 return kExitUsage;
             }
             return cmdEmbedded(r, positionals[0], maxNodesProvided ? maxNodes : 30000, maxDepth > 0 ? maxDepth : 12);
+        }
+        if (command == "embedded-research" || command == "layout") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("%1 requires exactly one image path.").arg(command), json);
+                return kExitUsage;
+            }
+            return cmdEmbeddedResearch(r, positionals[0], command == "layout", maxNodesProvided ? maxNodes : 0, maxDepth);
+        }
+        if (command == "bootchain") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("bootchain requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdBootChain(r, positionals[0], maxNodesProvided ? maxNodes : 0, maxDepth);
+        }
+        if (command == "dt") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("dt requires exactly one image path."), json);
+                return kExitUsage;
+            }
+            return cmdDeviceTree(r, positionals[0], nodePath, maxNodesProvided ? maxNodes : 0, maxDepth);
+        }
+        if (command == "compare-research") {
+            if (positionals.size() != 2) {
+                printErr(QStringLiteral("compare-research requires exactly two image paths."), json);
+                return kExitUsage;
+            }
+            return cmdCompareResearch(r, positionals[0], positionals[1], maxNodesProvided ? maxNodes : 0, maxDepth);
+        }
+        if (command == "compare-dt") {
+            if (positionals.size() != 2) {
+                printErr(QStringLiteral("compare-dt requires exactly two device-tree blob paths."), json);
+                return kExitUsage;
+            }
+            return cmdCompareDeviceTree(r, positionals[0], positionals[1]);
+        }
+        if (command == "exe-profile") {
+            if (positionals.size() != 1) {
+                printErr(QStringLiteral("exe-profile requires exactly one executable path."), json);
+                return kExitUsage;
+            }
+            return cmdExecutableProfile(r, positionals[0]);
         }
         if (command == "acpi") {
             if (positionals.size() != 1) {

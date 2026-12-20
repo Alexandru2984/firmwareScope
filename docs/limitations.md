@@ -1,5 +1,36 @@
 # Known Limitations and Non-Goals
 
+## 1.1.0-dev limitations (current development line)
+
+- **Milestone status:** `1.1.0-dev` on `development/1.1.0`, independent of immutable
+  `1.0.0-rc.3` (`main`). No final 1.0.0/1.1.0 promotion, license selection, production signing,
+  public distribution or system modification has occurred. All prior rc.3 external HardwareScope,
+  license, signing, native Romanian review and physical desktop/accessibility gates remain open.
+- **Static evidence only:** artifact hashes, address ranges, device-tree semantics, FIT/uImage
+  metadata, IFD/CBFS/MBR/GPT geometry and executable profiles are static read-only observations.
+  `declared`, `observed`, `inferred` and `unknown` classes are kept distinct; no claim is made
+  about actual boot success, runtime interrupt numbers, clock rates, driver binding, hardware
+  presence or exploitability. Declared load/entry addresses do not prove execution compatibility.
+- **Format limitations:** FIT signature nodes are recorded but not cryptographically verified;
+  supported FIT hashes are checked only for resolved bounded data. CBFS hash attributes are
+  preserved as raw metadata, not verified; LZ4/BZip2 streams are not decoded. MBR extended/EBR
+  chains are not followed; GPT parsing accepts 512-byte logical sectors only; Intel IFD parsing
+  interprets documented FLMAP/FLREG geometry only (no straps/locks/vendor policy). Out-of-image
+  and truncated regions remain explicit.
+- **Provenance:** derived/decompressed streams never replace original physical bytes. Filesystem
+  member bytes are not assigned invented physical offsets; they are reported as not directly
+  mapped. Hash budget limits are explicit (`hashTruncated`).
+- **Differential tools:** local `readelf`, `sfdisk`, `parted`, `objdump`, `file` were available;
+  `dtc`, `ifdtool`, `cbfstool`, `dumpimage`, `mkimage` were not installed and no packages were
+  installed. Differential checks cover available domains only; unavailable tools are recorded as
+  skipped. Real local probes used authorized ASUS 317 and RAX40 read-only; ASUS 303 and OpenWrt
+  23.05.5 were unavailable locally and no download was attempted. Bounded node cap results are
+  not global absence claims.
+- **Localization/GUI:** new QML workspace and parser/report strings are included in the Romanian
+  catalog with placeholder/newline checks; new technical strings added in 1.1.0-dev include
+  English fallback/machine-assisted text and have not had native-speaker review. Offscreen Qt
+  tests do not constitute physical desktop, screen-reader, multi-monitor or real-HiDPI acceptance.
+
 ## 1.0.0-rc.3 limitations (current)
 
 - **Release status:** `1.0.0-rc.3`, not final public 1.0.0. No project license, production

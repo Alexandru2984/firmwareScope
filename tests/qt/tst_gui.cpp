@@ -181,7 +181,7 @@ private slots:
 
     void qmlNavigatesEmptyPages()
     {
-        const QStringList pages = {"overview", "explorer", "embedded", "hex", "compare", "executables", "disassembly", "acpi",
+        const QStringList pages = {"overview", "explorer", "embedded", "layout", "hex", "compare", "executables", "disassembly", "acpi",
                                    "graph", "entropy", "strings", "security", "securityinventory", "components", "knowledge", "reports", "ghidra", "assistant", "settings"};
         for (const QString &p : pages) {
             gQmlWarnings.clear();
@@ -1887,6 +1887,43 @@ private slots:
         QVERIFY(!app_->onboardingRequired());
         app_->setCurrentPage(QStringLiteral("settings"));
         checkQml("settings final");
+    }
+
+    void embeddedResearchWorkspaceEmptyAndWithFixture()
+    {
+        const QString sfPath = QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QStringLiteral("/embedded/fixture.sqfs");
+        QVERIFY(test::writeFile(temp_->filePath(QStringLiteral("layout-gui.sqfs")), [&]() {
+            QFile f(sfPath);
+            if (!f.open(QIODevice::ReadOnly))
+                return QByteArray();
+            return f.readAll();
+        }()));
+        const QString path = temp_->filePath(QStringLiteral("layout-gui.sqfs"));
+        gQmlWarnings.clear();
+        const int before = app_->imageCount();
+        QVERIFY(app_->openImagePath(path));
+        QTRY_VERIFY_WITH_TIMEOUT(app_->imageCount() == before + 1 && app_->activeDocument() != nullptr, 10000);
+        ImageDocument *doc = app_->activeDocument();
+        QVERIFY(doc != nullptr);
+        QVERIFY(doc->path_ == path || doc->name_ == QStringLiteral("layout-gui.sqfs"));
+        app_->setCurrentPage(QStringLiteral("layout"));
+        QTRY_VERIFY_WITH_TIMEOUT(doc->researchState_ == QStringLiteral("done") && app_->researchWorkspaceInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done"), 20000);
+        QVERIFY(app_->researchWorkspaceInfo().value(QStringLiteral("artifactCount")).toInt() >= 5);
+        QVERIFY(app_->researchWorkspaceInfo().value(QStringLiteral("rangeCount")).toInt() >= 1);
+        QVERIFY(app_->researchArtifactModel()->rowCount() >= 5);
+        QVERIFY(app_->researchRangeModel()->rowCount() >= 1);
+        auto *execModel = qobject_cast<RecordListModel *>(app_->researchExecutableModel());
+        QVERIFY(execModel != nullptr);
+        QVERIFY(execModel->rowCount() >= 1);
+        QVERIFY(execModel->recordAt(0).value(QStringLiteral("arch")).toString().contains(QStringLiteral("x86")));
+        checkQml("layout research workspace with SquashFS fixture");
+        // Click tabs in the rendered page by setting activeTab through the root object if present.
+        QQuickWindow *win = qobject_cast<QQuickWindow *>(engine_->rootObjects().first());
+        QVERIFY(win != nullptr);
+        app_->navigateEmbeddedNodeToHex(0);
+        app_->setCurrentPage(QStringLiteral("embedded"));
+        QTRY_VERIFY_WITH_TIMEOUT(doc->embeddedState_ == QStringLiteral("done") || doc->embeddedState_ == QStringLiteral("failed"), 20000);
+        checkQml("embedded tree still works after research workspace");
     }
 
     void cleanupTestCase()

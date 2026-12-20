@@ -1,5 +1,7 @@
 #include "reporting/Reporting.h"
 
+#include "formats/EmbeddedResearch.h"
+
 #include "core/Guid.h"
 #include "comparison/SemanticCompare.h"
 #include "core/Version.h"
@@ -622,6 +624,12 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
     };
     for (const char *l : limitations)
         limits.append(tr(l));
+    if (input.embeddedResearch && input.embeddedResearch->ok) {
+        QJsonObject research = embeddedResearchToJson(*input.embeddedResearch, false, true, false);
+        research.insert(QStringLiteral("reportIntegration"),
+                        tr("Additive embedded research summary (artifacts and boot-chain evidence classes remain separate from byte/range provenance)."));
+        root.insert(QStringLiteral("embeddedResearch"), research);
+    }
     root.insert(QStringLiteral("limitations"), limits);
     return root;
 }
@@ -1023,6 +1031,37 @@ QString renderHtml(const QJsonObject &root)
         b += QStringLiteral("<h2>Semantic comparison</h2><p class=\"callout\">") + esc(sc.value(QStringLiteral("summary")).toString()) + QStringLiteral("</p>");
         b += QStringLiteral("<p class=\"meta\">") + esc(sc.value(QStringLiteral("limits")).toString()) + QStringLiteral("</p>");
     }
+    if (root.contains(QStringLiteral("embeddedResearch"))) {
+        const QJsonObject er = root.value(QStringLiteral("embeddedResearch")).toObject();
+        b += QStringLiteral("<h2>Embedded layout, device-tree and boot-chain research</h2>");
+        b += QStringLiteral("<p class=\"callout\">") + esc(er.value(QStringLiteral("summary")).toString()) + QStringLiteral(" Static declarations, observations and inferred references are distinct; boot behavior is not established.</p>");
+        QList<QStringList> rows;
+        const QJsonArray comps = er.value(QStringLiteral("bootComponents")).toArray();
+        int shown = 0;
+        for (const QJsonValue &v : comps) {
+            if (++shown > 80)
+                break;
+            const QJsonObject o = v.toObject();
+            rows.push_back({esc(o.value(QStringLiteral("kind")).toString()), esc(o.value(QStringLiteral("name")).toString()),
+                            esc(o.value(QStringLiteral("evidence")).toString()), esc(o.value(QStringLiteral("architecture")).toString()),
+                            esc(o.value(QStringLiteral("sha256")).toString().left(24))});
+        }
+        if (!rows.isEmpty())
+            b += htmlTable({tr("Boot component"), tr("Name"), tr("Evidence"), tr("Architecture"), tr("SHA-256 prefix")}, rows);
+        QList<QStringList> rrows;
+        const QJsonArray rels = er.value(QStringLiteral("bootRelationships")).toArray();
+        shown = 0;
+        for (const QJsonValue &v : rels) {
+            if (++shown > 120)
+                break;
+            const QJsonObject o = v.toObject();
+            rrows.push_back({esc(o.value(QStringLiteral("fromId")).toString()), esc(o.value(QStringLiteral("kind")).toString()),
+                             esc(o.value(QStringLiteral("toId")).toString()), esc(o.value(QStringLiteral("evidence")).toString()),
+                             esc(o.value(QStringLiteral("explanation")).toString().left(180))});
+        }
+        if (!rrows.isEmpty())
+            b += htmlTable({tr("From"), tr("Relationship"), tr("To"), tr("Evidence"), tr("Explanation")}, rrows);
+    }
     b += QStringLiteral("<h2>Limitations</h2><ul class=\"limits\">");
     for (const QJsonValue &v : root.value(QStringLiteral("limitations")).toArray())
         b += QStringLiteral("<li>") + esc(v.toString()) + QStringLiteral("</li>");
@@ -1269,6 +1308,26 @@ std::vector<TextLine> buildTextLines(const ReportInput &input, const ReportOptio
     const QJsonObject json = buildJson(input, options);
     for (const QJsonValue &v : json.value(QStringLiteral("limitations")).toArray())
         lines.push_back({QStringLiteral("- ") + v.toString(), 0});
+    if (input.embeddedResearch && input.embeddedResearch->ok) {
+        const EmbeddedResearchResult &r = *input.embeddedResearch;
+        addHeading(lines, tr("Embedded layout, device-tree and boot-chain research"));
+        addKv(lines, tr("Format"), r.formatKey);
+        addKv(lines, tr("Artifacts / ranges / device trees"), QStringLiteral("%1 / %2 / %3").arg(r.artifacts.size()).arg(r.addressRanges.size()).arg(r.deviceTrees.size()));
+        addKv(lines, tr("Boot components / relationships / topology edges"), QStringLiteral("%1 / %2 / %3").arg(r.bootComponents.size()).arg(r.bootRelationships.size()).arg(r.topologyEdges.size()));
+        lines.push_back({tr("Evidence classes distinguish declared metadata, observed byte structure, inferred references and unknown/unresolved links; static metadata does not prove runtime boot behavior."), 3});
+        int shown = 0;
+        for (const BootComponent &c : r.bootComponents) {
+            if (++shown > 60)
+                break;
+            lines.push_back({QStringLiteral("[%1/%2] %3 %4").arg(researchEvidenceKey(c.evidence), c.kind, c.id, c.name), 0});
+        }
+        shown = 0;
+        for (const BootRelationship &rel : r.bootRelationships) {
+            if (++shown > 80)
+                break;
+            lines.push_back({QStringLiteral("  %1 --%2[%3]--> %4").arg(rel.fromId, rel.kind, researchEvidenceKey(rel.evidence), rel.resolved ? rel.toId : QStringLiteral("unresolved:%1").arg(rel.targetName)), 0});
+        }
+    }
     return lines;
 }
 
@@ -1609,6 +1668,35 @@ QByteArray renderReportCsv(const ReportInput &input, const ReportOptions &option
         add(QStringLiteral("statistics"), QStringLiteral("bytes"), QStringLiteral("erasedBytes"), QString::number(s.erasedBytes));
         add(QStringLiteral("statistics"), QStringLiteral("duplicates"), QStringLiteral("blockSize"), QString::number(s.duplicateBlockSize));
         add(QStringLiteral("statistics"), QStringLiteral("duplicates"), QStringLiteral("groupCount"), QString::number(s.duplicateGroups));
+    }
+    if (input.embeddedResearch && input.embeddedResearch->ok) {
+        const EmbeddedResearchResult &r = *input.embeddedResearch;
+        add(QStringLiteral("embedded-research"), QStringLiteral("summary"), QStringLiteral("formatKey"), r.formatKey);
+        add(QStringLiteral("embedded-research"), QStringLiteral("summary"), QStringLiteral("artifacts"), QString::number(r.artifacts.size()));
+        add(QStringLiteral("embedded-research"), QStringLiteral("summary"), QStringLiteral("addressRanges"), QString::number(r.addressRanges.size()));
+        add(QStringLiteral("embedded-research"), QStringLiteral("summary"), QStringLiteral("deviceTrees"), QString::number(r.deviceTrees.size()));
+        add(QStringLiteral("embedded-research"), QStringLiteral("summary"), QStringLiteral("bootComponents"), QString::number(r.bootComponents.size()));
+        add(QStringLiteral("embedded-research"), QStringLiteral("summary"), QStringLiteral("bootRelationships"), QString::number(r.bootRelationships.size()));
+        int shown = 0;
+        for (const BootComponent &c : r.bootComponents) {
+            if (++shown > 120)
+                break;
+            add(QStringLiteral("boot-component"), c.id, QStringLiteral("kind"), c.kind);
+            add(QStringLiteral("boot-component"), c.id, QStringLiteral("name"), c.name);
+            add(QStringLiteral("boot-component"), c.id, QStringLiteral("evidence"), researchEvidenceKey(c.evidence));
+            add(QStringLiteral("boot-component"), c.id, QStringLiteral("architecture"), c.architecture);
+            add(QStringLiteral("boot-component"), c.id, QStringLiteral("limitations"), c.limitations.join(QStringLiteral(" | ")));
+        }
+        shown = 0;
+        for (const BootRelationship &rel : r.bootRelationships) {
+            if (++shown > 200)
+                break;
+            add(QStringLiteral("boot-relationship"), rel.id, QStringLiteral("from"), rel.fromId);
+            add(QStringLiteral("boot-relationship"), rel.id, QStringLiteral("kind"), rel.kind);
+            add(QStringLiteral("boot-relationship"), rel.id, QStringLiteral("to"), rel.resolved ? rel.toId : QStringLiteral("unresolved:%1").arg(rel.targetName));
+            add(QStringLiteral("boot-relationship"), rel.id, QStringLiteral("evidence"), researchEvidenceKey(rel.evidence));
+            add(QStringLiteral("boot-relationship"), rel.id, QStringLiteral("explanation"), rel.explanation);
+        }
     }
     if (input.rawCompare) {
         const auto &c = *input.rawCompare;

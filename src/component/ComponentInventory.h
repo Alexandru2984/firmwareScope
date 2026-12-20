@@ -4,6 +4,7 @@
 #include "acpi/Aml.h"
 #include "analysis/Analysis.h"
 #include "core/Cancellation.h"
+#include "core/Version.h"
 #include "executables/Executable.h"
 #include "firmware/FirmwareParser.h"
 #include "formats/EmbeddedFirmware.h"
@@ -94,7 +95,7 @@ struct ComponentInventoryOptions {
 
 struct SbomOptions {
     QString timestamp; // empty = SOURCE_DATE_EPOCH or current UTC
-    QString toolVersion = QStringLiteral("1.0.0-rc.3");
+    QString toolVersion = QString::fromLatin1(kAppVersion);
     bool includeReferences = true;
     bool includeUnknown = true;
 };
