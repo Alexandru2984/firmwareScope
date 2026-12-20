@@ -1,10 +1,10 @@
-# Dependency and Supply-Chain Inventory (1.0.0-rc.2)
+# Dependency and Supply-Chain Inventory (1.0.0-rc.3)
 
-## 1.0.0-rc.2 dependency and advisory review status
+## 1.0.0-rc.3 dependency and advisory review status
 
 - The direct-dependency manifest is unchanged (17 direct components; no new mandatory runtime or
   bundled third-party component). `docs/dependency-inventory.cdx.json` was regenerated for
-  version `1.0.0-rc.2`; the self-test passes.
+  version `1.0.0-rc.3` (without host-specific ldd paths); the self-test passes.
 - Verified build/runtime configurations: host Ubuntu 26.04 with Qt 6.10.2 and CI/Ubuntu 24.04
   with Qt 6.4.2. The distribution package is built and smoke-tested against Ubuntu 24.04 system
   packages (`qt6` 6.4.2 runtime/QML, Capstone 5, liblzma 5, zlib, OpenSSL 3, zstd). No host
@@ -15,9 +15,20 @@
   manifest/SBOM are factual local observations; owners should run their distribution's security
   update/advisory tooling before redistribution. A missing advisory source is not evidence that a
   component is unaffected.
-- Optional external tools (Ghidra/JDK/ACPICA iasl/QEMU/OVMF/EDK II/MinGW/Ollama) remain
-  unbundled, user-supplied executables with external licenses; the QC environment used local
-  Snap Ghidra 12.2 (bundled JDK 25), extracted ACPICA iasl 20251212 and system QEMU/OVMF.
+- Optional external tools (HardwareScope 0.10.0 pinned artifact, Ghidra/JDK/ACPICA iasl/QEMU/OVMF/
+  EDK II/MinGW/Ollama) remain unbundled, user-supplied executables with external licenses.
+
+## 1.0.0-rc.2 dependency and advisory review status (historical)
+
+- The direct-dependency manifest was unchanged (17 direct components; no new mandatory runtime or
+  bundled third-party component). `docs/dependency-inventory.cdx.json` was regenerated for
+  version `1.0.0-rc.2`; the self-test passed.
+- Verified build/runtime configurations: host Ubuntu 26.04 with Qt 6.10.2 and CI/Ubuntu 24.04
+  with Qt 6.4.2. The distribution package is built and smoke-tested against Ubuntu 24.04 system
+  packages (`qt6` 6.4.2 runtime/QML, Capstone 5, liblzma 5, zlib, OpenSSL 3, zstd). No host
+  package was upgraded, installed or removed for qualification.
+- **Security advisory investigation (local/offline limitation):** no advisory feed was available;
+  no vulnerability claim was made. Optional external tools were unbundled/user-supplied.
 
 ## Methodology
 

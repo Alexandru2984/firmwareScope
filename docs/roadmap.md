@@ -1,5 +1,26 @@
 # Roadmap
 
+## 1.0.0-rc.3 delivered / remaining external gates
+
+Delivered in 1.0.0-rc.3 on verified rc.2 (`c14c9c3` code baseline): audited C++/Rust Exchange v1
+canonical JSON and documented/implemented `firmwarescope.exchange.canonical-json.v1` with 80
+shared golden vectors and 32 document cases; separate source/raw/historical digests and alias
+dedupe; formal deterministic legacy conversion preserving original source and rejecting malformed
+input; strict telemetry unit/metric validation and exact handoff for HardwareScope 0.10.0 defects;
+expanded real bidirectional category acceptance and pinned immutable handoff; case-bundle
+canonical observation identity/redaction/mismatch safeguards; reviewed all 69 rc.2 screenshots and
+fixed demonstrated Research/Security/Laboratory clipping; repeated paced endurance/resource,
+migration, fault, packaging/reproducibility and Qt 6.4 stress verification.
+
+Remaining gates (not implementation-only): owner project license selection, production signing
+key and public distribution authorization; native Romanian linguistic review; physical desktop/
+keyboard/screen-reader/multi-monitor/HiDPI acceptance; coordinated HardwareScope Rust adoption of
+canonical parsing/formatting, formal legacy conversion, telemetry exporter/validator fixes, and
+corrected external artifact for live telemetry acceptance. Optional future work: full OVMF Secure
+Boot/TPM harness, KVM/other architecture/QEMU version support, additional package formats/platforms,
+real `llama-server`, cross-host campaign/reproducibility studies, multi-day endurance. None is
+claimed now.
+
 ## 1.0.0-rc.2 delivered / remaining external gates
 
 Delivered in 1.0.0-rc.2 on verified rc.1 (`f254af0`): demonstrated Qt 6.4.2 Release offscreen GUI SIGSEGV root cause and fix + focused lifecycle/selection stress regressions; QML usability/layout fixes from actual offscreen screenshots at multiple viewports/scales; real bidirectional HardwareScope 0.10.0 metadata acceptance (platform/benchmark → FirmwareScope; FirmwareScope virtual-lab → HardwareScope; 15/15 fixture parity; negative no-partial-row checks) with two contract disagreements recorded and HardwareScope telemetry external defect documented; FirmwareScope empty-firmware-digest import defect fixed; configurable endurance profiles with resource trajectories and optional sequential real QEMU/Ghidra acceptance; fault-injection qualification including simulated storage limits; populated historical project/corpus migration + newer-schema rejection tests; separate executable and archive reproducibility verification; owner acceptance kit; unreviewed prioritized Romanian review CSV; updated dependency BOM/docs/packaging.

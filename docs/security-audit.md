@@ -1,5 +1,33 @@
 # 1.0.0-rc.1/1.0.0-rc.2 Security, Reliability and Concurrency Audit
 
+## 1.0.0-rc.3 audit additions
+
+1. **Strict exchange parser/canonicalizer review:** `ExchangeCanonical.cpp` enforces 16 MiB,
+   32-depth, 60,000-node, 64 KiB string, 2,048-field and 16,384-entry limits; rejects UTF-8 BOM,
+   invalid UTF-8, unpaired surrogates, non-finite/overflow/underflow numbers; preserves exact
+   signed/unsigned integers; last-wins duplicate keys matches both parsers; keys sorted by UTF-8
+   bytes; finite binary64 shortest round-trip formatting. Fuzz and 80 golden vectors cover it.
+2. **Legacy conversion hardening:** strict required fields/types (malformed input rejected, no
+   defaulted timestamps/versions/experiment ids); bounded converted size; original source kept in
+   `payload.legacySource`; source canonical/raw digests kept separate from converted digest.
+3. **Case bundle canonical pair integrity:** import rejects non-canonical or mismatched
+   `documentCanonical`/`document` pairs before starting a transaction; redaction only exempts the
+   exact governed `observations[].documentCanonical` path, not lookalike keys; redaction digest
+   write-back/reference updates are transactional and verified by tests.
+4. **Telemetry validation tightening:** metric names must be unique contract tokens, metrics
+   ≤128, per-metric unit non-empty 1–32 chars, `payload.units` entries non-empty 1–32 chars;
+   units remain open opaque labels with no implicit conversion.
+5. **External contract differential retained honestly:** pinned HardwareScope 0.10.0 contains
+   Rust parser/validator/legacy/telemetry defects documented in
+   `docs/hardwarescope-contract-handoff-rc3.md`; FirmwareScope validation was not weakened and
+   invalid external telemetry output was not imported. Shared vectors and the conformance harness
+   make these external mismatches reproducible.
+6. **QML narrow-width fixes** driven by rc.2 screenshot review (Research, Security, Lab) preserve
+   the Qt 6.4.2 layout hardening; Qt 6.4.2 container stress and warning gate passed.
+7. **Dependency/version/package:** no new runtime dependency; version/branch BOM updated to
+   `1.0.0-rc.3`; reproducible executables/archive and extracted package smoke verified; no
+   production keys, license selection or public upload.
+
 ## 1.0.0-rc.2 audit additions
 
 1. **Intermittent Qt 6.4 Release offscreen GUI SIGSEGV investigated and fixed (root cause demonstrated):** reproduced in an Ubuntu 24.04 Qt 6.4.2 Release container (`18/400` targeted runs; `8–13/100` full suite runs) and diagnosed from cores with Qt debug symbols to `QGridLayoutEngine`/`QQuickGridLayoutItem::stretchFactor`/`QQuickLayout::effectiveSizePolicy_helper`/`QMetaObject::cast` on a stale item owned by the Ghidra detail-tab layout. Dynamic `Repeater` model arrays embedding changing values (`page.detail.instructionCount`, etc.) inside `QtQuick.Layouts` recreated delegates during pending polish. Fixed by constant repeater models/delegate-computed values or plain positioners across Ghidra/Main/Inspector/Compare/Overview/Entropy/Security/Acpi/Executables/Lab/Settings QML; added two-function alternating detail-selection stress and cancellation/close-during-batch/reopen lifecycle GUI tests. Same Qt 6.4.2 environment after fix: 1000/1000 targeted and 100/100 full-suite runs clean with QML warning gate. The third-party Qt 6.4 layout weakness itself is not patched upstream.

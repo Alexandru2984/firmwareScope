@@ -1,5 +1,19 @@
 # Evidence Integrity, Signatures, Redaction and Portable Case Bundles (0.9.0)
 
+## 1.0.0-rc.3 verification status
+
+- Evidence manifests/case bundles/signatures continue to use the historical canonical
+  `canonicalJson` profile (Qt UTF-16 key order), unchanged for verification compatibility.
+- Case bundles now carry governed `observations[].documentCanonical` bytes using
+  `firmwarescope.exchange.canonical-json.v1`; redaction canonicalizes embedded exchange documents
+  only under the exact bundle path, regenerates the canonical digest and updates linked evidence/
+  case observation digests transactionally, while import rejects mismatched `document` /
+  `documentCanonical` pairs. Regression tests cover redaction-adjusted identity, mismatch refusal,
+  and lookalike keys outside the governed path.
+- Historical rc.1/rc.2 observation rows keyed by the prior Qt digest still deduplicate through
+  `priorQtCanonicalSha256` without rewriting stored rows; new canonical digests are stored for new
+  imports. See `docs/exchange-canonicalization.md`, `docs/qualification-rc3.md`.
+
 ## 1.0.0-rc.2 verification status
 
 Evidence/signature/redaction schemas are unchanged (project schema 4, corpus schema 3, portable metadata-only case bundles v2). rc.2 fault-injection qualification re-verified tampered backup/bundle rejection, no-clobber export/restore, secret-settings refusal, missing/corrupt source inspection and transient write-limit failures with no partial published manifest/artifact; unit migration tests cover populated historical project/corpus backup+restore with migration only on restored copies and newer-schema rejection. Real HardwareScope metadata acceptance verified provenance/redaction preservation for metadata-only observations without claiming signature trust or factual accuracy. No production keys exist in the repository. See `docs/fault-injection-rc2.md`.

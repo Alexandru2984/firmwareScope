@@ -1,5 +1,13 @@
 # Local AI Assistant
 
+## 1.0.0-rc.3 status
+
+Assistant implementation, datasets (`benign-v4`, `corpus-v1`, `laboratory-v1`,
+`investigation-v1`) and loopback-only/no-execution boundaries are unchanged. The local live
+loopback evaluation was re-run for rc.3 where Ollama was available and is recorded in
+`docs/qualification-rc3.md`; no AI runtime/model/credential is bundled. `llama-server` remains
+absent/mock-only. Deterministic citation/phrase rubrics are not semantic entailment.
+
 ## 1.0.0-rc.2 status
 
 The assistant remains optional, explicit, loopback-only and non-executing; no AI runtime, credential or model is bundled and no code/network boundary changed in rc.2. Existing deterministic datasets/rubrics are preserved; optional local Ollama evaluation is re-run only when the local loopback server/model is available and recorded in `docs/checkpoint.md` (otherwise reported Not run, never invented). `llama-server` remains absent/mock-only unless locally supplied by the user.

@@ -57,9 +57,11 @@ Item {
 
         Panel {
             Layout.fillWidth: true
-            implicitHeight: 62
+            implicitHeight: securityTop.implicitHeight + 28
             ColumnLayout {
-                anchors.fill: parent; spacing: 7
+                id: securityTop
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                spacing: 7
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     TextField {
@@ -77,7 +79,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: qsTr("Confirmed structural errors, parser limitations, heuristic observations and signature-status notes are distinct. High entropy alone is never called encryption; a certificate table is never called a verified signature.")
-                    color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap; elide: Text.ElideRight
+                    color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
                 }
             }
         }

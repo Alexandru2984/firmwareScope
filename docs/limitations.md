@@ -1,5 +1,36 @@
 # Known Limitations and Non-Goals
 
+## 1.0.0-rc.3 limitations (current)
+
+- **Release status:** `1.0.0-rc.3`, not final public 1.0.0. No project license, production
+  signing key, public package publication or distribution authorization exists. Native Romanian
+  review, physical desktop/keyboard/screen-reader/multi-monitor/HiDPI acceptance and coordinated
+  HardwareScope Rust fixes remain owner/external gates.
+- **HardwareScope external differential:** the pinned HardwareScope 0.10.0 artifact still has
+  Rust mismatches for exact binary64 decimal parsing (`serde_json` without `float_roundtrip`),
+  underflow rejection, malformed legacy acceptance, telemetry metric name/uniqueness/count
+  validation, older legacy conversion payload shape, and its live telemetry export fails its own
+  validator on this host (empty units, >128 metrics, non-token names). FirmwareScope rejects those
+  invalid inputs and validates its documented conversion output identically in both
+  implementations, but the external defects remain. ACPI/SMBIOS live HardwareScope export was
+  permission-restricted/denied to the unprivileged collector on this host and was exercised only
+  with contract fixtures. See `docs/hardwarescope-contract-handoff-rc3.md`.
+- **Canonicalization boundary:** `canonicalJson` remains the historical evidence/signature profile;
+  exchange identity uses the clarified `firmwarescope.exchange.canonical-json.v1`. Historical
+  stored observation rows are found through `priorQtCanonicalSha256`; changing v1 semantics
+  further requires a new profile/contract coordination.
+- **Legacy conversion:** malformed legacy inputs are rejected rather than defaulted; conversion
+  preserves the complete original source and does not invent `state`. Unknown future fields
+  remain inside `payload.legacySource`; semantic equivalence with other converters is not claimed.
+- **Telemetry units:** open opaque labels, no automatic unit conversion. Unrecognized units are
+  accepted if bounded non-empty strings; this is not validation of physical correctness.
+- **Endurance/fault/screenshots/AI/real tools:** measured on a single host with bounded synthetic
+  workloads; offscreen screenshots are not physical desktop/screen-reader acceptance; Romanian
+  review CSV remains machine-assisted/unreviewed; local AI rubrics are heuristic; external tools
+  and vendor images are read-only local inputs never committed. Earlier rc.2/0.9/0.8 boundaries
+  for workspace backup, search, templates, laboratory isolation, physical hardware and Linux
+  x86_64 support remain in effect.
+
 ## 1.0.0-rc.2 limitations (current)
 
 - **Release status**: `1.0.0-rc.2`, not final public 1.0.0. No project license, production signing key, public package publication or distribution authorization exists. Native Romanian review, physical desktop/accessibility/HiDPI/multi-monitor acceptance and coordinated contract clarification of the two HardwareScope v1 ambiguities remain owner/external gates. See `docs/release-readiness.md`, `docs/qualification-rc2.md`, `docs/crash-investigation-rc2.md`, `docs/hardwarescope-integration-rc2.md`.

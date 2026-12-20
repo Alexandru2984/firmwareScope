@@ -582,6 +582,14 @@ TEST_CASE("redaction is deterministic, previews never contain original values an
     const RedactionResult rr3 = applyRedaction(embedded, conservative);
     REQUIRE(rr3.document.value(QStringLiteral("text")).toString() == QStringLiteral("[REDACTED:mac_address]"));
     REQUIRE(rr3.document.value(QStringLiteral("value")).toString() == QStringLiteral("[REDACTED:filesystem_path]"));
+    // Only the bundle's governed observations[].documentCanonical field is exempted from text
+    // scanning; a lookalike key elsewhere must still be redacted.
+    const QJsonObject lookalike{{QStringLiteral("documentCanonical"), QStringLiteral("/home/alice/secret")}};
+    const RedactionResult rr4 = applyRedaction(lookalike, conservative);
+    REQUIRE(rr4.document.value(QStringLiteral("documentCanonical")).toString() == QStringLiteral("[REDACTED:filesystem_path]"));
+    const QJsonObject governed{{QStringLiteral("observations"), QJsonArray{QJsonObject{{QStringLiteral("documentCanonical"), QStringLiteral("{\"a\":1}")}}}}};
+    const RedactionResult rr5 = applyRedaction(governed, conservative);
+    REQUIRE(rr5.document.value(QStringLiteral("observations")).toArray().at(0).toObject().value(QStringLiteral("documentCanonical")).toString() == QStringLiteral("{\"a\":1}"));
 }
 
 TEST_CASE("corpus schema v1/v2 migrates additively to v3 and observation imports deduplicate", "[forensics][corpus]")
@@ -688,6 +696,51 @@ TEST_CASE("corpus schema v1/v2 migrates additively to v3 and observation imports
     REQUIRE(migrated.schemaVersion() == 3);
     REQUIRE(migrated.integrityCheck(&err));
     migrated.close();
+}
+
+TEST_CASE("historical Qt canonical observation digest aliases deduplicate without rewriting stored rows", "[forensics][corpus][interop]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const QString dir = temp.filePath(QStringLiteral("corpus"));
+    QString err;
+    CorpusIndex corpus;
+    REQUIRE(corpus.createNew(dir, &err));
+    const QByteArray bytes = readFixture(QStringLiteral("conformance/documents/valid_numeric_boundaries.json"));
+    const ExchangeDocument doc = parseExchangeDocument(bytes);
+    REQUIRE(doc.ok);
+    REQUIRE(doc.priorQtCanonicalSha256.size() == 64);
+    REQUIRE(doc.canonicalSha256.size() == 64);
+    REQUIRE(doc.priorQtCanonicalSha256 != doc.canonicalSha256);
+    bool inserted = false;
+    REQUIRE(corpus.importObservationBytes(bytes, &inserted, &err));
+    REQUIRE(inserted);
+    REQUIRE(corpus.observations({}, {}, {}, 50, 0, &err).size() == 1);
+    // Simulate an rc.1/rc.2 row keyed by the historical Qt canonical JSON profile.
+    corpus.close();
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("historical-alias-test"));
+        db.setDatabaseName(dir + QStringLiteral("/corpus.sqlite"));
+        REQUIRE(db.open());
+        QSqlQuery q(db);
+        q.prepare(QStringLiteral("UPDATE hardware_observations SET sha256 = ? WHERE sha256 = ?"));
+        q.addBindValue(doc.priorQtCanonicalSha256);
+        q.addBindValue(doc.canonicalSha256);
+        REQUIRE(q.exec());
+        db.close();
+        QSqlDatabase::removeDatabase(QStringLiteral("historical-alias-test"));
+    }
+    REQUIRE(corpus.open(dir, &err));
+    REQUIRE(corpus.integrityCheck(&err));
+    inserted = true;
+    REQUIRE(corpus.importObservationBytes(bytes, &inserted, &err));
+    REQUIRE_FALSE(inserted);
+    const QVector<CorpusObservationRecord> stored = corpus.observations({}, {}, {}, 50, 0, &err);
+    REQUIRE(stored.size() == 1);
+    REQUIRE(stored.first().sha256 == doc.priorQtCanonicalSha256);
+    REQUIRE(corpus.importObservationBytes(bytes, nullptr, &err));
+    REQUIRE(corpus.observations({}, {}, {}, 50, 0, &err).size() == 1);
+    corpus.close();
 }
 
 TEST_CASE("investigation cases persist evidence, hypotheses, findings and traceable availability", "[forensics][case]")
@@ -991,6 +1044,84 @@ TEST_CASE("portable case bundles apply redaction before manifest/signature, dete
     corpus.close();
     clean.close();
     corrupt.close();
+}
+
+TEST_CASE("case bundle canonical observation identity tracks redaction and rejects mismatched pairs", "[forensics][bundle][interop]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    QString err;
+    CorpusIndex corpus;
+    REQUIRE(corpus.createNew(temp.filePath(QStringLiteral("corpus")), &err));
+    const QByteArray observationBytes = readFixture(QStringLiteral("hardware_observation.json"));
+    const ExchangeDocument original = parseExchangeDocument(observationBytes);
+    REQUIRE(original.ok);
+    REQUIRE(corpus.importObservationBytes(observationBytes, nullptr, &err));
+    REQUIRE(corpus.addInvestigationCase(makeCase(QStringLiteral("case-canonical"), QStringLiteral("Canonical redaction case")), &err));
+    CaseEvidenceRecord ev = makeEvidence(QStringLiteral("ev-obs"), QStringLiteral("case-canonical"), QStringLiteral("synthetic_fixture"),
+                                         original.canonicalSha256, QStringLiteral("Observation evidence"));
+    REQUIRE(corpus.addCaseEvidence(ev, &err));
+
+    CaseBundleExportOptions opts;
+    opts.title = QStringLiteral("Canonical observation bundle");
+    opts.exportedAt = QStringLiteral("2026-12-19T00:00:10.000Z");
+    opts.applyRedaction = true;
+    opts.redactionPolicy.redactHostnames = true;
+    QByteArray bundleBytes;
+    CaseBundleVerification verification;
+    REQUIRE(exportCaseBundle(corpus, QStringLiteral("case-canonical"), opts, bundleBytes, verification, &err));
+    REQUIRE(verification.ok);
+    REQUIRE_FALSE(bundleBytes.contains("lab-node-07"));
+    REQUIRE(bundleBytes.contains("[REDACTED:hostname]"));
+    const QJsonObject root = QJsonDocument::fromJson(bundleBytes).object();
+    const QJsonObject obs = root.value(QStringLiteral("observations")).toArray().at(0).toObject();
+    const QString canonical = obs.value(QStringLiteral("documentCanonical")).toString();
+    const QByteArray expectedCanonical = canonicalExchangeJson(QJsonDocument(obs.value(QStringLiteral("document")).toObject()).toJson(QJsonDocument::Compact));
+    REQUIRE_FALSE(expectedCanonical.isEmpty());
+    REQUIRE(canonical.toUtf8() == expectedCanonical);
+    const QString redactedSha = sha(expectedCanonical);
+    REQUIRE(redactedSha != original.canonicalSha256);
+    REQUIRE(obs.value(QStringLiteral("sha256")).toString() == redactedSha);
+    REQUIRE(obs.value(QStringLiteral("digestAdjustedForRedaction")).toBool());
+    const ExchangeDocument redacted = parseExchangeDocument(expectedCanonical);
+    REQUIRE(redacted.ok);
+    REQUIRE(redacted.canonicalSha256 == redactedSha);
+    REQUIRE(redacted.payload.value(QStringLiteral("identity")).toObject().value(QStringLiteral("hostname")).toString() == QStringLiteral("[REDACTED:hostname]"));
+    const QJsonObject evidence = root.value(QStringLiteral("evidence")).toArray().at(0).toObject();
+    REQUIRE(evidence.value(QStringLiteral("sha256")).toString() == redactedSha);
+    REQUIRE(evidence.value(QStringLiteral("sourceRef")).toString() == QStringLiteral("observation:") + redactedSha);
+
+    CorpusIndex imported;
+    REQUIRE(imported.createNew(temp.filePath(QStringLiteral("imported")), &err));
+    QJsonObject importedOut;
+    REQUIRE(importCaseBundle(imported, bundleBytes, {}, &importedOut, &err));
+    const QVector<CorpusObservationRecord> stored = imported.observations({}, {}, {}, 10, 0, &err);
+    REQUIRE(stored.size() == 1);
+    REQUIRE(stored.first().sha256 == redactedSha);
+    const auto storedEvidence = imported.caseEvidence(QStringLiteral("case-canonical"), &err);
+    REQUIRE(storedEvidence.size() == 1);
+    REQUIRE(storedEvidence.first().resolvedInCorpus);
+    REQUIRE(imported.integrityCheck(&err));
+    imported.close();
+
+    // A bundle whose document object diverges from documentCanonical is refused with no rows.
+    QJsonArray obsArray = root.value(QStringLiteral("observations")).toArray();
+    QJsonObject tamperedObs = obsArray.at(0).toObject();
+    QJsonObject tamperedDoc = tamperedObs.value(QStringLiteral("document")).toObject();
+    tamperedDoc.insert(QStringLiteral("documentId"), QStringLiteral("tampered-document-id"));
+    tamperedObs.insert(QStringLiteral("document"), tamperedDoc);
+    obsArray[0] = tamperedObs;
+    QJsonObject tamperedRoot = root;
+    tamperedRoot.insert(QStringLiteral("observations"), obsArray);
+    CorpusIndex rejected;
+    REQUIRE(rejected.createNew(temp.filePath(QStringLiteral("rejected")), &err));
+    QJsonObject rejectedOut;
+    REQUIRE_FALSE(rejected.importCaseBundleTransaction(tamperedRoot, QJsonObject{}, sha(canonicalJson(tamperedRoot)), &rejectedOut, &err));
+    REQUIRE(err.contains(QStringLiteral("canonical representation")));
+    REQUIRE(rejected.observations({}, {}, {}, 10, 0, &err).isEmpty());
+    REQUIRE(rejected.investigationCases({}, {}, 10, 0, &err).isEmpty());
+    rejected.close();
+    corpus.close();
 }
 
 TEST_CASE("firmware change impact groups observed changes without asserting behavior or vulnerability", "[forensics][impact]")
@@ -1340,4 +1471,150 @@ TEST_CASE("research graph integrates imported observations, investigation cases 
     }
     REQUIRE(foundUserDefined);
     corpus.close();
+}
+
+TEST_CASE("exchange canonical JSON v1 golden vectors match the documented profile", "[forensics][interop][conformance]")
+{
+    QFile file(fixtureDir() + QStringLiteral("conformance/canonical-json-v1-vectors.json"));
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QJsonObject document = QJsonDocument::fromJson(file.readAll()).object();
+    REQUIRE(document.value(QStringLiteral("schema")).toString() == QStringLiteral("firmwarescope.exchange.canonical-conformance.v1"));
+    REQUIRE(document.value(QStringLiteral("profile")).toString() == QStringLiteral("firmwarescope.exchange.canonical-json.v1"));
+    const QJsonArray vectors = document.value(QStringLiteral("vectors")).toArray();
+    REQUIRE(vectors.size() >= 75);
+    int acceptedCount = 0;
+    int rejectedCount = 0;
+    for (const QJsonValue &vv : vectors) {
+        const QJsonObject v = vv.toObject();
+        const QString id = v.value(QStringLiteral("id")).toString();
+        QByteArray input;
+        if (v.contains(QStringLiteral("inputBase64")))
+            input = QByteArray::fromBase64(v.value(QStringLiteral("inputBase64")).toString().toLatin1());
+        else
+            input = v.value(QStringLiteral("inputJson")).toString().toUtf8();
+        QString err;
+        const QByteArray canonical = canonicalExchangeJson(input, &err);
+        const bool expectedAccepted = v.value(QStringLiteral("expectedStatus")).toString() == QStringLiteral("accepted");
+        INFO(id.toStdString());
+        if (expectedAccepted) {
+            ++acceptedCount;
+            REQUIRE(err.isEmpty());
+            REQUIRE_FALSE(canonical.isEmpty());
+            REQUIRE(canonical == v.value(QStringLiteral("expectedCanonical")).toString().toUtf8());
+            const QString digest = QString::fromLatin1(QCryptographicHash::hash(canonical, QCryptographicHash::Sha256).toHex());
+            REQUIRE(digest == v.value(QStringLiteral("expectedCanonicalSha256")).toString());
+        } else {
+            ++rejectedCount;
+            REQUIRE_FALSE(err.isEmpty());
+            REQUIRE(canonical.isEmpty());
+        }
+    }
+    REQUIRE(acceptedCount >= 50);
+    REQUIRE(rejectedCount >= 20);
+}
+
+TEST_CASE("exchange conformance document cases validate with expected digests and rejection behavior", "[forensics][interop][conformance]")
+{
+    const QString manifestPath = fixtureDir() + QStringLiteral("conformance/exchange-document-cases.json");
+    QFile file(manifestPath);
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QJsonObject manifest = QJsonDocument::fromJson(file.readAll()).object();
+    REQUIRE(manifest.value(QStringLiteral("schema")).toString() == QStringLiteral("firmwarescope.exchange.conformance-cases.v1"));
+    const QJsonArray cases = manifest.value(QStringLiteral("cases")).toArray();
+    REQUIRE(cases.size() >= 25);
+    const QDir base = QFileInfo(manifestPath).dir();
+    for (const QJsonValue &cv : cases) {
+        const QJsonObject c = cv.toObject();
+        const QString id = c.value(QStringLiteral("id")).toString();
+        const QString path = base.filePath(c.value(QStringLiteral("file")).toString());
+        QFile docFile(path);
+        INFO(id.toStdString());
+        REQUIRE(docFile.open(QIODevice::ReadOnly));
+        const QByteArray bytes = docFile.readAll();
+        const ExchangeDocument doc = parseExchangeDocument(bytes);
+        const bool expectedValid = c.value(QStringLiteral("expectedValid")).toBool();
+        REQUIRE(doc.ok == expectedValid);
+        if (c.contains(QStringLiteral("expectedFromLegacySchema")))
+            REQUIRE(doc.fromLegacySchema == c.value(QStringLiteral("expectedFromLegacySchema")).toBool());
+        if (expectedValid) {
+            const QString expectedType = c.value(QStringLiteral("documentType")).toString();
+            if (!expectedType.isEmpty())
+                REQUIRE(doc.documentType == expectedType);
+            REQUIRE(doc.canonicalSha256 == c.value(QStringLiteral("expectedCanonicalSha256")).toString());
+            const QByteArray sourceCanonical = canonicalExchangeJson(bytes);
+            if (doc.fromLegacySchema) {
+                const QByteArray convertedCompact = QJsonDocument(doc.convertedDocument).toJson(QJsonDocument::Compact);
+                REQUIRE(doc.canonicalExchangeBytes == canonicalExchangeJson(convertedCompact));
+                REQUIRE(doc.sourceCanonicalSha256 ==
+                        QString::fromLatin1(QCryptographicHash::hash(sourceCanonical, QCryptographicHash::Sha256).toHex()));
+            } else {
+                REQUIRE(doc.canonicalExchangeBytes == sourceCanonical);
+            }
+            const QString expectedSource = c.value(QStringLiteral("expectedSourceCanonicalSha256")).toString();
+            if (!expectedSource.isEmpty())
+                REQUIRE(doc.sourceCanonicalSha256 == expectedSource);
+        } else {
+            for (const QJsonValue &code : c.value(QStringLiteral("expectedErrorCodes")).toArray()) {
+                bool found = false;
+                for (const ExchangeDiagnostic &d : doc.diagnostics)
+                    if (d.severity == QStringLiteral("error") && d.code == code.toString())
+                        found = true;
+                REQUIRE(found);
+            }
+        }
+    }
+}
+
+TEST_CASE("legacy hardware-scope observation conversion is deterministic and preserves source identity", "[forensics][interop][legacy]")
+{
+    const QByteArray input = readFixture(QStringLiteral("legacy_virtual_observation.json"));
+    const ExchangeDocument first = parseExchangeDocument(input);
+    const ExchangeDocument second = parseExchangeDocument(input);
+    REQUIRE(first.ok);
+    REQUIRE(second.ok);
+    REQUIRE(first.fromLegacySchema);
+    REQUIRE(first.documentType == QStringLiteral("virtual_laboratory_observation"));
+    REQUIRE(first.observationDomain == QStringLiteral("virtual_runtime_observation"));
+    REQUIRE(first.documentId == QStringLiteral("legacy-exp-legacy-synthetic"));
+    REQUIRE(first.createdAt == QStringLiteral("2026-12-19T00:00:00.000Z"));
+    REQUIRE(first.payload.value(QStringLiteral("state")).toString() == QStringLiteral("not_recorded"));
+    REQUIRE(first.payload.value(QStringLiteral("experimentId")).toString() == QStringLiteral("exp-legacy-synthetic"));
+    REQUIRE(first.payload.value(QStringLiteral("durationMs")).toInt() == 1234);
+    REQUIRE(first.payload.value(QStringLiteral("serialBytes")).toInt() == 512);
+    REQUIRE(first.payload.value(QStringLiteral("effectiveConfig")).toObject().value(QStringLiteral("machine")).toString() == QStringLiteral("q35"));
+    REQUIRE(first.payload.value(QStringLiteral("acpiTables")).toArray().size() == 1);
+    REQUIRE(first.payload.value(QStringLiteral("smbios")).toObject().value(QStringLiteral("entryFound")).toBool());
+    REQUIRE(first.payload.value(QStringLiteral("legacySource")).toObject().value(QStringLiteral("schema")).toString() ==
+            QStringLiteral("firmwarescope.lab.hardware-scope-observation.v1"));
+    REQUIRE(first.provenance.sourceKind == QStringLiteral("legacy_virtual_observation"));
+    REQUIRE(first.provenance.collectionMethod == QStringLiteral("legacy_virtual_observation_conversion"));
+    REQUIRE_FALSE(first.provenance.synthetic);
+    REQUIRE(first.provenance.legacySourceSchema == QStringLiteral("firmwarescope.lab.hardware-scope-observation.v1"));
+    REQUIRE(first.provenance.legacySourceCanonicalSha256.size() == 64);
+    REQUIRE(first.provenance.legacySourceRawSha256.size() == 64);
+    REQUIRE(first.sourceCanonicalSha256 == first.provenance.legacySourceCanonicalSha256);
+    REQUIRE(first.rawBytesSha256 == QString::fromLatin1(QCryptographicHash::hash(input, QCryptographicHash::Sha256).toHex()));
+    REQUIRE(first.canonicalSha256 == second.canonicalSha256);
+    REQUIRE(first.canonicalSha256 != first.sourceCanonicalSha256);
+    REQUIRE_FALSE(first.convertedDocument.isEmpty());
+    const QByteArray expectedBytes = readFixture(QStringLiteral("conformance/documents/legacy_virtual_observation.expected-v1.json"));
+    const ExchangeDocument expected = parseExchangeDocument(expectedBytes);
+    REQUIRE(expected.ok);
+    REQUIRE(expected.documentType == QStringLiteral("virtual_laboratory_observation"));
+    REQUIRE(expected.canonicalSha256 == first.canonicalSha256);
+    REQUIRE(expected.provenance.legacySourceCanonicalSha256 == first.provenance.legacySourceCanonicalSha256);
+    REQUIRE(expected.provenance.legacySourceRawSha256 == first.provenance.legacySourceRawSha256);
+    // Re-reading the converted document and normalizing it must not change its identity.
+    const ExchangeDocument convertedAgain = parseExchangeDocument(QJsonDocument(first.convertedDocument).toJson(QJsonDocument::Compact));
+    REQUIRE(convertedAgain.ok);
+    REQUIRE(convertedAgain.canonicalSha256 == first.canonicalSha256);
+    for (const QString &name : {QStringLiteral("invalid_legacy_missing_timestamp.json"), QStringLiteral("invalid_legacy_missing_experiment.json"),
+                                QStringLiteral("invalid_legacy_bad_generatedby.json")}) {
+        QFile badFile(fixtureDir() + QStringLiteral("conformance/documents/") + name);
+        REQUIRE(badFile.open(QIODevice::ReadOnly));
+        const ExchangeDocument invalid = parseExchangeDocument(badFile.readAll());
+        INFO(name.toStdString());
+        REQUIRE_FALSE(invalid.ok);
+        REQUIRE_FALSE(invalid.diagnostics.isEmpty());
+    }
 }

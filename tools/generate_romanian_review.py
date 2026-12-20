@@ -12,6 +12,17 @@ import re
 import xml.etree.ElementTree as ET
 
 
+PRIORITY_SOURCES = {
+    "Graph",
+    "Case bundle observation document does not match its canonical representation.",
+    "Converted legacy document exceeds its size limit.",
+    "Legacy field '%1' must be a JSON array.",
+    "Legacy field '%1' must be a JSON object.",
+    "Legacy numeric field '%1' must be a finite number.",
+    "Legacy qmpEvents entries must be strings or objects with a string event field.",
+    "Required legacy field is missing.",
+}
+
 GROUPS = [
     ("onboarding_navigation", "First-run onboarding, demo workspace, navigation and workspace hints",
      r"onboard|welcome|demo|synthetic|navigat|workspace|page|back|forward|search|filter|sidebar|inspector|dock|tab|settings|language|român|theme"),
@@ -26,7 +37,7 @@ GROUPS = [
     ("virtual_lab", "Isolated virtual laboratory, QEMU/OVMF and campaign restrictions",
      r"virtual|qemu|ovmf|guest|isolat|laborator|campaign|experiment|seccomp|passthrough|network|usb|share|trust-user|firmware variables|tcg|kvm|sandbox|nvdimm"),
     ("investigation_forensics", "Investigation cases, evidence, hypotheses, findings and reports",
-     r"investigation|case|hypothes|finding|bundle|provenance|domain|discrepanc|timeline|forensic|timeline|analyst|redacted observation|change impact|platform comparison|report|revision"),
+     r"investigation|case|hypothes|finding|bundle|provenance|domain|discrepanc|timeline|forensic|timeline|analyst|redacted observation|change impact|platform comparison|report|revision|graph"),
     ("privacy_redaction", "Privacy, redaction, secrets, credentials and loopback AI boundaries",
      r"privacy|redact|secret|credential|private|sensitive|hostname|serial|nvram|upload|loopback|network|endpoint|api key|token|ai |assistant|model|prompt"),
     ("backup_restore", "Workspace health, metadata-only backup, verification and restore",
@@ -65,8 +76,8 @@ def group_for(context, source):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--catalog", default="translations/firmwareScope_ro.ts")
-    ap.add_argument("--csv-output", default=".artifacts/rc2/romanian-review-rc2.csv")
-    ap.add_argument("--summary-output", default=".artifacts/rc2/romanian-review-rc2-summary.json")
+    ap.add_argument("--csv-output", default=".artifacts/rc3/romanian-review-rc3.csv")
+    ap.add_argument("--summary-output", default=".artifacts/rc3/romanian-review-rc3-summary.json")
     ap.add_argument("--per-group", type=int, default=45)
     args = ap.parse_args()
     root = ET.parse(args.catalog).getroot()
@@ -100,11 +111,11 @@ def main():
     rows = []
     counts = {}
     for key, title, _ in GROUPS:
-        items = sorted(grouped[key], key=lambda r: (r["context"], r["source_en"]))
+        items = sorted(grouped[key], key=lambda r: (0 if r["source_en"] in PRIORITY_SOURCES else 1, r["context"], r["source_en"]))
         counts[key] = {"title": title, "matched": len(items), "included": min(len(items), max(1, args.per_group))}
         rows.extend(items[:max(1, args.per_group)])
     for i, row in enumerate(rows, 1):
-        row["review_id"] = f"RO-RC2-{i:04d}"
+        row["review_id"] = f"RO-RC3-{i:04d}"
     csv_path = pathlib.Path(args.csv_output)
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     fields = ["review_id", "priority_group", "group_title", "context", "ui_location", "source_en",

@@ -1,5 +1,24 @@
 # Security Model
 
+## 1.0.0-rc.3 canonical, legacy and telemetry boundaries
+
+- **Exchange identity separation:** Exchange v1 document identity uses the clarified strict
+  `firmwarescope.exchange.canonical-json.v1` profile; historical evidence manifests/case-bundle
+  signatures keep `canonicalJson`. Historical rc.1/rc.2 rows remain deduplicated through
+  `priorQtCanonicalSha256` without rewriting stored rows (and without treating old digests as
+  new-profile identity).
+- **Legacy conversion:** well-formed legacy observations convert deterministically to
+  `virtual_laboratory_observation` with original source preserved; malformed inputs reject rather
+  than receiving invented defaults. No physical/virtual domain relabeling occurs.
+- **Telemetry units:** units are open non-empty 1–32-character labels; no silent unit conversion
+  or inference. Metric names must be unique tokens and ≤128 metrics are accepted; external
+  HardwareScope invalid exports remain rejected and blocked.
+- **Case bundle integrity:** mismatch between an embedded observation `document` and its
+  `documentCanonical` is rejected before transaction; redaction recomputes canonical identity
+  only for actual governed documents. QML narrow-width fixes preserve prior isolation and
+  read-only behavior. Owner/external gates (license, signing/publication, native Romanian review,
+  physical desktop/accessibility, coordinated HardwareScope Rust fixes) remain open.
+
 ## 1.0.0-rc.2 reliability and interoperability boundaries
 
 - **Qt 6.4 offscreen GUI SIGSEGV**: reproduced in an Ubuntu 24.04/Qt 6.4.2 Release container and traced to dynamic layout-owned `Repeater` delegates being destroyed during pending QtQuick.Layouts polish; fixed by constant delegate models/positioners and safe flows across QML. No retry is used to hide crashes; `tst_gui` retains the QML warning gate and new Ghidra detail/cancellation/close-during-batch regression tests. The general Qt 6.4 layout-engine weakness remains third-party and future QML changes must preserve the pattern.

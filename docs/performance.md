@@ -1,5 +1,41 @@
 # Performance Measurements
 
+
+## 1.0.0-rc.3 qualification measurements (local Release, single host)
+
+Environment: Ubuntu 26.04.1 x86_64, GCC 15.2.0, Qt 6.10.2, 32 logical CPUs; synthetic/metadata
+workloads only except read-only noted inputs. Raw local evidence `.artifacts/rc3/` (ignored).
+Single-host observations; not cross-host guarantees.
+
+- **Forensics workload** (`tools/run_forensics_workload.py --repeat 5 --warmup 1`,
+  `.artifacts/rc3/forensics-workload-rc3.json`): median wall **941.2 ms** (936.2–956.5), CPU
+  **940.7 ms**, peak RSS **36,892 KiB** (36,848–37,144), corpus DB **1,736,704 B**, average
+  signed/redacted bundle **232,119 B**. Selected medians: exchange parse 200× 49.8 ms;
+  300 unique imports 88.8 ms; 300 dedupe passes 73.2 ms; 40 cases/160 evidence 13.2 ms;
+  60 case queries 4.7 ms; 120 platform pair comparisons 22.3 ms; 60 change-impact builds 6.8 ms;
+  research graph 6.2 ms; 12 signed/redacted bundle exports 176.5 ms; 60 verifies 423.9 ms;
+  40 cache write/read 5.8 ms; 40 regression/compare cycles 49.8 ms; pre-cancelled exchange
+  parse/import 0.052/0.033 ms.
+- **Paced 20-minute endurance + sequential real QEMU/Ghidra phases:** Standard profile **11300 completed cycles** over **1,200,059 ms** (100 ms profile pacing; median cycle **5.334 ms**, p90 **6.853 ms**), 240 five-second samples; RSS **29,384→30,396 KiB** (peak/end **30,396 KiB**); FDs **5→5** peak 5, threads **1→1**, children **0→0**, queue depth **0**, temp peak **2,960,540 B** during backup+restore / final **1,164,893 B**, leftover entries **[]**, base growth **0 B**; **113** backup/verify/restore cycles (medians 6.18/4.45/5.10 ms), **226** health checks (1.26 ms median), pre-cancelled import rejected in **0.981 ms**. Selected medians: open/close 0.64 ms, static parse 0.32 ms, semantic compare 0.25 ms, global search 3.14 ms, case write/delete/search 0.87 ms, report preview 0.65 ms, bundle export+verify 5.67 ms, observation import/export/delete 0.66 ms, child-process cancellation 26.71 ms. Sequential real QEMU/OVMF and Ghidra `[real]` phases passed **before and after** the workload (QEMU before 17,614 ms wall / reference 2,623 ms / instrumented 2,490 ms / campaign 2 executed + 1 cache / timeout cleanup 3,264 ms; after 13,179 ms / 1,249 / 1,273 / same campaign / 3,316 ms; Ghidra before 19,491 ms and after 22,381 ms wall, each **2 cases / 153 assertions**, batch 5,270/5,173 ms).
+- **Real read-only inputs (single runs, final Release binary, input hashes unchanged):** ASUS
+  G614FM 317 inspect **0.37 s / 135,632 KiB** (8 volumes/812 files/2,698 sections/3,525 nodes/
+  6 structures); ACPICA `iasl` 20251212 **2.61 s / 370,200 KiB** → 74/74 tables (12,000 objects/
+  60,000 xrefs/828,958 AML bytes, analysis capped/truncated explicitly); RAX40 raw-container
+  embedded analysis **2.07 s / 175,984 KiB** → 4,602 nodes/3,738 files/2 filesystems/8,658,816
+  decompressed bytes/277 executables/467 packages/10 certificates/BusyBox 1.30.1/OpenWrt Chaos
+  Calmer 15.05 (analysis truncated); `formats` probe 0.22 s / 76,180 KiB.
+- **Live local loopback Ollama `gemma3:4b`** (`investigation-v1`, 10 cases): latency min/median/
+  max/mean **1,177/1,595.5/8,182/2,216 ms**; 10/10 citation-correct, 10/10 factual-consistent,
+  0 unsupported assertions, 0 empty, 2/2 abstention rubric matches, 3 uncited-claim responses
+  flagged. Deterministic rubric, not semantic entailment.
+- **Native screenshot campaign:** 69 PNGs (17,483,795 bytes) across 4 logical viewports and 4
+  scales; offscreen software rendering with 0 QML warnings, not a desktop/GPU benchmark.
+- **Conformance/acceptance timings:** conformance 80 vectors + 32 cases + real differential and
+  interop acceptance completed locally in tens of seconds including QEMU/OVMF/fixture imports;
+  exact functional outcomes in `docs/qualification-rc3.md` (timing is not a benchmark gate).
+- **Reproducible packaging:** executable A/B all 4 targets identical (`firmwareScope 72dc47f6…6c50`, `firmware_workload c4376bc8…5f9e`, `firmware_forensics_workload 9e919986…0fbe`, `firmware_endurance b720dbb3…db4a`); archive A=B `FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz` **7,402,118 B** SHA-256 `21851e1d5f60ee6775e2881b3346966ede4cbc30ae7445f4e28c527fd09f9502`; extracted smoke/relocatable passed. Also synthetic workload 32/64/128 MiB warm (repeat 1): peak RSS **32.3 MiB** each, parse 30/23/24 ms, raw compare 5/9/21 ms, structural compare 457/868/1,682 ms, FDs 5→5, DB growth 225,280 B.
+
+
 ## 1.0.0-rc.2 qualification measurements (local Release, single host)
 
 Environment: Ubuntu 26.04.1 x86_64, GCC 15.2.0, Qt 6.10.2, 32 logical CPUs; synthetic/metadata workloads only except noted real read-only inputs. Raw local evidence under `.artifacts/rc2/` (gitignored, not committed); exact verification is in `docs/checkpoint.md`/`docs/qualification-rc2.md`.

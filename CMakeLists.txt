@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(FirmwareScope VERSION 1.0.0 LANGUAGES CXX)
-set(FIRMWARESCOPE_DISPLAY_VERSION "1.0.0-rc.2" CACHE STRING "Release candidate / display/package version")
+set(FIRMWARESCOPE_DISPLAY_VERSION "1.0.0-rc.3" CACHE STRING "Release candidate / display/package version")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -139,6 +139,7 @@ add_library(firmware_core STATIC
     src/lab/LabVirtualMachine.cpp
     src/lab/LabEdk2.cpp
     src/lab/LabCampaign.cpp
+    src/forensics/ExchangeCanonical.cpp
     src/forensics/InteropExchange.cpp
     src/forensics/PlatformForensics.cpp
     src/forensics/EvidenceIntegrity.cpp

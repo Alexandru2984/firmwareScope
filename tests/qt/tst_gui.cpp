@@ -1143,9 +1143,23 @@ private slots:
         app_->runStatistics();
         QElapsedTimer workElapsed;
         workElapsed.start();
+        const QStringList backgroundPages = {QStringLiteral("overview"), QStringLiteral("strings"), QStringLiteral("entropy"),
+                                             QStringLiteral("security"), QStringLiteral("research"), QStringLiteral("laboratory"),
+                                             QStringLiteral("investigation"), QStringLiteral("settings"), QStringLiteral("explorer")};
+        int pageCursor = 0;
+        qint64 nextPageAt = 80;
         while (workElapsed.elapsed() < 20000 && !(doc->stringsState() == QStringLiteral("done") && doc->entropyState() == QStringLiteral("done") && doc->signaturesState() == QStringLiteral("done") && doc->statsState() == QStringLiteral("done"))) {
+            if (pageCursor < backgroundPages.size() && workElapsed.elapsed() >= nextPageAt) {
+                app_->setCurrentPage(backgroundPages.at(pageCursor));
+                ++pageCursor;
+                nextPageAt = workElapsed.elapsed() + 150;
+            }
             QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
         }
+        QTest::qWait(90);
+        QCoreApplication::processEvents();
+        app_->setCurrentPage(QStringLiteral("strings"));
+        checkQml("background page navigation while analyses run");
         workTicker.stop();
         QCOMPARE(doc->stringsState(), QStringLiteral("done"));
         QCOMPARE(doc->entropyState(), QStringLiteral("done"));

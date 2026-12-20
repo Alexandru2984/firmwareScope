@@ -137,7 +137,7 @@ int main(int argc, char **argv)
             scale = QString::fromLocal8Bit(argv[++i]).toDouble();
     }
     if (outputDir.isEmpty())
-        outputDir = QStringLiteral("/tmp/opencode/screenshots-rc2");
+        outputDir = QStringLiteral("/tmp/opencode/screenshots-rc3");
     if (viewportArgs.isEmpty())
         viewportArgs = {QStringLiteral("1920x1080")};
     const QStringList allViews = {QStringLiteral("overview"), QStringLiteral("explorer"), QStringLiteral("hex"), QStringLiteral("acpi"),

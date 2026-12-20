@@ -1,5 +1,24 @@
 # Architecture
 
+## 1.0.0-rc.3 interoperability and verification additions
+
+- `src/forensics/ExchangeCanonical.{h,cpp}`: strict bounded UTF-8 JSON parser and canonical
+  emitter for `firmwarescope.exchange.canonical-json.v1` (exact integers, shortest round-trip
+  finite binary64 formatting, UTF-8 key order, duplicate-key last-wins, surrogate/BOM rejection).
+- `src/forensics/InteropExchange.{h,cpp}`: canonical digest/source-digest/raw-digest/profile
+  output fields; formal deterministic legacy conversion with original source preserved; unique
+  token metric names/units bounds; previous Qt canonical digest alias.
+- `src/forensics/CorpusForensics.cpp`, `CaseWorkflow.cpp`, `EvidenceIntegrity.cpp`: canonical
+  exchange bytes for stored/imported observations, historical alias dedupe, case-bundle
+  `documentCanonical` redaction/write-back and mismatch rejection.
+- Conformance/acceptance: `tests/fixtures/interop/conformance/` (80 canonical vectors, 32
+  document cases), `tools/run_interop_conformance.py`, expanded
+  `tools/run_hardwarescope_interop_acceptance.py`, `docs/exchange-canonicalization.md`,
+  `docs/hardwarescope-contract-handoff-rc3.md`.
+- QML narrow-width fixes in `ResearchPage`, `SecurityPage`, `LabPage` with no new runtime
+  dependency or persistence schema change. Exact verification is recorded in
+  `docs/qualification-rc3.md` and `docs/checkpoint.md`.
+
 ## 1.0.0-rc.2 reliability and qualification additions
 
 - **QML stability/usability:** repaired the Qt 6.4.2 offscreen layout crash by removing dynamic `Repeater` delegates from structured `QtQuick.Layouts` containers (constant models + delegate-computed values or plain positioners) across Ghidra, Main, InspectorPanel, Compare, Overview, Entropy, Security, ACPI, Executables, Lab and Settings QML; Ghidra page now uses a vertical scroll view with wrapping action/settings/history rows and responsive panes; ACPI/Embedded layouts wrap/scroll cleanly at narrow widths. No C++/persistence schema change was needed for the GUI fix.

@@ -1,5 +1,15 @@
 # Third-Party Components and Provenance
 
+## 1.0.0-rc.3 dependency and distribution status
+
+No new mandatory, bundled or redistributed third-party component/license was added for rc.3. The
+curated direct-dependency manifest and deterministic CycloneDX 1.5 BOM were regenerated for
+`1.0.0-rc.3` with the same 17 direct components (direct-only coverage; transitive unresolved),
+offline/no advisory feed limitation unchanged, and project license still unselected. External
+tools used for local qualification (HardwareScope 0.10.0 pinned artifact, snap Ghidra 12.2/JDK 25,
+ACPICA iasl 20251212 extracted under ignored artifacts, system QEMU 10.2.1/OVMF, MinGW-w64,
+local Ollama `gemma3:4b`) remain user/local provided, read-only and never committed/bundled.
+
 ## 1.0.0-rc.2 dependency and distribution status
 
 No new mandatory or bundled third-party component/license was added for rc.2. The curated

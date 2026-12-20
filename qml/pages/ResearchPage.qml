@@ -66,6 +66,7 @@ Item {
 
         Panel {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             implicitHeight: corpusTop.implicitHeight + 26
             ColumnLayout {
                 id: corpusTop
@@ -86,8 +87,10 @@ Item {
                     }
                     TextField {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 120
                         text: app.researchCorpusDir || ""
                         readOnly: true
+                        clip: true
                         placeholderText: qsTr("No research corpus open — create or open a local corpus directory")
                         font.family: app.theme.monoFont
                         font.pixelSize: 10
@@ -95,6 +98,10 @@ Item {
                         placeholderTextColor: app.theme.faint
                         background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 4 }
                     }
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
                     TechButton { text: qsTr("Create corpus…"); primary: true; enabled: page.info.state !== "running"; onClicked: app.researchCreateCorpusDialog() }
                     TechButton { text: qsTr("Open corpus…"); enabled: page.info.state !== "running"; onClicked: app.researchOpenCorpusDialog() }
                     TechButton { text: qsTr("Refresh"); small: true; enabled: (app.researchCorpusDir || "").length > 0 && page.info.state !== "running"; onClicked: app.researchRefreshCorpus() }
@@ -103,19 +110,25 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
-                    TextField { id: mfField; Layout.preferredWidth: 130; placeholderText: qsTr("Manufacturer"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
-                    TextField { id: famField; Layout.preferredWidth: 120; placeholderText: qsTr("Device family"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
-                    TextField { id: modelField; Layout.preferredWidth: 120; placeholderText: qsTr("Device model"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
-                    TextField { id: verField; Layout.preferredWidth: 100; placeholderText: qsTr("Version label"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
-                    TextField { id: dateField; Layout.preferredWidth: 110; placeholderText: qsTr("Release date"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
-                    TextField { id: provField; Layout.fillWidth: true; placeholderText: qsTr("Source provenance (explicit, never guessed from filename)"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
+                    TextField { id: mfField; Layout.preferredWidth: 130; Layout.minimumWidth: 90; placeholderText: qsTr("Manufacturer"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: mfField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
+                    TextField { id: famField; Layout.preferredWidth: 120; Layout.minimumWidth: 80; placeholderText: qsTr("Device family"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: famField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
+                    TextField { id: modelField; Layout.preferredWidth: 120; Layout.minimumWidth: 80; placeholderText: qsTr("Device model"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: modelField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
+                    TextField { id: verField; Layout.preferredWidth: 100; Layout.minimumWidth: 70; placeholderText: qsTr("Version label"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: verField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
+                    TextField { id: dateField; Layout.preferredWidth: 110; Layout.minimumWidth: 80; placeholderText: qsTr("Release date"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: dateField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    TextField { id: provField; Layout.fillWidth: true; Layout.minimumWidth: 140; placeholderText: qsTr("Source provenance (explicit, never guessed from filename)"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: provField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
                     TechButton { text: qsTr("Add firmware…"); primary: true; enabled: (app.researchCorpusDir || "").length > 0 && page.info.state !== "running"; onClicked: app.researchAddFirmwareDialog(mfField.text, famField.text, modelField.text, verField.text, dateField.text, provField.text) }
                 }
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: 12
                     Text {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         text: (page.info.message || "").length > 0 ? page.info.message : (page.info.state === "running" ? qsTr("Background research operation in progress…") : qsTr("Create or open a local corpus directory, then add authorized firmware files. Bytes are never copied into SQLite; indexing is bounded and content-addressed."))
                         color: page.info.state === "failed" ? app.theme.danger : app.theme.muted
                         font.family: app.theme.uiFont
@@ -154,10 +167,11 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumWidth: 0
             spacing: 8
 
             Rectangle {
-                Layout.preferredWidth: 330
+                Layout.preferredWidth: Math.min(300, Math.max(225, page.width * 0.28))
                 Layout.fillHeight: true
                 color: app.theme.surface
                 border.width: 1
@@ -207,21 +221,25 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumWidth: 0
                 spacing: 6
                 TabBar {
                     id: researchTabs
                     Layout.fillWidth: true
-                    TabButton { text: qsTr("Search") }
-                    TabButton { text: qsTr("Similarity") }
-                    TabButton { text: qsTr("Lineage") }
-                    TabButton { text: qsTr("Files & SBOM") }
-                    TabButton { text: qsTr("Provenance") }
-                    TabButton { text: qsTr("Knowledge Graph") }
-                    TabButton { text: qsTr("Dossier") }
+                    Layout.minimumWidth: 0
+                    clip: true
+                    TabButton { text: qsTr("Search"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 16; font.family: app.theme.uiFont; font.pixelSize: 9; leftPadding: 4; rightPadding: 4 }
+                    TabButton { text: qsTr("Similarity"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 16; font.family: app.theme.uiFont; font.pixelSize: 9; leftPadding: 4; rightPadding: 4 }
+                    TabButton { text: qsTr("Lineage"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 16; font.family: app.theme.uiFont; font.pixelSize: 9; leftPadding: 4; rightPadding: 4 }
+                    TabButton { text: qsTr("Files & SBOM"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 16; font.family: app.theme.uiFont; font.pixelSize: 9; leftPadding: 4; rightPadding: 4 }
+                    TabButton { text: qsTr("Provenance"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 16; font.family: app.theme.uiFont; font.pixelSize: 9; leftPadding: 4; rightPadding: 4 }
+                    TabButton { text: qsTr("Graph"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 16; font.family: app.theme.uiFont; font.pixelSize: 9; leftPadding: 4; rightPadding: 4 }
+                    TabButton { text: qsTr("Dossier"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 16; font.family: app.theme.uiFont; font.pixelSize: 9; leftPadding: 4; rightPadding: 4 }
                 }
                 StackLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumWidth: 0
                     currentIndex: researchTabs.currentIndex
 
                     // Search / query workspace.
@@ -229,16 +247,23 @@ Item {
                         spacing: 6
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             spacing: 6
-                            ComboBox { id: queryModeBox; Layout.preferredWidth: 140; model: page.queryModeLabels; font.family: app.theme.uiFont; font.pixelSize: 11 }
-                            TextField { id: queryTextField; Layout.fillWidth: true; placeholderText: qsTr("Search indexed metadata, paths, components, symbols, strings…"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: queryTextField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
-                            TextField { id: queryTypeField; Layout.preferredWidth: 120; placeholderText: qsTr("Artifact type"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 4 } }
-                            ComboBox { id: queryFirmwareBox; Layout.preferredWidth: 190; model: page.firmwareChoices; font.family: app.theme.uiFont; font.pixelSize: 10 }
-                            CheckBox { id: unresolvedBox; text: qsTr("Unresolved only"); font.family: app.theme.uiFont; font.pixelSize: 10 }
+                            ComboBox { id: queryModeBox; Layout.preferredWidth: 140; Layout.minimumWidth: 90; model: page.queryModeLabels; font.family: app.theme.uiFont; font.pixelSize: 11 }
+                            TextField { id: queryTextField; Layout.fillWidth: true; Layout.minimumWidth: 120; placeholderText: qsTr("Search indexed metadata, paths, components, symbols, strings…"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: queryTextField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
                             TechButton { text: qsTr("Search"); primary: true; enabled: page.info.state !== "running"; onClicked: app.researchRunQuery(page.queryModeKeys[queryModeBox.currentIndex], queryTextField.text, queryTypeField.text, page.firmwareShaAt(queryFirmwareBox.currentIndex), unresolvedBox.checked) }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            spacing: 6
+                            TextField { id: queryTypeField; Layout.preferredWidth: 120; Layout.minimumWidth: 80; placeholderText: qsTr("Artifact type"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: queryTypeField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } }
+                            ComboBox { id: queryFirmwareBox; Layout.fillWidth: true; Layout.minimumWidth: 130; model: page.firmwareChoices; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                            CheckBox { id: unresolvedBox; text: qsTr("Unresolved only"); font.family: app.theme.uiFont; font.pixelSize: 10 }
                         }
                         Text {
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             text: (page.qmeta.total || 0) > 0 ? qsTr("Query mode %1 · %2 total · showing %3 row(s)%4").arg(page.qmeta.mode || "").arg(page.qmeta.total || 0).arg(page.qmeta.rowCount || 0).arg(page.qmeta.hasMore ? qsTr(" · additional rows not loaded") : "") : qsTr("Run a bounded query over indexed firmware, artifacts, components, symbols and strings.")
                             color: app.theme.muted
                             font.family: app.theme.monoFont

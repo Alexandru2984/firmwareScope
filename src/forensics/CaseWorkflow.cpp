@@ -239,30 +239,28 @@ QJsonObject assembleCaseContent(CorpusIndex &corpus, const QString &caseId, cons
             {QStringLiteral("metadata"), rec->metadata},
         };
         if (!docBytes.isEmpty() && docBytes.size() <= 512 * 1024) {
-            const QJsonDocument jd = QJsonDocument::fromJson(docBytes);
-            if (jd.isObject()) {
-                const ExchangeDocument doc = parseExchangeObject(jd.object());
-                if (doc.ok) {
-                    obs.insert(QStringLiteral("document"), doc.raw);
-                    QStringList miss;
-                    const QJsonObject tEvent = makeObservationTimelineEvent(doc, QStringLiteral("observation:") + rec->sha256.left(16), miss);
-                    if (!tEvent.isEmpty())
-                        timelineList.append(tEvent);
-                    if (doc.documentType == QStringLiteral("firmware_revision_observations")) {
-                        for (int i = 1; i < doc.payload.value(QStringLiteral("revisions")).toArray().size() && timelineList.size() < 500; ++i) {
-                            QJsonObject sub = doc.raw;
-                            sub.insert(QStringLiteral("payload"), QJsonObject{{QStringLiteral("revisions"), QJsonArray{doc.payload.value(QStringLiteral("revisions")).toArray().at(i)}}});
-                            const ExchangeDocument one = parseExchangeObject(sub);
-                            if (one.ok) {
-                                const QJsonObject ev2 = makeObservationTimelineEvent(one, QStringLiteral("observation:") + rec->sha256.left(16), miss);
-                                if (!ev2.isEmpty())
-                                    timelineList.append(ev2);
-                            }
+            const ExchangeDocument doc = parseExchangeDocument(docBytes);
+            if (doc.ok) {
+                obs.insert(QStringLiteral("document"), doc.raw);
+                obs.insert(QStringLiteral("documentCanonical"), QString::fromUtf8(docBytes));
+                QStringList miss;
+                const QJsonObject tEvent = makeObservationTimelineEvent(doc, QStringLiteral("observation:") + rec->sha256.left(16), miss);
+                if (!tEvent.isEmpty())
+                    timelineList.append(tEvent);
+                if (doc.documentType == QStringLiteral("firmware_revision_observations")) {
+                    for (int i = 1; i < doc.payload.value(QStringLiteral("revisions")).toArray().size() && timelineList.size() < 500; ++i) {
+                        QJsonObject sub = doc.raw;
+                        sub.insert(QStringLiteral("payload"), QJsonObject{{QStringLiteral("revisions"), QJsonArray{doc.payload.value(QStringLiteral("revisions")).toArray().at(i)}}});
+                        const ExchangeDocument one = parseExchangeObject(sub);
+                        if (one.ok) {
+                            const QJsonObject ev2 = makeObservationTimelineEvent(one, QStringLiteral("observation:") + rec->sha256.left(16), miss);
+                            if (!ev2.isEmpty())
+                                timelineList.append(ev2);
                         }
                     }
-                } else {
-                    obs.insert(QStringLiteral("documentValidationWarning"), trCase("Stored observation document did not revalidate: %1").arg(doc.error.left(200)));
                 }
+            } else {
+                obs.insert(QStringLiteral("documentValidationWarning"), trCase("Stored observation document did not revalidate: %1").arg(doc.error.left(200)));
             }
         } else {
             obs.insert(QStringLiteral("documentOmitted"), true);
@@ -860,7 +858,15 @@ bool exportCaseBundle(CorpusIndex &corpus, const QString &caseId, const CaseBund
     }
     const QString exportedAt = options.exportedAt.isEmpty() || !validTimestamp(options.exportedAt) ? nowUtc() : options.exportedAt;
     QJsonObject redactionSummary;
+    QVector<QByteArray> observationCanonicalBeforeRedaction;
     if (options.applyRedaction) {
+        for (const QJsonValue &ov : content.value(QStringLiteral("observations")).toArray()) {
+            const QJsonObject obs = ov.toObject();
+            QByteArray canon;
+            if (obs.value(QStringLiteral("document")).isObject())
+                canon = canonicalExchangeJson(QJsonDocument(obs.value(QStringLiteral("document")).toObject()).toJson(QJsonDocument::Compact));
+            observationCanonicalBeforeRedaction.append(canon);
+        }
         RedactionResult rr = applyRedaction(content, options.redactionPolicy);
         content = rr.document;
         content.remove(QStringLiteral("redaction"));
@@ -873,25 +879,35 @@ bool exportCaseBundle(CorpusIndex &corpus, const QString &caseId, const CaseBund
     // than leaving a stale identity that would fail resolution after import.
     QHash<QString, QString> redactedDigestMap;
     QJsonArray contentObservations = content.value(QStringLiteral("observations")).toArray();
-    for (int i = 0; i < contentObservations.size(); ++i) {
-        QJsonObject obs = contentObservations.at(i).toObject();
-        if (!obs.contains(QStringLiteral("document")))
-            continue;
-        const QByteArray canon = canonicalJson(obs.value(QStringLiteral("document")));
-        if (canon.isEmpty())
-            continue;
-        const QString newSha = qualitySha256Hex(canon);
-        const QString oldSha = obs.value(QStringLiteral("sha256")).toString();
-        if (!oldSha.isEmpty() && oldSha != newSha) {
-            redactedDigestMap.insert(oldSha, newSha);
-            obs.insert(QStringLiteral("sha256"), newSha);
-            obs.insert(QStringLiteral("redactedContentDigest"), newSha);
-            obs.insert(QStringLiteral("digestAdjustedForRedaction"), true);
+    bool observationsAdjusted = false;
+    if (options.applyRedaction) {
+        for (int i = 0; i < contentObservations.size(); ++i) {
+            QJsonObject obs = contentObservations.at(i).toObject();
+            if (!obs.value(QStringLiteral("document")).isObject())
+                continue;
+            const QByteArray canon = canonicalExchangeJson(QJsonDocument(obs.value(QStringLiteral("document")).toObject()).toJson(QJsonDocument::Compact));
+            if (canon.isEmpty()) {
+                setErr(error, trCase("Cannot canonicalize observation document."));
+                return false;
+            }
+            if (i < observationCanonicalBeforeRedaction.size() && observationCanonicalBeforeRedaction.at(i) == canon)
+                continue; // embedded document content unchanged by redaction; preserve original identity
+            const QString newSha = qualitySha256Hex(canon);
+            const QString oldSha = obs.value(QStringLiteral("sha256")).toString();
+            obs.insert(QStringLiteral("documentCanonical"), QString::fromUtf8(canon));
+            if (!oldSha.isEmpty() && oldSha != newSha) {
+                redactedDigestMap.insert(oldSha, newSha);
+                obs.insert(QStringLiteral("sha256"), newSha);
+                obs.insert(QStringLiteral("redactedContentDigest"), newSha);
+                obs.insert(QStringLiteral("digestAdjustedForRedaction"), true);
+            }
             contentObservations[i] = obs;
+            observationsAdjusted = true;
         }
     }
-    if (!redactedDigestMap.isEmpty()) {
+    if (observationsAdjusted)
         content.insert(QStringLiteral("observations"), contentObservations);
+    if (!redactedDigestMap.isEmpty()) {
         QJsonArray contentEvidence = content.value(QStringLiteral("evidence")).toArray();
         for (int i = 0; i < contentEvidence.size(); ++i) {
             QJsonObject e = contentEvidence.at(i).toObject();
@@ -1259,13 +1275,31 @@ bool CorpusIndex::importCaseBundleTransaction(const QJsonObject &bundle, const Q
     QVector<ExchangeDocument> obsDocs;
     for (const QJsonValue &ov : observationsArr) {
         const QJsonObject o = ov.toObject();
-        if (!o.contains(QStringLiteral("document")))
-            continue;
-        if (!o.value(QStringLiteral("document")).isObject()) {
+        ExchangeDocument doc;
+        const QJsonValue canonicalValue = o.value(QStringLiteral("documentCanonical"));
+        if (canonicalValue.isString()) {
+            const QByteArray canonicalBytes = canonicalValue.toString().toUtf8();
+            doc = parseExchangeDocument(canonicalBytes);
+            if (doc.ok && doc.canonicalExchangeBytes != canonicalBytes) {
+                setErr(error, trCase("Case bundle observation document does not match its canonical representation."));
+                return false;
+            }
+            if (doc.ok && o.value(QStringLiteral("document")).isObject()) {
+                QString canonErr;
+                const QByteArray objectCanonical = canonicalExchangeJson(QJsonDocument(o.value(QStringLiteral("document")).toObject()).toJson(QJsonDocument::Compact), &canonErr);
+                if (!canonErr.isEmpty() || objectCanonical != doc.canonicalExchangeBytes) {
+                    setErr(error, trCase("Case bundle observation document does not match its canonical representation."));
+                    return false;
+                }
+            }
+        } else if (o.contains(QStringLiteral("documentCanonical"))) {
             setErr(error, trCase("Case bundle observation document is not an object."));
             return false;
+        } else if (o.value(QStringLiteral("document")).isObject()) {
+            doc = parseExchangeObject(o.value(QStringLiteral("document")).toObject());
+        } else {
+            continue;
         }
-        const ExchangeDocument doc = parseExchangeObject(o.value(QStringLiteral("document")).toObject());
         if (!doc.ok) {
             setErr(error, trCase("Case bundle observation document failed validation: %1").arg(doc.error.left(200)));
             return false;
@@ -1294,6 +1328,9 @@ bool CorpusIndex::importCaseBundleTransaction(const QJsonObject &bundle, const Q
             return fail(trCase("Observation document digest is invalid."));
         if (existsStmt(QStringLiteral("SELECT 1 FROM hardware_observations WHERE sha256 = ?"), digest))
             continue;
+        if (!doc.priorQtCanonicalSha256.isEmpty() && doc.priorQtCanonicalSha256 != digest &&
+            existsStmt(QStringLiteral("SELECT 1 FROM hardware_observations WHERE sha256 = ?"), doc.priorQtCanonicalSha256))
+            continue;
         QString manufacturer, productName, boardProduct, firmwareSha, observedAt;
         if (doc.documentType == QStringLiteral("platform_inventory")) {
             manufacturer = doc.payload.value(QStringLiteral("identity")).toObject().value(QStringLiteral("manufacturer")).toString();
@@ -1305,7 +1342,7 @@ bool CorpusIndex::importCaseBundleTransaction(const QJsonObject &bundle, const Q
             firmwareSha = doc.payload.value(QStringLiteral("firmwareSha256")).toString();
         if (observedAt.isEmpty() || !validTimestamp(observedAt))
             observedAt = doc.createdAt;
-        const QByteArray canon = canonicalJson(doc.raw);
+        const QByteArray canon = doc.canonicalExchangeBytes;
         if (canon.isEmpty())
             return fail(trCase("Cannot canonicalize observation document."));
         QSqlQuery oq(db_);

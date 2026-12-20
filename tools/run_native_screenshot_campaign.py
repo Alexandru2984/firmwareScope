@@ -19,7 +19,7 @@ import tempfile
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tool", default="build/release/tests/firmware_screenshots")
-    ap.add_argument("--output", default=".artifacts/rc2/screenshots")
+    ap.add_argument("--output", default=".artifacts/rc3/screenshots")
     args = ap.parse_args()
     tool = str(pathlib.Path(args.tool).resolve())
     out = pathlib.Path(args.output).resolve()

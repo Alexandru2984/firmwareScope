@@ -1,5 +1,19 @@
 # Accessibility, High-DPI and Manual Desktop Checklist
 
+## 1.0.0-rc.3 accessibility/usability fixes
+
+- Reviewed all 69 rc.2 offscreen captures and fixed only demonstrated narrow-width defects:
+  Research Corpus (corpus/filter/provenance controls, responsive left pane, compact tab strip),
+  Security Review (caption no longer clipped by fixed-height panel), and Virtual Firmware Lab
+  (workspace/source rows, responsive status pane, compact tabs, full-width wrapped build
+  explanation). All 14 views/69 captures were re-rendered for rc.3 with 0 QML warnings at
+  1280×720, 1366×768, 1920×1080, 2560×1440 and 1.25/1.5/2.0 scales.
+- The constant-model/positioner Qt 6.4.2 layout hardening is preserved; Qt 6.4.2 container stress
+  (1000/1000 targeted + 98/98 full-suite: 96 scripted + 2 extra) passed with the QML warning
+  gate, including page navigation during concurrent background analyses.
+- Physical keyboard-only, screen-reader, multi-monitor and real HiDPI acceptance remain
+  owner-manual (`docs/owner-acceptance-kit-rc3.md`).
+
 ## 1.0.0-rc.2 accessibility/usability fixes
 
 - Rendered offscreen QML screenshots at 1280×720, 1366×768, 1920×1080, 2560×1440 and 1.25/1.5/2.0 scale factors exposed and fixed: ACPI summary label/control overlap (wrapping `Flow`, elided table/detail header captions at narrow widths), Embedded controls/stat clipping (wrapping controls and horizontally scrollable three-pane workspace, hide secondary captions on narrow widths), Ghidra action/batch/history control overflow (wrapping `Flow` rows, vertically scrollable page, responsive left pane and comparison list), and page overflow painting under the inspector (central `clip`).

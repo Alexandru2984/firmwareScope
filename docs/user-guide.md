@@ -1,8 +1,8 @@
-# FirmwareScope 1.0.0-rc.2 User Guide
+# FirmwareScope 1.0.0-rc.3 User Guide
 
 FirmwareScope is an offline-first, read-only native desktop and CLI workbench for static firmware analysis, embedded filesystem inspection, comparative research, isolated virtual UEFI experiments, evidence-driven forensic investigations and metadata-only interoperability.
 
-**Version status:** `1.0.0-rc.2` is a release candidate. The Qt 6.4 offscreen GUI crash was investigated and fixed, real HardwareScope 0.10.0 metadata exchange was exercised with recorded contract limitations, and reliability/fault/migration/endurance qualification evidence is in [qualification-rc2.md](qualification-rc2.md). Owner/external gates (project license, production signing/distribution, native Romanian review, physical desktop/accessibility acceptance, coordinated clarification of the two HardwareScope v1 ambiguities) remain open; see [release-readiness.md](release-readiness.md). Do not present it as a final 1.0.0 public release until those gates are resolved.
+**Version status:** `1.0.0-rc.3` is a release candidate. It freezes the clarified Exchange v1 canonical JSON profile (`firmwarescope.exchange.canonical-json.v1`), formal deterministic legacy conversion, telemetry unit/name bounds, shared golden vectors and real HardwareScope acceptance, while preserving the Qt 6.4 offscreen GUI fix and prior reliability work. Qualification evidence is in [qualification-rc3.md](qualification-rc3.md) and [interoperability.md](interoperability.md). Owner/external gates (project license, production signing/distribution, native Romanian review, physical desktop/accessibility acceptance, coordinated HardwareScope Rust fixes) remain open; see [release-readiness.md](release-readiness.md). Do not present it as a final 1.0.0 public release until those gates are resolved.
 
 ## Safety boundary
 

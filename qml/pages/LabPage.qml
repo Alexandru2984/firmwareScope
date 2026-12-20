@@ -117,42 +117,55 @@ Item {
 
         Rectangle {
             Layout.fillWidth: true
-            height: topRow.implicitHeight + 20
+            Layout.minimumWidth: 0
+            height: topCol.implicitHeight + 20
             color: app.theme.surface
             border.width: 1
             border.color: app.theme.border
             radius: 6
-            RowLayout {
-                id: topRow
+            ColumnLayout {
+                id: topCol
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 10
-                spacing: 8
-                Text { text: qsTr("WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                TextField {
+                spacing: 6
+                RowLayout {
                     Layout.fillWidth: true
-                    text: page.workspaceText
-                    placeholderText: qsTr("Laboratory workspace directory (created on demand)")
-                    font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint
-                    background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
-                    onEditingFinished: page.workspaceText = text
+                    Layout.minimumWidth: 0
+                    spacing: 8
+                    Text { text: qsTr("WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    TextField {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 120
+                        text: page.workspaceText
+                        placeholderText: qsTr("Laboratory workspace directory (created on demand)")
+                        font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint
+                        background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
+                        onEditingFinished: page.workspaceText = text
+                    }
                 }
-                TechButton { text: qsTr("Apply workspace"); small: true; onClicked: { app.labSetWorkspace(page.workspaceText); page.refreshWorkspaceDefaults() } }
-                TechButton { text: qsTr("Default workspace"); small: true; onClicked: { app.labSetWorkspace(""); page.workspaceText = app.labWorkspace; page.refreshWorkspaceDefaults() } }
-                TechButton { text: qsTr("Refresh tools"); primary: true; small: true; enabled: page.info.state !== "running"; onClicked: app.labRefreshTools() }
-                TechButton { text: qsTr("Recover orphans"); small: true; onClicked: app.labRecoverWorkspace() }
-                TechButton { text: qsTr("AI lab context"); small: true; enabled: !app.aiBusy; onClicked: app.askAssistant("laboratory") }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    spacing: 6
+                    TechButton { text: qsTr("Apply workspace"); small: true; onClicked: { app.labSetWorkspace(page.workspaceText); page.refreshWorkspaceDefaults() } }
+                    TechButton { text: qsTr("Default workspace"); small: true; onClicked: { app.labSetWorkspace(""); page.workspaceText = app.labWorkspace; page.refreshWorkspaceDefaults() } }
+                    TechButton { text: qsTr("Refresh tools"); primary: true; small: true; enabled: page.info.state !== "running"; onClicked: app.labRefreshTools() }
+                    TechButton { text: qsTr("Recover orphans"); small: true; onClicked: app.labRecoverWorkspace() }
+                    TechButton { text: qsTr("AI lab context"); small: true; enabled: !app.aiBusy; onClicked: app.askAssistant("laboratory") }
+                }
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumWidth: 0
             spacing: 8
 
             Rectangle {
-                Layout.preferredWidth: 290
+                Layout.preferredWidth: Math.min(280, Math.max(230, page.width * 0.26))
                 Layout.fillHeight: true
                 color: app.theme.surface
                 border.width: 1
@@ -163,23 +176,26 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 10
                     spacing: 6
-                    Text { text: qsTr("LABORATORY STATUS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("LABORATORY STATUS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     Text {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         text: page.info.message ? page.info.message : qsTr("No laboratory operation yet. Refresh tools to discover QEMU, OVMF and the EDK II toolchain.")
                         color: page.info.state === "failed" ? app.theme.danger : app.theme.muted
                         font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                     Text {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         visible: (page.info.error || "").length > 0
                         text: qsTr("Error: %1").arg(page.clip(page.info.error || "", 220))
                         color: app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("MANAGED TOOL CAPABILITIES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("MANAGED TOOL CAPABILITIES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     Text {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         text: page.tools.found === true
                               ? qsTr("QEMU %1\nAcceleration: %2\nQMP: %3 · software emulation: %4 · seccomp sandbox: %5\nKVM device present: %6")
                                 .arg(page.tools.version || "?")
@@ -192,14 +208,15 @@ Item {
                         color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("ISOLATION POLICY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("ISOLATION POLICY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     Text {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         text: qsTr("No guest network, no physical/USB passthrough, no host block devices, no host filesystem sharing, no host EFI variable access, no privileged QEMU. Only trusted OVMF and owner-authored workspace-built applications are allowed. Virtualization is not presented as an absolute boundary.")
                         color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("TRUSTED OVMF CATALOG"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("TRUSTED OVMF CATALOG"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     ListView {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -228,6 +245,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumWidth: 0
                 color: app.theme.surface
                 border.width: 1
                 border.color: app.theme.border
@@ -241,17 +259,20 @@ Item {
                     TabBar {
                         id: labTabs
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        clip: true
                         spacing: 2
-                        TabButton { text: qsTr("Tools & Build") }
-                        TabButton { text: qsTr("Experiment") }
-                        TabButton { text: qsTr("Observations") }
-                        TabButton { text: qsTr("Compare & Dossier") }
-                        TabButton { text: qsTr("Campaigns") }
+                        TabButton { text: qsTr("Tools & Build"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 14; font.family: app.theme.uiFont; font.pixelSize: 8; leftPadding: 3; rightPadding: 3 }
+                        TabButton { text: qsTr("Experiment"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 14; font.family: app.theme.uiFont; font.pixelSize: 8; leftPadding: 3; rightPadding: 3 }
+                        TabButton { text: qsTr("Observations"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 14; font.family: app.theme.uiFont; font.pixelSize: 8; leftPadding: 3; rightPadding: 3 }
+                        TabButton { text: qsTr("Compare & Dossier"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 14; font.family: app.theme.uiFont; font.pixelSize: 8; leftPadding: 3; rightPadding: 3 }
+                        TabButton { text: qsTr("Campaigns"); implicitWidth: Math.ceil(contentItem.implicitWidth) + 14; font.family: app.theme.uiFont; font.pixelSize: 8; leftPadding: 3; rightPadding: 3 }
                     }
 
                     StackLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.minimumWidth: 0
                         currentIndex: labTabs.currentIndex
 
                         // Tab 0: tools, sources, builds
@@ -265,10 +286,13 @@ Item {
 
                                 Text { text: qsTr("EDK II SOURCE TREES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout {
-                                    Layout.fillWidth: true; spacing: 6
-                                    TextField { id: sourceField; Layout.fillWidth: true; text: page.sourcePath; placeholderText: qsTr("Authorized local EDK II source tree path"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.sourcePath = text }
-                                    TextField { Layout.preferredWidth: 230; text: page.repositoryText; placeholderText: qsTr("Source repository URL"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.repositoryText = text }
+                                    Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
+                                    TextField { id: sourceField; Layout.fillWidth: true; Layout.minimumWidth: 90; text: page.sourcePath; placeholderText: qsTr("Authorized local EDK II source tree path"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.sourcePath = text }
                                     TechButton { text: qsTr("Register source"); primary: true; small: true; enabled: page.sourcePath.length > 0 && page.info.state !== "running"; onClicked: app.labRegisterEdk2Source(page.sourcePath, page.repositoryText) }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
+                                    TextField { Layout.fillWidth: true; Layout.minimumWidth: 110; text: page.repositoryText; placeholderText: qsTr("Source repository URL"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.repositoryText = text }
                                 }
                                 Column {
                                     Layout.preferredWidth: 0
@@ -291,18 +315,18 @@ Item {
                                 Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
                                 Text { text: qsTr("OWNER-AUTHORED UEFI LABORATORY APPLICATIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout {
-                                    spacing: 8
+                                    Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 8
                                     TechButton { text: qsTr("Build reference apps"); primary: true; small: true; enabled: page.info.state !== "running"; onClicked: app.labBuildLabApp("reference") }
                                     TechButton { text: qsTr("Build instrumented apps"); small: true; enabled: page.info.state !== "running"; onClicked: app.labBuildLabApp("instrumented") }
-                                    Text { text: qsTr("Compiled from bundled owner-authored sources with the validated freestanding UEFI toolchain; recorded in workspace build manifests."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; Layout.fillWidth: true; wrapMode: Text.Wrap }
                                 }
+                                Text { text: qsTr("Compiled from bundled owner-authored sources with the validated freestanding UEFI toolchain; recorded in workspace build manifests."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap }
 
                                 Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
                                 Text { text: qsTr("EDK II OVMF BUILD WORKFLOW"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout {
-                                    Layout.fillWidth: true; spacing: 6
-                                    TextField { Layout.fillWidth: true; text: page.ovmfSource; placeholderText: qsTr("Registered EDK II source path (requires prebuilt BaseTools in that tree)"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.ovmfSource = text }
-                                    ComboBox { model: ["debug", "release"]; currentIndex: page.buildProfile === "release" ? 1 : 0; onActivated: page.buildProfile = model[index]; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                                    Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
+                                    TextField { Layout.fillWidth: true; Layout.minimumWidth: 80; text: page.ovmfSource; placeholderText: qsTr("Registered EDK II source path (requires prebuilt BaseTools in that tree)"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.ovmfSource = text }
+                                    ComboBox { Layout.minimumWidth: 70; model: ["debug", "release"]; currentIndex: page.buildProfile === "release" ? 1 : 0; onActivated: page.buildProfile = model[index]; font.family: app.theme.monoFont; font.pixelSize: 10 }
                                     CheckBox { text: qsTr("Build shell"); checked: page.buildShell; onToggled: page.buildShell = checked; font.family: app.theme.uiFont; font.pixelSize: 10; palette.windowText: app.theme.text }
                                     TechButton { text: qsTr("Build OVMF"); small: true; enabled: page.ovmfSource.length > 0 && page.info.state !== "running"; onClicked: app.labBuildOvmf(page.ovmfSource, page.buildProfile, page.buildShell) }
                                 }
@@ -326,8 +350,8 @@ Item {
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true; implicitHeight: 140; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
-                                    ScrollView { anchors.fill: parent; anchors.margins: 6; clip: true
-                                        Text { text: app.labBuildLog && app.labBuildLog.length > 0 ? app.labBuildLog : qsTr("Build log excerpt appears here (bounded, textual only)."); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap; width: 760 }
+                                    ScrollView { id: labLogScroll; anchors.fill: parent; anchors.margins: 6; clip: true
+                                        Text { text: app.labBuildLog && app.labBuildLog.length > 0 ? app.labBuildLog : qsTr("Build log excerpt appears here (bounded, textual only)."); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap; width: Math.max(120, labLogScroll.availableWidth - 12) }
                                     }
                                 }
                             }

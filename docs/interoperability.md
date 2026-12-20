@@ -1,14 +1,57 @@
 # HardwareScope Interoperability (Exchange Contract v1)
 
-## 1.0.0-rc.2 live acceptance status
+## 1.0.0-rc.3 canonicalization, legacy and telemetry clarification status
 
-The v1 contract semantics, schema projection, golden fixtures and invalid-case expectations remain **frozen for the 1.0 series** (additive optional changes only under minor-version policy; breaking changes require a new version). Fixture producer/parser versions are updated to `1.0.0-rc.2`; the golden expectations and 8 valid new-format + 1 legacy conversion + 6 invalid fixtures are unchanged in semantics.
+The v1 contract semantics, schema projection, golden fixtures and invalid-case expectations remain
+**frozen for the 1.0 series** (additive optional changes only under minor-version policy; breaking
+changes require a new version). rc.3 adds the normative clarification in
+`docs/exchange-canonicalization.md`: a distinct exchange identity profile
+`firmwarescope.exchange.canonical-json.v1` (strict UTF-8, last-wins duplicate keys, exact
+integers, shortest round-trip finite binary64 with fixed `-5..15` exponent notation, UTF-8 key
+ordering), while the historical Qt `canonicalJson` profile remains in use for evidence
+manifests, case bundles and signatures. Historical rc.1/rc.2 observation rows remain deduplicated
+through `priorQtCanonicalSha256` without rewriting stored rows.
 
-Real cross-application metadata exchange was exercised against the actual HardwareScope 0.10.0 binary supplied locally (binary SHA-256 `1893ffbb970353d1282276d2acb81311e540f3a80c5912c4db78e596955fd615`, package metadata verified against committed release material; HardwareScope repository never modified or rebuilt). **Verified real artifacts:** HardwareScope `platform_inventory` and `benchmark_metadata` exports validated and imported/deduplicated into an isolated FirmwareScope corpus (provenance/redaction preserved); a real FirmwareScope QEMU/OVMF `virtual_laboratory_observation` validated and imported/deduplicated into an isolated HardwareScope database; 15/15 fixture accept/reject/type/code parity and no-partial-row invalid imports. **Recorded contract disagreements (not unilaterally changed):** binary64 decimal canonicalization (Qt `525391781.65323925` vs Rust `serde_json` `525391781.6532393`) can yield different digests for numerically equal valid documents; legacy conversion payload shapes differ while remaining valid. **External defect:** HardwareScope 0.10.0 rejected its own telemetry-window export on this host; no live telemetry artifact was available, while FirmwareScope accepts the valid telemetry fixture. See `docs/hardwarescope-integration-rc2.md` and `docs/qualification-rc2.md`.
+Legacy `firmwarescope.lab.hardware-scope-observation.v1` input now has a formal deterministic
+conversion policy (strict required fields; malformed input rejected; original source preserved in
+`payload.legacySource`; `state=not_recorded`; source canonical/raw digests in provenance). The
+converted document, not invented defaults, is the v1 identity. Telemetry units are open non-empty
+1–32-character labels with no implicit conversion; metric names must be unique contract tokens
+and at most 128 metrics are accepted.
 
+rc.3 differential and live acceptance artifacts:
 
+- Shared golden conformance: `tests/fixtures/interop/conformance/canonical-json-v1-vectors.json`
+  (80 vectors) and `exchange-document-cases.json` (32 cases), run by
+  `tools/run_interop_conformance.py`. FirmwareScope C++ passes all vectors/cases; the immutable
+  HardwareScope 0.10.0 artifact (`428ef9d`, binary SHA-256
+  `762910de5044d3d8c25f8fdca42835804fde38ddb76f7b85d210bad181ee733e`, package SHA-256
+  `087574bfbdb6dd7df6b39379e8d537fd69ddae3e19f864b11dd834fbf9eab44a`) shows the external
+  Rust mismatches listed in `docs/hardwarescope-contract-handoff-rc3.md` (ULP parsing,
+  underflow, malformed legacy acceptance, loose telemetry validation, legacy conversion shape).
+- Real bidirectional acceptance (`tools/run_hardwarescope_interop_acceptance.py`): 15/15
+  baseline fixture accept/reject/type/code parity, non-legacy valid digest parity, live
+  HardwareScope `platform_inventory` and `benchmark_metadata` exports imported/deduplicated,
+  live FirmwareScope isolated QEMU/OVMF `virtual_laboratory_observation` validated/imported with
+  digest parity, all 10 categories exercised in the matrix (fixtures where no unprivileged live
+  export exists), transactional negative imports with zero partial rows, and redaction preserved.
+- External defect still open on the HardwareScope side: live `telemetry_window` export exits 2
+  after writing an invalid document (empty units, >128 metrics, non-token metric names);
+  FirmwareScope rejects it, accepts the corrected minimal fixture
+  (`hardwarescope_telemetry_expected_minimal.json`) and did not weaken validation.
+  ACPI/SMBIOS live export was unavailable to the unprivileged collector on this host.
 
-FirmwareScope 0.9.0 defines a versioned, metadata-only, read/write-file exchange boundary for static firmware identity, platform inventory, ACPI/SMBIOS observations, firmware revisions, virtual laboratory observations, telemetry windows, benchmark metadata, incident summaries and evidence references. It is implemented independently in `src/forensics/InteropExchange.{h,cpp}` and does **not** modify, link to or depend on HardwareScope. No HardwareScope Rust application was available in this environment; all acceptance was performed against repository-owned synthetic fixtures and the JSON Schema, not against a real HardwareScope build.
+Historical rc.2 record (preserved): rc.2 exercised a locally supplied HardwareScope 0.10.0
+artifact (binary SHA-256 `1893ffbb…fd615`) and first recorded the binary64 digest difference,
+legacy shape difference and telemetry export defect. See `docs/hardwarescope-integration-rc2.md`,
+`docs/qualification-rc2.md` and `docs/hardwarescope-contract-handoff-rc3.md`.
+
+FirmwareScope implements a versioned, metadata-only, read/write-file exchange boundary for static
+firmware identity, platform inventory, ACPI/SMBIOS observations, firmware revisions, virtual
+laboratory observations, telemetry windows, benchmark metadata, incident summaries and evidence
+references. It is implemented independently in `src/forensics/InteropExchange.{h,cpp}` and
+`src/forensics/ExchangeCanonical.{h,cpp}`, does **not** modify or link to HardwareScope, and was
+exercised against a supplied prebuilt HardwareScope binary as documented above.
 
 ## Contract identity and files
 
@@ -18,7 +61,8 @@ FirmwareScope 0.9.0 defines a versioned, metadata-only, read/write-file exchange
 | Contract major/minor | `1` / `0` |
 | JSON Schema | `schemas/interop/hardwarescope-exchange-v1.schema.json` (Draft 2020-12 projection) |
 | Legacy input accepted | `firmwarescope.lab.hardware-scope-observation.v1` converted in-memory to `virtual_laboratory_observation` |
-| Golden fixtures | `tests/fixtures/interop/` (8 valid documents, 6 invalid documents, 1 legacy document) |
+| Golden fixtures | `tests/fixtures/interop/` (8 valid documents, 6 invalid documents, 1 legacy document) plus `tests/fixtures/interop/conformance/` (80 canonical vectors, 32 document cases and additional valid/invalid/expected documents) |
+| Canonical profile | `firmwarescope.exchange.canonical-json.v1`; see `docs/exchange-canonicalization.md` |
 | Catalog | `firmwareScope interop catalog --json` / `firmwarescope.exchange.catalog.v1` |
 | Validation | `firmwareScope interop validate FILE --json` |
 | Export | `firmwareScope interop export --experiment RESULT.json [--output FILE] [--json]` |
@@ -66,12 +110,14 @@ Compatibility negotiation (`negotiateExchangeCapabilities`) returns accepted/uns
 
 ## Legacy conversion and projections
 
-Legacy `firmwarescope.lab.hardware-scope-observation.v1` documents are parsed with the same bounds and converted in-memory into a valid `virtual_laboratory_observation` envelope (provenance creation method `legacy_virtual_observation_conversion`), preserving the original raw object for canonical digest computation. Typed projections (`hardwareObservationFromExchange`, `telemetryWindowsFromExchange`, `incidentsFromExchange`, `benchmarksFromExchange`, `firmwareRevisionsFromExchange`, `evidenceReferencesFromExchange`, `platformSnapshotFromExchange`) run only over validated documents. `interop export --experiment` builds a virtual laboratory exchange document from a recorded `firmwarescope.lab.experiment-result.v1`; it exports metadata summary only (no serial bytes, no firmware bytes, no NVRAM values).
+Legacy `firmwarescope.lab.hardware-scope-observation.v1` documents are parsed with the same bounds, strictly validated (required `exportedAt`, `provenance.experimentId`, `generatedBy.name`/`version`; malformed legacy inputs reject) and converted in-memory into a deterministic `virtual_laboratory_observation` envelope (`observationDomain=virtual_runtime_observation`, `documentId=legacy-<experimentId.left(121)>`, `state=not_recorded`, original object preserved at `payload.legacySource`, provenance `sourceKind=legacy_virtual_observation`, `collectionMethod=legacy_virtual_observation_conversion`, `legacySourceSchema`/`legacySourceCanonicalSha256`/`legacySourceRawSha256`). Typed projections (`hardwareObservationFromExchange`, `telemetryWindowsFromExchange`, `incidentsFromExchange`, `benchmarksFromExchange`, `firmwareRevisionsFromExchange`, `evidenceReferencesFromExchange`, `platformSnapshotFromExchange`) run only over validated documents. `interop export --experiment` builds a virtual laboratory exchange document from a recorded `firmwarescope.lab.experiment-result.v1`; it exports metadata summary only (no serial bytes, no firmware bytes, no NVRAM values).
 
-Canonical JSON for digests sorts object keys lexicographically, preserves array order and emits no whitespace. A document's `canonicalSha256` is the SHA-256 of that canonical JSON; it is an identity digest, not proof of factual correctness or signer trust.
+Exchange canonical JSON (`docs/exchange-canonicalization.md`) sorts object keys by Unicode scalar/UTF-8 bytes, preserves array order, emits no whitespace, rejects BOM/lone surrogates/invalid UTF-8/out-of-range numbers, keeps exact integer tokens, and emits shortest round-trip finite binary64 values with fixed notation for decimal exponents `-5..15` (integral floats keep `.0`) and `e±` scientific otherwise. `canonicalSha256` is the SHA-256 of those bytes; it is an identity digest, not proof of factual correctness or signer trust. `sourceCanonicalSha256`, `rawBytesSha256` and `priorQtCanonicalSha256` keep source and historical-profile identities distinct.
+
+Telemetry clarification: `payload.units` entries must be non-empty 1–32-character strings; metrics are limited to 128 entries with unique token names (`[A-Za-z0-9._:-]{1,128}`) and non-empty 1–32-character units. Unit strings are open labels; no conversion is performed. HardwareScope's Rust exporter must fix its empty-unit mapping, metric names and limit rather than have FirmwareScope accept invalid output.
 
 ## Verification and honest limits
 
 `tools/run_forensics_cli_acceptance.py` validates all 8 valid fixtures and 6 invalid fixtures with expected diagnostic codes, converts the legacy fixture, exports a synthetic virtual experiment and revalidates it, imports observations (including dedupe and invalid rejection), and runs corpus/case/platform/impact/report/bundle/campaign CLI workflows with real `openssl` Ed25519 keys generated for the test only. Values measured locally in Release are recorded in `docs/checkpoint.md`.
 
-Limitations: the exchange contract is a repository-owned metadata schema, not a live HardwareScope compatibility certification; the rc.2 acceptance used a supplied prebuilt HardwareScope 0.10.0 artifact without source rebuild and found two unclarified v1 payload/digest ambiguities. HardwareScope telemetry-window live export was blocked by that application's own validation error on this host. Metadata exchange does not establish factual accuracy, hardware behavior, signature trust or security. Synthesized fixtures include a synthetic platform snapshot and virtual observation, so a cross-domain CLI comparison reports `synthetic_mixed` rather than claiming physical-vs-virtual evidence; domain separation logic is covered independently by platform/forensics unit tests. The JSON Schema is a documented projection; the C++ validator is the authoritative implementation and adds semantic checks beyond JSON Schema (domain/type restrictions, duplicate IDs, internal references, range/depth/node limits).
+Limitations: the exchange contract is a repository-owned metadata schema, not a live HardwareScope compatibility certification. rc.3 acceptance used the supplied prebuilt HardwareScope 0.10.0 artifact without source rebuild; firmware adheres to the documented canonicalization/legacy/telemetry policy, while HardwareScope's Rust implementation still has documented external mismatches (see `docs/hardwarescope-contract-handoff-rc3.md`) and its live telemetry export fails its own validator on this host. ACPI/SMBIOS live export required unprivileged permission not available on this host, so those categories were validated with contract fixtures. Metadata exchange does not establish factual accuracy, hardware behavior, signature trust or security. Synthesized fixtures include a synthetic platform snapshot and virtual observation, so a cross-domain CLI comparison reports `synthetic_mixed` rather than claiming physical-vs-virtual evidence; domain separation logic is covered independently by platform/forensics unit tests. The JSON Schema is a documented projection; the C++ validator is authoritative and adds semantic checks beyond JSON Schema (domain/type restrictions, duplicate IDs, metric uniqueness/limits, internal references, range/depth/node limits).

@@ -1,5 +1,17 @@
 # Building and Development
 
+## 1.0.0-rc.3 version, dependency inventory and packaging notes
+
+- Display/package version is `1.0.0-rc.3` while CMake project numeric base remains `1.0.0`;
+  `FIRMWARESCOPE_DISPLAY_VERSION` feeds the compile definition, AppStream generator invocation
+  and CPack archive name/version. Final `1.0.0` remains withheld until owner/external gates close.
+- Dependency set is unchanged from rc.2 (17 curated direct components): no new mandatory or
+  bundled dependency. CycloneDX BOM and curated manifest are regenerated for `1.0.0-rc.3`.
+- Local verification for rc.3 used `tools/check_reproducible_builds.sh` (executable A/B) and
+  `tools/check_reproducible_archives.sh` (CPack TGZ A/B under normalized environment), plus
+  extracted package smoke, HardwareScope real interop acceptance and CTest `packaging:relocatable`.
+  Exact hashes/checksums are recorded in `docs/checkpoint.md` and `docs/qualification-rc3.md`.
+
 ## 1.0.0-rc.2 version, dependency inventory and packaging notes
 
 - Display/package version is `1.0.0-rc.2` while CMake project numeric base remains `1.0.0`; `FIRMWARESCOPE_DISPLAY_VERSION` feeds the compile definition, AppStream generator invocation and CPack archive name/version. Do not promote to final `1.0.0` until owner/external gates in `docs/release-readiness.md` close.

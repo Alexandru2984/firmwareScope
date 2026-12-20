@@ -359,13 +359,15 @@ int runObservation(const ParsedArgs &cli)
         QString err;
         if (!loadExchangeDocumentFile(inPath, doc, &err, gForensicsToken))
             return fail(err, cli.json, kInput);
-        QJsonObject envelope;
-        if (doc.fromLegacySchema) {
-            envelope = makeExchangeEnvelope(QStringLiteral("virtual_laboratory_observation"), QStringLiteral("virtual_runtime_observation"), doc.documentId, doc.provenance, doc.payload, {QStringLiteral("virtual.laboratory")});
+        QByteArray bytes;
+        if (doc.fromLegacySchema && !doc.convertedDocument.isEmpty()) {
+            bytes = QJsonDocument(doc.convertedDocument).toJson(QJsonDocument::Indented);
+        } else if (doc.fromLegacySchema) {
+            const QJsonObject envelope = makeExchangeEnvelope(QStringLiteral("virtual_laboratory_observation"), QStringLiteral("virtual_runtime_observation"), doc.documentId, doc.provenance, doc.payload, {QStringLiteral("virtual.laboratory")});
+            bytes = QJsonDocument(envelope).toJson(QJsonDocument::Indented);
         } else {
-            envelope = doc.raw;
+            bytes = QJsonDocument(doc.raw).toJson(QJsonDocument::Indented);
         }
-        const QByteArray bytes = QJsonDocument(envelope).toJson(QJsonDocument::Indented);
         const QString outPath = cli.last(QStringLiteral("--output"));
         if (!outPath.isEmpty()) {
             if (!writeOutFile(outPath, bytes, cli.flag(QStringLiteral("--force")), &err))

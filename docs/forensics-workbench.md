@@ -1,5 +1,23 @@
 # Comparative Forensics Workbench (0.9.0)
 
+## 1.0.0-rc.3 interoperability and bundle integrity extensions
+
+- Exchange observations now use the clarified `firmwarescope.exchange.canonical-json.v1` identity
+  profile, source/raw/historical digest fields and `priorQtCanonicalSha256` compatibility alias
+  dedupe without rewriting stored rows; historical evidence manifests/bundle signatures remain on
+  `canonicalJson`.
+- Legacy `firmwarescope.lab.hardware-scope-observation.v1` conversion is formal and deterministic
+  (strict required fields/rejection, original source preserved in `payload.legacySource`, source
+  digests in provenance); malformed legacy input no longer receives defaulted timestamps/versions.
+- Telemetry validation accepts open non-empty unit labels and rejects empty units, >128 metrics,
+  duplicate metric names and non-token metric names; HardwareScope external Rust defects are
+  handed off with pinned vectors rather than weakening FirmwareScope.
+- Portable case bundles carry canonical exchange bytes in `observations[].documentCanonical`;
+  redaction regenerates canonical bytes/digest and adjusts linked evidence/case observation digests
+  transactionally; import rejects mismatched `document`/canonical pairs before transaction. See
+  `docs/exchange-canonicalization.md`, `docs/hardwarescope-contract-handoff-rc3.md` and
+  `docs/qualification-rc3.md`.
+
 ## 1.0.0-rc.2 reliability extensions
 
 Preserved all 0.9/rc.1 forensic workflows and schemas. Fixed import of real HardwareScope `platform_inventory`/`benchmark_metadata` observations lacking `firmwareSha256` (empty non-null digest persisted; redaction, source/provenance and domain preserved; duplicates deduplicated). Real HardwareScope 0.10.0 validation/import was exercised for both directions in isolated scratch stores with 15/15 fixture parity and no partial rows on invalid imports; two remaining v1 contract ambiguities and the external HardwareScope telemetry defect are recorded in `docs/hardwarescope-integration-rc2.md`. Fault-injection and historical migration coverage expanded (`docs/fault-injection-rc2.md`).

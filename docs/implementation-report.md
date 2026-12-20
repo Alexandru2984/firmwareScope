@@ -1,4 +1,22 @@
-# Implementation Report — FirmwareScope 1.0.0-rc.2
+# Implementation Report — FirmwareScope 1.0.0-rc.3
+
+## 1.0.0-rc.3 implementation summary
+
+Interoperability and release-qualification candidate on verified rc.2 (`6620f9e`/`c14c9c3`), not
+final 1.0.0. Implemented the frozen Exchange v1 canonicalization profile
+(`src/forensics/ExchangeCanonical.{h,cpp}`), source/raw/historical digest separation and alias
+dedupe (`InteropExchange`, `CorpusForensics`, `CaseWorkflow`), formal deterministic legacy
+conversion with source preservation/rejection, telemetry unit/name/limit validation, case-bundle
+`documentCanonical` identity/redaction/mismatch safeguards, shared golden vectors/cases and
+differential harness, expanded real HardwareScope 0.10.0 acceptance and immutable handoff, and
+demonstrated narrow-width QML fixes in Research/Security/Laboratory. Preserved all 0.7–rc.2
+features, schema v4/corpus v3, Qt 6.4.2 layout repair and read-only isolation. Exact test,
+sanitizer, fuzz, real-tool, endurance, package, reproducibility and CI evidence is in
+`docs/qualification-rc3.md` and `docs/checkpoint.md`. External HardwareScope Rust defects,
+project license/signing/publication, native Romanian review and physical desktop/accessibility
+acceptance remain open.
+
+# Historical Implementation Report — FirmwareScope 1.0.0-rc.2
 
 ## 1.0.0-rc.2 implementation summary
 

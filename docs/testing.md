@@ -1,5 +1,69 @@
 # Testing
 
+
+## 1.0.0-rc.3 test, conformance and reliability qualification (local)
+
+- **Exchange canonicalization/conformance:** FirmwareScope C++ **80/80 canonical vectors** and
+  **32/32 document cases** pass (`tests/fixtures/interop/conformance/`,
+  `tools/run_interop_conformance.py`), including exact integers, binary64 shortest round-trip
+  boundaries, `.0` integral floats, exponent formatting, negative zero, UTF-8/Unicode key order,
+  duplicate-key last-wins, BOM/lone-surrogate/underflow rejection, legacy conversion and invalid
+  telemetry cases. Historical digest alias dedupe, case-bundle canonical redaction/mismatch
+  rejection and lookalike-key redaction have dedicated unit tests.
+- **Differential against pinned HardwareScope 0.10.0** (`428ef9d`, binary SHA-256
+  `762910de…1ee733e`): 9 external mismatches recorded (ULP decimal parse, underflow, 4 legacy
+  cases, 3 invalid telemetry cases); FirmwareScope failures 0. Real bidirectional acceptance:
+  `ok=true`, 15/15 baseline parity, valid non-legacy digest parity, all 10 categories, live
+  platform/benchmark/virtual-lab, 6 negative import classes with zero partial rows; external
+  telemetry export defect and legacy Rust shape difference documented in
+  `docs/hardwarescope-contract-handoff-rc3.md`.
+- **Debug/Release CTest** (`QT_QPA_PLATFORM=offscreen`): **145 passed + 1 skipped of 146** in both
+  (skip is opt-in `integration:real_ghidra_acceptance` without env; `integration:real_qemu_acceptance`,
+  `qualification:fault-injection`, `packaging:relocatable`, GUI/QML warning gate all pass).
+  Standalone Catch2 `~[real]`: **135 cases / 9,668 assertions** passed in both Debug and Release.
+- **Qt 6.4.2 container preserved stress:** source re-synced into the Ubuntu 24.04/Qt 6.4.2
+  Release container and rebuilt. Single full offscreen GUI run **18/18** tests passed (23.2 s);
+  stress **1000/1000** targeted `ghidraBatchGuiWorkflow` runs and **98/98** full-suite runs clean
+  (96 scripted + 2 extra), 0 fail logs, 0 QML warnings. Added paced page navigation during four
+  concurrent background analyses to `concurrentWorkloadAndResponsiveness`; passes host Debug/Release.
+- **ASan+UBSan headless:** **142 passed + 1 skipped of 143** (skip = opt-in real-Ghidra wrapper).
+  **ThreadSanitizer** (`build/tsan`, `-E 'integration:tst_ai'`): **141 passed + 1 skipped of 142**
+  (documented QtNetwork/GLib exclusion only; no TSan reports). **libFuzzer** (`build/fuzz-local`,
+  Clang 21, 31 generated seeds): **79,907 runs in 61 s**, peak RSS ~670 MiB, no findings/artifacts.
+- **Fault injection/migrations:** `tools/run_fault_injection_qualification.py` `ok=true`
+  (10 scenarios incl. backup tamper/no-clobber/secret settings/missing-corrupt/RLIMIT_FSIZE and
+  transactional bundle/import refusal); historical project/corpus migration unit/CTest pass.
+- **Real tools/inputs:** QEMU 10.2.1 + trusted OVMF acceptance `ok=true` (reference 1,319 ms,
+  instrumented 1,395 ms, campaign 3 experiments with 1 cache, trust block/allow, timeout
+  `timed_out`/`processCleanedUp=true` 3,292 ms); real Ghidra 12.2/JDK 25 `[real]` **2 cases /
+  153 assertions**, multi-module batch 5,239 ms; ACPICA `iasl` 20251212 ASUS 317 **74/74** tables
+  (0 failed/fallback, 12,000 objects/60,000 xrefs/828,958 AML bytes, capped explicitly); ASUS 317
+  inspect 8 volumes/812 files/2,698 sections/3,525 nodes/6 structures; RAX40 embedded analysis
+  4,602 nodes/3,738 files/277 executables/467 packages/10 certs, truncated explicit; input
+  SHA-256 unchanged. Summary `.artifacts/rc3/real-inputs-summary.json`.
+- **Workload/AI:** Release forensics workload median wall **941.2 ms**, CPU **940.7 ms**, peak RSS
+  **36,892 KiB**, corpus DB 1,736,704 B, FDs 5→5 (`.artifacts/rc3/forensics-workload-rc3.json`);
+  live local loopback Ollama `gemma3:4b` `investigation-v1`: 10/10 citation/factual, 0 unsupported,
+  0 empty, 2/2 abstention, median 1,595.5 ms (deterministic rubric, not semantic entailment).
+- **Screenshots:** all 69 rc.2 images reviewed; rc.3 fixes for Research/Security/Lab; new 69-image
+  campaign at 4 viewports × 4 scales, 0 failed/QML warnings, 17,483,795 bytes; manifest
+  `docs/screenshot-manifest-rc3.md`.
+- **Localization/hygiene/deps:** 6,550 messages complete (0 unfinished), 389-row unreviewed RC3
+  review CSV; clang-format 18.1.8 clean on 189 C++/header files; Python tools compile; `git diff
+  --check` clean; 17-component CycloneDX BOM regenerated for `1.0.0-rc.3` and self-test passes;
+  no offline advisory feed configured.
+
+
+- **Packaging/reproducibility:** executable A/B all 4 targets identical (`firmwareScope 72dc47f6…6c50`,
+  `firmware_workload c4376bc8…5f9e`, `firmware_forensics_workload 9e919986…0fbe`,
+  `firmware_endurance b720dbb3…db4a`); archive A=B `FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz`
+  **7,402,118 B** SHA-256 `21851e1d5f60ee6775e2881b3346966ede4cbc30ae7445f4e28c527fd09f9502`;
+  extracted `FirmwareScope 1.0.0-rc.3`/doctor ok/desktop valid/smoke `ok=true` (backup manifest
+  `fd8dc5ad…`) and packaged binary passed real HardwareScope interop acceptance (`.artifacts/rc3/hardwarescope-interop-acceptance-pkg.json`).
+- **Synthetic workload (Release, warm repeat 1):** 32/64/128 MiB peak RSS **32.3 MiB** each, parse
+  30/23/24 ms, raw compare 5/9/21 ms, structural compare 457/868/1,682 ms, FDs 5→5, DB growth
+  225,280 B (`.artifacts/rc3/workloads-rc3.json`).
+
 ## 1.0.0-rc.2 test and reliability qualification additions (local)
 
 - **Qt 6.4.2 GUI crash and lifecycle regressions:** controlled reproduction, pre-fix failure rates, core/GDB root cause and post-fix stress are documented in `docs/crash-investigation-rc2.md`; the same Qt 6.4.2 Ubuntu 24.04 Release container rebuilt from final rc.2 source was re-stressed: targeted **1000/1000** and full-suite **100/100** clean (98 scripted parallel + 2 additional fresh-environment runs; each full run 18/18 tests; 0 FAIL/0 QML warnings; fail logs 0). `tests/qt/tst_gui.cpp` now contains two-function alternating Ghidra detail selection (80 updates, instruction counts 1 and 2 verified) and `ghidraBatchCancellationLifecycle` (cancel an active delayed fake headless batch in <4 s, start another batch and close the image while active, verify no orphan work, reopen and close). QML warning gate remains enabled for every workflow.

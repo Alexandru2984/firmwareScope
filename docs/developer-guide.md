@@ -1,6 +1,8 @@
-# Developer Guide (FirmwareScope 1.0.0-rc.2)
+# Developer Guide (FirmwareScope 1.0.0-rc.3)
 
 This guide lets a new developer understand the architecture, safety boundaries, persistence, workflows, tests and release process without prior conversation history. Historical milestone details remain in `docs/checkpoint.md`, `docs/development-progress.md`, `docs/implementation-report.md` and subsystem documents.
+
+**rc.3 focus:** frozen Exchange v1 canonical JSON profile `firmwarescope.exchange.canonical-json.v1` and shared golden vectors (`src/forensics/ExchangeCanonical.{h,cpp}`, `docs/exchange-canonicalization.md`); formal deterministic legacy conversion with source digest preservation; strict telemetry unit/metric validation; case-bundle canonical observation identity and tamper rejection; expanded real HardwareScope acceptance and handoff (`docs/hardwarescope-contract-handoff-rc3.md`); QML narrow-width fixes for Research, Security and Laboratory pages. No new runtime dependency or persistence schema change was introduced; project schema remains 4, corpus schema 3.
 
 ## Module map and data flow
 

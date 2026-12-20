@@ -43,6 +43,10 @@ struct ExchangeProvenance {
     QString createdAt;
     QString notes;
     bool synthetic = false;
+    // Legacy conversion provenance (preserved as optional exchange provenance fields).
+    QString legacySourceSchema;
+    QString legacySourceCanonicalSha256;
+    QString legacySourceRawSha256;
 };
 
 struct ExchangeNegotiation {
@@ -75,6 +79,14 @@ struct ExchangeDocument {
     QJsonObject redaction;
     QJsonObject raw;
     QString canonicalSha256;
+    // Canonical exchange JSON bytes for the validated representation (converted envelope for legacy input).
+    QByteArray canonicalExchangeBytes;
+    // Original input identity/profile digests kept distinct from canonicalSha256.
+    QString sourceCanonicalSha256;
+    QString rawBytesSha256;
+    QString priorQtCanonicalSha256;
+    // Converted v1 envelope when fromLegacySchema is true.
+    QJsonObject convertedDocument;
     bool fromLegacySchema = false;
     bool synthetic = false;
     ExchangeNegotiation negotiation;

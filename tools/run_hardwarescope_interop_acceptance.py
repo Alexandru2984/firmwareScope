@@ -80,6 +80,10 @@ def fw_validate(fw, path, env):
         "observationDomain": data.get("observationDomain"),
         "documentId": data.get("documentId"),
         "canonicalSha256": data.get("canonicalSha256"),
+        "sourceCanonicalSha256": data.get("sourceCanonicalSha256"),
+        "rawBytesSha256": data.get("rawBytesSha256"),
+        "priorQtCanonicalSha256": data.get("priorQtCanonicalSha256"),
+        "canonicalJsonProfile": data.get("canonicalJsonProfile"),
         "synthetic": data.get("synthetic"),
         "fromLegacySchema": data.get("fromLegacySchema"),
         "diagnosticCodes": [d.get("code") for d in items if isinstance(d, dict) and d.get("severity") == "error"],
@@ -145,6 +149,8 @@ def main():
     ap.add_argument("--output", default="/tmp/opencode/hardwarescope-interop-acceptance.json")
     ap.add_argument("--work", default="")
     ap.add_argument("--lab-result", default="")
+    ap.add_argument("--hardware-scope-source-commit", default="")
+    ap.add_argument("--hardware-scope-package-sha256", default="")
     ap.add_argument("--keep-work", action="store_true")
     args = ap.parse_args()
     fw = str(pathlib.Path(args.firmware_scope).resolve())
@@ -152,7 +158,7 @@ def main():
     if not pathlib.Path(fw).is_file() or not pathlib.Path(hs).is_file():
         raise SystemExit("binary not found")
     base = pathlib.Path("/tmp/opencode") if pathlib.Path("/tmp/opencode").exists() else None
-    work = pathlib.Path(args.work) if args.work else pathlib.Path(tempfile.mkdtemp(prefix="fs-interop-rc2-", dir=str(base) if base else None))
+    work = pathlib.Path(args.work) if args.work else pathlib.Path(tempfile.mkdtemp(prefix="fs-interop-rc3-", dir=str(base) if base else None))
     work.mkdir(parents=True, exist_ok=True)
     env_fw = isolated_env(work, "fw-env")
     env_hs = isolated_env(work, "hs-env")
@@ -161,10 +167,13 @@ def main():
         "generatedAt": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
         "workspace": str(work),
         "firmwareScope": {"binary": fw, "sha256": sha256_file(fw)},
-        "hardwareScope": {"binary": hs, "sha256": sha256_file(hs)},
+        "hardwareScope": {"binary": hs, "sha256": sha256_file(hs),
+                          "suppliedSourceCommit": args.hardware_scope_source_commit or None,
+                          "suppliedPackageSha256": args.hardware_scope_package_sha256 or None},
         "steps": {},
         "contractDisagreements": [],
         "externalDefects": [],
+        "externalDifferentialMismatches": [],
         "limitations": [
             "Metadata-only exchange; no firmware payloads, host credentials, raw NVRAM values or signing keys are included.",
             "HardwareScope and FirmwareScope were run read-only/isolated; no HardwareScope repository working tree was altered.",
@@ -189,6 +198,13 @@ def main():
         hs_telemetry = work / "hs-telemetry.json"
         rc_t, out_t, err_t, _ = run([hs, "exchange", "export", "--kind", "telemetry", "--interval", "100", "--count", "3", "--output", str(hs_telemetry)], env_hs, 60)
         telemetry_note = {"rc": rc_t, "outputWritten": hs_telemetry.is_file(), "stderr": err_t.strip()[:1600]}
+        # Newer HardwareScope 0.10.0 development binaries can export ACPI/SMBIOS metadata when the
+        # unprivileged collector can read it. Record the exact result on this host; never elevate.
+        extra_export_notes = {}
+        for kind in ("acpi", "smbios"):
+            out_path = work / f"hs-{kind}.json"
+            rc_k, out_k, err_k, _ = run([hs, "exchange", "export", "--kind", kind, "--output", str(out_path)], env_hs, 30)
+            extra_export_notes[kind] = {"rc": rc_k, "outputWritten": out_path.is_file(), "stderr": err_k.strip()[:800]}
         if rc_t != 0:
             # HardwareScope 0.10.0 exits non-zero after writing a document its own validator rejects.
             # Record the invalid output and verify that both validators reject it; never import it.
@@ -205,21 +221,41 @@ def main():
                     fw_t = fw_validate(fw, hs_telemetry, env_fw)
                     hs_t = hs_validate(hs, hs_telemetry, env_hs)
                     assert not fw_t["ok"] and not hs_t["valid"], (fw_t, hs_t)
+                    non_token_names = [i for i, m in enumerate(metrics)
+                                       if not (isinstance(m, dict) and isinstance(m.get("name"), str)
+                                               and __import__("re").fullmatch(r"[A-Za-z0-9._:-]{1,128}", m["name"]))]
                     invalid_output_check = {
                         "metricCount": len(metrics) if isinstance(metrics, list) else None,
+                        "declaredUnitsArray": telemetry_doc.get("payload", {}).get("units"),
                         "invalidMetricUnitIndices": bad_units[:20],
+                        "invalidMetricUnitCount": len(bad_units),
+                        "invalidMetricUnitNames": [metrics[i].get("name") for i in bad_units[:20]],
+                        "nonTokenMetricNameIndices": non_token_names[:30],
+                        "nonTokenMetricNameCount": len(non_token_names),
+                        "schemaMetricLimit": 128,
                         "firmwareScopeOk": fw_t["ok"], "firmwareScopeCodes": fw_t["diagnosticCodes"],
+                        "firmwareScopeErrorCount": len(fw_t["diagnosticCodes"]),
                         "hardwareScopeValid": hs_t["valid"], "hardwareScopeCodes": hs_t["diagnosticCodes"],
+                        "hardwareScopeErrorCount": len(hs_t["diagnosticCodes"]),
                     }
                     telemetry_note["invalidOutputRejectedByBothValidators"] = True
             telemetry_note["invalidOutputCheck"] = invalid_output_check
             report["externalDefects"].append({
                 "component": "HardwareScope 0.10.0",
                 "operation": "exchange export --kind telemetry",
-                "detail": "HardwareScope 0.10.0 exited non-zero and rejected its own written telemetry-window document on this host because metric unit strings were empty/outside the schema's 1..32-character limit. Both validators reject the invalid output; no valid telemetry artifact was available for interop acceptance. FirmwareScope was not modified for this external defect.",
+                "detail": "HardwareScope 0.10.0 exited non-zero and rejected its own written telemetry-window document on this host because metric unit strings were empty/outside the schema's 1..32-character limit. The same export also exceeds the contract's 128-metric limit and includes metric names outside the documented ASCII identifier policy. Both validators reject the invalid output; FirmwareScope was not modified or weakened for this external defect. Corrected-unit fixture is validated separately.",
                 "diagnostic": telemetry_note,
             })
-        report["steps"]["hardwareScopeExports"] = {"platform": str(hs_platform), "benchmark": str(hs_benchmark), "telemetry": telemetry_note}
+        report["steps"]["hardwareScopeExports"] = {"platform": str(hs_platform), "benchmark": str(hs_benchmark),
+                                                    "telemetry": telemetry_note, "acpiAndSmbiosAttempts": extra_export_notes}
+        for kind, note in extra_export_notes.items():
+            if note["rc"] != 0:
+                report["externalDefects"].append({
+                    "component": "host environment (unprivileged read-only collector)",
+                    "operation": f"exchange export --kind {kind}",
+                    "detail": f"HardwareScope {kind} export was unavailable in this unprivileged host environment ({note['stderr']}). FirmwareScope did not elevate privileges or alter host configuration; conformance uses explicit synthetic {kind} contract fixtures.",
+                    "diagnostic": note,
+                })
 
         # Validate both exports with both validators and compare canonical digest.
         fw_pv = fw_validate(fw, hs_platform, env_fw)
@@ -349,12 +385,32 @@ def main():
         fw_legacy_conv = work / "fw-legacy-converted.json"
         rc, out, err, data = run([fw, "observation", "convert", str(fw_legacy), "--output", str(fw_legacy_conv), "--json"], env_fw, 60)
         assert rc == 0 and data and data.get("ok"), (rc, out, err)
+        # FirmwareScope's documented v1 legacy conversion must validate and digest-identically in both
+        # validators, import/dedupe transactionally in HardwareScope, and stay within v1 semantics.
+        fw_lv = fw_validate(fw, fw_legacy_conv, env_fw)
+        hs_of_fw_lv = hs_validate(hs, fw_legacy_conv, env_hs)
+        assert fw_lv["ok"] and hs_of_fw_lv["valid"], (fw_lv, hs_of_fw_lv)
+        fw_converted_import = {}
+        for tag in ("first", "duplicate"):
+            rc, out, err, imp = run([hs, "exchange", "import", "--file", str(fw_legacy_conv), "--database", str(hs_db), "--json"], env_hs, 60)
+            assert rc == 0 and imp, (rc, out, err)
+            fw_converted_import[tag] = imp
+        assert fw_converted_import["first"].get("imported") is True and fw_converted_import["duplicate"].get("duplicate") is True, fw_converted_import
+        # The independent Rust converter still writes its legacy normalized payload shape. Record
+        # that external semantic difference without treating it as a FirmwareScope v1 failure.
         hs_legacy_conv = work / "hs-legacy-converted.json"
         rc, out, err, _ = run([hs, "exchange", "legacy", "--file", str(fw_legacy), "--output", str(hs_legacy_conv)], env_hs, 60)
         assert rc == 0 and hs_legacy_conv.is_file(), (rc, out, err)
-        fw_lv = fw_validate(fw, fw_legacy_conv, env_fw)
+        fw_of_hs_lv = fw_validate(fw, hs_legacy_conv, env_fw)
         hs_lv = hs_validate(hs, hs_legacy_conv, env_hs)
-        assert fw_lv["ok"] and hs_lv["valid"], (fw_lv, hs_lv)
+        assert hs_lv["valid"], hs_lv
+        if not fw_of_hs_lv["ok"]:
+            report["externalDifferentialMismatches"].append({
+                "category": "legacy_conversion_cross_validator",
+                "detail": "HardwareScope 0.10.0 exchange legacy output is accepted by its own Rust validator but rejected by the authoritative FirmwareScope C++ validator (observed codes: %s). The Rust converter emits an unsupported payload.state and a different normalized payload/provenance shape. FirmwareScope's own legacy conversion output is valid in both validators with canonical digest parity." % fw_of_hs_lv["diagnosticCodes"],
+                "firmwareScopeCodes": fw_of_hs_lv["diagnosticCodes"],
+                "hardwareScopeDigest": hs_lv["digest"],
+            })
         fw_lj = json.loads(fw_legacy_conv.read_text())
         hs_lj = json.loads(hs_legacy_conv.read_text())
         semantic_equal = (fw_lj.get("payload") == hs_lj.get("payload") and
@@ -362,15 +418,81 @@ def main():
                           fw_lj.get("documentType") == hs_lj.get("documentType"))
         report["steps"]["legacyConversion"] = {
             "firmwareScopeDocumentType": fw_lv["documentType"], "firmwareScopeDomain": fw_lv["observationDomain"],
-            "hardwareScopeDocumentType": hs_lj.get("documentType"), "hardwareScopeDomain": hs_lj.get("observationDomain"),
-            "payloadEqual": fw_lj.get("payload") == hs_lj.get("payload"),
+            "firmwareScopeDigest": fw_lv["canonicalSha256"],
+            "hardwareScopeValidatorDigestForFirmwareScopeConversion": hs_of_fw_lv["digest"],
+            "firmwareScopeConversionDigestEqual": fw_lv["canonicalSha256"] == hs_of_fw_lv["digest"],
+            "firmwareScopeConversionImportedInHardwareScope": True,
+            "firmwareScopeConversionDuplicateSuppressed": True,
+            "sourceCanonicalSha256": fw_lv.get("sourceCanonicalSha256"),
+            "rustConverterDocumentType": hs_lj.get("documentType"), "rustConverterDomain": hs_lj.get("observationDomain"),
+            "rustConverterDigest": hs_lv["digest"],
+            "firmwareScopeRustConverterSemanticEqual": semantic_equal,
+            "rustConverterFirmwareScopeValid": fw_of_hs_lv["ok"],
+            "rustConverterFirmwareScopeCodes": fw_of_hs_lv["diagnosticCodes"],
             "documentIdEqual": fw_lj.get("documentId") == hs_lj.get("documentId"),
-            "semanticEqual": semantic_equal,
-            "firmwareScopeDigest": fw_lv["canonicalSha256"], "hardwareScopeDigest": hs_lv["digest"],
-            "digestEqual": fw_lv["canonicalSha256"] == hs_lv["digest"],
         }
+        assert fw_lv["canonicalSha256"] == hs_of_fw_lv["digest"], report["steps"]["legacyConversion"]
         if not semantic_equal:
-            report["contractDisagreements"].append({"category": "legacy_conversion", "detail": "Converted payload/domain/type differed between FirmwareScope and HardwareScope 0.10.0."})
+            report["externalDifferentialMismatches"].append({
+                "category": "legacy_conversion_payload_shape",
+                "detail": "FirmwareScope 1.0.0-rc.3 formal legacy conversion output is valid in both implementations with digest parity; HardwareScope 0.10.0's independent Rust converter still emits its older normalized payload/provenance shape with a different digest. Coordinated Rust adoption of the documented mapping is pending; FirmwareScope v1 validation was not weakened."})
+
+        # ---------- All ten mutually supported document categories ----------
+        fixtures_dir = pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "interop"
+        conformance_dir = pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "interop" / "conformance" / "documents"
+        category_docs = [
+            ("firmware_identity", fixtures_dir / "firmware_identity.json", "contract fixture (FirmwareScope builder shape); no live HardwareScope export kind"),
+            ("platform_inventory", hs_platform, "actual HardwareScope 0.10.0 platform export"),
+            ("acpi_observations", conformance_dir / "valid_acpi_observations.json", "contract fixture; HardwareScope live export unavailable on this host because unprivileged ACPI table access is permission-restricted"),
+            ("smbios_observations", conformance_dir / "valid_smbios_observations.json", "contract fixture; HardwareScope live export unavailable on this host because unprivileged SMBIOS table access is permission-denied"),
+            ("firmware_revision_observations", fixtures_dir / "firmware_revision_observations.json", "contract fixture; no live producer export in supplied binaries"),
+            ("telemetry_window", conformance_dir / "hardwarescope_telemetry_expected_minimal.json", "corrected-unit contract fixture; HardwareScope 0.10.0 live export blocked by its own validator defect"),
+            ("benchmark_metadata", hs_benchmark, "actual HardwareScope 0.10.0 benchmark export + validated fixture"),
+            ("incident_summary", fixtures_dir / "incident_summary.json", "contract fixture; no live producer export in supplied binaries"),
+            ("virtual_laboratory_observation", fw_virtual, "actual FirmwareScope isolated QEMU/OVMF experiment export"),
+            ("evidence_references", fixtures_dir / "evidence_references.json", "contract fixture; no live producer export in supplied binaries"),
+        ]
+        matrix_corpus = work / "fw-matrix-corpus"
+        rc, out, err, data = run([fw, "corpus", "create", str(matrix_corpus), "--json"], env_fw, 60)
+        assert rc == 0 and data and data.get("ok"), (rc, out, err)
+        matrix_db = work / "hs-matrix.sqlite"
+        matrix_rows = []
+        for doc_type, path, provenance in category_docs:
+            fv = fw_validate(fw, path, env_fw)
+            hv = hs_validate(hs, path, env_hs)
+            assert fv["ok"] and hv["valid"], (doc_type, fv, hv)
+            digest_equal = (fv["canonicalSha256"] == hv["digest"])
+            assert digest_equal, (doc_type, fv["canonicalSha256"], hv["digest"])
+            rc_i, out_i, err_i, imp_fw = run([fw, "observation", "import", "--corpus", str(matrix_corpus), "--input", str(path), "--json"], env_fw, 60)
+            assert rc_i == 0 and imp_fw and imp_fw.get("ok") and imp_fw.get("inserted") is True, (doc_type, rc_i, out_i, err_i)
+            rc_d, out_d, err_d, dup_fw = run([fw, "observation", "import", "--corpus", str(matrix_corpus), "--input", str(path), "--json"], env_fw, 60)
+            assert rc_d == 0 and dup_fw and dup_fw.get("ok") and dup_fw.get("inserted") is False and dup_fw.get("deduplicated") is True, (doc_type, rc_d, out_d, err_d)
+            rc_hi, out_hi, err_hi, imp_hs = run([hs, "exchange", "import", "--file", str(path), "--database", str(matrix_db), "--json"], env_hs, 60)
+            assert rc_hi == 0 and imp_hs and imp_hs.get("imported") is True, (doc_type, rc_hi, out_hi, err_hi)
+            rc_hd, out_hd, err_hd, dup_hs = run([hs, "exchange", "import", "--file", str(path), "--database", str(matrix_db), "--json"], env_hs, 60)
+            assert rc_hd == 0 and dup_hs and dup_hs.get("imported") is False and dup_hs.get("duplicate") is True, (doc_type, rc_hd, out_hd, err_hd)
+            matrix_rows.append({
+                "documentType": doc_type, "file": str(path), "provenance": provenance,
+                "firmwareScopeOk": fv["ok"], "hardwareScopeValid": hv["valid"],
+                "canonicalDigest": fv["canonicalSha256"], "digestEqual": digest_equal,
+                "firmwareScopeImported": True, "firmwareScopeDuplicateSuppressed": True,
+                "hardwareScopeImported": True, "hardwareScopeDuplicateSuppressed": True,
+                "documentId": fv["documentId"], "observationDomain": fv["observationDomain"],
+            })
+        matrix_observations = fw_observations(fw, matrix_corpus, env_fw)
+        matrix_imports = hs_imports(hs, matrix_db, env_hs)
+        assert len(matrix_observations) == 10 and len(matrix_imports) == 10, (len(matrix_observations), len(matrix_imports))
+        report["steps"]["categoryAcceptance"] = {
+            "count": len(matrix_rows), "rows": matrix_rows,
+            "firmwareScopeStoredObservations": len(matrix_observations),
+            "hardwareScopeStoredDocuments": len(matrix_imports),
+            "distinctDocumentTypes": sorted({r["documentType"] for r in matrix_rows}),
+            "liveHardwareScopeCategories": ["platform_inventory", "benchmark_metadata"],
+            "liveHardwareScopeBlockedCategories": ["telemetry_window (external unit/name/limit export defect)"],
+            "liveFirmwareScopeCategories": ["virtual_laboratory_observation", "legacy hardware-scope-observation conversion -> virtual_laboratory_observation"],
+            "environmentBlockedLiveCategories": ["acpi_observations (unprivileged permission-restricted)", "smbios_observations (unprivileged permission denied)"],
+            "fixtureOnlyCategories": ["firmware_identity", "acpi_observations", "smbios_observations", "firmware_revision_observations", "incident_summary", "evidence_references", "telemetry_window corrected fixture"],
+        }
 
         # ---------- Matched fixture/negative validator parity ----------
         fixtures_dir = pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "interop"
@@ -408,6 +530,10 @@ def main():
                 "acceptRejectAgree": fv["ok"] == hv["valid"],
                 "errorCodeAgree": (sorted(fv["diagnosticCodes"]) == sorted(hv["diagnosticCodes"])) if not fv["ok"] and not hv["valid"] else True,
             }
+            if fv["ok"] and hv["valid"]:
+                row["firmwareScopeCanonicalSha256"] = fv.get("canonicalSha256")
+                row["hardwareScopeDigest"] = hv.get("digest")
+                row["digestEqual"] = fv.get("canonicalSha256") == hv.get("digest")
             fixture_results.append(row)
             if not row["acceptRejectAgree"]:
                 report["contractDisagreements"].append({"category": "fixture_validity", "file": path.name, "firmwareScope": fv["ok"], "hardwareScope": hv["valid"]})
@@ -416,8 +542,22 @@ def main():
             if not gold_match:
                 report["contractDisagreements"].append({"category": "golden_fixture_expectation", "file": path.name, "expected": exp, "firmwareScope": fv, "hardwareScope": hv})
         all_agree = all(r["acceptRejectAgree"] and r["errorCodeAgree"] and r["goldenMatch"] for r in fixture_results)
-        report["steps"]["fixtureParity"] = {"count": len(fixture_results), "allAgree": all_agree, "fixtures": fixture_results}
-        assert all_agree, "validator parity disagreement; inspect contractDisagreements"
+        valid_nonlegacy = [r for r in fixture_results if r.get("firmwareScopeOk") and not r.get("fromLegacySchema")]
+        nonlegacy_digest_agree = all(r.get("digestEqual") for r in valid_nonlegacy)
+        if not nonlegacy_digest_agree:
+            report["contractDisagreements"].append({
+                "category": "fixture_canonical_digest",
+                "files": [r["file"] for r in valid_nonlegacy if not r.get("digestEqual")],
+                "detail": "Valid non-legacy baseline fixture canonical digests differed between implementations.",
+            })
+        report["steps"]["fixtureParity"] = {
+            "count": len(fixture_results),
+            "allAgree": all_agree and nonlegacy_digest_agree,
+            "validNonLegacyDigestParity": nonlegacy_digest_agree,
+            "legacyBaselineDigestEqual": next((r.get("digestEqual") for r in fixture_results if r.get("fromLegacySchema")), None),
+            "fixtures": fixture_results,
+        }
+        assert all_agree and nonlegacy_digest_agree, "validator parity disagreement; inspect contractDisagreements"
 
         # Deterministic binary64 serialization probe: a numeric value whose shortest
         # representations differ between Qt/JSON and Rust serde_json/ryu.
@@ -437,11 +577,12 @@ def main():
                 "digestEqual": float_equal,
             }
             if not float_equal:
-                report["contractDisagreements"].append({
-                    "category": "canonical_number_serialization",
+                report["externalDifferentialMismatches"].append({
+                    "category": "num.float.ulp-parse",
                     "documentType": "benchmark_metadata",
-                    "detail": "A valid benchmark_metadata metric value 525391781.65323925 is accepted by both validators, but FirmwareScope/Qt canonical JSON preserves 525391781.65323925 while HardwareScope/Rust serde_json emits 525391781.6532393, producing different canonical digests for numerically equal documents. Contract v1 defines sorted compact canonical JSON but not a shared binary64 formatting rule; this needs coordinated contract clarification rather than a unilateral FirmwareScope digest change.",
-                    "firmwareScopeDigest": fv_float["canonicalSha256"], "hardwareScopeDigest": hv_float["digest"],
+                    "detail": "Both validators accept the document, but HardwareScope/Rust serde_json without float_roundtrip parsed 525391781.65323925 to the adjacent binary64 value (canonical 525391781.6532393), while FirmwareScope and the frozen v1 exchange canonical profile parse exact binary64 and emit shortest round-trip 525391781.65323925. Coordinated Rust parser fix is pending; FirmwareScope v1 canonicalization was clarified against shared golden vectors, not silently altered.",
+                    "firmwareScopeDigest": fv_float["canonicalSha256"],
+                    "hardwareScopeDigest": hv_float["digest"],
                     "firmwareScopePayloadValueText": "525391781.65323925",
                     "hardwareScopeCanonicalValueText": "525391781.6532393",
                 })
@@ -472,20 +613,33 @@ def main():
                    "agree": fv["ok"] == hv["valid"]}
             mut_results.append(row)
             assert row["agree"] and fv["ok"] == expect_valid, row
-        # Invalid imports to both stores: counts must remain unchanged.
+        # Invalid imports to both stores: counts must remain unchanged (transactional no-partial-row).
         fw_count_before = len(fw_observations(fw, fw_corpus, env_fw))
         hs_count_before = len(hs_imports(hs, hs_db, env_hs))
-        invalid_file = fixtures_dir / "invalid_broken_reference.json"
-        rc, out, err, _ = run([fw, "observation", "import", "--corpus", str(fw_corpus), "--input", str(invalid_file), "--json"], env_fw, 60)
-        assert rc != 0
-        rc, out, err, _ = run([hs, "exchange", "import", "--file", str(invalid_file), "--database", str(hs_db), "--json"], env_hs, 60)
-        assert rc != 0
-        # The External export telemetry defect is recorded; also reject its partial/non-written file if absent.
+        negative_import_cases = [
+            ("broken_reference", fixtures_dir / "invalid_broken_reference.json"),
+            ("invalid_json", work / "mutated-corrupt.json"),
+            ("telemetry_empty_unit", conformance_dir / "invalid_telemetry_empty_unit.json"),
+            ("lone_surrogate", conformance_dir / "invalid_lone_surrogate.json"),
+            ("unknown_document_type", conformance_dir / "invalid_unsupported_document_type.json"),
+            ("hardwarescope_invalid_telemetry_output", hs_telemetry),
+        ]
+        negative_import_rows = []
+        for label, path in negative_import_cases:
+            fvi = fw_validate(fw, path, env_fw)
+            hvi = hs_validate(hs, path, env_hs)
+            assert not fvi["ok"] and not hvi["valid"], (label, fvi, hvi)
+            rc_f, out_f, err_f, _ = run([fw, "observation", "import", "--corpus", str(fw_corpus), "--input", str(path), "--json"], env_fw, 60)
+            rc_h, out_h, err_h, _ = run([hs, "exchange", "import", "--file", str(path), "--database", str(hs_db), "--json"], env_hs, 60)
+            assert rc_f != 0 and rc_h != 0, (label, rc_f, rc_h)
+            negative_import_rows.append({"case": label, "firmwareScopeImportRc": rc_f, "hardwareScopeImportRc": rc_h,
+                                         "firmwareScopeCodes": fvi["diagnosticCodes"], "hardwareScopeCodes": hvi["diagnosticCodes"]})
         fw_count_after = len(fw_observations(fw, fw_corpus, env_fw))
         hs_count_after = len(hs_imports(hs, hs_db, env_hs))
         assert fw_count_before == fw_count_after and hs_count_before == hs_count_after
         report["steps"]["negativeImports"] = {
             "cases": mut_results,
+            "rejectedImportDocuments": negative_import_rows,
             "invalidImportRejected": True,
             "firmwareScopeCorpusObservationsBeforeAfter": [fw_count_before, fw_count_after],
             "hardwareScopeImportsBeforeAfter": [hs_count_before, hs_count_after],
@@ -494,8 +648,9 @@ def main():
 
         report["ok"] = True
         report["remainingGates"] = [
-            "No live HardwareScope telemetry-window export was available because HardwareScope 0.10.0 rejected its own telemetry export on this host; FirmwareScope accepts the valid contract telemetry fixture.",
+            "No live HardwareScope telemetry-window export is available because HardwareScope 0.10.0 rejected its own telemetry export on this host (empty metric units, >128 metrics, and non-token metric names); FirmwareScope accepts corrected contract telemetry fixtures but was not weakened.",
             "The HardwareScope 0.10.0 artifact was a prebuilt isolated binary/package supplied locally; no source tree was modified, built in place or committed.",
+            "HardwareScope's independent Rust legacy converter still emits a different payload/provenance shape and digest than the documented FirmwareScope v1 legacy mapping; FirmwareScope's converted document itself is valid in both implementations with digest parity.",
             "This validates contract v1 metadata exchange only; it is not a claim of firmware analysis accuracy, signature trust, security certification or physical hardware behavior.",
         ]
         out_path = pathlib.Path(args.output)

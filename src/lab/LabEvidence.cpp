@@ -1497,7 +1497,7 @@ QJsonObject buildHardwareScopeObservationExport(const LabExperimentResult &resul
                               {QStringLiteral("phases"), stringArray(result.trace.phases)}};
     QJsonObject out{
         {QStringLiteral("schema"), QStringLiteral("firmwarescope.lab.hardware-scope-observation.v1")},
-        {QStringLiteral("generatedBy"), QJsonObject{{QStringLiteral("name"), QStringLiteral("FirmwareScope")}, {QStringLiteral("version"), QStringLiteral("1.0.0-rc.2")}}},
+        {QStringLiteral("generatedBy"), QJsonObject{{QStringLiteral("name"), QStringLiteral("FirmwareScope")}, {QStringLiteral("version"), QStringLiteral("1.0.0-rc.3")}}},
         {QStringLiteral("exportedAt"), result.finishedAt},
         {QStringLiteral("provenance"), QJsonObject{{QStringLiteral("experimentId"), result.experimentId},
                                                    {QStringLiteral("firmwareCodeSha256"), result.firmwareCodeSha256},

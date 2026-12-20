@@ -20458,7 +20458,11 @@ Sursă: %4 · original: %5</translation>
             <source>Inspect dossier…</source>
             <translation>Inspectați dosarul…</translation>
         </message>
-        <message>
+                <message>
+            <source>Graph</source>
+            <translation>Graf</translation>
+        </message>
+<message>
             <source>Knowledge Graph</source>
             <translation>Knowledge Graph</translation>
         </message>
@@ -23511,6 +23515,10 @@ Prezență dispozitiv KVM: %6</translation>
             <translation>Documentul de observație al pachetului de cazuri a eșuat validarea: %1</translation>
         </message>
         <message>
+            <source>Case bundle observation document does not match its canonical representation.</source>
+            <translation>Documentul de observație al pachetului de cazuri nu corespunde reprezentării sale canonice.</translation>
+        </message>
+        <message>
             <source>Case bundle observation document is not an object.</source>
             <translation>Documentul de observație al pachetului de cazuri nu este un obiect.</translation>
         </message>
@@ -24530,6 +24538,30 @@ Prezență dispozitiv KVM: %6</translation>
         <message>
             <source>sampleCount must be 0-1000000000.</source>
             <translation>numărul de mostre trebuie să fie între 0 și 1000000000.</translation>
+        </message>
+        <message>
+            <source>Converted legacy document exceeds its size limit.</source>
+            <translation>Documentul legacy convertit depășește limita de dimensiune.</translation>
+        </message>
+        <message>
+            <source>Legacy field '%1' must be a JSON array.</source>
+            <translation>Câmpul legacy '%1' trebuie să fie un tablou JSON.</translation>
+        </message>
+        <message>
+            <source>Legacy field '%1' must be a JSON object.</source>
+            <translation>Câmpul legacy '%1' trebuie să fie un obiect JSON.</translation>
+        </message>
+        <message>
+            <source>Legacy numeric field '%1' must be a finite number.</source>
+            <translation>Câmpul numeric legacy '%1' trebuie să fie un număr finit.</translation>
+        </message>
+        <message>
+            <source>Legacy qmpEvents entries must be strings or objects with a string event field.</source>
+            <translation>Intrările legacy qmpEvents trebuie să fie șiruri sau obiecte cu un câmp text event.</translation>
+        </message>
+        <message>
+            <source>Required legacy field is missing.</source>
+            <translation>Lipsește un câmp legacy obligatoriu.</translation>
         </message>
     </context>
     <context>

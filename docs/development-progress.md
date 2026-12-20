@@ -1,4 +1,23 @@
-# Development Progress — FirmwareScope 1.0.0-rc.2
+# Development Progress — FirmwareScope 1.0.0-rc.3
+
+## Current milestone
+
+FirmwareScope **1.0.0-rc.3** is the final interoperability and release-qualification candidate on
+verified rc.2 (`6620f9e` code, `c14c9c3` evidence) and the preserved rc.1/0.9 baseline (`665fcae`),
+not final 1.0.0. Completed: Exchange v1 canonical JSON audit/clarification with 80 vectors and
+32 cases; formal deterministic legacy conversion with source preservation/rejection; strict
+telemetry unit/metric validation; source/raw/historical digest separation with alias dedupe;
+case-bundle canonical observation identity/redaction/mismatch safeguards; real HardwareScope
+0.10.0 bidirectional acceptance across all 10 categories with pinned immutable handoff; 69-image
+rc.2 screenshot review and demonstrated Research/Security/Laboratory narrow-width fixes plus new
+69-image rc.3 campaign; Qt 6.4.2 container stress; full Debug/Release/GUI/sanitizer/TSan/fuzz/real
+tool/paced endurance/fault/migration/package/reproducibility verification and six-job CI. Owner/
+external gates remain open (project license, production signing/publication, native Romanian
+review, physical desktop/accessibility/HiDPI acceptance, coordinated HardwareScope Rust fixes).
+Exact evidence: `docs/qualification-rc3.md`, `docs/checkpoint.md`, `docs/release-readiness.md`,
+`docs/exchange-canonicalization.md`, `docs/hardwarescope-contract-handoff-rc3.md`.
+
+# Historical Development Progress — FirmwareScope 1.0.0-rc.2
 
 ## Current milestone
 

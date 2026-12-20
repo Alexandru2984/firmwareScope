@@ -1,5 +1,69 @@
 # Changelog
 
+## [1.0.0-rc.3] — 2026-12-20
+
+Final interoperability and release-qualification release candidate based on verified rc.2
+(`c14c9c3`). No public release, project license, production signing key, vendor artifact commit
+or privilege use occurred.
+
+- **Exchange v1 canonical JSON clarified and frozen:** added `src/forensics/ExchangeCanonical.{h,cpp}`
+  implementing `firmwarescope.exchange.canonical-json.v1` (strict UTF-8/no BOM/no lone surrogates,
+  bounded depth/nodes/strings/objects/arrays, duplicate keys last-wins, exact signed/unsigned
+  integers, shortest round-trip finite binary64 with fixed `-5..15` exponent notation and `.0`
+  for integral floats, UTF-8 key ordering). Added `sourceCanonicalSha256`, `rawBytesSha256`,
+  `priorQtCanonicalSha256` and `canonicalJsonProfile`; historical evidence manifests/bundles keep
+  `canonicalJson`; rc.1/rc.2 stored observation rows remain deduped via historical digest alias
+  without rewriting rows. Shared conformance corpus: 80 canonical vectors and 32 document cases;
+  harness `tools/run_interop_conformance.py`. Policy documented in `docs/exchange-canonicalization.md`.
+- **Formal deterministic legacy conversion:** strict required `exportedAt`/`provenance.experimentId`/
+  `generatedBy.name`+`version` and bounded field/type checks; malformed legacy inputs reject
+  instead of defaulting; converted envelope uses `virtual_laboratory_observation` /
+  `virtual_runtime_observation`, `state=not_recorded`, `documentId=legacy-<experimentId.left(121)>`,
+  original source preserved verbatim in `payload.legacySource`, curated projections without
+  inventing data, and provenance `legacySourceSchema`/`CanonicalSha256`/`RawSha256`. CLI
+  `observation convert` emits the canonical converted envelope.
+- **Telemetry validation clarified:** per-metric unit must be non-empty 1–32 chars;
+  `payload.units` entries non-empty 1–32 chars; metrics ≤128 with unique contract-token names
+  `[A-Za-z0-9._:-]{1,128}`; units are open labels with no implicit conversion. Updated JSON Schema
+  projection accordingly. FirmwareScope accepts corrected minimal telemetry fixture and rejects
+  empty units, invalid names, duplicates and oversized metric arrays.
+- **Case-bundle canonical observation identity:** bundles carry governed
+  `observations[].documentCanonical`; redaction only exempts the exact governed path, regenerates
+  canonical bytes and adjusts linked evidence/case observation digests transactionally; import
+  rejects mismatched `document`/`documentCanonical` pairs before transaction. Added regression
+  tests for redaction-adjusted identity, mismatch refusal and lookalike-key redaction, plus
+  historical digest alias dedupe.
+- **Real HardwareScope 0.10.0 acceptance and immutable handoff:** pinned read-only artifact
+  (clean committed source `428ef9d`, binary SHA-256
+  `762910de5044d3d8c25f8fdca42835804fde38ddb76f7b85d210bad181ee733e`, package SHA-256
+  `087574bfbdb6dd7df6b39379e8d537fd69ddae3e19f864b11dd834fbf9eab44a`) exercised in isolated
+  stores: 15/15 baseline fixture parity, non-legacy valid digest parity, all 10 categories in the
+  matrix, live platform/benchmark import+dedupe, live QEMU/OVMF virtual observation + converted
+  legacy import/dedupe with digest parity, transactional negative imports with zero partial rows,
+  and redaction checks. External Rust mismatches recorded in
+  `docs/hardwarescope-contract-handoff-rc3.md` (ULP decimal parsing/underflow, malformed legacy
+  acceptance, legacy payload shape, loose telemetry validation, telemetry exporter failure);
+  FirmwareScope validation was not weakened.
+- **Screenshot review/usability:** reviewed all 69 rc.2 captures and fixed demonstrated
+  narrow-width clipping in Research Corpus (control rows, responsive left pane, compact tabs with
+  `Graph` label), Security Review (content-sized filter panel caption) and Virtual Firmware Lab
+  (workspace/source rows, responsive status pane, compact tabs, wrapped build explanation).
+  Re-rendered all 69 captures for rc.3 with 0 QML warnings; added background-page navigation under
+  concurrent analyses to the GUI responsiveness test; Qt 6.4.2 container stress passed
+  1000/1000 targeted and 98/98 full-suite runs with the warning gate.
+- **Localization/dependencies/version:** 8 new messages (6 legacy conversion diagnostics,
+  bundle mismatch, `Graph`) → catalog 6,550 messages complete (0 unfinished) with 389-row
+  prioritized unreviewed RC3 CSV (`docs/romanian-review-rc3.md`); version/display/package/parser
+  updated to `1.0.0-rc.3`; 17-component dependency manifest/BOM regenerated; no new mandatory,
+  bundled or third-party component.
+- **Verification/package/CI:** full local matrix (Debug/Release CTest, GUI, ASan/UBSan, TSan, 61 s
+  libFuzzer, fault/migration, paced 20-minute endurance with sequential real QEMU/Ghidra phases,
+  real inputs/AI/workloads, interop/CLI acceptance, package archive reproducibility/smoke and
+  six-job GitHub Actions CI) recorded in `docs/qualification-rc3.md`, `docs/checkpoint.md`,
+  `docs/testing.md`, `docs/performance.md`, `docs/owner-acceptance-kit-rc3.md` and
+  `docs/screenshot-manifest-rc3.md`. Final 1.0.0 remains withheld behind explicit owner/external
+  gates.
+
 ## [1.0.0-rc.2] — 2026-12-20
 
 Reliability-qualified release candidate based on verified rc.1 (`f254af0`). No public release,

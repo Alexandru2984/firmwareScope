@@ -70,8 +70,15 @@ struct LabExperimentResult;
 [[nodiscard]] QJsonObject firmwareRevisionObservationToJson(const FirmwareRevisionObservation &r);
 [[nodiscard]] QJsonObject evidenceReferenceToJson(const EvidenceReferenceRecord &r);
 
-/// Canonical deterministic JSON serialization used for digests and signatures: object keys are
-/// sorted lexicographically, arrays preserve order, and whitespace is omitted between tokens.
+/// Historical FirmwareScope canonical deterministic JSON serialization used for evidence
+/// manifests, case bundles, campaigns and signatures: object keys are sorted by Qt UTF-16 order,
+/// arrays preserve order, arrays/objects compact. Do not use for exchange document identity.
 [[nodiscard]] QByteArray canonicalJson(const QJsonValue &value, QString *error = nullptr);
+
+/// Canonicalize raw UTF-8 JSON bytes using the documented Exchange Contract v1 canonical JSON
+/// profile (Unicode/UTF-8 key ordering, strict UTF-8/duplicate-key/surrogate handling, exact
+/// integers and shortest-round-trip finite binary64 formatting). This is the identity profile
+/// used for exchange document canonicalSha256 digests.
+[[nodiscard]] QByteArray canonicalExchangeJson(const QByteArray &jsonBytes, QString *error = nullptr);
 
 } // namespace fs

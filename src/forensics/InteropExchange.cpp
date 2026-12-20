@@ -1,6 +1,7 @@
 #include "forensics/InteropExchange.h"
 
 #include "core/Version.h"
+#include "forensics/ExchangeCanonical.h"
 #include "lab/LabCommon.h"
 #include "lab/LabEvidence.h"
 #include "lab/LabVirtualMachine.h"
@@ -55,7 +56,37 @@ bool isHexSha256(const QString &s)
 
 bool isToken(const QString &s, int maxLen = 128)
 {
-    return labPlainToken(s, maxLen);
+    if (s.isEmpty() || s.size() > maxLen)
+        return false;
+    for (const QChar c : s) {
+        const ushort u = c.unicode();
+        if (!((u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') || u == '.' || u == '_' ||
+              u == ':' || u == '-'))
+            return false;
+    }
+    return true;
+}
+
+QString exchangeSha256(const QByteArray &bytes)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
+}
+
+bool canonicalExchangeBytesForObject(const QJsonObject &object, QByteArray *out, QString *error)
+{
+    const QByteArray serialized = QJsonDocument(object).toJson(QJsonDocument::Compact);
+    QString canonError;
+    const QByteArray canonical = canonicalExchangeJson(serialized, &canonError);
+    if (canonical.isEmpty() && !canonError.isEmpty()) {
+        if (error)
+            *error = canonError;
+        return false;
+    }
+    if (out)
+        *out = canonical;
+    if (error)
+        error->clear();
+    return true;
 }
 
 bool validTimestamp(const QString &s)
@@ -99,7 +130,8 @@ bool boundedNumber(const QJsonValue &v, double minV, double maxV, double *out = 
 }
 
 bool checkStringArray(ExchangeDocument &doc, const QJsonValue &v, const QString &field, int maxItems, int maxLen,
-                      bool required = false, bool allowDuplicates = false, bool requireNonEmpty = false)
+                      bool required = false, bool allowDuplicates = false, bool requireNonEmpty = false,
+                      bool nonEmptyElements = false)
 {
     if (v.isUndefined() || v.isNull()) {
         if (required)
@@ -123,7 +155,8 @@ bool checkStringArray(ExchangeDocument &doc, const QJsonValue &v, const QString 
     QSet<QString> seen;
     bool ok = true;
     for (int i = 0; i < arr.size(); ++i) {
-        if (!arr.at(i).isString() || arr.at(i).toString().size() > maxLen) {
+        if (!arr.at(i).isString() || arr.at(i).toString().size() > maxLen ||
+            (nonEmptyElements && arr.at(i).toString().isEmpty())) {
             addDiag(doc, QStringLiteral("error"), QStringLiteral("invalid_string"), QStringLiteral("%1[%2]").arg(field).arg(i),
                     trExchange("Array entry must be a bounded string."));
             ok = false;
@@ -532,7 +565,7 @@ bool validateTelemetry(ExchangeDocument &doc, const QJsonObject &p)
     }
     if (!optionalString(doc, p, QStringLiteral("aggregation"), QStringLiteral("payload.aggregation"), 128, nullptr))
         ok = false;
-    if (!checkStringArray(doc, p.value(QStringLiteral("units")), QStringLiteral("payload.units"), 64, 32))
+    if (!checkStringArray(doc, p.value(QStringLiteral("units")), QStringLiteral("payload.units"), 64, 32, false, false, false, true))
         ok = false;
     const QJsonValue mv = p.value(QStringLiteral("metrics"));
     if (!mv.isArray()) {
@@ -920,7 +953,8 @@ bool validateDomainForType(ExchangeDocument &doc)
     return true;
 }
 
-ExchangeDocument parseConvertedObject(const QJsonObject &object, bool legacy, const CancellationToken &token)
+ExchangeDocument parseConvertedObject(const QJsonObject &object, bool legacy, const CancellationToken &token,
+                                      const QString &sourceCanonicalSha = QString(), const QString &sourceRawSha = QString())
 {
     ExchangeDocument doc;
     doc.fromLegacySchema = legacy;
@@ -929,62 +963,243 @@ ExchangeDocument parseConvertedObject(const QJsonObject &object, bool legacy, co
     if (!checkJsonBounds(doc, object, QStringLiteral("$"), 0, nodes))
         return doc;
     if (legacy) {
-        const QJsonObject prov = object.value(QStringLiteral("provenance")).toObject();
-        const QJsonObject gen = object.value(QStringLiteral("generatedBy")).toObject();
-        const QString expId = prov.value(QStringLiteral("experimentId")).toString();
-        QString safeId = expId;
-        if (!isToken(safeId, 128))
-            safeId = QStringLiteral("legacy-observation");
-        QJsonObject payload{
-            {QStringLiteral("experimentId"), safeId},
-            {QStringLiteral("state"), QStringLiteral("not_recorded")},
-            {QStringLiteral("firmwareCodeSha256"), prov.value(QStringLiteral("firmwareCodeSha256"))},
-            {QStringLiteral("applicationSha256"), prov.value(QStringLiteral("applicationSha256"))},
-            {QStringLiteral("qemuVersion"), prov.value(QStringLiteral("qemuVersion"))},
-            {QStringLiteral("virtualHardwareConfiguration"), object.value(QStringLiteral("virtualHardwareConfiguration"))},
-            {QStringLiteral("guestObserved"), object.value(QStringLiteral("guestObserved"))},
-            {QStringLiteral("hostMeasurements"), object.value(QStringLiteral("hostMeasurements"))},
-            {QStringLiteral("nvramDiff"), object.value(QStringLiteral("nvramDiff"))},
-            {QStringLiteral("qmpEvents"), object.value(QStringLiteral("qmpEvents"))},
-            {QStringLiteral("warnings"), object.value(QStringLiteral("warnings"))},
-            {QStringLiteral("limitations"), object.value(QStringLiteral("limitations"))},
+        bool sourceOk = true;
+        QString exportedAt;
+        if (!checkTimestampField(doc, object, QStringLiteral("exportedAt"), QStringLiteral("exportedAt"), true, &exportedAt))
+            sourceOk = false;
+
+        auto requireLegacyObject = [&](const QJsonObject &parent, const QString &key, bool required, QJsonObject *out) {
+            const QJsonValue v = parent.value(key);
+            if (v.isUndefined()) {
+                if (required) {
+                    addDiag(doc, QStringLiteral("error"), QStringLiteral("missing_field"), key,
+                            trExchange("Required legacy field is missing."));
+                    return false;
+                }
+                return true;
+            }
+            if (!v.isObject()) {
+                addDiag(doc, QStringLiteral("error"), QStringLiteral("wrong_type"), key,
+                        trExchange("Legacy field '%1' must be a JSON object.").arg(key));
+                return false;
+            }
+            if (out)
+                *out = v.toObject();
+            return true;
         };
-        if (object.value(QStringLiteral("staticObservations")).isObject())
-            payload.insert(QStringLiteral("staticObservations"), object.value(QStringLiteral("staticObservations")));
-        if (object.value(QStringLiteral("comparison")).isObject())
-            payload.insert(QStringLiteral("comparison"), object.value(QStringLiteral("comparison")));
-        if (object.value(QStringLiteral("staticRuntimeCorrelation")).isObject())
-            payload.insert(QStringLiteral("staticRuntimeCorrelation"), object.value(QStringLiteral("staticRuntimeCorrelation")));
+
+        QJsonObject prov;
+        if (!requireLegacyObject(object, QStringLiteral("provenance"), true, &prov))
+            sourceOk = false;
+        QJsonObject gen;
+        if (!requireLegacyObject(object, QStringLiteral("generatedBy"), true, &gen))
+            sourceOk = false;
+
+        QString expId;
+        if (!prov.isEmpty()) {
+            if (!requireString(doc, prov, QStringLiteral("experimentId"), QStringLiteral("provenance.experimentId"), 128, true, &expId)) {
+                sourceOk = false;
+            } else if (!isToken(expId, 128)) {
+                addDiag(doc, QStringLiteral("error"), QStringLiteral("invalid_identifier"), QStringLiteral("provenance.experimentId"),
+                        trExchange("Experiment identifier contains unsupported characters."));
+                sourceOk = false;
+            }
+            if (prov.contains(QStringLiteral("firmwareCodeSha256")) &&
+                !checkShaField(doc, prov, QStringLiteral("firmwareCodeSha256"), QStringLiteral("provenance.firmwareCodeSha256"), false))
+                sourceOk = false;
+            if (prov.contains(QStringLiteral("applicationSha256")) &&
+                !checkShaField(doc, prov, QStringLiteral("applicationSha256"), QStringLiteral("provenance.applicationSha256"), false))
+                sourceOk = false;
+            if (!optionalString(doc, prov, QStringLiteral("qemuVersion"), QStringLiteral("provenance.qemuVersion"), 64, nullptr))
+                sourceOk = false;
+        }
+        QString producerName, producerVersion;
+        if (!gen.isEmpty()) {
+            if (!requireString(doc, gen, QStringLiteral("name"), QStringLiteral("generatedBy.name"), 128, true, &producerName) ||
+                !requireString(doc, gen, QStringLiteral("version"), QStringLiteral("generatedBy.version"), 64, true, &producerVersion))
+                sourceOk = false;
+        }
+
+        QJsonObject host, guest, config, nvram;
+        if (!requireLegacyObject(object, QStringLiteral("hostMeasurements"), false, &host))
+            sourceOk = false;
+        if (!requireLegacyObject(object, QStringLiteral("guestObserved"), false, &guest))
+            sourceOk = false;
+        if (!requireLegacyObject(object, QStringLiteral("virtualHardwareConfiguration"), false, &config))
+            sourceOk = false;
+        if (!requireLegacyObject(object, QStringLiteral("nvramDiff"), false, &nvram))
+            sourceOk = false;
+        for (const QString &key : {QStringLiteral("staticObservations"), QStringLiteral("comparison"), QStringLiteral("staticRuntimeCorrelation")}) {
+            if (!requireLegacyObject(object, key, false, nullptr))
+                sourceOk = false;
+        }
+        if (object.contains(QStringLiteral("qmpEvents")) && !object.value(QStringLiteral("qmpEvents")).isArray()) {
+            addDiag(doc, QStringLiteral("error"), QStringLiteral("wrong_type"), QStringLiteral("qmpEvents"),
+                    trExchange("Legacy field '%1' must be a JSON array.").arg(QStringLiteral("qmpEvents")));
+            sourceOk = false;
+        }
+        for (const QString &key : {QStringLiteral("warnings"), QStringLiteral("limitations")}) {
+            if (object.contains(key) &&
+                !checkStringArray(doc, object.value(key), key, 256, 2048, false, true, false))
+                sourceOk = false;
+        }
+        for (const QString &key : {QStringLiteral("markersFound"), QStringLiteral("markersMissing")}) {
+            if (host.contains(key) &&
+                !checkStringArray(doc, host.value(key), QStringLiteral("hostMeasurements.") + key, 256, 256, false, true, false))
+                sourceOk = false;
+        }
+        if (guest.contains(QStringLiteral("phases")) &&
+            !checkStringArray(doc, guest.value(QStringLiteral("phases")), QStringLiteral("guestObserved.phases"), 256, 128, false, true, false))
+            sourceOk = false;
+        if (guest.contains(QStringLiteral("acpiTables")) && !guest.value(QStringLiteral("acpiTables")).isArray()) {
+            addDiag(doc, QStringLiteral("error"), QStringLiteral("wrong_type"), QStringLiteral("guestObserved.acpiTables"),
+                    trExchange("ACPI table list must be an array."));
+            sourceOk = false;
+        }
+        if (guest.contains(QStringLiteral("smbios")) && !guest.value(QStringLiteral("smbios")).isObject()) {
+            addDiag(doc, QStringLiteral("error"), QStringLiteral("wrong_type"), QStringLiteral("guestObserved.smbios"),
+                    trExchange("Legacy field '%1' must be a JSON object.").arg(QStringLiteral("guestObserved.smbios")));
+            sourceOk = false;
+        }
+        for (const QString &key : {QStringLiteral("experimentDurationMs"), QStringLiteral("preparationMs"), QStringLiteral("qemuStartupMs"),
+                                   QStringLiteral("timeToFirstMarkerMs"), QStringLiteral("serialBytes")}) {
+            if (!host.contains(key))
+                continue;
+            double value = 0;
+            if (!boundedNumber(host.value(key), 0, 1e12, &value)) {
+                addDiag(doc, QStringLiteral("error"), QStringLiteral("invalid_range"), QStringLiteral("hostMeasurements.") + key,
+                        trExchange("Legacy numeric field '%1' must be a finite number.").arg(key));
+                sourceOk = false;
+            }
+        }
+        if (host.contains(QStringLiteral("qemuExitCode")) && !finiteNumber(host.value(QStringLiteral("qemuExitCode")))) {
+            addDiag(doc, QStringLiteral("error"), QStringLiteral("invalid_range"), QStringLiteral("hostMeasurements.qemuExitCode"),
+                    trExchange("Legacy numeric field '%1' must be a finite number.").arg(QStringLiteral("qemuExitCode")));
+            sourceOk = false;
+        }
+        for (const QString &key : {QStringLiteral("integrity"), QStringLiteral("redaction")}) {
+            if (object.contains(key) && !object.value(key).isObject()) {
+                addDiag(doc, QStringLiteral("error"), QStringLiteral("wrong_type"), key,
+                        trExchange("Legacy field '%1' must be a JSON object.").arg(key));
+                sourceOk = false;
+            }
+        }
+
+        QJsonArray qmpEventNames;
+        if (object.contains(QStringLiteral("qmpEvents"))) {
+            const QJsonArray qmp = object.value(QStringLiteral("qmpEvents")).toArray();
+            for (int i = 0; i < qmp.size(); ++i) {
+                bool haveName = false;
+                QString eventName;
+                if (qmp.at(i).isString()) {
+                    eventName = qmp.at(i).toString();
+                    haveName = true;
+                } else if (qmp.at(i).isObject()) {
+                    const QJsonValue ev = qmp.at(i).toObject().value(QStringLiteral("event"));
+                    if (ev.isString()) {
+                        eventName = ev.toString();
+                        haveName = true;
+                    }
+                }
+                if (!haveName || eventName.isEmpty() || eventName.size() > 128) {
+                    addDiag(doc, QStringLiteral("error"), QStringLiteral("invalid_string"), QStringLiteral("qmpEvents[%1]").arg(i),
+                            trExchange("Legacy qmpEvents entries must be strings or objects with a string event field."));
+                    sourceOk = false;
+                    break;
+                }
+                if (qmpEventNames.size() < 128)
+                    qmpEventNames.append(eventName);
+            }
+        }
+
+        if (!sourceOk || hasErrors(doc)) {
+            doc.error = trExchange("Exchange document validation failed.");
+            return doc;
+        }
+
+        QJsonObject payload{
+            {QStringLiteral("experimentId"), expId},
+            {QStringLiteral("state"), QStringLiteral("not_recorded")},
+            {QStringLiteral("legacySource"), object},
+        };
+        for (const QString &key : {QStringLiteral("firmwareCodeSha256"), QStringLiteral("applicationSha256"), QStringLiteral("qemuVersion")}) {
+            if (prov.value(key).isString() && !prov.value(key).toString().isEmpty())
+                payload.insert(key, prov.value(key));
+        }
+        const QVector<QPair<QString, QString>> numericFields{{QStringLiteral("experimentDurationMs"), QStringLiteral("durationMs")},
+                                                             {QStringLiteral("preparationMs"), QStringLiteral("preparationMs")},
+                                                             {QStringLiteral("qemuStartupMs"), QStringLiteral("qemuStartupMs")},
+                                                             {QStringLiteral("timeToFirstMarkerMs"), QStringLiteral("timeToFirstMarkerMs")},
+                                                             {QStringLiteral("serialBytes"), QStringLiteral("serialBytes")},
+                                                             {QStringLiteral("qemuExitCode"), QStringLiteral("qemuExitCode")}};
+        for (const auto &pair : numericFields) {
+            if (host.contains(pair.first))
+                payload.insert(pair.second, host.value(pair.first));
+        }
+        for (const QString &key : {QStringLiteral("markersFound"), QStringLiteral("markersMissing")}) {
+            if (host.contains(key))
+                payload.insert(key, host.value(key));
+        }
+        for (const QString &key : {QStringLiteral("acpiTables"), QStringLiteral("smbios"), QStringLiteral("phases")}) {
+            if (guest.contains(key))
+                payload.insert(key, guest.value(key));
+        }
+        if (object.contains(QStringLiteral("virtualHardwareConfiguration")))
+            payload.insert(QStringLiteral("effectiveConfig"), config);
+        if (object.contains(QStringLiteral("nvramDiff")))
+            payload.insert(QStringLiteral("nvramDiff"), nvram);
+        if (object.contains(QStringLiteral("qmpEvents")))
+            payload.insert(QStringLiteral("qmpEventNames"), qmpEventNames);
+        for (const QString &key : {QStringLiteral("warnings"), QStringLiteral("limitations")}) {
+            if (object.contains(key))
+                payload.insert(key, object.value(key));
+        }
+
+        QJsonObject convertedProv{
+            {QStringLiteral("sourceId"), expId},
+            {QStringLiteral("sourceKind"), QStringLiteral("legacy_virtual_observation")},
+            {QStringLiteral("collectionMethod"), QStringLiteral("legacy_virtual_observation_conversion")},
+            {QStringLiteral("collectedAt"), exportedAt},
+            {QStringLiteral("synthetic"), false},
+            {QStringLiteral("notes"), QStringLiteral("Converted from firmwarescope.lab.hardware-scope-observation.v1; original source retained in payload.legacySource.")},
+            {QStringLiteral("legacySourceSchema"), QString::fromLatin1(kLegacyVirtualObservationSchema)},
+        };
+        if (!sourceCanonicalSha.isEmpty())
+            convertedProv.insert(QStringLiteral("legacySourceCanonicalSha256"), sourceCanonicalSha);
+        if (!sourceRawSha.isEmpty())
+            convertedProv.insert(QStringLiteral("legacySourceRawSha256"), sourceRawSha);
         QJsonObject converted{
             {QStringLiteral("schema"), QString::fromLatin1(kExchangeSchema)},
             {QStringLiteral("contractVersion"), kExchangeMajor},
             {QStringLiteral("contractMinor"), kExchangeMinor},
             {QStringLiteral("documentType"), QStringLiteral("virtual_laboratory_observation")},
             {QStringLiteral("observationDomain"), QStringLiteral("virtual_runtime_observation")},
-            {QStringLiteral("documentId"), QStringLiteral("legacy-") + safeId.left(96)},
-            {QStringLiteral("createdAt"), object.value(QStringLiteral("exportedAt")).isString() && validTimestamp(object.value(QStringLiteral("exportedAt")).toString())
-                                              ? object.value(QStringLiteral("exportedAt")).toString()
-                                              : QStringLiteral("1970-01-01T00:00:00.000Z")},
-            {QStringLiteral("producer"), QJsonObject{{QStringLiteral("name"), gen.value(QStringLiteral("name")).toString(QStringLiteral("FirmwareScope"))},
-                                                     {QStringLiteral("version"), gen.value(QStringLiteral("version")).toString(QStringLiteral("0.8.0"))}}},
-            {QStringLiteral("capabilities"), QJsonObject{{QStringLiteral("required"), QJsonArray{QStringLiteral("virtual.laboratory")}},
-                                                         {QStringLiteral("optional"), QJsonArray{QStringLiteral("legacy.virtual_observation")}}}},
-            {QStringLiteral("provenance"), QJsonObject{{QStringLiteral("sourceId"), expId.isEmpty() ? safeId : expId},
-                                                       {QStringLiteral("sourceKind"), QStringLiteral("lab_experiment")},
-                                                       {QStringLiteral("collectionMethod"), QStringLiteral("legacy_virtual_observation_conversion")},
-                                                       {QStringLiteral("synthetic"), false}}},
+            {QStringLiteral("documentId"), QStringLiteral("legacy-") + expId.left(121)},
+            {QStringLiteral("createdAt"), exportedAt},
+            {QStringLiteral("producer"), QJsonObject{{QStringLiteral("name"), producerName}, {QStringLiteral("version"), producerVersion}}},
+            {QStringLiteral("capabilities"), QJsonObject{{QStringLiteral("required"), QJsonArray{QStringLiteral("exchange.core"), QStringLiteral("virtual.laboratory")}},
+                                                         {QStringLiteral("optional"), QJsonArray{}}}},
+            {QStringLiteral("provenance"), convertedProv},
             {QStringLiteral("payload"), payload},
         };
-        if (object.value(QStringLiteral("integrity")).isObject())
-            converted.insert(QStringLiteral("integrity"), object.value(QStringLiteral("integrity")));
-        if (object.value(QStringLiteral("redaction")).isObject())
-            converted.insert(QStringLiteral("redaction"), object.value(QStringLiteral("redaction")));
-        // Validate the converted envelope while preserving the original document as raw provenance.
+        for (const QString &key : {QStringLiteral("integrity"), QStringLiteral("redaction")}) {
+            if (object.value(key).isObject())
+                converted.insert(key, object.value(key));
+        }
+        if (QJsonDocument(converted).toJson(QJsonDocument::Compact).size() > kMaxExchangeBytes) {
+            addDiag(doc, QStringLiteral("error"), QStringLiteral("document_too_large"), QStringLiteral("$"),
+                    trExchange("Converted legacy document exceeds its size limit."));
+            doc.error = trExchange("Exchange document validation failed.");
+            return doc;
+        }
         ExchangeDocument convertedDoc = parseConvertedObject(converted, false, token);
         doc = convertedDoc;
         doc.fromLegacySchema = true;
         doc.raw = object;
-        doc.canonicalSha256 = QString::fromLatin1(QCryptographicHash::hash(canonicalJson(object), QCryptographicHash::Sha256).toHex());
+        doc.convertedDocument = converted;
+        doc.sourceCanonicalSha256 = sourceCanonicalSha;
+        doc.rawBytesSha256 = sourceRawSha;
+        doc.priorQtCanonicalSha256 = exchangeSha256(canonicalJson(object));
         return doc;
     }
 
@@ -1047,6 +1262,9 @@ ExchangeDocument parseConvertedObject(const QJsonObject &object, bool legacy, co
         requireString(doc, po, QStringLiteral("sourceKind"), QStringLiteral("provenance.sourceKind"), 64, true, &doc.provenance.sourceKind);
         optionalString(doc, po, QStringLiteral("collectionMethod"), QStringLiteral("provenance.collectionMethod"), 256, &doc.provenance.collectionMethod);
         optionalString(doc, po, QStringLiteral("notes"), QStringLiteral("provenance.notes"), 2048, &doc.provenance.notes);
+        optionalString(doc, po, QStringLiteral("legacySourceSchema"), QStringLiteral("provenance.legacySourceSchema"), 128, &doc.provenance.legacySourceSchema);
+        optionalString(doc, po, QStringLiteral("legacySourceCanonicalSha256"), QStringLiteral("provenance.legacySourceCanonicalSha256"), 64, &doc.provenance.legacySourceCanonicalSha256);
+        optionalString(doc, po, QStringLiteral("legacySourceRawSha256"), QStringLiteral("provenance.legacySourceRawSha256"), 64, &doc.provenance.legacySourceRawSha256);
         if (po.contains(QStringLiteral("synthetic"))) {
             if (!po.value(QStringLiteral("synthetic")).isBool()) {
                 addDiag(doc, QStringLiteral("error"), QStringLiteral("wrong_type"), QStringLiteral("provenance.synthetic"), trExchange("provenance.synthetic must be boolean."));
@@ -1126,7 +1344,19 @@ ExchangeDocument parseConvertedObject(const QJsonObject &object, bool legacy, co
         doc.error = trExchange("Exchange document validation failed.");
     if (doc.error.isEmpty() && hasErrors(doc))
         doc.error = trExchange("Exchange document validation failed.");
-    doc.canonicalSha256 = QString::fromLatin1(QCryptographicHash::hash(canonicalJson(object), QCryptographicHash::Sha256).toHex());
+    QByteArray canonicalBytes;
+    QString canonicalError;
+    if (!canonicalExchangeBytesForObject(object, &canonicalBytes, &canonicalError)) {
+        addDiag(doc, QStringLiteral("error"), QStringLiteral("invalid_json"), QStringLiteral("$"), trExchange("Invalid JSON exchange document."));
+        if (doc.error.isEmpty())
+            doc.error = trExchange("Exchange document validation failed.");
+    } else {
+        doc.canonicalExchangeBytes = canonicalBytes;
+        doc.canonicalSha256 = exchangeSha256(canonicalBytes);
+    }
+    doc.rawBytesSha256 = exchangeSha256(QJsonDocument(object).toJson(QJsonDocument::Compact));
+    doc.sourceCanonicalSha256 = doc.canonicalSha256;
+    doc.priorQtCanonicalSha256 = exchangeSha256(canonicalJson(object));
     doc.ok = !hasErrors(doc) && doc.error.isEmpty();
     if (!doc.ok && doc.error.isEmpty())
         doc.error = trExchange("Exchange document validation failed.");
@@ -1287,18 +1517,27 @@ ExchangeNegotiation negotiateExchangeCapabilities(const QJsonObject &capabilitie
     return n;
 }
 
-ExchangeDocument parseExchangeObject(const QJsonObject &object, const CancellationToken &token)
+ExchangeDocument parseExchangeObjectWithSource(const QJsonObject &object, const CancellationToken &token,
+                                               const QString &sourceCanonicalSha, const QString &sourceRawSha)
 {
     ExchangeDocument doc;
     const QJsonValue sv = object.value(QStringLiteral("schema"));
     if (sv.isString() && sv.toString() == QString::fromLatin1(kLegacyVirtualObservationSchema))
-        return parseConvertedObject(object, true, token);
+        return parseConvertedObject(object, true, token, sourceCanonicalSha, sourceRawSha);
     if (object.isEmpty()) {
         addDiag(doc, QStringLiteral("error"), QStringLiteral("empty_document"), QStringLiteral("$"), trExchange("Exchange document must be a JSON object."));
         doc.error = trExchange("Exchange document must be a non-empty JSON object.");
         return doc;
     }
     return parseConvertedObject(object, false, token);
+}
+
+ExchangeDocument parseExchangeObject(const QJsonObject &object, const CancellationToken &token)
+{
+    const QByteArray serialized = QJsonDocument(object).toJson(QJsonDocument::Compact);
+    ExchangeCanonicalResult canonical = canonicalizeExchangeJson(serialized);
+    return parseExchangeObjectWithSource(object, token, canonical.ok ? exchangeSha256(canonical.bytes) : QString(),
+                                         exchangeSha256(serialized));
 }
 
 ExchangeDocument parseExchangeDocument(const QByteArray &bytes, const CancellationToken &token)
@@ -1327,6 +1566,23 @@ ExchangeDocument parseExchangeDocument(const QByteArray &bytes, const Cancellati
         return doc;
     }
     Q_UNUSED(text);
+    const ExchangeCanonicalResult canonical = canonicalizeExchangeJson(bytes);
+    if (!canonical.ok) {
+        QString code = QStringLiteral("invalid_json");
+        if (canonical.error.contains(QStringLiteral("depth")))
+            code = QStringLiteral("json_depth_limit");
+        else if (canonical.error.contains(QStringLiteral("node limit")))
+            code = QStringLiteral("json_node_limit");
+        else if (canonical.error.contains(QStringLiteral("64 KiB")))
+            code = QStringLiteral("json_string_limit");
+        else if (canonical.error.contains(QStringLiteral("object field limit")))
+            code = QStringLiteral("json_object_limit");
+        else if (canonical.error.contains(QStringLiteral("array entry limit")))
+            code = QStringLiteral("json_array_limit");
+        addDiag(doc, QStringLiteral("error"), code, QString(), trExchange("Invalid JSON exchange document."));
+        doc.error = trExchange("Invalid JSON exchange document.");
+        return doc;
+    }
     QJsonParseError pe;
     const QJsonDocument jd = QJsonDocument::fromJson(bytes, &pe);
     if (pe.error != QJsonParseError::NoError || !jd.isObject()) {
@@ -1335,7 +1591,23 @@ ExchangeDocument parseExchangeDocument(const QByteArray &bytes, const Cancellati
         doc.error = trExchange("Invalid JSON exchange document.");
         return doc;
     }
-    return parseExchangeObject(jd.object(), token);
+    const QJsonObject object = jd.object();
+    const bool legacyInput = object.value(QStringLiteral("schema")).toString() == QString::fromLatin1(kLegacyVirtualObservationSchema);
+    const QString rawSha = exchangeSha256(bytes);
+    const QString sourceCanonicalSha = exchangeSha256(canonical.bytes);
+    ExchangeDocument result = parseExchangeObjectWithSource(object, token, sourceCanonicalSha, rawSha);
+    if (!legacyInput && result.schema == QString::fromLatin1(kExchangeSchema)) {
+        result.canonicalExchangeBytes = canonical.bytes;
+        result.canonicalSha256 = sourceCanonicalSha;
+        result.sourceCanonicalSha256 = sourceCanonicalSha;
+        result.rawBytesSha256 = rawSha;
+        result.priorQtCanonicalSha256 = exchangeSha256(canonicalJson(object));
+    } else if (legacyInput) {
+        result.rawBytesSha256 = rawSha;
+        if (result.sourceCanonicalSha256.isEmpty())
+            result.sourceCanonicalSha256 = sourceCanonicalSha;
+    }
+    return result;
 }
 
 bool loadExchangeDocumentFile(const QString &path, ExchangeDocument &out, QString *error, const CancellationToken &token)
@@ -1382,20 +1654,32 @@ QJsonObject exchangeDocumentToJson(const ExchangeDocument &doc)
         {QStringLiteral("createdAt"), doc.createdAt},
         {QStringLiteral("producer"), QJsonObject{{QStringLiteral("name"), doc.producerName}, {QStringLiteral("version"), doc.producerVersion}}},
         {QStringLiteral("capabilities"), doc.capabilities},
-        {QStringLiteral("provenance"), QJsonObject{{QStringLiteral("sourceId"), doc.provenance.sourceId}, {QStringLiteral("sourceKind"), doc.provenance.sourceKind}, {QStringLiteral("producer"), doc.provenance.producer}, {QStringLiteral("producerVersion"), doc.provenance.producerVersion}, {QStringLiteral("collectionMethod"), doc.provenance.collectionMethod}, {QStringLiteral("createdAt"), doc.provenance.createdAt}, {QStringLiteral("notes"), doc.provenance.notes}, {QStringLiteral("synthetic"), doc.provenance.synthetic}}},
+        {QStringLiteral("provenance"), [&]() {
+             QJsonObject prov{{QStringLiteral("sourceId"), doc.provenance.sourceId}, {QStringLiteral("sourceKind"), doc.provenance.sourceKind}, {QStringLiteral("producer"), doc.provenance.producer}, {QStringLiteral("producerVersion"), doc.provenance.producerVersion}, {QStringLiteral("collectionMethod"), doc.provenance.collectionMethod}, {QStringLiteral("createdAt"), doc.provenance.createdAt}, {QStringLiteral("notes"), doc.provenance.notes}, {QStringLiteral("synthetic"), doc.provenance.synthetic}};
+             if (!doc.provenance.legacySourceSchema.isEmpty())
+                 prov.insert(QStringLiteral("legacySourceSchema"), doc.provenance.legacySourceSchema);
+             if (!doc.provenance.legacySourceCanonicalSha256.isEmpty())
+                 prov.insert(QStringLiteral("legacySourceCanonicalSha256"), doc.provenance.legacySourceCanonicalSha256);
+             if (!doc.provenance.legacySourceRawSha256.isEmpty())
+                 prov.insert(QStringLiteral("legacySourceRawSha256"), doc.provenance.legacySourceRawSha256);
+             return prov;
+         }()},
         {QStringLiteral("payload"), doc.payload},
         {QStringLiteral("integrity"), doc.integrity},
         {QStringLiteral("redaction"), doc.redaction},
         {QStringLiteral("canonicalSha256"), doc.canonicalSha256},
         {QStringLiteral("fromLegacySchema"), doc.fromLegacySchema},
         {QStringLiteral("synthetic"), doc.synthetic},
-        {QStringLiteral("negotiation"), QJsonObject{{QStringLiteral("compatible"), doc.negotiation.compatible},
-                                                    {QStringLiteral("acceptedRequired"), QJsonArray::fromStringList(doc.negotiation.acceptedRequired)},
-                                                    {QStringLiteral("unsupportedRequired"), QJsonArray::fromStringList(doc.negotiation.unsupportedRequired)},
-                                                    {QStringLiteral("unsupportedOptional"), QJsonArray::fromStringList(doc.negotiation.unsupportedOptional)},
-                                                    {QStringLiteral("warnings"), QJsonArray::fromStringList(doc.negotiation.warnings)}}},
+        {QStringLiteral("negotiation"), QJsonObject{{QStringLiteral("compatible"), doc.negotiation.compatible}, {QStringLiteral("acceptedRequired"), QJsonArray::fromStringList(doc.negotiation.acceptedRequired)}, {QStringLiteral("unsupportedRequired"), QJsonArray::fromStringList(doc.negotiation.unsupportedRequired)}, {QStringLiteral("unsupportedOptional"), QJsonArray::fromStringList(doc.negotiation.unsupportedOptional)}, {QStringLiteral("warnings"), QJsonArray::fromStringList(doc.negotiation.warnings)}}},
         {QStringLiteral("diagnostics"), exchangeDiagnosticsToJson(doc.diagnostics)},
     };
+    o.insert(QStringLiteral("canonicalJsonProfile"), QStringLiteral("firmwarescope.exchange.canonical-json.v1"));
+    if (!doc.sourceCanonicalSha256.isEmpty())
+        o.insert(QStringLiteral("sourceCanonicalSha256"), doc.sourceCanonicalSha256);
+    if (!doc.rawBytesSha256.isEmpty())
+        o.insert(QStringLiteral("rawBytesSha256"), doc.rawBytesSha256);
+    if (!doc.priorQtCanonicalSha256.isEmpty())
+        o.insert(QStringLiteral("priorQtCanonicalSha256"), doc.priorQtCanonicalSha256);
     return o;
 }
 
@@ -1441,6 +1725,12 @@ QJsonObject makeExchangeEnvelope(const QString &documentType, const QString &obs
     };
     if (!provenance.notes.isEmpty())
         prov.insert(QStringLiteral("notes"), provenance.notes.left(2048));
+    if (!provenance.legacySourceSchema.isEmpty())
+        prov.insert(QStringLiteral("legacySourceSchema"), provenance.legacySourceSchema.left(128));
+    if (!provenance.legacySourceCanonicalSha256.isEmpty())
+        prov.insert(QStringLiteral("legacySourceCanonicalSha256"), provenance.legacySourceCanonicalSha256.left(64));
+    if (!provenance.legacySourceRawSha256.isEmpty())
+        prov.insert(QStringLiteral("legacySourceRawSha256"), provenance.legacySourceRawSha256.left(64));
     return QJsonObject{
         {QStringLiteral("schema"), QString::fromLatin1(kExchangeSchema)},
         {QStringLiteral("contractVersion"), kExchangeMajor},
@@ -1955,6 +2245,19 @@ QByteArray canonicalJson(const QJsonValue &value, QString *error)
     if (error)
         error->clear();
     return out;
+}
+
+QByteArray canonicalExchangeJson(const QByteArray &jsonBytes, QString *error)
+{
+    const ExchangeCanonicalResult result = canonicalizeExchangeJson(jsonBytes);
+    if (!result.ok) {
+        if (error)
+            *error = result.error;
+        return {};
+    }
+    if (error)
+        error->clear();
+    return result.bytes;
 }
 
 } // namespace fs

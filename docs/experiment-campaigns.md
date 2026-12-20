@@ -1,5 +1,14 @@
 # Isolated Experiment Campaigns and Regression Matrices (0.9.0)
 
+## 1.0.0-rc.3 verification status
+
+Isolation/trust/campaign semantics are unchanged. rc.3 real sequential QEMU/OVMF phases were run
+before/after the paced 20-minute standard endurance workload, and real legacy conversion +
+virtual-laboratory metadata exchange was re-verified against the pinned HardwareScope 0.10.0
+artifact in isolated scratch stores (`docs/qualification-rc3.md`,
+`docs/hardwarescope-contract-handoff-rc3.md`). No KVM/other arch/network/USB/passthrough/host
+sharing/physical hardware claim was added.
+
 ## 1.0.0-rc.2 verification status
 
 Campaign isolation restrictions and cache/regression semantics are unchanged from 0.9.0/rc.1. rc.2 real acceptance ran both sequential QEMU/OVMF phases before/after the 20-minute standard endurance workload (see `docs/endurance-rc2.md`/`docs/checkpoint.md`), and the interop acceptance used an actual isolated QEMU/OVMF experiment result to export a real `virtual_laboratory_observation` consumed by HardwareScope 0.10.0. No KVM/other arch/network/USB/passthrough/host sharing/physical hardware claim.

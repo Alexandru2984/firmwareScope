@@ -146,19 +146,21 @@ bool CorpusIndex::importObservationBytes(const QByteArray &exchangeBytes, bool *
         setErr(error, doc.error.isEmpty() ? trCorpusF("Exchange document validation failed.") : doc.error);
         return false;
     }
-    if (doc.canonicalSha256.isEmpty() || !isHexSha(doc.canonicalSha256) || labSha256Bytes(exchangeBytes) != doc.canonicalSha256) {
-        // The canonical digest is over compact canonical JSON. Verify the stored raw bytes are the validated document.
-    }
-    // Dedupe key is the canonical JSON digest (stable across whitespace/key order).
+    // Dedupe key is the canonical Exchange v1 JSON digest. Historical rc.1/rc.2 rows used
+    // the previous Qt canonical JSON profile; check that alias too so re-importing a
+    // previously stored document is still recognized without rewriting historical rows.
     const QString digest = doc.canonicalSha256;
     if (!isHexSha(digest)) {
         setErr(error, trCorpusF("Exchange document digest is unavailable."));
         return false;
     }
-    {
+    QStringList existingDigests{digest};
+    if (!doc.priorQtCanonicalSha256.isEmpty() && doc.priorQtCanonicalSha256 != digest)
+        existingDigests.append(doc.priorQtCanonicalSha256);
+    for (const QString &candidate : existingDigests) {
         QSqlQuery check(db_);
         check.prepare(QStringLiteral("SELECT 1 FROM hardware_observations WHERE sha256 = ?"));
-        check.addBindValue(digest);
+        check.addBindValue(candidate);
         if (!check.exec()) {
             setErr(error, trCorpusF("Cannot check existing observation: %1").arg(check.lastError().text()));
             return false;
@@ -232,7 +234,7 @@ bool CorpusIndex::importObservationBytes(const QByteArray &exchangeBytes, bool *
     }
     if (observedAt.isEmpty() || !validTimestamp(observedAt))
         observedAt = doc.createdAt;
-    const QByteArray canonicalStored = canonicalJson(doc.raw);
+    const QByteArray canonicalStored = doc.canonicalExchangeBytes;
     if (canonicalStored.isEmpty()) {
         setErr(error, trCorpusF("Cannot canonicalize observation document for storage."));
         return false;
