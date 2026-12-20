@@ -57,10 +57,10 @@
 | Real QEMU/OVMF, Ghidra 12.2/JDK 25, ACPICA iasl, read-only vendor inputs | Passed | QEMU acceptance `ok=true`, Ghidra `[real]` 2 cases/153 assertions, ACPICA 74/74 tables, ASUS/RAX40 input hashes unchanged |
 | Live local loopback AI evaluation (`gemma3:4b`) | Passed (deterministic rubric, not semantic) | 10/10 citation-correct, 10/10 factual-consistent, 0 unsupported, 2/2 abstention, median 1,595.5 ms (`.artifacts/rc3/ai-eval-ollama-investigation-rc3.json`) |
 | Executable reproducibility A/B | Passed: 4 targets A=B byte-identical (`firmwareScope 72dc47f6…6c50`, `firmware_workload c4376bc8…5f9e`, `firmware_forensics_workload 9e919986…0fbe`, `firmware_endurance b720dbb3…db4a`) | `tools/check_reproducible_builds.sh` output | `docs/checkpoint.md` |
-| Archive (CPack TGZ) reproducibility A/B + extracted smoke/relocatable | Passed: archive A=B `FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz` **7,402,118 B** SHA-256 `21851e1d5f60ee6775e2881b3346966ede4cbc30ae7445f4e28c527fd09f9502`; extracted version/doctor/desktop/smoke/relocatable/packaged interop ok | `docs/checkpoint.md`, `packaging/linux/README.md` |
+| Archive (CPack TGZ) reproducibility A/B + extracted smoke/relocatable | Passed: archive A=B `FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz` **7,402,124 B** SHA-256 `236b87318c5281f5e20b3ed48389e74f4cd4c3a5884fe9f25a3a6c79d0085401`; extracted version/doctor/desktop/smoke/relocatable/packaged interop ok | `docs/checkpoint.md`, `packaging/linux/README.md` |
 | Dependency inventory/CycloneDX BOM | Passed (BOM); advisories not run offline | 17 direct components for `1.0.0-rc.3`, self-test passed; no advisory feed |
 | Localization / clang-format 18 / hygiene | Passed | 6,550 complete messages, 389-row unreviewed RC3 CSV; clang-format 18 clean 189 files; no tabs/conflict; `git diff --check` clean |
-| GitHub Actions six-job CI | Pending push (actual run/link recorded after completion) | `docs/checkpoint.md`; actual run/link recorded after push |
+| GitHub Actions six-job CI | Passed: six jobs success | Run [50647204852](https://github.com/Alexandru2984/firmwareScope/actions/runs/50647204852) on commit `2fb87b1d06148e9fe68bd6017383b331ec5bc875`; see §5.5 and `docs/checkpoint.md` |
 | Project license selection / production signing / public distribution | Blocked owner decision | None done |
 | Native Romanian linguistic review | Blocked / not run (owner/native speaker) | All 389 rows `unreviewed`; `docs/romanian-review-rc3.md` |
 | Physical desktop, keyboard-only, screen-reader, multi-monitor, real HiDPI | Blocked / not run (owner manual) | Offscreen screenshots/tests do not substitute; `docs/owner-acceptance-kit-rc3.md` |
@@ -197,8 +197,8 @@
   - `firmware_endurance` `b720dbb3927ca19ff0cf0372541aa5f04ad648edd7b2f44facb5a3b70624db4a`
 - **Archive reproducible A/B** (`tools/check_reproducible_archives.sh`, two independent normalized
   Release trees + CPack TGZ under `SOURCE_DATE_EPOCH=0 TZ=UTC LC_ALL=C`): **A=B byte-identical**
-  `FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz`, **7,402,118 bytes**, SHA-256
-  `21851e1d5f60ee6775e2881b3346966ede4cbc30ae7445f4e28c527fd09f9502`; both `.sha256` verified.
+  `FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz`, **7,402,124 bytes**, SHA-256
+  `236b87318c5281f5e20b3ed48389e74f4cd4c3a5884fe9f25a3a6c79d0085401`; both `.sha256` verified.
   Archive copied to `.artifacts/rc3/package/`; `sha256sum -c` passed.
 - **Extracted package verification:** `.artifacts/rc3/pkg-stage/usr/bin/firmwareScope` reports
   `FirmwareScope 1.0.0-rc.3` (binary SHA-256 `4c93906ca2b8d88d9427f117bdfb8a20ecdb74f715f4193ed08bfb9eb6b70558`);
@@ -207,7 +207,7 @@
 - **Extracted package smoke:** `tools/smoke_packaged_app.py` -> `ok=true`
   (`.artifacts/rc3/packaged-smoke-rc3.json`): demo inspect SHA-256 `434a1392…10224`, search 7
   results, 5 templates/template case, metadata-only backup/verify/restore health (manifest
-  `fd8dc5ad371ac7d9811cedb29dd9d04d5a5d0628005458295fb3c95ea3da2f82`), offscreen GUI launch with no
+  `f3c8b53963ab2ea0d37f4941501279fa1ea55a2c826528b970ed4e125c25b98a`), offscreen GUI launch with no
   QML errors.
 - **Packaged binary real interop acceptance:** `ok=true`, 15/15 fixture parity, non-legacy valid
   digest parity, all 10 categories, zero partial rows
@@ -218,6 +218,10 @@
   files; Python tools compile; no tabs/conflict markers; `git diff --check` clean; dependency
   CycloneDX BOM regenerated for `1.0.0-rc.3` with unchanged 17 direct components and self-test
   pass; no offline advisory feed configured.
+
+### 5.5 Remote CI
+
+GitHub Actions run [50647204852](https://github.com/Alexandru2984/firmwareScope/actions/runs/50647204852) on code commit `2fb87b1d06148e9fe68bd6017383b331ec5bc875` completed **success** on all six jobs: hygiene, linux-debug, linux-release, sanitizers, tsan and fuzz-smoke (no failed/rerun jobs; only the benign Node.js 20 deprecation annotation for `actions/checkout@v4`). Subsequent evidence documentation commit changes docs only and does not alter code/tests.
 
 ## 6. Residual gates and honest limitations
 

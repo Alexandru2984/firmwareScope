@@ -33,7 +33,7 @@ Single-host observations; not cross-host guarantees.
 - **Conformance/acceptance timings:** conformance 80 vectors + 32 cases + real differential and
   interop acceptance completed locally in tens of seconds including QEMU/OVMF/fixture imports;
   exact functional outcomes in `docs/qualification-rc3.md` (timing is not a benchmark gate).
-- **Reproducible packaging:** executable A/B all 4 targets identical (`firmwareScope 72dc47f6…6c50`, `firmware_workload c4376bc8…5f9e`, `firmware_forensics_workload 9e919986…0fbe`, `firmware_endurance b720dbb3…db4a`); archive A=B `FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz` **7,402,118 B** SHA-256 `21851e1d5f60ee6775e2881b3346966ede4cbc30ae7445f4e28c527fd09f9502`; extracted smoke/relocatable passed. Also synthetic workload 32/64/128 MiB warm (repeat 1): peak RSS **32.3 MiB** each, parse 30/23/24 ms, raw compare 5/9/21 ms, structural compare 457/868/1,682 ms, FDs 5→5, DB growth 225,280 B.
+- **Reproducible packaging:** executable A/B all 4 targets identical (`firmwareScope 72dc47f6…6c50`, `firmware_workload c4376bc8…5f9e`, `firmware_forensics_workload 9e919986…0fbe`, `firmware_endurance b720dbb3…db4a`); archive A=B `FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz` **7,402,124 B** SHA-256 `236b87318c5281f5e20b3ed48389e74f4cd4c3a5884fe9f25a3a6c79d0085401`; extracted smoke/relocatable passed. Also synthetic workload 32/64/128 MiB warm (repeat 1): peak RSS **32.3 MiB** each, parse 30/23/24 ms, raw compare 5/9/21 ms, structural compare 457/868/1,682 ms, FDs 5→5, DB growth 225,280 B.
 
 
 ## 1.0.0-rc.2 qualification measurements (local Release, single host)

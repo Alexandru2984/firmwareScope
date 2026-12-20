@@ -6,8 +6,8 @@ perform. **No human/owner gate is marked passed by automated or offscreen work.*
 ## 1. Candidate artifact and launch commands
 
 Verified locally from an extracted Linux x86_64 package:
-`FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz` — **7,402,118 bytes**, SHA-256
-`21851e1d5f60ee6775e2881b3346966ede4cbc30ae7445f4e28c527fd09f9502` (reproducible archive A=B; local copy under
+`FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz` — **7,402,124 bytes**, SHA-256
+`236b87318c5281f5e20b3ed48389e74f4cd4c3a5884fe9f25a3a6c79d0085401` (reproducible archive A=B; local copy under
 `.artifacts/rc3/package/`; never use an unchecked archive):
 
 ```sh

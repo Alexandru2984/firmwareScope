@@ -57,12 +57,14 @@
 - **Packaging/reproducibility:** executable A/B all 4 targets identical (`firmwareScope 72dc47f6…6c50`,
   `firmware_workload c4376bc8…5f9e`, `firmware_forensics_workload 9e919986…0fbe`,
   `firmware_endurance b720dbb3…db4a`); archive A=B `FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz`
-  **7,402,118 B** SHA-256 `21851e1d5f60ee6775e2881b3346966ede4cbc30ae7445f4e28c527fd09f9502`;
+  **7,402,124 B** SHA-256 `236b87318c5281f5e20b3ed48389e74f4cd4c3a5884fe9f25a3a6c79d0085401`;
   extracted `FirmwareScope 1.0.0-rc.3`/doctor ok/desktop valid/smoke `ok=true` (backup manifest
-  `fd8dc5ad…`) and packaged binary passed real HardwareScope interop acceptance (`.artifacts/rc3/hardwarescope-interop-acceptance-pkg.json`).
+  `f3c8b539…`) and packaged binary passed real HardwareScope interop acceptance (`.artifacts/rc3/hardwarescope-interop-acceptance-pkg.json`).
 - **Synthetic workload (Release, warm repeat 1):** 32/64/128 MiB peak RSS **32.3 MiB** each, parse
   30/23/24 ms, raw compare 5/9/21 ms, structural compare 457/868/1,682 ms, FDs 5→5, DB growth
   225,280 B (`.artifacts/rc3/workloads-rc3.json`).
+
+- **Remote CI (rc.3):** GitHub Actions run [50647204852](https://github.com/Alexandru2984/firmwareScope/actions/runs/50647204852) on code commit `2fb87b1d06148e9fe68bd6017383b331ec5bc875` completed **success** on all six jobs: hygiene, linux-debug, linux-release, sanitizers, tsan and fuzz-smoke (no failed/rerun jobs; only the benign Node.js 20 deprecation annotation for `actions/checkout@v4`). Subsequent evidence documentation commit changes docs only and does not alter code/tests.
 
 ## 1.0.0-rc.2 test and reliability qualification additions (local)
 
