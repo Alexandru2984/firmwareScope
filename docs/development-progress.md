@@ -7,7 +7,25 @@ immutable `1.0.0-rc.3` on `main` (`11e605b`). It implements versioned binary fea
 section/segment/content identity, explainable weighted-Jaccard similarity, bounded candidate
 search, function correspondence metadata, declared dependency research with bounded reverse
 declared impact, SBOM document comparison, offline advisory correlation, corpus schema v4 additive
-migration, deterministic evaluation and the native Binary Research QML workspace.
+migration, deterministic evaluation, supply-chain component/dependency/ambiguity evaluation,
+bounded dependency graph QML, metadata-only persistent-case evidence attachment and optional
+local-AI `binary` context/evaluation, plus the native Binary Research QML workspace.
+
+Follow-up implementation commit `2c35a67` closes reviewer gaps: 17-entry/18-pair binary evaluation
+with cross-architecture ELF64 fixtures and zero instruction-comparison boundary violations;
+`supply-chain-eval` labelled datasets (7 component cases/8 positives/1 negative control,
+2 dependency cases/9 edges, 5 ambiguity cases, measured precision/recall/F1 1.0 and 5/5 ambiguity
+detection on the small synthetic dataset); bounded `DependencyGraphView` rendering; 11-case
+`binaryAiEvaluationDataset()` and `binary` assistant scope; `case add-research-evidence` and UI
+**Record result in case** metadata-only integration. Verified locally with Debug/Release CTest
+**173 passed + 1 skipped of 174** each, Catch2 **160 cases/11,158 assertions**, ASan/UBSan
+**170/171**, TSan **169/170** (documented AI test exclusion), Qt host/Qt 6.4.2 GUI **19/19** plus
+**10/10** workflow cycles, 88 screenshots/0 warnings, **7,883** Romanian messages/0 unfinished,
+4,990 fuzz runs/21 s/0 findings, **20-minute standard endurance 11,269 cycles/1,200,089.978 ms**
+with QEMU/OVMF before+after pass, and reproducible archive **8,596,276 B** SHA-256
+`61dfdb57...1891d` (A/B identical, packaged smoke `ok=true`). Honest gates unchanged: real
+Ghidra blocked by Java version, ASUS 303 absent, native Romanian review/license/signing/physical
+acceptance remain owner gates.
 
 Details: `docs/binary-research.md`, `docs/qualification-1.2.0-dev.md`, `docs/checkpoint.md`,
 `docs/development-progress.md`, `docs/limitations.md`.

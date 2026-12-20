@@ -43,11 +43,24 @@
   `dtc`, `ifdtool`, `cbfstool`, `dumpimage`, `mkimage` remain unavailable locally; those
   differential checks stay skipped. Real acceptance is single-host bounded measurement, not
   multi-host/real-storage guarantees.
-- **Fuzzing/memory/GUI/localization:** fuzz RSS figures are ASan/UBSan/fuzzer-instrumented local
-  measurements; reducing ASan quarantine roughly halved peak RSS and no leak was demonstrated, but
-  high RSS is not proof of absence of all allocator/coverage overhead. Offscreen Qt screenshots
-  and container lifecycle runs are not physical desktop, screen-reader, multi-monitor or real-HiDPI
-  acceptance. Romanian catalog is structurally complete (7,747 messages, 0 unfinished) with
+- **Evaluation datasets/AI/case evidence:** `supply-chain-eval` and `binaryAiEvaluationDataset()`
+  are small deterministic synthetic/labelled regression checks, not production accuracy
+  guarantees, semantic entailment or proof of behavior. Component cases exercise supplied synthetic
+  evidence lines/manifests/symbols; dependency cases resolve declared names within one synthetic
+  scope without version-constraint solving; ambiguity cases assert explicit marker/candidate
+  states. The `binary` assistant scope and 11-case binary dataset have deterministic rubric/context
+  tests only; no live model measurement is claimed for that dataset. Case research evidence stores
+  metadata/report digest and linked hashes only (not report bytes or firmware payloads); duplicate
+  references are refused and report availability/authenticity beyond the recorded digest remains
+  the analyst's responsibility. No hypothesis/finding is auto-created.
+- **Fuzzing/memory/endurance/GUI/localization:** fuzz RSS figures are ASan/UBSan/fuzzer-instrumented
+  local measurements; reducing ASan quarantine roughly halved peak RSS and no leak was demonstrated,
+  but high RSS is not proof of absence of all allocator/coverage overhead. Final 1.2.0-dev fuzz run
+  measured 4,990 runs/21 s/0 findings at 1,278,108 KiB peak. The 20-minute standard endurance rerun
+  (11,269 cycles; QEMU before/after passed) is a single-host bounded measurement, not a multi-day
+  or cross-host guarantee, and did not include real Ghidra. Offscreen Qt screenshots and container
+  lifecycle runs are not physical desktop, screen-reader, multi-monitor or real-HiDPI acceptance.
+  Romanian catalog is structurally complete (7,883 messages, 0 unfinished) with
   machine-assisted/manual-corrected translations; native-speaker review remains an owner gate.
 
 ## 1.1.0-dev limitations (current development line)

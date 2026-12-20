@@ -5,6 +5,32 @@
 Development milestone on `development/1.2.0` based on verified 1.1.0-dev; immutable
 `main`/`1.0.0-rc.3` at `11e605b` preserved. No final release, license, signing or publication.
 
+- **Follow-up 1.2.0-dev gap closure (commit `2c35a67`):** added deterministic cross-architecture
+  ELF64 evaluation fixtures (AArch64/RISC-V 64/MIPS64; 17 entries/18 pairs; 3 cross-architecture
+  and 2 cross-format pairs, 0 boundary violations; overall candidate precision 0.8462/recall
+  1.0000/F1 0.9167/accuracy 0.8889, exact 1.0, retrieval 10/10, function TP 12/FP 0/FN 0);
+  added deterministic `supply-chain-eval` labelled dataset/CLI/CTest covering component
+  identification (7/7 exact cases, TP 8/FP 0/FN 0, 1 true-negative control), dependency resolution
+  (TP 9/FP 0/FN 0) and ambiguity detection (5/5) with small-synthetic-dataset limits; added bounded
+  `dependencyGraphLayoutToJson()` + native `DependencyGraphView` dependency graph rendering with
+  unresolved/ambiguous placeholders/truncation; added pure `BinaryResearchContext` builder, 11-case
+  `binaryAiEvaluationDataset()` and `binary` assistant scope; added metadata-only persistent-case
+  integration (`ResearchCaseIntegration`, CLI `case add-research-evidence`, UI **Record result in
+  case**) with kind/schema validation, report SHA-256/linked hashes, duplicate/symlink refusal and
+  no automatic hypothesis/finding creation; extended Romanian catalog to **7,883 messages (0
+  unfinished)**. Local verification: Debug/Release CTest **173 passed + 1 skipped of 174** each;
+  Catch2 **160 cases/11,158 assertions**; ASan/UBSan **170/171**; TSan **169/170** (documented AI
+  exclusion); Qt host/Qt 6.4.2 GUI **19/19** + **10/10** fresh-process workflow cycles; 88
+  screenshots/0 QML warnings; post-integration libFuzzer **4,990 runs/21 s/0 findings, peak RSS
+  1,278,108 KiB**; **20-minute standard endurance rerun 11,269 cycles/1,200,089.978 ms** with
+  FDs 5→5, threads 1→1, RSS start 29,464/final 23,936 KiB, temp final 1,189,467 B, timeout cleanup
+  3,301 ms and sequential QEMU/OVMF before+after pass; exchange conformance FirmwareScope
+  0 failures/80 vectors/32 cases and local differential compatible (0 mismatches) against available
+  `hardwarescope 0.10.0` SHA-256 `02caed47...` (different build from earlier pinned `762910de...`
+  with 9 external mismatches; HardwareScope not modified); reproducible A/B archive
+  **8,596,276 B** SHA-256 `61dfdb57...1891d` with extracted smoke `ok=true` and packaged
+  binary/supply-chain evaluation metrics reproduced.
+
 - **Versioned binary features and exact identity:** added `BinaryResearch.{h,cpp}` with
   `firmwarescope.binary-features.v1` feature records, explicit content basis, section hashes and
   ELF `PT_LOAD` segment fallback, exact full-byte / normalized-content / section-content /
@@ -42,7 +68,7 @@ Development milestone on `development/1.2.0` based on verified 1.1.0-dev; immuta
   0 findings. Updated QML screenshot harness/campaign for four Binary Research views (88 actual
   offscreen captures, 0 QML warnings) and completed Romanian catalog at 7,747 messages with
   native review still pending.
-- **Tests/docs/oracle:** Debug/Release CTest 168 passed + 1 opt-in real-Ghidra skipped of 169;
+- **Initial increment tests/docs/oracle:** Debug/Release CTest 168 passed + 1 opt-in real-Ghidra skipped of 169;
   Catch2 156 cases/10,822 assertions; ASan/UBSan 165/166; TSan (documented AI exclusion) 164/165;
   Qt 6.4.2 container 19/19 plus 10/10 fresh-process workflow cycles; local differential 6 passed/
   0 failed/4 skipped; exchange conformance unchanged (FirmwareScope 0 failures, 9 external Rust
