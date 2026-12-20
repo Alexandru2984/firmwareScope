@@ -69,6 +69,11 @@
     OVMF acceptance and packaging metadata/relocatable install CTest gates pass.
   - Real Ghidra `[real]` acceptance attempted with local snap Ghidra 12.2.1 but **blocked/skipped**
     by Java version policy (requires Java 25; host has 17); not claimed as verified.
+  - Existing GitHub Actions `CI` dispatched on `development/1.2.0` at evidence commit
+    `1e35cb58042119ae374c16d00b7bc434e2b7b9e4` (implementation `c079371f41b0b00b7c898104a2f804351ec2ecac`):
+    **run 50677349377 completed success on all six jobs** (`hygiene`, `linux-debug`,
+    `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`); `main` untouched at `11e605b`; no
+    merge/publication.
   - Reproducible archive A/B byte-identical: `FirmwareScope-1.2.0-dev-Linux-x86_64.tar.gz`
     **8,433,387 B** SHA-256 `0f5ee7839cb609fdf71984dbc0af9c20f0d66ae29e46753e4ad1f5c1de77cc4f`
     (`.artifacts/1.2.0-dev/` copy, original under `/tmp/opencode/repro-120/pkg-a/`); extracted

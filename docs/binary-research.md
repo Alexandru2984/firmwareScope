@@ -344,6 +344,11 @@ reports are deterministic for identical inputs/configuration except explicit tim
   where explicitly requested and evidence summaries; they never include firmware bytes or
   extracted executable payloads. Existing redaction/dossier integrity mechanisms remain available.
 
+- Existing GitHub Actions `CI` was dispatched on `development/1.2.0` at evidence commit
+  `1e35cb58042119ae374c16d00b7bc434e2b7b9e4` (implementation `c079371`): **run 50677349377
+  completed success on all six jobs** (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`,
+  `tsan`, `fuzz-smoke`); `main` was not merged or modified.
+
 ## 14. Known limitations
 
 - Similarity is static structural evidence, not source identity, ancestry, behavioral equivalence,

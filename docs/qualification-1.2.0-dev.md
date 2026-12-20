@@ -52,6 +52,8 @@ keys or privileged operations were used.
 | Real Ghidra acceptance | **blocked/skipped, not claimed** | Local snap Ghidra 12.2.1 requires Java 25; host has OpenJDK 17.0.21.1. Running `[real]` with explicit `FS_REAL_GHIDRA_DIR=/snap/ghidra/49/ghidra` failed validation with version policy error, so CTest opt-in gate remains skipped. No unsupported override was used. |
 | Reproducible archive | **byte-identical A/B** | `FirmwareScope-1.2.0-dev-Linux-x86_64.tar.gz` **8,433,387 B** SHA-256 `0f5ee7839cb609fdf71984dbc0af9c20f0d66ae29e46753e4ad1f5c1de77cc4f` (A/B identical, `.sha256` verified); extracted package smoke `ok=true` (version 1.2.0-dev, doctor, demo/inspect, search, workspace backup/verify/restore, offscreen GUI launch), packaged `binary-eval` metrics matched release and packaged dependency graph reproduced 314 nodes/727 declarations/724 resolved/3 missing; installed README/CHANGELOG/limitations match working tree |
 
+- Existing GitHub Actions workflow `CI` was manually dispatched on `development/1.2.0` at evidence commit `1e35cb58042119ae374c16d00b7bc434e2b7b9e4` (implementation commit `c079371f41b0b00b7c898104a2f804351ec2ecac`): **run 50677349377 completed success on all six jobs** (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`), including the new CLI research tests and extended libFuzzer harness. `main` remains untouched at immutable rc.3 `11e605b`; no merge/publication occurred.
+
 ## Deterministic evaluation results
 
 Manifest: `tests/fixtures/eval/binary-evaluation.json` (14 entries: baseline O0, stripped O0, O2,
