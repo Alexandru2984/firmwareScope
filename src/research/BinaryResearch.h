@@ -224,7 +224,7 @@ public:
     explicit BinaryFeatureIndex(const QVector<BinaryFeatureRecord> &records = {});
 
     [[nodiscard]] bool add(const BinaryFeatureRecord &record);
-    [[nodiscard]] int size() const noexcept { return records_.size(); }
+    [[nodiscard]] int size() const noexcept { return static_cast<int>(records_.size()); }
     [[nodiscard]] const QVector<BinaryFeatureRecord> &records() const noexcept { return records_; }
     [[nodiscard]] bool findTarget(const QVector<BinaryFeatureRecord> &records, const QString &artifactSha256,
                                   const QString &firmwareSha256, const QString &path, int *outIndex) const;

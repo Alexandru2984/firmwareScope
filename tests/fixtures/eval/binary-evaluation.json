@@ -4,58 +4,355 @@
   "sourceProvenance": "Generated from owner-authored tests/fixtures/research_source.cpp, research_lib_app.cpp and binary_eval_unrelated.cpp with recorded CMake compile/link variants; no vendor bytes, no network input, fixtures are never executed by the evaluator.",
   "sourceRoot": "../../..",
   "entries": [
-    {"id": "o0", "path": "research_fixture_o0", "format": "elf64", "architecture": "x86-64", "family": "research_source", "transformation": "baseline_O0_debug", "description": "O0 -g executable baseline"},
-    {"id": "o0_stripped", "path": "research_fixture_o0_stripped", "format": "elf64", "architecture": "x86-64", "family": "research_source", "transformation": "stripped_symbols", "description": "O0 -g executable stripped with -s"},
-    {"id": "o2", "path": "research_fixture_o2", "format": "elf64", "architecture": "x86-64", "family": "research_source", "transformation": "optimized_O2", "description": "O2 -g executable"},
-    {"id": "renamed", "path": "research_fixture_renamed", "format": "elf64", "architecture": "x86-64", "family": "research_source", "transformation": "renamed_symbol", "description": "O0 -g with compute_checksum renamed to checksum_v2 via macro"},
-    {"id": "modified", "path": "research_fixture_modified", "format": "elf64", "architecture": "x86-64", "family": "research_source", "transformation": "modified_implementation", "description": "O0 -g with one constant/operator change in mix_step"},
-    {"id": "added", "path": "research_fixture_added", "format": "elf64", "architecture": "x86-64", "family": "research_source", "transformation": "added_function", "description": "O0 -g with added_helper function"},
-    {"id": "nobuildid", "path": "research_fixture_nobuildid", "format": "elf64", "architecture": "x86-64", "family": "research_source", "transformation": "build_metadata_change", "description": "O0 -g linked with --build-id=none"},
-    {"id": "lib", "path": "libresearch_fixture_lib.so", "format": "elf64", "architecture": "x86-64", "family": "research_library", "transformation": "baseline_shared_library", "description": "O0 -g shared library"},
-    {"id": "lib_dup", "path": "libresearch_fixture_lib.so", "format": "elf64", "architecture": "x86-64", "family": "research_library", "transformation": "byte_identical_copy", "description": "Same shared library bytes indexed as a second occurrence"},
-    {"id": "lib_stripped", "path": "libresearch_fixture_lib_stripped.so", "format": "elf64", "architecture": "x86-64", "family": "research_library", "transformation": "stripped_symbols", "description": "Shared library stripped with -s"},
-    {"id": "lib_diffdeps", "path": "libresearch_fixture_lib_diffdeps.so", "format": "elf64", "architecture": "x86-64", "family": "research_library", "transformation": "dependency_declaration_change", "description": "Shared library linked with extra libm dependency"},
-    {"id": "app", "path": "research_fixture_app", "format": "elf64", "architecture": "x86-64", "family": "research_application", "transformation": "linked_library_consumer", "description": "Small executable linked against libresearch_fixture_lib.so"},
-    {"id": "unrelated", "path": "binary_eval_unrelated", "format": "elf64", "architecture": "x86-64", "family": "unrelated_source", "transformation": "unrelated_program", "description": "Independent source program negative control"},
-    {"id": "pe_fixture", "path": "embedded/pe-sample.exe", "sourcePath": "tests/fixtures/embedded/pe-sample.exe", "format": "pe32plus", "architecture": "x86-64", "family": "cross_format_fixture", "transformation": "cross_format_negative", "description": "Synthetic PE32+ fixture cross-format control"}
+    {
+      "id": "o0",
+      "path": "research_fixture_o0",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_source",
+      "transformation": "baseline_O0_debug",
+      "description": "O0 -g executable baseline"
+    },
+    {
+      "id": "o0_stripped",
+      "path": "research_fixture_o0_stripped",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_source",
+      "transformation": "stripped_symbols",
+      "description": "O0 -g executable stripped with -s"
+    },
+    {
+      "id": "o2",
+      "path": "research_fixture_o2",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_source",
+      "transformation": "optimized_O2",
+      "description": "O2 -g executable"
+    },
+    {
+      "id": "renamed",
+      "path": "research_fixture_renamed",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_source",
+      "transformation": "renamed_symbol",
+      "description": "O0 -g with compute_checksum renamed to checksum_v2 via macro"
+    },
+    {
+      "id": "modified",
+      "path": "research_fixture_modified",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_source",
+      "transformation": "modified_implementation",
+      "description": "O0 -g with one constant/operator change in mix_step"
+    },
+    {
+      "id": "added",
+      "path": "research_fixture_added",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_source",
+      "transformation": "added_function",
+      "description": "O0 -g with added_helper function"
+    },
+    {
+      "id": "nobuildid",
+      "path": "research_fixture_nobuildid",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_source",
+      "transformation": "build_metadata_change",
+      "description": "O0 -g linked with --build-id=none"
+    },
+    {
+      "id": "lib",
+      "path": "libresearch_fixture_lib.so",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_library",
+      "transformation": "baseline_shared_library",
+      "description": "O0 -g shared library"
+    },
+    {
+      "id": "lib_dup",
+      "path": "libresearch_fixture_lib.so",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_library",
+      "transformation": "byte_identical_copy",
+      "description": "Same shared library bytes indexed as a second occurrence"
+    },
+    {
+      "id": "lib_stripped",
+      "path": "libresearch_fixture_lib_stripped.so",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_library",
+      "transformation": "stripped_symbols",
+      "description": "Shared library stripped with -s"
+    },
+    {
+      "id": "lib_diffdeps",
+      "path": "libresearch_fixture_lib_diffdeps.so",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_library",
+      "transformation": "dependency_declaration_change",
+      "description": "Shared library linked with extra libm dependency"
+    },
+    {
+      "id": "app",
+      "path": "research_fixture_app",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "research_application",
+      "transformation": "linked_library_consumer",
+      "description": "Small executable linked against libresearch_fixture_lib.so"
+    },
+    {
+      "id": "unrelated",
+      "path": "binary_eval_unrelated",
+      "format": "elf64",
+      "architecture": "x86-64",
+      "family": "unrelated_source",
+      "transformation": "unrelated_program",
+      "description": "Independent source program negative control"
+    },
+    {
+      "id": "pe_fixture",
+      "path": "embedded/pe-sample.exe",
+      "sourcePath": "tests/fixtures/embedded/pe-sample.exe",
+      "format": "pe32plus",
+      "architecture": "x86-64",
+      "family": "cross_format_fixture",
+      "transformation": "cross_format_negative",
+      "description": "Synthetic PE32+ fixture cross-format control"
+    },
+    {
+      "id": "aarch64",
+      "path": "eval_arch_aarch64.elf",
+      "format": "elf64",
+      "architecture": "aarch64",
+      "family": "cross_arch_interface",
+      "transformation": "synthetic_cross_arch_baseline",
+      "description": "Synthetic ELF64 AArch64 interface fixture"
+    },
+    {
+      "id": "riscv64",
+      "path": "eval_arch_riscv64.elf",
+      "format": "elf64",
+      "architecture": "riscv",
+      "family": "cross_arch_interface",
+      "transformation": "cross_architecture_interface_equivalent",
+      "description": "Synthetic ELF64 RISC-V interface fixture with equivalent exported/imported metadata"
+    },
+    {
+      "id": "mips64",
+      "path": "eval_arch_mips64.elf",
+      "format": "elf64",
+      "architecture": "mips",
+      "family": "cross_arch_negative",
+      "transformation": "cross_architecture_unrelated",
+      "description": "Synthetic ELF64 MIPS fixture with unrelated interface metadata"
+    }
   ],
   "pairs": [
-    {"old": "lib", "new": "lib_dup", "label": "exact_duplicate", "transformation": "byte_identical_copy"},
-    {"old": "o0", "new": "o2", "label": "related_variant", "transformation": "optimized_O2"},
-    {"old": "o0", "new": "renamed", "label": "related_variant", "transformation": "renamed_symbol"},
-    {"old": "o0", "new": "o0_stripped", "label": "related_variant", "transformation": "stripped_symbols"},
-    {"old": "o0", "new": "modified", "label": "related_variant", "transformation": "modified_implementation"},
-    {"old": "o0", "new": "added", "label": "related_variant", "transformation": "added_function"},
-    {"old": "added", "new": "o0", "label": "related_variant", "transformation": "removed_function"},
-    {"old": "o0", "new": "nobuildid", "label": "related_variant", "transformation": "build_metadata_change"},
-    {"old": "lib", "new": "lib_stripped", "label": "related_variant", "transformation": "stripped_symbols"},
-    {"old": "lib", "new": "lib_diffdeps", "label": "related_variant", "transformation": "dependency_declaration_change"},
-    {"old": "o0", "new": "unrelated", "label": "unrelated", "transformation": "unrelated_source"},
-    {"old": "o2", "new": "unrelated", "label": "unrelated", "transformation": "unrelated_source_optimized"},
-    {"old": "lib", "new": "unrelated", "label": "unrelated", "transformation": "unrelated_library"},
-    {"old": "o0", "new": "pe_fixture", "label": "unrelated", "transformation": "cross_format_metadata_baseline"},
-    {"old": "app", "new": "pe_fixture", "label": "unrelated", "transformation": "cross_format_metadata_baseline"}
+    {
+      "old": "lib",
+      "new": "lib_dup",
+      "label": "exact_duplicate",
+      "transformation": "byte_identical_copy"
+    },
+    {
+      "old": "o0",
+      "new": "o2",
+      "label": "related_variant",
+      "transformation": "optimized_O2"
+    },
+    {
+      "old": "o0",
+      "new": "renamed",
+      "label": "related_variant",
+      "transformation": "renamed_symbol"
+    },
+    {
+      "old": "o0",
+      "new": "o0_stripped",
+      "label": "related_variant",
+      "transformation": "stripped_symbols"
+    },
+    {
+      "old": "o0",
+      "new": "modified",
+      "label": "related_variant",
+      "transformation": "modified_implementation"
+    },
+    {
+      "old": "o0",
+      "new": "added",
+      "label": "related_variant",
+      "transformation": "added_function"
+    },
+    {
+      "old": "added",
+      "new": "o0",
+      "label": "related_variant",
+      "transformation": "removed_function"
+    },
+    {
+      "old": "o0",
+      "new": "nobuildid",
+      "label": "related_variant",
+      "transformation": "build_metadata_change"
+    },
+    {
+      "old": "lib",
+      "new": "lib_stripped",
+      "label": "related_variant",
+      "transformation": "stripped_symbols"
+    },
+    {
+      "old": "lib",
+      "new": "lib_diffdeps",
+      "label": "related_variant",
+      "transformation": "dependency_declaration_change"
+    },
+    {
+      "old": "o0",
+      "new": "unrelated",
+      "label": "unrelated",
+      "transformation": "unrelated_source"
+    },
+    {
+      "old": "o2",
+      "new": "unrelated",
+      "label": "unrelated",
+      "transformation": "unrelated_source_optimized"
+    },
+    {
+      "old": "lib",
+      "new": "unrelated",
+      "label": "unrelated",
+      "transformation": "unrelated_library"
+    },
+    {
+      "old": "o0",
+      "new": "pe_fixture",
+      "label": "unrelated",
+      "transformation": "cross_format_metadata_baseline"
+    },
+    {
+      "old": "app",
+      "new": "pe_fixture",
+      "label": "unrelated",
+      "transformation": "cross_format_metadata_baseline"
+    },
+    {
+      "old": "aarch64",
+      "new": "riscv64",
+      "label": "related_variant",
+      "transformation": "cross_architecture_interface_equivalent"
+    },
+    {
+      "old": "aarch64",
+      "new": "mips64",
+      "label": "unrelated",
+      "transformation": "cross_architecture_unrelated"
+    },
+    {
+      "old": "o0",
+      "new": "aarch64",
+      "label": "unrelated",
+      "transformation": "cross_architecture_unrelated_x86"
+    }
   ],
   "functionPairs": [
-    {"old": "o0", "new": "o2", "expected": [
-      {"oldName": "compute_checksum", "newName": "compute_checksum", "class": "match"},
-      {"oldName": "classify_record", "newName": "classify_record", "class": "match"},
-      {"oldName": "format_label", "newName": "format_label", "class": "match"}
-    ]},
-    {"old": "o0", "new": "renamed", "expected": [
-      {"oldName": "compute_checksum", "newName": "checksum_v2", "class": "match"},
-      {"oldName": "classify_record", "newName": "classify_record", "class": "match"},
-      {"oldName": "format_label", "newName": "format_label", "class": "match"}
-    ]},
-    {"old": "o0", "new": "modified", "expected": [
-      {"oldName": "compute_checksum", "newName": "compute_checksum", "class": "match"},
-      {"oldName": "classify_record", "newName": "classify_record", "class": "match"},
-      {"oldName": "format_label", "newName": "format_label", "class": "match"}
-    ]},
-    {"old": "o0", "new": "added", "expected": [
-      {"oldName": "compute_checksum", "newName": "compute_checksum", "class": "match"},
-      {"oldName": "classify_record", "newName": "classify_record", "class": "match"},
-      {"oldName": "format_label", "newName": "format_label", "class": "match"}
-    ]}
+    {
+      "old": "o0",
+      "new": "o2",
+      "expected": [
+        {
+          "oldName": "compute_checksum",
+          "newName": "compute_checksum",
+          "class": "match"
+        },
+        {
+          "oldName": "classify_record",
+          "newName": "classify_record",
+          "class": "match"
+        },
+        {
+          "oldName": "format_label",
+          "newName": "format_label",
+          "class": "match"
+        }
+      ]
+    },
+    {
+      "old": "o0",
+      "new": "renamed",
+      "expected": [
+        {
+          "oldName": "compute_checksum",
+          "newName": "checksum_v2",
+          "class": "match"
+        },
+        {
+          "oldName": "classify_record",
+          "newName": "classify_record",
+          "class": "match"
+        },
+        {
+          "oldName": "format_label",
+          "newName": "format_label",
+          "class": "match"
+        }
+      ]
+    },
+    {
+      "old": "o0",
+      "new": "modified",
+      "expected": [
+        {
+          "oldName": "compute_checksum",
+          "newName": "compute_checksum",
+          "class": "match"
+        },
+        {
+          "oldName": "classify_record",
+          "newName": "classify_record",
+          "class": "match"
+        },
+        {
+          "oldName": "format_label",
+          "newName": "format_label",
+          "class": "match"
+        }
+      ]
+    },
+    {
+      "old": "o0",
+      "new": "added",
+      "expected": [
+        {
+          "oldName": "compute_checksum",
+          "newName": "compute_checksum",
+          "class": "match"
+        },
+        {
+          "oldName": "classify_record",
+          "newName": "classify_record",
+          "class": "match"
+        },
+        {
+          "oldName": "format_label",
+          "newName": "format_label",
+          "class": "match"
+        }
+      ]
+    }
   ]
 }

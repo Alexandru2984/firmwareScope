@@ -88,7 +88,13 @@ struct AiEvalSummary {
 /// redaction/unavailable evidence, unsupported compatibility claims and hostile imported metadata.
 [[nodiscard]] QList<AiEvalCase> investigationAiEvaluationDataset();
 
-/// Combined regression dataset (benign-v4 cases retained plus corpus-level cases).
+/// Binary/supply-chain research questions: exact vs approximate matching, cross-architecture
+/// comparison boundary, function correspondence ambiguity, declared dependency resolution and
+/// ambiguity, reverse declared impact, advisory version indicators, SBOM deltas, weak unrelated
+/// candidates, hostile metadata injection containment and missing-evidence abstention.
+[[nodiscard]] QList<AiEvalCase> binaryAiEvaluationDataset();
+
+/// Combined regression dataset (benign-v4 cases retained plus corpus-level and binary research cases).
 [[nodiscard]] QList<AiEvalCase> combinedAiEvaluationDataset();
 
 /// Deterministic rubric scoring of one response against a dataset case. The checks are explicit

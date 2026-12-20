@@ -9,6 +9,8 @@
 #include "research/DependencyResearch.h"
 #include "research/FunctionCompare.h"
 #include "research/SbomEvolution.h"
+#include "research/SupplyChainEvaluation.h"
+#include "forensics/ResearchCaseIntegration.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -556,6 +558,37 @@ TEST_CASE("declared dependency research resolves libraries and packages with bou
         REQUIRE(impact.limitation.contains(QStringLiteral("runtime")));
         const QJsonObject impactJson = dependencyImpactToJson(impact);
         REQUIRE(impactJson.value(QStringLiteral("schema")).toString() == QStringLiteral("firmwarescope.dependency-impact.v1"));
+        const QJsonObject graphLayout = dependencyGraphLayoutToJson(result, 160, 240);
+        REQUIRE(graphLayout.value(QStringLiteral("schema")).toString() == QStringLiteral("firmwarescope.dependency-graph-view.v1"));
+        REQUIRE(graphLayout.value(QStringLiteral("ok")).toBool());
+        REQUIRE_FALSE(graphLayout.value(QStringLiteral("truncated")).toBool());
+        REQUIRE(graphLayout.value(QStringLiteral("edgeCount")).toInt() == result.declarationCount);
+        REQUIRE(graphLayout.value(QStringLiteral("nodeCount")).toInt() >= result.nodeCount);
+        bool sawUnresolvedPlaceholder = false;
+        for (const QJsonValue &nv : graphLayout.value(QStringLiteral("nodes")).toArray()) {
+            const QJsonObject n = nv.toObject();
+            if (n.value(QStringLiteral("unresolved")).toBool()) {
+                sawUnresolvedPlaceholder = true;
+                REQUIRE(n.value(QStringLiteral("id")).toString().startsWith(QStringLiteral("declared:")));
+                REQUIRE(n.value(QStringLiteral("footnote")).toString().contains(QStringLiteral("runtime")));
+            }
+        }
+        REQUIRE(sawUnresolvedPlaceholder);
+        bool sawAmbiguousEdgeKind = false;
+        for (const QJsonValue &ev : graphLayout.value(QStringLiteral("edges")).toArray()) {
+            const QJsonObject e = ev.toObject();
+            const QString kind = e.value(QStringLiteral("kind")).toString();
+            if (kind == QStringLiteral("unresolved") || kind == QStringLiteral("ambiguous") || kind == QStringLiteral("confirmed"))
+                sawAmbiguousEdgeKind = true;
+        }
+        REQUIRE(sawAmbiguousEdgeKind);
+        // Small caps truncate deterministically and report truncation.
+        const QJsonObject smallLayout = dependencyGraphLayoutToJson(result, 4, 4);
+        REQUIRE(smallLayout.value(QStringLiteral("truncated")).toBool());
+        REQUIRE(smallLayout.value(QStringLiteral("nodeCount")).toInt() <= 4);
+        REQUIRE(smallLayout.value(QStringLiteral("edgeCount")).toInt() <= 4);
+        REQUIRE(QJsonDocument(smallLayout).toJson(QJsonDocument::Compact) ==
+                QJsonDocument(dependencyGraphLayoutToJson(result, 4, 4)).toJson(QJsonDocument::Compact));
         const DependencyImpactProjection unknown = projectDependencyImpact(result, QStringLiteral("artifact:missing"), 2, 10);
         REQUIRE_FALSE(unknown.ok);
         REQUIRE(unknown.error.contains(QStringLiteral("not present")));
@@ -732,19 +765,26 @@ TEST_CASE("deterministic binary evaluation dataset measures accuracy, threshold 
     REQUIRE(result.ok);
     REQUIRE(result.datasetName.contains(QStringLiteral("evaluation dataset")));
     REQUIRE(result.datasetSha256.size() == 64);
-    REQUIRE(result.entryCount == 14);
-    REQUIRE(result.pairCount == 15);
+    REQUIRE(result.entryCount == 17);
+    REQUIRE(result.pairCount == 18);
     REQUIRE(result.exactDuplicatePairCount == 1);
-    REQUIRE(result.relatedPairCount >= 9);
-    REQUIRE(result.unrelatedPairCount >= 4);
+    REQUIRE(result.relatedPairCount == 11);
+    REQUIRE(result.unrelatedPairCount == 7);
+    REQUIRE(result.crossArchitecturePairs >= 3);
+    REQUIRE(result.crossFormatPairs >= 2);
+    REQUIRE(result.boundaryViolations == 0);
     REQUIRE(result.truePositive + result.falsePositive + result.trueNegative + result.falseNegative == result.pairCount);
     REQUIRE(result.exactRecall == 1.0);
     REQUIRE(result.exactPrecision == 1.0);
     REQUIRE(result.candidateQueries >= 8);
     REQUIRE(result.candidateHits >= 1);
     REQUIRE(result.thresholds.size() == 8);
+    int compatiblePairs = 0;
+    for (const BinaryEvalPairResult &p : result.pairs)
+        if (p.architectureCompatible)
+            ++compatiblePairs;
     for (const BinaryEvalThresholdMetrics &m : result.thresholds) {
-        REQUIRE(m.truePositive + m.falsePositive + m.trueNegative + m.falseNegative == result.relatedPairCount + result.unrelatedPairCount - 2);
+        REQUIRE(m.truePositive + m.falsePositive + m.trueNegative + m.falseNegative == compatiblePairs);
         REQUIRE(m.precision >= 0.0);
         REQUIRE(m.precision <= 1.0);
         REQUIRE(m.recall >= 0.0);
@@ -844,4 +884,166 @@ TEST_CASE("malformed and bounded binary research inputs fail explicitly", "[rese
     const BinaryEvaluationResult eval = evaluateBinaryDataset(badEval, QString());
     REQUIRE_FALSE(eval.ok);
     REQUIRE(eval.error.contains(QStringLiteral("schema")));
+}
+
+TEST_CASE("deterministic labelled supply-chain evaluation measures components, dependencies and ambiguity", "[research][supply-chain-eval]")
+{
+    const QString manifest = QStringLiteral(FIRMWARESCOPE_SUPPLY_CHAIN_EVAL_DATASET);
+    const QString fixtureDir = QFileInfo(QStringLiteral(FIRMWARESCOPE_RESEARCH_O0)).absolutePath();
+    const SupplyChainEvaluationResult result = evaluateSupplyChainDataset(manifest, fixtureDir, SupplyChainEvalOptions{}, CancellationToken{});
+    REQUIRE(result.ok);
+    REQUIRE(result.datasetSha256.size() == 64);
+    REQUIRE(result.componentCaseCount == 7);
+    REQUIRE(result.componentExpectedTotal == 8);
+    REQUIRE(result.componentTruePositive == 8);
+    REQUIRE(result.componentFalsePositive == 0);
+    REQUIRE(result.componentFalseNegative == 0);
+    REQUIRE(result.componentTrueNegativeCases == 1);
+    REQUIRE(result.componentExactCaseMatches == 7);
+    REQUIRE(result.componentPrecision == 1.0);
+    REQUIRE(result.componentRecall == 1.0);
+    REQUIRE(result.componentF1 == 1.0);
+    REQUIRE(result.dependencyCaseCount == 2);
+    REQUIRE(result.dependencyExpectedTotal == 9);
+    REQUIRE(result.dependencyTruePositive == 9);
+    REQUIRE(result.dependencyFalsePositive == 0);
+    REQUIRE(result.dependencyFalseNegative == 0);
+    REQUIRE(result.dependencyPrecision == 1.0);
+    REQUIRE(result.dependencyRecall == 1.0);
+    REQUIRE(result.dependencyF1 == 1.0);
+    REQUIRE(result.ambiguityCaseCount == 5);
+    REQUIRE(result.ambiguityDetected == 5);
+    REQUIRE(result.ambiguityRecall == 1.0);
+    bool sawAmbiguousDependency = false;
+    for (const DependencyEvalCaseResult &d : result.dependencyResults) {
+        if (d.id == QStringLiteral("deps-ambiguous-candidates")) {
+            sawAmbiguousDependency = true;
+            REQUIRE(d.ambiguousEdgeCount >= 1);
+            REQUIRE(d.unresolvedEdgeCount >= 1);
+        }
+    }
+    REQUIRE(sawAmbiguousDependency);
+    bool sawConflictDetected = false;
+    for (const ComponentEvalCaseResult &c : result.componentResults) {
+        if (c.id == QStringLiteral("comp-conflict-openssl-versions"))
+            sawConflictDetected = c.conflictDetectedCount >= 1 && c.expectedPositives == 1 && c.truePositive == 1;
+    }
+    REQUIRE(sawConflictDetected);
+    const QJsonObject json = supplyChainEvaluationToJson(result);
+    REQUIRE(json.value(QStringLiteral("schema")).toString() == QStringLiteral("firmwarescope.supply-chain-eval-result.v1"));
+    REQUIRE(json.value(QStringLiteral("ok")).toBool());
+    REQUIRE(json.value(QStringLiteral("componentMetrics")).toObject().value(QStringLiteral("precision")).toDouble() == 1.0);
+    REQUIRE(json.value(QStringLiteral("dependencyMetrics")).toObject().value(QStringLiteral("recall")).toDouble() == 1.0);
+    REQUIRE(json.value(QStringLiteral("ambiguityMetrics")).toObject().value(QStringLiteral("detected")).toInt() == 5);
+    REQUIRE(json.value(QStringLiteral("limitation")).toString().contains(QStringLiteral("not production accuracy")));
+
+    // Bounded case limit reports explicit truncation warnings.
+    SupplyChainEvalOptions limited;
+    limited.maxCases = 1;
+    const SupplyChainEvaluationResult truncated = evaluateSupplyChainDataset(manifest, fixtureDir, limited, CancellationToken{});
+    REQUIRE(truncated.ok);
+    REQUIRE(truncated.componentCaseCount == 1);
+    REQUIRE_FALSE(truncated.warnings.isEmpty());
+    // Malformed manifest schema fails explicitly.
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const QString bad = temp.filePath(QStringLiteral("bad-supply-chain-eval.json"));
+    REQUIRE(writeTempFile(bad, QByteArrayLiteral("{\"schema\":\"wrong.supply.chain\"}")));
+    const SupplyChainEvaluationResult badResult = evaluateSupplyChainDataset(bad, fixtureDir);
+    REQUIRE_FALSE(badResult.ok);
+    REQUIRE(badResult.error.contains(QStringLiteral("schema")));
+}
+
+TEST_CASE("research reports attach to persistent cases as metadata-only evidence without auto findings", "[research][case][supply-chain]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const QString corpusDir = temp.filePath(QStringLiteral("case-research-corpus"));
+    QString err;
+    CorpusIndex corpus;
+    REQUIRE(corpus.createNew(corpusDir, &err));
+    InvestigationCaseRecord ic;
+    ic.id = QStringLiteral("case-research-1");
+    ic.title = QStringLiteral("Binary research evidence case");
+    ic.description = QStringLiteral("Synthetic test case for metadata-only research evidence attachment.");
+    ic.status = QStringLiteral("open");
+    REQUIRE(corpus.addInvestigationCase(ic, &err));
+
+    const QString fixtureDir = QFileInfo(QStringLiteral(FIRMWARESCOPE_RESEARCH_O0)).absolutePath();
+    const SupplyChainEvaluationResult eval = evaluateSupplyChainDataset(
+        QStringLiteral(FIRMWARESCOPE_SUPPLY_CHAIN_EVAL_DATASET), fixtureDir);
+    REQUIRE(eval.ok);
+    const QJsonObject report = supplyChainEvaluationToJson(eval);
+    REQUIRE(report.value(QStringLiteral("schema")).toString() == QStringLiteral("firmwarescope.supply-chain-eval-result.v1"));
+    const QByteArray reportBytes = QJsonDocument(report).toJson(QJsonDocument::Indented);
+
+    // Kind/schema mismatch and failed reports are rejected without writing evidence.
+    const ResearchCaseEvidenceResult mismatch = convertResearchReportToCaseEvidence(
+        report, reportBytes, ic.id, QStringLiteral("dependency_research"), QStringLiteral("Mismatch"));
+    REQUIRE_FALSE(mismatch.ok);
+    REQUIRE(mismatch.error.contains(QStringLiteral("schema")));
+    QJsonObject failed = report;
+    failed.insert(QStringLiteral("ok"), false);
+    const ResearchCaseEvidenceResult failedResult = convertResearchReportToCaseEvidence(
+        failed, QByteArrayLiteral("{}"), ic.id, QStringLiteral("supply_chain_eval"), QStringLiteral("Failed"));
+    REQUIRE_FALSE(failedResult.ok);
+    REQUIRE(failedResult.error.contains(QStringLiteral("ok")));
+    REQUIRE_FALSE(convertResearchReportToCaseEvidence(report, {}, ic.id, QStringLiteral("unknown_kind")).ok);
+
+    const ResearchCaseEvidenceResult attached = recordResearchReportInCase(
+        corpus, ic.id, QStringLiteral("supply_chain_eval"), report, reportBytes, QStringLiteral("Supply-chain evaluation evidence"));
+    REQUIRE(attached.ok);
+    REQUIRE(attached.evidence.id.startsWith(QStringLiteral("res-")));
+    REQUIRE(attached.evidence.caseId == ic.id);
+    REQUIRE(attached.evidence.kind == QStringLiteral("supply_chain_eval"));
+    REQUIRE(attached.evidence.domain == QStringLiteral("static_artifact"));
+    REQUIRE(attached.evidence.availability == QStringLiteral("available"));
+    REQUIRE(attached.evidence.sourceRef.startsWith(QStringLiteral("research:supply_chain_eval:sha256:")));
+    REQUIRE(attached.reportSchema == QStringLiteral("firmwarescope.supply-chain-eval-result.v1"));
+    REQUIRE(attached.reportSha256.size() == 64);
+    REQUIRE(attached.metadata.value(QStringLiteral("autoGeneratedFinding")).toBool(true) == false);
+    REQUIRE(attached.metadata.value(QStringLiteral("requiresAnalystInterpretation")).toBool());
+    REQUIRE(attached.metadata.value(QStringLiteral("reportDigestBasis")).toString() == QStringLiteral("file_bytes"));
+    REQUIRE(attached.metadata.value(QStringLiteral("schema")).toString() == QStringLiteral("firmwarescope.case-research-evidence.v1"));
+
+    // Evidence is retrievable and no hypothesis/finding was fabricated automatically.
+    const QVector<CaseEvidenceRecord> evidence = corpus.caseEvidence(ic.id, &err);
+    REQUIRE(evidence.size() == 1);
+    REQUIRE(evidence.first().id == attached.evidence.id);
+    REQUIRE(evidence.first().metadata.value(QStringLiteral("researchKind")).toString() == QStringLiteral("supply_chain_eval"));
+    REQUIRE(corpus.caseHypotheses(ic.id, &err).isEmpty());
+    REQUIRE(corpus.caseFindings(ic.id, &err).isEmpty());
+
+    // Duplicate attachment is refused rather than silently overwriting evidence.
+    const ResearchCaseEvidenceResult duplicate = recordResearchReportInCase(
+        corpus, ic.id, QStringLiteral("supply_chain_eval"), report, reportBytes);
+    REQUIRE_FALSE(duplicate.ok);
+    REQUIRE(duplicate.error.contains(QStringLiteral("already exists")));
+
+    // File-based attachment works on a regular JSON file and rejects symlinks.
+    const QString reportPath = temp.filePath(QStringLiteral("report.json"));
+    REQUIRE(writeTempFile(reportPath, reportBytes));
+    QJsonObject binaryReport{{QStringLiteral("schema"), QStringLiteral("firmwarescope.binary-exact-matches.v1")},
+                             {QStringLiteral("ok"), true},
+                             {QStringLiteral("targetArtifactSha256"), QStringLiteral("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")},
+                             {QStringLiteral("targetFirmwareSha256"), QStringLiteral("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")},
+                             {QStringLiteral("groupCount"), 1},
+                             {QStringLiteral("limitation"), QStringLiteral("Exact matches duplicate supporting files, not behavior.")}};
+    const QString binReportPath = temp.filePath(QStringLiteral("binary-exact.json"));
+    REQUIRE(writeTempFile(binReportPath, QJsonDocument(binaryReport).toJson(QJsonDocument::Indented)));
+    const ResearchCaseEvidenceResult fileAttached = recordResearchReportFileInCase(
+        corpus, ic.id, QStringLiteral("binary_exact"), binReportPath, QStringLiteral("Exact binary evidence"));
+    REQUIRE(fileAttached.ok);
+    REQUIRE(fileAttached.evidence.sha256 == QStringLiteral("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"));
+    REQUIRE(fileAttached.metadata.value(QStringLiteral("linkedArtifactSha256")).toArray().size() == 1);
+    REQUIRE(fileAttached.metadata.value(QStringLiteral("linkedFirmwareSha256")).toArray().size() == 1);
+    REQUIRE(fileAttached.metadata.value(QStringLiteral("reportDigestBasis")).toString() == QStringLiteral("file_bytes"));
+
+    const QString linkPath = temp.filePath(QStringLiteral("report-link.json"));
+    REQUIRE(QFile::link(binReportPath, linkPath));
+    const ResearchCaseEvidenceResult symlinkResult = recordResearchReportFileInCase(
+        corpus, ic.id, QStringLiteral("binary_exact"), linkPath, QStringLiteral("Symlink"));
+    REQUIRE_FALSE(symlinkResult.ok);
+    REQUIRE(symlinkResult.error.contains(QStringLiteral("symlink"), Qt::CaseInsensitive));
+    REQUIRE(corpus.caseEvidence(ic.id, &err).size() == 2);
 }

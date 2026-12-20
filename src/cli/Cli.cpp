@@ -361,6 +361,8 @@ Commands:
       Compare generated or supplied SPDX 2.3 / CycloneDX 1.5 documents with metadata, license and relationship deltas.
   binary-eval <dataset-manifest.json> [--fixture-dir DIR] [--limit N] [--max-pairs N] [--json] [--output FILE [--force]]
       Execute deterministic labelled binary/function evaluation dataset and report precision/recall/F1, threshold sweep and retrieval recall.
+  supply-chain-eval <dataset-manifest.json> [--fixture-dir DIR] [--limit N] [--json] [--output FILE [--force]]
+      Execute deterministic labelled component identification, declared dependency resolution and matching ambiguity evaluation.
   verify cert|pkcs7|image <path> [--trust-anchor PEM_OR_DER]... [--content DETACHED_FILE] [--json]
       Offline OpenSSL-backed signature/chain verification using explicit trust anchors only (no system CA store).
       Certificates alone never establish Secure Boot, TPM or runtime state.
@@ -2870,7 +2872,7 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "binary-features", "binary-similar", "binary-search", "binary-exact", "binary-deps", "advisory-match", "sbom-compare", "binary-eval", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "binary-features", "binary-similar", "binary-search", "binary-exact", "binary-deps", "advisory-match", "sbom-compare", "binary-eval", "supply-chain-eval", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
@@ -2884,7 +2886,8 @@ int runCli(int argc, char **argv)
         command == "lineage" || command == "fs-diff" || command == "sbom-diff" || command == "source-match" ||
         command == "graph" || command == "dossier" || command == "binary-features" || command == "binary-similar" ||
         command == "binary-search" || command == "binary-exact" || command == "binary-deps" ||
-        command == "advisory-match" || command == "sbom-compare" || command == "binary-eval") {
+        command == "advisory-match" || command == "sbom-compare" || command == "binary-eval" ||
+        command == "supply-chain-eval") {
         return runResearchCli(command, args);
     }
 

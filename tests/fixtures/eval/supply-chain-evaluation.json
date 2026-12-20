@@ -1,0 +1,356 @@
+{
+  "schema": "firmwarescope.supply-chain-eval-dataset.v1",
+  "name": "FirmwareScope 1.2 deterministic labelled component/dependency/ambiguity evaluation dataset",
+  "sourceProvenance": "Owner-authored deterministic synthetic evaluation cases. Component cases supply bounded synthetic text/package/ELF metadata to the real analyzeEmbeddedComponents pipeline; dependency cases generate temporary CPIO fixtures from build-time synthetic ELF fixtures and inline synthetic package metadata; ambiguity cases assert explicit conflict/multi-candidate states. No vendor firmware, no network input, and no fixture is executed.",
+  "componentCases": [
+    {
+      "id": "comp-confirmed-openssl",
+      "description": "OpenSSL package version plus ELF symbol marker confirms component and explicit version.",
+      "textEvidence": [
+        {
+          "path": "/etc/release",
+          "lines": [
+            "Firmware release evidence: OpenSSL 1.1.1w"
+          ]
+        }
+      ],
+      "packages": [
+        {
+          "manager": "opkg",
+          "name": "openssl",
+          "version": "1.1.1w",
+          "status": "install user installed",
+          "sourcePath": "/var/lib/opkg/status"
+        }
+      ],
+      "executables": [
+        {
+          "path": "/usr/lib/libssl.so.3",
+          "architecture": "x86-64",
+          "importedSymbols": [
+            "SSL_CTX_new"
+          ],
+          "exportedSymbols": [
+            "OPENSSL_init_ssl"
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "componentId": "openssl",
+          "state": "confirmed_present",
+          "version": "1.1.1w"
+        }
+      ]
+    },
+    {
+      "id": "comp-probable-edk2",
+      "description": "EDK II text marker with explicit version yields probable identification and version.",
+      "textEvidence": [
+        {
+          "path": "/etc/boot.txt",
+          "lines": [
+            "Platform firmware: EDK II 2.70"
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "componentId": "edk2",
+          "state": "probable_identification"
+        }
+      ]
+    },
+    {
+      "id": "comp-reference-intel",
+      "description": "Vendor string reference is classified reference-only, never confirmed present.",
+      "textEvidence": [
+        {
+          "path": "/etc/vendor.txt",
+          "lines": [
+            "Intel Corporation"
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "componentId": "reference-intel",
+          "state": "referenced_only"
+        }
+      ]
+    },
+    {
+      "id": "comp-multi-zlib-lua",
+      "description": "Multiple distinct component identities are retained from bounded text evidence.",
+      "textEvidence": [
+        {
+          "path": "/etc/versions.txt",
+          "lines": [
+            "zlib 1.2.13",
+            "Lua 5.4",
+            "other platform metadata"
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "componentId": "zlib",
+          "state": "probable_identification"
+        },
+        {
+          "componentId": "lua",
+          "state": "probable_identification"
+        }
+      ]
+    },
+    {
+      "id": "comp-conflict-openssl-versions",
+      "description": "Two explicit package versions for one component are marked conflicting; no version is invented.",
+      "packages": [
+        {
+          "manager": "opkg",
+          "name": "openssl",
+          "version": "1.1.1w",
+          "sourcePath": "/var/lib/opkg/status"
+        },
+        {
+          "manager": "opkg",
+          "name": "openssl",
+          "version": "3.0.13",
+          "sourcePath": "/var/lib/opkg/status"
+        }
+      ],
+      "expected": [
+        {
+          "componentId": "openssl",
+          "state": "confirmed_present",
+          "conflict": true
+        }
+      ]
+    },
+    {
+      "id": "comp-multi-reference",
+      "description": "Two vendor references remain two separate reference-only observations.",
+      "textEvidence": [
+        {
+          "path": "/etc/notices.txt",
+          "lines": [
+            "Intel Corporation",
+            "Advanced Micro Devices"
+          ]
+        }
+      ],
+      "expected": [
+        {
+          "componentId": "reference-intel",
+          "state": "referenced_only"
+        },
+        {
+          "componentId": "reference-amd",
+          "state": "referenced_only"
+        }
+      ]
+    },
+    {
+      "id": "comp-negative-unrelated",
+      "description": "Negative control contains no recognized component marker; no component finding is expected.",
+      "textEvidence": [
+        {
+          "path": "/etc/plain.txt",
+          "lines": [
+            "Synthetic unrelated documentation text with no component marker.",
+            "second line"
+          ]
+        }
+      ],
+      "expected": []
+    }
+  ],
+  "dependencyCases": [
+    {
+      "id": "deps-declared-states",
+      "description": "Synthetic app/library/package declarations cover resolved unique, missing from scope, and unsupported alternative syntax.",
+      "cpioEntries": [
+        {
+          "path": "usr/bin/fixture-app",
+          "fixtureFile": "research_fixture_app"
+        },
+        {
+          "path": "usr/lib/libresearch_fixture_lib.so",
+          "fixtureFile": "libresearch_fixture_lib.so"
+        },
+        {
+          "path": "usr/lib/libresearch_fixture_lib_diffdeps.so",
+          "fixtureFile": "libresearch_fixture_lib_diffdeps.so"
+        },
+        {
+          "path": "var/lib/opkg/status",
+          "text": "Package: alpha\nVersion: 1.0\nStatus: install user installed\nDepends: beta (>= 1.0), gamma, missing-pkg\n\nPackage: beta\nVersion: 2.0\nStatus: install user installed\n\nPackage: gamma\nVersion: 3.0\nStatus: install user installed\n\nPackage: epsilon\nVersion: 1.0\nStatus: install user installed\nDepends: beta | gamma\n\n"
+        }
+      ],
+      "scope": [
+        {
+          "fromContains": "fixture-app",
+          "targetName": "libresearch_fixture_lib.so"
+        },
+        {
+          "fromContains": "fixture-app",
+          "targetName": "libc.so.6"
+        },
+        {
+          "fromContains": "libresearch_fixture_lib.so",
+          "targetName": "libc.so.6"
+        },
+        {
+          "fromContains": "diffdeps",
+          "targetName": "libm.so.6"
+        },
+        {
+          "fromContains": "package:opkg:alpha",
+          "targetName": "beta (>= 1.0)"
+        },
+        {
+          "fromContains": "package:opkg:alpha",
+          "targetName": "gamma"
+        },
+        {
+          "fromContains": "package:opkg:alpha",
+          "targetName": "missing-pkg"
+        },
+        {
+          "fromContains": "package:opkg:epsilon",
+          "targetName": "beta | gamma"
+        }
+      ],
+      "expected": [
+        {
+          "fromContains": "fixture-app",
+          "declarationKind": "elf_needed",
+          "targetName": "libresearch_fixture_lib.so",
+          "state": "declared_resolved_unique_candidate",
+          "candidateCount": 1
+        },
+        {
+          "fromContains": "fixture-app",
+          "declarationKind": "elf_needed",
+          "targetName": "libc.so.6",
+          "state": "declared_missing_from_inspected_scope",
+          "candidateCount": 0
+        },
+        {
+          "fromContains": "libresearch_fixture_lib.so",
+          "declarationKind": "elf_needed",
+          "targetName": "libc.so.6",
+          "state": "declared_missing_from_inspected_scope",
+          "candidateCount": 0
+        },
+        {
+          "fromContains": "diffdeps",
+          "declarationKind": "elf_needed",
+          "targetName": "libm.so.6",
+          "state": "declared_missing_from_inspected_scope",
+          "candidateCount": 0
+        },
+        {
+          "fromContains": "package:opkg:alpha",
+          "declarationKind": "opkg_depends",
+          "targetName": "beta (>= 1.0)",
+          "state": "declared_resolved_unique_candidate",
+          "candidateCount": 1
+        },
+        {
+          "fromContains": "package:opkg:alpha",
+          "declarationKind": "opkg_depends",
+          "targetName": "gamma",
+          "state": "declared_resolved_unique_candidate",
+          "candidateCount": 1
+        },
+        {
+          "fromContains": "package:opkg:alpha",
+          "declarationKind": "opkg_depends",
+          "targetName": "missing-pkg",
+          "state": "declared_missing_from_inspected_scope",
+          "candidateCount": 0
+        },
+        {
+          "fromContains": "package:opkg:epsilon",
+          "declarationKind": "opkg_depends",
+          "targetName": "beta | gamma",
+          "state": "declared_unsupported_syntax",
+          "candidateCount": 0
+        }
+      ]
+    },
+    {
+      "id": "deps-ambiguous-candidates",
+      "description": "Two distinct library artifacts sharing the declared basename yield an explicit ambiguous resolution.",
+      "cpioEntries": [
+        {
+          "path": "usr/bin/fixture-app",
+          "fixtureFile": "research_fixture_app"
+        },
+        {
+          "path": "usr/lib/libresearch_fixture_lib.so",
+          "fixtureFile": "libresearch_fixture_lib.so"
+        },
+        {
+          "path": "opt/alt/libresearch_fixture_lib.so",
+          "fixtureFile": "libresearch_fixture_lib_stripped.so"
+        }
+      ],
+      "scope": [
+        {
+          "fromContains": "fixture-app",
+          "targetName": "libresearch_fixture_lib.so"
+        }
+      ],
+      "expected": [
+        {
+          "fromContains": "fixture-app",
+          "declarationKind": "elf_needed",
+          "targetName": "libresearch_fixture_lib.so",
+          "state": "declared_ambiguous_multiple_candidates",
+          "candidateCount": 2
+        }
+      ]
+    }
+  ],
+  "ambiguityCases": [
+    {
+      "id": "ambiguity-component-conflict",
+      "kind": "component_conflict",
+      "description": "Conflicting explicit versions are detected as ambiguity markers.",
+      "componentCase": "comp-conflict-openssl-versions",
+      "expectedCandidates": 1
+    },
+    {
+      "id": "ambiguity-component-multi-identity",
+      "kind": "component_multi_candidate",
+      "description": "Two valid component candidates match expected identities without an arbitrary single merge.",
+      "componentCase": "comp-multi-reference",
+      "expectedCandidates": 2
+    },
+    {
+      "id": "ambiguity-dependency-candidates",
+      "kind": "dependency_ambiguous",
+      "description": "Ambiguous library resolution reports candidate set size two.",
+      "dependencyCase": "deps-ambiguous-candidates",
+      "expectedCandidates": 1
+    },
+    {
+      "id": "ambiguity-dependency-missing",
+      "kind": "dependency_unresolved",
+      "description": "Declared missing dependencies remain unresolved rather than fabricated.",
+      "dependencyCase": "deps-declared-states",
+      "expectedCandidates": 1
+    },
+    {
+      "id": "ambiguity-binary-top-tie",
+      "kind": "binary_top_tie",
+      "description": "Three identical-indexed candidate occurrences yield two tied top-ranked candidates after the target.",
+      "fixtureFile": "libresearch_fixture_lib.so",
+      "duplicates": 3,
+      "expectedCandidates": 2
+    }
+  ]
+}

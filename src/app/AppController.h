@@ -634,6 +634,7 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantMap researchDependencyInfo READ researchDependencyInfo NOTIFY researchAnalysisChanged)
     Q_PROPERTY(QVariantList researchDependencyRows READ researchDependencyRows NOTIFY researchAnalysisChanged)
     Q_PROPERTY(QVariantMap researchDependencyImpactInfo READ researchDependencyImpactInfo NOTIFY researchAnalysisChanged)
+    Q_PROPERTY(QVariantMap researchDependencyGraph READ researchDependencyGraph NOTIFY researchAnalysisChanged)
     Q_PROPERTY(QString researchFunctionCompareOldPath READ researchFunctionCompareOldPath NOTIFY researchAnalysisChanged)
     Q_PROPERTY(QString researchFunctionCompareNewPath READ researchFunctionCompareNewPath NOTIFY researchAnalysisChanged)
     Q_PROPERTY(int researchBinaryTab READ researchBinaryTab WRITE setResearchBinaryTab NOTIFY researchAnalysisChanged)
@@ -911,6 +912,7 @@ public:
     QVariantMap researchDependencyInfo() const { return researchDependencyInfo_; }
     QVariantList researchDependencyRows() const { return researchDependencyRows_; }
     QVariantMap researchDependencyImpactInfo() const { return researchDependencyImpactInfo_; }
+    QVariantMap researchDependencyGraph() const { return researchDependencyGraph_; }
     QString researchFunctionCompareOldPath() const { return researchFunctionOldPath_; }
     QString researchFunctionCompareNewPath() const { return researchFunctionNewPath_; }
     int researchBinaryTab() const { return researchBinaryTab_; }
@@ -986,6 +988,7 @@ public:
     Q_INVOKABLE void labIndexResultToCorpus(const QString &resultPath, const QString &corpusDir);
     Q_INVOKABLE void labRecoverWorkspace();
     QList<AiContextSection> buildLaboratoryAssistantSections(const QString &scope, QString &scopeTitle, QString &error);
+    QList<AiContextSection> buildBinaryResearchAssistantSections(QString &scopeTitle, QString &error);
     QList<AiContextSection> buildInvestigationAssistantSections(QString &scopeTitle, QString &error);
 
     // Persistent investigation workbench and comparative forensics.
@@ -1087,6 +1090,7 @@ public:
     Q_INVOKABLE void researchInspectDossierDialog();
     Q_INVOKABLE bool researchInspectDossierPath(const QString &path);
     Q_INVOKABLE void researchRunBinarySearch(const QString &targetSha);
+    Q_INVOKABLE void researchRecordCurrentResultInCase(const QString &caseId, const QString &title);
     Q_INVOKABLE void researchRunBinaryExact(const QString &artifactSha);
     Q_INVOKABLE void researchRunFunctionCompare(const QString &oldPath, const QString &newPath);
     Q_INVOKABLE void researchRunDependencyResearch(const QString &firmwareSha);
@@ -1589,6 +1593,7 @@ private:
     QVariantMap researchDependencyInfo_;
     QVariantList researchDependencyRows_;
     QVariantMap researchDependencyImpactInfo_;
+    QVariantMap researchDependencyGraph_;
     QString researchFunctionOldPath_;
     QString researchFunctionNewPath_;
     int researchBinaryTab_ = 0;

@@ -313,6 +313,8 @@ void DependencyGraphView::rebuildFromMap()
         n.id = m.value(QStringLiteral("id")).toString();
         n.name = m.value(QStringLiteral("name")).toString();
         n.guid = m.value(QStringLiteral("guid")).toString();
+        n.subtitle = m.value(QStringLiteral("subtitle")).toString();
+        n.footnote = m.value(QStringLiteral("footnote")).toString();
         n.x = m.value(QStringLiteral("x")).toDouble();
         n.y = m.value(QStringLiteral("y")).toDouble();
         n.w = m.value(QStringLiteral("w"), 210.0).toDouble();
@@ -417,6 +419,16 @@ void DependencyGraphView::setFilterMode(const QString &mode)
     update();
 }
 
+void DependencyGraphView::setGraphMode(const QString &mode)
+{
+    const QString normalized = mode.trimmed().isEmpty() ? QStringLiteral("uefi") : mode.trimmed().left(40);
+    if (graphMode_ == normalized)
+        return;
+    graphMode_ = normalized;
+    emit graphModeChanged();
+    update();
+}
+
 void DependencyGraphView::paint(QPainter *painter)
 {
     painter->fillRect(boundingRect(), background_);
@@ -427,7 +439,9 @@ void DependencyGraphView::paint(QPainter *painter)
         painter->setFont(ui);
         painter->setPen(text_);
         painter->drawText(boundingRect().adjusted(24, 24, -24, -24), Qt::AlignCenter,
-                          tr("No dependency expressions with GUID references were found in this image.\nDXE and MM dependency expression sections are decoded statically; no execution order is inferred."));
+                          graphMode_ == QStringLiteral("binary-dependency")
+                              ? tr("No bounded dependency graph nodes are loaded. Run dependency research for an indexed firmware scope; declared-only states and truncation are reported in the edge list and summary.")
+                              : tr("No dependency expressions with GUID references were found in this image.\nDXE and MM dependency expression sections are decoded statically; no execution order is inferred."));
         return;
     }
     painter->save();
@@ -514,11 +528,19 @@ void DependencyGraphView::paint(QPainter *painter)
         painter->drawText(QRectF(n.x + 9, n.y + 7, n.w - 18, 17), Qt::AlignLeft | Qt::AlignVCenter, titleText);
         painter->setPen(QColor(0x93, 0xA6, 0xB8));
         painter->setFont(meta);
-        const QString line2 = n.unresolved ? tr("Unresolved reference") + QStringLiteral("  ") + n.guid.left(13) + QStringLiteral("...")
-                                           : (n.guid.isEmpty() ? tr("Module") : n.guid);
+        QString line2;
+        if (!n.subtitle.isEmpty()) {
+            line2 = n.subtitle;
+        } else if (n.unresolved) {
+            line2 = tr("Unresolved reference") + QStringLiteral("  ") + n.guid.left(13) + QStringLiteral("...");
+        } else {
+            line2 = n.guid.isEmpty() ? tr("Module") : n.guid;
+        }
         painter->drawText(QRectF(n.x + 9, n.y + 27, n.w - 18, 14), Qt::AlignLeft | Qt::AlignVCenter,
                           QFontMetricsF(meta).elidedText(line2, Qt::ElideMiddle, n.w - 18.0));
-        const QString line3 = QStringLiteral("%1 file(s)%2%3").arg(std::max(1, n.fileCount)).arg(n.cycle ? QStringLiteral("  |  cycle") : QString()).arg(n.unresolved ? QStringLiteral("  |  no matching file GUID") : QString());
+        const QString line3 = !n.footnote.isEmpty()
+                                  ? n.footnote
+                                  : QStringLiteral("%1 file(s)%2%3").arg(std::max(1, n.fileCount)).arg(n.cycle ? QStringLiteral("  |  cycle") : QString()).arg(n.unresolved ? QStringLiteral("  |  no matching file GUID") : QString());
         painter->drawText(QRectF(n.x + 9, n.y + 41, n.w - 18, 13), Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(meta).elidedText(line3, Qt::ElideRight, n.w - 18.0));
     }
     painter->setOpacity(1.0);
@@ -528,7 +550,9 @@ void DependencyGraphView::paint(QPainter *painter)
     QFont legend = ui;
     legend.setPixelSize(10);
     painter->setFont(legend);
-    const QString hint = tr("Wheel: zoom  |  Drag: pan  |  Click: select node");
+    const QString hint = graphMode_ == QStringLiteral("binary-dependency")
+                             ? tr("Wheel: zoom  |  Drag: pan  |  Click: select declared node")
+                             : tr("Wheel: zoom  |  Drag: pan  |  Click: select node");
     painter->setPen(withAlpha(text_, 190));
     painter->drawText(QRectF(10, height() - 22, width() - 20, 18), Qt::AlignLeft | Qt::AlignVCenter, hint);
 }

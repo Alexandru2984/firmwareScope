@@ -120,6 +120,7 @@ add_library(firmware_core STATIC
     src/ai/Ai.cpp
     src/ai/Evaluation.cpp
     src/ai/Retrieval.cpp
+    src/ai/BinaryResearchContext.cpp
     src/tools/ToolManager.cpp
     src/security/SecurityInventory.cpp
     src/security/CryptoVerification.cpp
@@ -131,6 +132,7 @@ add_library(firmware_core STATIC
     src/research/DependencyResearch.cpp
     src/research/AdvisoryResearch.cpp
     src/research/BinaryEvaluation.cpp
+    src/research/SupplyChainEvaluation.cpp
     src/research/ExecutableSimilarity.cpp
     src/research/FunctionCompare.cpp
     src/research/ComponentLineage.cpp
@@ -154,6 +156,7 @@ add_library(firmware_core STATIC
     src/forensics/CorpusForensics.cpp
     src/forensics/CaseWorkflow.cpp
     src/forensics/CaseTemplates.cpp
+    src/forensics/ResearchCaseIntegration.cpp
     src/workspace/WorkspaceTools.cpp
     src/workspace/GlobalSearch.cpp
     src/workspace/DemoWorkspace.cpp

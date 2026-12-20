@@ -129,6 +129,11 @@ struct DependencyImpactProjection {
 [[nodiscard]] QJsonObject dependencyNodeToJson(const DependencyNode &node);
 [[nodiscard]] QJsonObject dependencyEdgeToJson(const DependencyDeclarationEdge &edge);
 [[nodiscard]] QJsonObject dependencyResearchToJson(const DependencyResearchResult &result);
+/// Bounded deterministic layout map for the native dependency graph view. Includes resolved
+/// nodes and explicit placeholder nodes for missing/ambiguous/unsupported declarations. Truncation
+/// is reported; graph geometry is a presentation layout, not a semantic ordering.
+[[nodiscard]] QJsonObject dependencyGraphLayoutToJson(const DependencyResearchResult &result, int maxNodes = 160,
+                                                      int maxEdges = 240);
 [[nodiscard]] QJsonObject dependencyImpactToJson(const DependencyImpactProjection &projection);
 [[nodiscard]] QByteArray renderDependencyResearchMarkdown(const DependencyResearchResult &result);
 [[nodiscard]] QByteArray renderDependencyImpactMarkdown(const DependencyImpactProjection &projection);

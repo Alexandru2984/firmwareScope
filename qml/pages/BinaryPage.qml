@@ -21,6 +21,8 @@ Item {
     property int selectedBinaryRow: -1
     property int selectedFunctionRow: -1
     property int selectedDependencyRow: -1
+    property string selectedDependencyNode: ""
+    property var depGraph: app.researchDependencyGraph || ({})
     property bool busy: (app.researchInfo || ({})).state === "running"
     property var firmwareChoices: {
         var list = app.researchFirmwares || []
@@ -71,6 +73,22 @@ Item {
             }
             TechButton { small: true; text: qsTr("Research Corpus"); onClicked: app.currentPage = "research" }
             TechButton { small: true; text: qsTr("Refresh corpus"); enabled: (app.researchCorpusDir || "").length > 0 && !page.busy; onClicked: app.researchRefreshCorpus() }
+            TextField {
+                id: caseEvidenceField
+                Layout.preferredWidth: 150
+                placeholderText: qsTr("Case id")
+                font.family: app.theme.monoFont
+                font.pixelSize: 9
+                color: app.theme.text
+                placeholderTextColor: app.theme.faint
+                background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: caseEvidenceField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
+            }
+            TechButton {
+                small: true
+                text: qsTr("Record result in case")
+                enabled: (app.researchCorpusDir || "").length > 0 && caseEvidenceField.text.trim().length > 0 && !page.busy
+                onClicked: app.researchRecordCurrentResultInCase(caseEvidenceField.text.trim(), qsTr("Research evidence"))
+            }
         }
 
         TabBar {
@@ -450,61 +468,130 @@ Item {
                     font.pixelSize: 9
                     wrapMode: Text.Wrap
                 }
-                Rectangle {
+                RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    color: app.theme.surface
-                    border.width: 1
-                    border.color: app.theme.border
-                    radius: 5
-                    clip: true
-                    ListView {
-                        id: dependencyList
-                        anchors.fill: parent
-                        anchors.margins: 4
+                    spacing: 6
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumWidth: 280
+                        color: app.theme.bg
+                        border.width: 1
+                        border.color: app.theme.border
+                        radius: 5
                         clip: true
-                        spacing: 3
-                        model: page.depRows
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                        delegate: Rectangle {
-                            width: dependencyList.width
-                            height: 54
-                            radius: 3
-                            color: page.selectedDependencyRow === index ? app.theme.selection : app.theme.bg
-                            border.width: 1
-                            border.color: app.theme.border
-                            MouseArea { anchors.fill: parent; onClicked: { page.selectedDependencyRow = index; if ((modelData.fromNodeId || "").length > 0) impactNodeField.text = modelData.fromNodeId } }
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 5
-                                spacing: 1
-                                Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 6
+                            spacing: 4
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Text { text: qsTr("BOUNDED DECLARED DEPENDENCY GRAPH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                                Text { Layout.fillWidth: true; text: qsTr("%1 / %2 node(s) · %3 / %4 edge(s)%5").arg(page.depGraph.nodeCount || 0).arg(page.depGraph.totalGraphNodes || 0).arg(page.depGraph.edgeCount || 0).arg(page.depGraph.totalGraphEdges || 0).arg(page.depGraph.truncated === true ? qsTr(" · truncated") : ""); color: page.depGraph.truncated === true ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                TechButton { small: true; text: qsTr("Fit graph"); enabled: (page.depGraph.nodeCount || 0) > 0; onClicked: dependencyGraphView.fitView() }
+                            }
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                DependencyGraphView {
+                                    id: dependencyGraphView
+                                    anchors.fill: parent
+                                    graph: page.depGraph
+                                    graphMode: "binary-dependency"
+                                    selectedGuid: page.selectedDependencyNode
+                                    backgroundColor: app.theme.bg
+                                    textColor: app.theme.text
+                                    onNodeSelected: function(nodeId) {
+                                        page.selectedDependencyNode = nodeId
+                                        if ((nodeId.indexOf("artifact:") === 0 || nodeId.indexOf("package:") === 0) && nodeId.indexOf("declared:") !== 0)
+                                            impactNodeField.text = nodeId
+                                    }
+                                }
+                                Text {
+                                    anchors.centerIn: parent
+                                    width: parent.width - 60
+                                    visible: (page.depGraph.nodeCount || 0) === 0
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: page.depInfo.state === "running" ? qsTr("Analyzing declared dependencies in background…") : qsTr("No bounded dependency graph loaded. Select an indexed firmware revision and analyze declared library and package dependencies.")
+                                    color: app.theme.muted
+                                    font.family: app.theme.uiFont
+                                    font.pixelSize: 10
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                visible: (page.depGraph.explanation || "").length > 0
+                                text: page.depGraph.explanation || ""
+                                color: app.theme.faint
+                                font.family: app.theme.uiFont
+                                font.pixelSize: 8
+                                wrapMode: Text.Wrap
                             }
                         }
                     }
-                    Text {
-                        anchors.centerIn: parent
-                        width: parent.width - 60
-                        visible: page.depRows.length === 0
-                        horizontalAlignment: Text.AlignHCenter
-                        text: page.depInfo.state === "running" ? qsTr("Analyzing declared dependencies in background…") : qsTr("No dependency research loaded. Select an indexed firmware revision and analyze declared library and package dependencies.")
-                        color: app.theme.muted
-                        font.family: app.theme.uiFont
-                        font.pixelSize: 10
-                        wrapMode: Text.Wrap
+                    Rectangle {
+                        Layout.preferredWidth: Math.min(380, Math.max(250, page.width * 0.33))
+                        Layout.fillHeight: true
+                        color: app.theme.surface
+                        border.width: 1
+                        border.color: app.theme.border
+                        radius: 5
+                        clip: true
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            spacing: 4
+                            ListView {
+                                id: dependencyList
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                spacing: 3
+                                model: page.depRows
+                                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                                delegate: Rectangle {
+                                    width: dependencyList.width
+                                    height: 54
+                                    radius: 3
+                                    color: page.selectedDependencyRow === index ? app.theme.selection : app.theme.bg
+                                    border.width: 1
+                                    border.color: app.theme.border
+                                    MouseArea { anchors.fill: parent; onClicked: { page.selectedDependencyRow = index; if ((modelData.fromNodeId || "").length > 0) impactNodeField.text = modelData.fromNodeId } }
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 5
+                                        spacing: 1
+                                        Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                        Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                        Text { Layout.fillWidth: true; text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    }
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                visible: page.depRows.length === 0
+                                horizontalAlignment: Text.AlignHCenter
+                                text: page.depInfo.state === "running" ? qsTr("Analyzing declared dependencies in background…") : qsTr("No dependency edge rows yet. Declared resolved, ambiguous, missing and unsupported states appear here and in the bounded graph.")
+                                color: app.theme.muted
+                                font.family: app.theme.uiFont
+                                font.pixelSize: 9
+                                wrapMode: Text.Wrap
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 92
+                                visible: page.selectedDependencyRow >= 0 && page.selectedDependencyRow < page.depRows.length
+                                color: app.theme.surface2
+                                border.width: 1
+                                border.color: app.theme.border
+                                radius: 4
+                                ScrollView { anchors.fill: parent; anchors.margins: 6; clip: true; Text { width: parent.width; text: page.selectedDependencyRow >= 0 && page.selectedDependencyRow < page.depRows.length ? (page.depRows[page.selectedDependencyRow].detail || "") : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap } }
+                            }
+                        }
                     }
-                }
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 100
-                    visible: page.selectedDependencyRow >= 0 && page.selectedDependencyRow < page.depRows.length
-                    color: app.theme.surface2
-                    border.width: 1
-                    border.color: app.theme.border
-                    radius: 4
-                    ScrollView { anchors.fill: parent; anchors.margins: 6; clip: true; Text { width: parent.width; text: page.selectedDependencyRow >= 0 && page.selectedDependencyRow < page.depRows.length ? (page.depRows[page.selectedDependencyRow].detail || "") : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap } }
                 }
             }
         }

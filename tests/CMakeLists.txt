@@ -147,7 +147,8 @@ target_compile_definitions(firmware_tests PRIVATE FIRMWARESCOPE_TEST_FIXTURE_DIR
     FIRMWARESCOPE_RESEARCH_NOBUILDID="$<TARGET_FILE:research_fixture_nobuildid>"
     FIRMWARESCOPE_RESEARCH_APP="$<TARGET_FILE:research_fixture_app>"
     FIRMWARESCOPE_EVAL_UNRELATED="$<TARGET_FILE:binary_eval_unrelated>"
-    FIRMWARESCOPE_EVAL_DATASET="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/eval/binary-evaluation.json")
+    FIRMWARESCOPE_EVAL_DATASET="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/eval/binary-evaluation.json"
+    FIRMWARESCOPE_SUPPLY_CHAIN_EVAL_DATASET="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/eval/supply-chain-evaluation.json")
 add_dependencies(firmware_tests research_fixture_o0 research_fixture_o2 research_fixture_renamed research_fixture_lib research_fixture_lib_stripped research_fixture_lib_diffdeps research_fixture_o0_stripped research_fixture_modified research_fixture_added research_fixture_nobuildid research_fixture_app binary_eval_unrelated)
 target_compile_options(firmware_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 
@@ -225,6 +226,21 @@ set_tests_properties(integration:tst_ai PROPERTIES TIMEOUT 120)
 
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+    set(EVAL_ARCH_FIXTURE_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+    set(EVAL_ARCH_FIXTURES
+        "${EVAL_ARCH_FIXTURE_DIR}/eval_arch_aarch64.elf"
+        "${EVAL_ARCH_FIXTURE_DIR}/eval_arch_riscv64.elf"
+        "${EVAL_ARCH_FIXTURE_DIR}/eval_arch_mips64.elf")
+    add_custom_command(
+        OUTPUT ${EVAL_ARCH_FIXTURES}
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/eval/generate_arch_fixtures.py"
+                --output-dir "${EVAL_ARCH_FIXTURE_DIR}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/eval/generate_arch_fixtures.py"
+        VERBATIM)
+    add_custom_target(eval_arch_fixtures ALL DEPENDS ${EVAL_ARCH_FIXTURES})
+    if(TARGET firmware_tests)
+        add_dependencies(firmware_tests eval_arch_fixtures)
+    endif()
     add_test(NAME localization:catalog
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/check_localization.py"
                      "${CMAKE_SOURCE_DIR}/translations/firmwareScope_ro.ts"
@@ -260,6 +276,11 @@ if(Python3_Interpreter_FOUND)
                          "${CMAKE_SOURCE_DIR}/tests/fixtures/eval/binary-evaluation.json"
                          --fixture-dir "$<TARGET_FILE_DIR:research_fixture_o0>" --json)
         set_tests_properties(research:binary-eval PROPERTIES TIMEOUT 120)
+        add_test(NAME research:supply-chain-eval
+                 COMMAND firmwareScope supply-chain-eval
+                         "${CMAKE_SOURCE_DIR}/tests/fixtures/eval/supply-chain-evaluation.json"
+                         --fixture-dir "$<TARGET_FILE_DIR:research_fixture_o0>" --json)
+        set_tests_properties(research:supply-chain-eval PROPERTIES TIMEOUT 180)
         add_test(NAME research:binary-similar-cli
                  COMMAND firmwareScope binary-similar "$<TARGET_FILE:research_fixture_o0>" "$<TARGET_FILE:research_fixture_o2>" --json)
         set_tests_properties(research:binary-similar-cli PROPERTIES TIMEOUT 60)

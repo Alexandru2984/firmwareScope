@@ -99,7 +99,7 @@ BinaryEvaluationResult evaluateBinaryDataset(const QString &manifestPath, const 
     BinaryEvaluationResult r;
     r.datasetPath = manifestPath.left(2000);
     r.limitation = trEval("Evaluation metrics are measured only against manifest-declared ground truth over deterministic synthetic source-controlled fixtures. They are not a general accuracy guarantee, probability calibration, source-code equivalence proof or real-firmware representativeness claim. Fixtures are parsed statically and never executed. Pair labels reflect source/build provenance; similarity scores remain evidence indicators.");
-    r.methodology = trEval("For every declared pair, versioned normalized features are extracted statically and compared by the documented weighted-Jaccard policy. Candidate prediction is any non-inconclusive relation (including metadata/interface candidates across architecture/format boundaries); exact prediction is exact full-byte content only. Precision/recall/F1 are computed from declared related-variant/exact-duplicate positives and unrelated negatives; thresholds sweep same-architecture/format pairs only. Candidate retrieval recall checks whether the known related new artifact appears in bounded inverted-index search results for the old artifact. Optional function metrics are restricted to listed expected old function names (scopeOnly=true).");
+    r.methodology = trEval("For every declared pair, versioned normalized features are extracted statically and compared by the documented weighted-Jaccard policy. Candidate prediction is any non-inconclusive relation (including metadata/interface candidates across architecture/format boundaries); exact prediction is exact full-byte content only. Precision/recall/F1 are computed from declared related-variant/exact-duplicate positives and unrelated negatives; thresholds sweep same-architecture/format pairs only. Candidate retrieval recall checks whether the known related new artifact appears in bounded inverted-index search results for the old artifact. Cross-architecture/format pairs are checked for explicit instruction-comparison boundary violations. Optional function metrics are restricted to listed expected old function names (scopeOnly=true).");
     const int entryLimit = std::clamp(maxEntries, 1, 512);
     const int pairLimit = std::clamp(maxPairs, 1, 20000);
     token.throwIfCancelled();
@@ -221,6 +221,21 @@ BinaryEvaluationResult evaluateBinaryDataset(const QString &manifestPath, const 
         const BinaryFeatureRecord &fa = features[oldId];
         const BinaryFeatureRecord &fb = features[newId];
         const BinarySimilarityResult sim = compareBinaryFeatures(fa, fb, {}, token);
+        const bool crossArch = fa.architecture != fb.architecture || fa.bits != fb.bits || fa.endianness != fb.endianness;
+        const bool crossFmt = fa.formatKey != fb.formatKey;
+        if (crossArch)
+            ++r.crossArchitecturePairs;
+        if (crossFmt)
+            ++r.crossFormatPairs;
+        if ((crossArch || crossFmt) &&
+            (sim.instructionComparisonPerformed || sim.relation == QStringLiteral("exact_normalized_content") ||
+             sim.relation == QStringLiteral("exact_section_content") || sim.relation == QStringLiteral("exact_segment_content") ||
+             sim.relation == QStringLiteral("high_similarity_candidate") || sim.relation == QStringLiteral("partial_similarity_candidate") ||
+             sim.relation == QStringLiteral("weak_similarity_candidate"))) {
+            ++r.boundaryViolations;
+            if (r.boundaryViolationDetails.size() < 16)
+                r.boundaryViolationDetails.append(QStringLiteral("%1->%2:%3").arg(oldId, newId, sim.relation));
+        }
         BinaryEvalPairResult pr;
         pr.oldId = oldId;
         pr.newId = newId;
@@ -478,6 +493,10 @@ QJsonObject binaryEvaluationToJson(const BinaryEvaluationResult &r)
     o.insert(QStringLiteral("candidateRetrieval"), QJsonObject{{QStringLiteral("queries"), r.candidateQueries},
                                                                {QStringLiteral("hits"), r.candidateHits},
                                                                {QStringLiteral("recall"), r.candidateRetrievalRecall}});
+    o.insert(QStringLiteral("boundaryChecks"), QJsonObject{{QStringLiteral("crossArchitecturePairs"), r.crossArchitecturePairs},
+                                                           {QStringLiteral("crossFormatPairs"), r.crossFormatPairs},
+                                                           {QStringLiteral("violations"), r.boundaryViolations},
+                                                           {QStringLiteral("violationDetails"), QJsonArray::fromStringList(r.boundaryViolationDetails)}});
     QJsonArray pairs;
     for (const BinaryEvalPairResult &p : r.pairs) {
         pairs.append(QJsonObject{{QStringLiteral("oldId"), p.oldId},

@@ -509,7 +509,7 @@ DependencyResearchResult analyzeCorpusDependencies(const CorpusIndex &corpus, co
                 if (pos < 0)
                     continue;
                 QStringList cycle = stack.mid(pos);
-                if (cycle.size() < 2 || cycle.size() > maxDepth)
+                if (cycle.size() < 2 || cycle.size() > static_cast<qsizetype>(maxDepth))
                     continue;
                 // Canonical rotation for deterministic deduplication.
                 int minIdx = 0;
@@ -713,6 +713,224 @@ QJsonObject dependencyResearchToJson(const DependencyResearchResult &r)
     o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(r.warnings));
     o.insert(QStringLiteral("limitation"), r.limitation);
     return o;
+}
+
+QJsonObject dependencyGraphLayoutToJson(const DependencyResearchResult &result, int maxNodes, int maxEdges)
+{
+    const int nodeCap = std::clamp(maxNodes, 4, 512);
+    const int edgeCap = std::clamp(maxEdges, 4, 1024);
+    struct LayoutNode {
+        QString id;
+        QString name;
+        QString guid;
+        QString subtitle;
+        QString footnote;
+        bool unresolved = false;
+        bool cycle = false;
+        int layer = 0;
+    };
+    QHash<QString, LayoutNode> nodes;
+    QHash<QString, DependencyNode> sourceNodes;
+    for (const DependencyNode &n : result.nodes)
+        sourceNodes.insert(n.id, n);
+    QSet<QString> cycleNodes;
+    for (const DependencyResearchCycle &c : result.cycles)
+        for (const QString &id : c.nodeIds)
+            cycleNodes.insert(id);
+
+    auto addSourceNode = [&](const QString &id) -> bool {
+        if (nodes.contains(id))
+            return true;
+        if (nodes.size() >= nodeCap)
+            return false;
+        const DependencyNode n = sourceNodes.value(id);
+        if (n.id.isEmpty())
+            return false;
+        LayoutNode ln;
+        ln.id = n.id;
+        ln.name = n.kind == QStringLiteral("package")
+                      ? (n.label.isEmpty() ? n.id : n.label)
+                      : (n.path.isEmpty() ? (n.label.isEmpty() ? n.id : n.label) : n.path);
+        ln.guid = n.kind == QStringLiteral("package") ? n.id.left(80)
+                                                      : (n.artifactSha.isEmpty() ? n.id.left(80) : QStringLiteral("sha256:") + n.artifactSha.left(20));
+        ln.subtitle = n.kind == QStringLiteral("package")
+                          ? QStringLiteral("package · observed metadata")
+                          : (n.soname.isEmpty() ? QStringLiteral("executable/artifact · static metadata")
+                                                : QStringLiteral("soname ") + n.soname.left(60));
+        const QStringList hints = n.rpath + n.runpath;
+        ln.footnote = n.kind == QStringLiteral("package")
+                          ? QStringLiteral("declared package dependency scope")
+                          : (hints.isEmpty() ? QStringLiteral("no rpath/runpath metadata")
+                                             : QStringLiteral("rpath/runpath recorded; not runtime proof"));
+        ln.unresolved = false;
+        ln.cycle = cycleNodes.contains(n.id);
+        nodes.insert(ln.id, ln);
+        return true;
+    };
+    auto placeholderId = [&](const DependencyDeclarationEdge &e) -> QString {
+        const QString normalized = e.targetNameNormalized.isEmpty() ? e.targetName.trimmed().toLower().left(160) : e.targetNameNormalized;
+        return QStringLiteral("declared:") + e.stateKey + QLatin1Char(':') + normalized;
+    };
+    auto addPlaceholder = [&](const DependencyDeclarationEdge &e) -> QString {
+        const QString id = placeholderId(e);
+        if (nodes.contains(id))
+            return id;
+        if (nodes.size() >= nodeCap)
+            return {};
+        LayoutNode ln;
+        ln.id = id;
+        const QString stateText = e.state == DependencyEdgeState::DeclaredAmbiguousCandidates
+                                      ? trDep("ambiguous (%1 candidates)").arg(e.candidateNodeIds.size())
+                                  : e.state == DependencyEdgeState::DeclaredMissingFromScope
+                                      ? trDep("missing from inspected scope")
+                                      : trDep("unsupported syntax");
+        ln.name = QStringLiteral("%1: %2").arg(stateText, e.targetName.left(80));
+        ln.guid = e.declarationKind.left(60);
+        ln.subtitle = stateText;
+        ln.footnote = trDep("declared only; runtime resolution unknown");
+        ln.unresolved = true;
+        ln.cycle = false;
+        nodes.insert(id, ln);
+        return id;
+    };
+
+    QVector<const DependencyDeclarationEdge *> ordered;
+    ordered.reserve(result.edges.size());
+    for (const DependencyDeclarationEdge &e : result.edges)
+        ordered.append(&e);
+    auto stateRank = [](DependencyEdgeState s) {
+        if (s == DependencyEdgeState::DeclaredAmbiguousCandidates)
+            return 0;
+        if (s == DependencyEdgeState::DeclaredMissingFromScope)
+            return 1;
+        if (s == DependencyEdgeState::DeclaredUnsupportedSyntax)
+            return 2;
+        return 3;
+    };
+    std::sort(ordered.begin(), ordered.end(), [&](const DependencyDeclarationEdge *a, const DependencyDeclarationEdge *b) {
+        const int ra = stateRank(a->state);
+        const int rb = stateRank(b->state);
+        if (ra != rb)
+            return ra < rb;
+        const QString ka = a->fromNodeId + QLatin1Char('|') + a->targetName + QLatin1Char('|') + a->id;
+        const QString kb = b->fromNodeId + QLatin1Char('|') + b->targetName + QLatin1Char('|') + b->id;
+        return ka < kb;
+    });
+    struct LayoutEdge {
+        QString from;
+        QString to;
+        QString kind;
+    };
+    QVector<LayoutEdge> edges;
+    bool truncated = result.truncated || result.edges.size() > edgeCap;
+    for (const DependencyDeclarationEdge *e : ordered) {
+        if (edges.size() >= edgeCap) {
+            truncated = true;
+            break;
+        }
+        if (!addSourceNode(e->fromNodeId))
+            continue;
+        QString toId;
+        QString kind;
+        if (e->state == DependencyEdgeState::DeclaredResolvedUnique && !e->toNodeId.isEmpty()) {
+            if (!addSourceNode(e->toNodeId)) {
+                truncated = true;
+                continue;
+            }
+            toId = e->toNodeId;
+            kind = QStringLiteral("confirmed");
+        } else {
+            toId = addPlaceholder(*e);
+            if (toId.isEmpty()) {
+                truncated = true;
+                continue;
+            }
+            kind = e->state == DependencyEdgeState::DeclaredAmbiguousCandidates ? QStringLiteral("ambiguous") : QStringLiteral("unresolved");
+        }
+        edges.append({e->fromNodeId, toId, kind});
+    }
+    // Dependency-depth layering for deterministic presentation (bounded iterations; cycles clamp).
+    QHash<QString, int> layer;
+    for (const LayoutEdge &e : edges) {
+        if (!layer.contains(e.from))
+            layer.insert(e.from, 0);
+        if (!layer.contains(e.to))
+            layer.insert(e.to, 0);
+    }
+    for (int iter = 0; iter < 16; ++iter) {
+        bool changed = false;
+        for (const LayoutEdge &e : edges) {
+            if (e.to.startsWith(QStringLiteral("declared:")))
+                continue; // placeholders go to the rightmost layer
+            const int want = std::clamp(layer.value(e.from, 0) + 1, 0, 11);
+            if (layer.value(e.to, 0) < want && want > layer.value(e.to, 0)) {
+                layer[e.to] = want;
+                changed = true;
+            }
+        }
+        if (!changed)
+            break;
+    }
+    int maxLayer = 0;
+    for (auto it = layer.constBegin(); it != layer.constEnd(); ++it)
+        maxLayer = std::max(maxLayer, it.value());
+    bool hasPlaceholder = false;
+    for (auto it = nodes.constBegin(); it != nodes.constEnd(); ++it)
+        if (it.key().startsWith(QStringLiteral("declared:")))
+            hasPlaceholder = true;
+    if (hasPlaceholder)
+        ++maxLayer; // keep declared-only placeholders visually separate
+    QMap<int, QStringList> columns;
+    for (auto it = nodes.constBegin(); it != nodes.constEnd(); ++it) {
+        int col = layer.value(it.key(), 0);
+        if (it.key().startsWith(QStringLiteral("declared:")))
+            col = maxLayer;
+        columns[col].append(it.key());
+    }
+    QJsonArray jsonNodes;
+    for (auto cit = columns.begin(); cit != columns.end(); ++cit) {
+        QStringList ids = cit.value();
+        ids.sort();
+        for (int row = 0; row < ids.size(); ++row) {
+            const LayoutNode &ln = nodes[ids[row]];
+            const int col = cit.key();
+            jsonNodes.append(QJsonObject{{QStringLiteral("id"), ln.id},
+                                         {QStringLiteral("name"), ln.name.left(180)},
+                                         {QStringLiteral("guid"), ln.guid.left(120)},
+                                         {QStringLiteral("subtitle"), ln.subtitle.left(180)},
+                                         {QStringLiteral("footnote"), ln.footnote.left(180)},
+                                         {QStringLiteral("x"), 20.0 + static_cast<double>(col) * 280.0},
+                                         {QStringLiteral("y"), 20.0 + static_cast<double>(row) * 92.0},
+                                         {QStringLiteral("w"), 240.0},
+                                         {QStringLiteral("h"), 62.0},
+                                         {QStringLiteral("unresolved"), ln.unresolved},
+                                         {QStringLiteral("cycle"), ln.cycle},
+                                         {QStringLiteral("fileCount"), 1}});
+            if (ln.cycle)
+                cycleNodes.insert(ln.id);
+        }
+    }
+    QJsonArray jsonEdges;
+    for (const LayoutEdge &e : edges)
+        jsonEdges.append(QJsonObject{{QStringLiteral("from"), e.from}, {QStringLiteral("to"), e.to}, {QStringLiteral("kind"), e.kind}});
+    QJsonObject out;
+    out.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.dependency-graph-view.v1"));
+    out.insert(QStringLiteral("ok"), result.ok);
+    out.insert(QStringLiteral("error"), result.error);
+    out.insert(QStringLiteral("nodes"), jsonNodes);
+    out.insert(QStringLiteral("edges"), jsonEdges);
+    out.insert(QStringLiteral("nodeCount"), jsonNodes.size());
+    out.insert(QStringLiteral("edgeCount"), jsonEdges.size());
+    out.insert(QStringLiteral("totalGraphNodes"), result.nodeCount);
+    out.insert(QStringLiteral("totalGraphEdges"), result.declarationCount);
+    out.insert(QStringLiteral("truncated"), truncated);
+    out.insert(QStringLiteral("cycleCount"), result.cycleCount);
+    out.insert(QStringLiteral("explanation"), trDep("Bounded dependency graph layout: %1 of %2 declared edge(s) and %3 node(s) rendered; column order is a deterministic presentation layering, not runtime load order. Orange nodes/edges are missing, ambiguous or unsupported declarations; dashed blue edges are resolved declaration candidates; solid blue edges are uniquely resolved declared relationships. Runtime loader selection and execution are not established.")
+                                                  .arg(jsonEdges.size())
+                                                  .arg(result.declarationCount)
+                                                  .arg(jsonNodes.size()));
+    out.insert(QStringLiteral("limitation"), result.limitation);
+    return out;
 }
 
 QJsonObject dependencyImpactToJson(const DependencyImpactProjection &p)

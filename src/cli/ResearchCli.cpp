@@ -19,6 +19,7 @@
 #include "research/ResearchGraph.h"
 #include "research/ResearchQueries.h"
 #include "research/SbomEvolution.h"
+#include "research/SupplyChainEvaluation.h"
 #include "research/SourceProvenance.h"
 
 #include <QCoreApplication>
@@ -1734,6 +1735,52 @@ int runSbomCompare(const ParsedCli &cli)
     return kOk;
 }
 
+int runSupplyChainEval(const ParsedCli &cli)
+{
+    if (cli.positional.size() != 1) {
+        errorOut(QStringLiteral("supply-chain-eval requires <dataset-manifest.json>."), cli.json);
+        return kUsage;
+    }
+    SupplyChainEvalOptions opts;
+    QString err;
+    if (!intOption(cli, QStringLiteral("limit"), 1, 256, opts.maxCases, err)) {
+        errorOut(err, cli.json);
+        return kUsage;
+    }
+    const SupplyChainEvaluationResult result = evaluateSupplyChainDataset(cli.positional[0], cli.last(QStringLiteral("fixture-dir")), opts, cliCancellationToken());
+    if (!result.ok) {
+        errorOut(result.error.isEmpty() ? QStringLiteral("Supply-chain evaluation failed.") : result.error, cli.json);
+        return kAnalysis;
+    }
+    const QJsonObject root = supplyChainEvaluationToJson(result);
+    if (cli.json || cli.has(QStringLiteral("output")))
+        return emitJsonResult(cli, root) ? kOk : kExport;
+    outLine(QStringLiteral("Supply-chain evaluation '%1': component precision=%2 recall=%3 F1=%4 (TP %5/FP %6/FN %7; %8 cases); dependency precision=%9 recall=%10 F1=%11 (TP %12/FP %13/FN %14; %15 cases); ambiguity detected %16/%17.")
+                .arg(result.datasetName.left(80))
+                .arg(QString::number(result.componentPrecision, 'f', 4), QString::number(result.componentRecall, 'f', 4), QString::number(result.componentF1, 'f', 4))
+                .arg(result.componentTruePositive)
+                .arg(result.componentFalsePositive)
+                .arg(result.componentFalseNegative)
+                .arg(result.componentCaseCount)
+                .arg(QString::number(result.dependencyPrecision, 'f', 4), QString::number(result.dependencyRecall, 'f', 4), QString::number(result.dependencyF1, 'f', 4))
+                .arg(result.dependencyTruePositive)
+                .arg(result.dependencyFalsePositive)
+                .arg(result.dependencyFalseNegative)
+                .arg(result.dependencyCaseCount)
+                .arg(result.ambiguityDetected)
+                .arg(result.ambiguityCaseCount));
+    for (const ComponentEvalCaseResult &c : result.componentResults)
+        outLine(QStringLiteral("  component %1: %2 expected=%3 TP=%4 FP=%5 FN=%6").arg(c.id.left(50), c.exactCaseMatch ? QStringLiteral("exact") : QStringLiteral("delta")).arg(c.expectedPositives).arg(c.truePositive).arg(c.falsePositive).arg(c.falseNegative));
+    for (const DependencyEvalCaseResult &d : result.dependencyResults)
+        outLine(QStringLiteral("  dependency %1: expected=%2 TP=%3 FP=%4 FN=%5 ambiguous=%6").arg(d.id.left(50)).arg(d.expectedCount).arg(d.truePositive).arg(d.falsePositive).arg(d.falseNegative).arg(d.ambiguousEdgeCount));
+    for (const AmbiguityEvalCaseResult &a : result.ambiguityResults)
+        outLine(QStringLiteral("  ambiguity %1 (%2): %3 [%4/%5] %6").arg(a.id.left(50), a.kind).arg(a.detected ? QStringLiteral("detected") : QStringLiteral("missed")).arg(a.detectedCandidates).arg(a.expectedCandidates).arg(a.detail.left(180)));
+    for (const QString &w : result.warnings.mid(0, 20))
+        outLine(QStringLiteral("[warning] %1").arg(w));
+    outLine(result.limitation);
+    return kOk;
+}
+
 int runBinaryEval(const ParsedCli &cli)
 {
     if (cli.positional.size() != 1) {
@@ -2197,6 +2244,8 @@ int runResearchCli(const QString &command, const QStringList &args)
             return runSbomCompare(cli);
         if (command == QStringLiteral("binary-eval"))
             return runBinaryEval(cli);
+        if (command == QStringLiteral("supply-chain-eval"))
+            return runSupplyChainEval(cli);
     } catch (const Cancelled &) {
         errorOut(QStringLiteral("Operation cancelled."), cli.json);
         return 130;

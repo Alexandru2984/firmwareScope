@@ -123,6 +123,10 @@ struct BinaryEvaluationResult {
     int candidateQueries = 0;
     int candidateHits = 0;
     double candidateRetrievalRecall = 0.0;
+    int crossArchitecturePairs = 0;
+    int crossFormatPairs = 0;
+    int boundaryViolations = 0;
+    QStringList boundaryViolationDetails;
     QVector<BinaryEvalPairResult> pairs;
     QVector<BinaryEvalThresholdMetrics> thresholds;
     BinaryFunctionEvalMetrics functionMetrics;

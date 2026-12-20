@@ -81,6 +81,7 @@ class DependencyGraphView : public QQuickPaintedItem {
     Q_PROPERTY(QString selectedGuid READ selectedGuid WRITE setSelectedGuid NOTIFY selectedGuidChanged)
     Q_PROPERTY(QString highlightText READ highlightText WRITE setHighlightText NOTIFY highlightChanged)
     Q_PROPERTY(QString filterMode READ filterMode WRITE setFilterMode NOTIFY highlightChanged)
+    Q_PROPERTY(QString graphMode READ graphMode WRITE setGraphMode NOTIFY graphModeChanged)
     Q_PROPERTY(QColor backgroundColor MEMBER background_ NOTIFY colorsChanged)
     Q_PROPERTY(QColor textColor MEMBER text_ NOTIFY colorsChanged)
 public:
@@ -94,12 +95,15 @@ public:
     void setHighlightText(const QString &text);
     QString filterMode() const { return filterMode_; }
     void setFilterMode(const QString &mode);
+    QString graphMode() const { return graphMode_; }
+    void setGraphMode(const QString &mode);
     Q_INVOKABLE void fitView();
 
 signals:
     void graphChanged();
     void selectedGuidChanged();
     void highlightChanged();
+    void graphModeChanged();
     void colorsChanged();
     void nodeSelected(const QString &guid);
 
@@ -115,6 +119,8 @@ private:
         QString id;
         QString name;
         QString guid;
+        QString subtitle;
+        QString footnote;
         double x = 0;
         double y = 0;
         double w = 200;
@@ -140,6 +146,7 @@ private:
     QString selectedGuid_;
     QString highlightText_;
     QString filterMode_ = QStringLiteral("all");
+    QString graphMode_ = QStringLiteral("uefi");
     QColor background_{0x0B, 0x11, 0x17};
     QColor text_{0xD7, 0xE0, 0xE8};
     double zoom_ = 1.0;

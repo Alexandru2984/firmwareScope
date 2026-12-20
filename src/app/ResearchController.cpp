@@ -1,6 +1,9 @@
 #include "app/AppController.h"
 
+#include "ai/BinaryResearchContext.h"
+
 #include "core/Hash.h"
+#include "forensics/ResearchCaseIntegration.h"
 #include "core/Version.h"
 #include "formats/EmbeddedFirmware.h"
 #include "reporting/Reporting.h"
@@ -18,6 +21,7 @@
 #include "research/SourceProvenance.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -442,6 +446,7 @@ bool AppController::researchCreateCorpusAtPath(const QString &directory)
         researchDependencyInfo_.clear();
         researchDependencyRows_.clear();
         researchDependencyImpactInfo_.clear();
+        researchDependencyGraph_.clear();
         researchFunctionOldPath_.clear();
         researchFunctionNewPath_.clear();
         emit researchQueryChanged();
@@ -504,6 +509,7 @@ bool AppController::researchOpenCorpusAtPath(const QString &directory)
         researchDependencyInfo_.clear();
         researchDependencyRows_.clear();
         researchDependencyImpactInfo_.clear();
+        researchDependencyGraph_.clear();
         researchFunctionOldPath_.clear();
         researchFunctionNewPath_.clear();
         emit researchQueryChanged();
@@ -1742,6 +1748,82 @@ QVariantList binaryCandidateRows(const BinaryCandidateSearchResult &result)
 
 } // namespace
 
+QList<AiContextSection> AppController::buildBinaryResearchAssistantSections(QString &scopeTitle, QString &error)
+{
+    BinaryResearchAssistantInput input;
+    input.binaryInfo = QJsonObject::fromVariantMap(researchBinaryInfo_);
+    input.functionCompareInfo = QJsonObject::fromVariantMap(researchFunctionCompareInfo_);
+    input.dependencyInfo = QJsonObject::fromVariantMap(researchDependencyInfo_);
+    input.dependencyGraph = QJsonObject::fromVariantMap(researchDependencyGraph_);
+    input.dependencyImpactInfo = QJsonObject::fromVariantMap(researchDependencyImpactInfo_);
+    input.sbomDiffInfo = QJsonObject::fromVariantMap(researchSbomDiffInfo_);
+    input.componentLineageInfo = QJsonObject::fromVariantMap(researchLineageInfo_);
+    if (!researchCorpusDir_.trimmed().isEmpty())
+        input.corpusLabel = QFileInfo(researchCorpusDir_).fileName();
+    return ::fs::buildBinaryResearchAssistantSections(input, scopeTitle, error);
+}
+
+void AppController::researchRecordCurrentResultInCase(const QString &caseId, const QString &title)
+{
+    if (researchCorpusDir_.trimmed().isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppR("Open a research corpus before recording research evidence in a case."));
+        return;
+    }
+    const QString cid = caseId.trimmed();
+    if (cid.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppR("Enter an investigation case id to record research evidence."));
+        return;
+    }
+    struct Candidate {
+        QString kind;
+        QJsonObject report;
+    };
+    const auto done = [](const QVariantMap &m) {
+        return m.value(QStringLiteral("state")).toString() == QStringLiteral("done");
+    };
+    Candidate chosen;
+    if (done(researchBinaryInfo_)) {
+        const QJsonObject o = QJsonObject::fromVariantMap(researchBinaryInfo_);
+        const QString schema = o.value(QStringLiteral("schema")).toString();
+        if (schema == QStringLiteral("firmwarescope.binary-exact-matches.v1"))
+            chosen = {QStringLiteral("binary_exact"), o};
+        else if (schema == QStringLiteral("firmwarescope.binary-features.v1"))
+            chosen = {QStringLiteral("binary_features"), o};
+        else if (schema == QStringLiteral("firmwarescope.binary-candidates.v1"))
+            chosen = {QStringLiteral("binary_search"), o};
+        else if (schema == QStringLiteral("firmwarescope.binary-similarity.v1") ||
+                 schema == QStringLiteral("firmwarescope.binary-similarity-report.v1"))
+            chosen = {QStringLiteral("binary_similar"), o};
+    }
+    if (chosen.kind.isEmpty() && done(researchFunctionCompareInfo_))
+        chosen = {QStringLiteral("function_compare"), QJsonObject::fromVariantMap(researchFunctionCompareInfo_)};
+    if (chosen.kind.isEmpty() && done(researchDependencyInfo_))
+        chosen = {QStringLiteral("dependency_research"), QJsonObject::fromVariantMap(researchDependencyInfo_)};
+    if (chosen.kind.isEmpty() && done(researchSbomDiffInfo_))
+        chosen = {QStringLiteral("sbom_compare"), QJsonObject::fromVariantMap(researchSbomDiffInfo_)};
+    if (chosen.kind.isEmpty() && done(researchLineageInfo_))
+        chosen = {QStringLiteral("component_lineage"), QJsonObject::fromVariantMap(researchLineageInfo_)};
+    if (chosen.kind.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppR("No completed binary or supply-chain research result is loaded to record as case evidence."));
+        return;
+    }
+    CorpusIndex corpus;
+    QString err;
+    if (!corpus.open(researchCorpusDir_, &err)) {
+        showMessage(QStringLiteral("error"), trAppR("Cannot open the research corpus for case evidence: %1").arg(err.left(240)));
+        return;
+    }
+    const QString createdAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+    const ResearchCaseEvidenceResult result = recordResearchReportInCase(corpus, cid, chosen.kind, chosen.report, QByteArray{}, title, createdAt);
+    if (!result.ok) {
+        showMessage(QStringLiteral("error"), trAppR("Cannot record research evidence: %1").arg(result.error.left(300)));
+        return;
+    }
+    researchInfo_.insert(QStringLiteral("message"), trAppR("Recorded %1 metadata-only evidence reference %2 in case %3; no hypothesis or finding was created.").arg(chosen.kind, result.evidence.id, cid));
+    emit researchChanged();
+    showMessage(QStringLiteral("success"), trAppR("Research evidence %1 recorded in case %2.").arg(result.evidence.id, cid));
+}
+
 void AppController::researchRunBinarySearch(const QString &targetSha)
 {
     if (researchCorpusDir_.isEmpty()) {
@@ -2001,12 +2083,14 @@ void AppController::researchRunDependencyResearch(const QString &firmwareSha)
     struct Payload {
         QVariantMap info;
         QVariantList rows;
+        QVariantMap graph;
         QString error;
     };
     auto result = std::make_shared<Payload>();
     const QString corpusDir = researchCorpusDir_;
     researchDependencyInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("running")}, {QStringLiteral("firmwareSha"), sha}};
     researchDependencyImpactInfo_.clear();
+    researchDependencyGraph_.clear();
     emit researchAnalysisChanged();
     setResearchState(QStringLiteral("running"), QStringLiteral("binary-deps"), trAppR("Analyzing declared executable and package dependencies within selected firmware scope…"));
     startJob(trAppR("Declared dependency research"), QStringLiteral("research"), [result, corpusDir, sha](const CancellationToken &token, const std::function<void(int, const QString &)> &) {
@@ -2024,6 +2108,7 @@ void AppController::researchRunDependencyResearch(const QString &firmwareSha)
                  result->info = dependencyResearchToJson(dep).toVariantMap();
                  result->info.insert(QStringLiteral("state"), QStringLiteral("done"));
                  result->info.insert(QStringLiteral("summary"), dep.summary);
+                 result->graph = dependencyGraphLayoutToJson(dep, 160, 240).toVariantMap();
                  for (const DependencyDeclarationEdge &e : dep.edges) {
                      QVariantMap row;
                      row.insert(QStringLiteral("kind"), e.stateKey);
@@ -2044,6 +2129,7 @@ void AppController::researchRunDependencyResearch(const QString &firmwareSha)
                  if (!result->error.isEmpty()) {
                      researchDependencyInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), result->error.left(400)}};
                      researchDependencyRows_.clear();
+                     researchDependencyGraph_.clear();
                      emit researchAnalysisChanged();
                      setResearchState(QStringLiteral("failed"), QStringLiteral("binary-deps"), trAppR("Dependency research failed: %1").arg(result->error.left(240)), result->error);
                      showMessage(QStringLiteral("error"), trAppR("Dependency research failed: %1").arg(result->error));
@@ -2051,11 +2137,13 @@ void AppController::researchRunDependencyResearch(const QString &firmwareSha)
                  }
                  researchDependencyInfo_ = result->info;
                  researchDependencyRows_ = result->rows;
+                 researchDependencyGraph_ = result->graph;
                  emit researchAnalysisChanged();
                  setResearchState(QStringLiteral("done"), QStringLiteral("binary-deps"), researchDependencyInfo_.value(QStringLiteral("summary")).toString()); }, [this](const QString &error) {
                  const QString msg = error == QStringLiteral("__fs_cancelled__") ? trAppR("Dependency research cancelled.") : error;
                  researchDependencyInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")}, {QStringLiteral("error"), msg.left(400)}};
                  researchDependencyRows_.clear();
+                 researchDependencyGraph_.clear();
                  emit researchAnalysisChanged();
                  setResearchState(QStringLiteral("failed"), QStringLiteral("binary-deps"), msg, msg); });
 }

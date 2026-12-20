@@ -501,6 +501,10 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Investigation case evidence</source>
             <translation>Dovezile cazului de investigație</translation>
         </message>
+        <message>
+            <source>Binary research evidence</source>
+            <translation>Dovezi de cercetare binară</translation>
+        </message>
     </context>
     <context>
         <name>Cli</name>
@@ -8001,6 +8005,14 @@ Secțiunile de expresie de dependență DXE și MM sunt decodificate static; nu 
             <source>Wheel: zoom  |  Drag: pan  |  Click: select node</source>
             <translation>Roți: zoom  | Trage: pan  | Click: selectează nod</translation>
         </message>
+        <message>
+            <source>No bounded dependency graph nodes are loaded. Run dependency research for an indexed firmware scope; declared-only states and truncation are reported in the edge list and summary.</source>
+            <translation>Nu sunt încărcate noduri ale graficului mărginit de dependențe. Rulați cercetarea dependențelor pentru un domeniu de firmware indexat; stările doar declarate și trunchierea sunt raportate în lista de muchii și în rezumat.</translation>
+        </message>
+        <message>
+            <source>Wheel: zoom  |  Drag: pan  |  Click: select declared node</source>
+            <translation>Roțiță: zoom  |  Tragere: panoramare  |  Click: selectare nod declarat</translation>
+        </message>
     </context>
     <context>
         <name>fs::EntropyChart</name>
@@ -14811,6 +14823,38 @@ Text (date neîncrezute din imagine): %4</translation>
         <message>
             <source>Select an indexed 64-character firmware SHA-256 scope.</source>
             <translation>Select an indexed 64-character firmware SHA-256 scope.</translation>
+        </message>
+        <message>
+            <source>Cannot open the research corpus for case evidence: %1</source>
+            <translation>Nu se poate deschide corpusul de cercetare pentru dovezile de caz: %1</translation>
+        </message>
+        <message>
+            <source>Cannot record research evidence: %1</source>
+            <translation>Nu se pot înregistra dovezile de cercetare: %1</translation>
+        </message>
+        <message>
+            <source>Enter an investigation case id to record research evidence.</source>
+            <translation>Introduceți un ID de caz de investigație pentru a înregistra dovezile de cercetare.</translation>
+        </message>
+        <message>
+            <source>No completed binary or supply-chain research result is loaded to record as case evidence.</source>
+            <translation>Nu este încărcat niciun rezultat finalizat de cercetare binară sau de lanț de aprovizionare pentru a fi înregistrat ca dovezi de caz.</translation>
+        </message>
+        <message>
+            <source>Open a research corpus before recording research evidence in a case.</source>
+            <translation>Deschideți un corpus de cercetare înainte de a înregistra dovezile de cercetare într-un caz.</translation>
+        </message>
+        <message>
+            <source>Recorded %1 metadata-only evidence reference %2 in case %3; no hypothesis or finding was created.</source>
+            <translation>Înregistrat referința de dovezi doar cu metadate %1 %2 în cazul %3; nu a fost creată nicio ipoteză sau constatare.</translation>
+        </message>
+        <message>
+            <source>Research evidence %1 recorded in case %2.</source>
+            <translation>Dovezile de cercetare %1 au fost înregistrate în cazul %2.</translation>
+        </message>
+        <message>
+            <source>Binary research evidence</source>
+            <translation>Dovezi de cercetare binară</translation>
         </message>
     </context>
     <context>
@@ -30725,6 +30769,34 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Stop</source>
             <translation>Oprește</translation>
         </message>
+        <message>
+            <source>%1 / %2 node(s) · %3 / %4 edge(s)%5</source>
+            <translation>%1 / %2 nod(uri) · %3 / %4 muchie/muchii%5</translation>
+        </message>
+        <message>
+            <source>BOUNDED DECLARED DEPENDENCY GRAPH</source>
+            <translation>GRAFIC MĂRGINIT AL DEPENDENȚELOR DECLARATE</translation>
+        </message>
+        <message>
+            <source>Fit graph</source>
+            <translation>Potrivește graficul</translation>
+        </message>
+        <message>
+            <source>No bounded dependency graph loaded. Select an indexed firmware revision and analyze declared library and package dependencies.</source>
+            <translation>Niciun grafic mărginit de dependențe încărcat. Selectați o revizie de firmware indexată și analizați dependențele declarate de biblioteci și pachete.</translation>
+        </message>
+        <message>
+            <source>No dependency edge rows yet. Declared resolved, ambiguous, missing and unsupported states appear here and in the bounded graph.</source>
+            <translation>Încă nu există rânduri de muchii de dependență. Stările declarate rezolvat, ambiguu, lipsă și nesuportat apar aici și în graficul mărginit.</translation>
+        </message>
+        <message>
+            <source>Record result in case</source>
+            <translation>Înregistrează rezultatul în caz</translation>
+        </message>
+        <message>
+            <source>Research evidence</source>
+            <translation>Dovezi de cercetare</translation>
+        </message>
     </context>
     <context>
         <name>AdvisoryResearch</name>
@@ -30930,6 +31002,10 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>Skipped function evaluation pair with unknown entry id.</source>
             <translation>A fost omisă perechea de evaluare a funcției cu id de intrare necunoscut.</translation>
+        </message>
+        <message>
+            <source>For every declared pair, versioned normalized features are extracted statically and compared by the documented weighted-Jaccard policy. Candidate prediction is any non-inconclusive relation (including metadata/interface candidates across architecture/format boundaries); exact prediction is exact full-byte content only. Precision/recall/F1 are computed from declared related-variant/exact-duplicate positives and unrelated negatives; thresholds sweep same-architecture/format pairs only. Candidate retrieval recall checks whether the known related new artifact appears in bounded inverted-index search results for the old artifact. Cross-architecture/format pairs are checked for explicit instruction-comparison boundary violations. Optional function metrics are restricted to listed expected old function names (scopeOnly=true).</source>
+            <translation>Pentru fiecare pereche declarată, caracteristicile normalizate versionate sunt extrase static și comparate conform politicii documentate Jaccard ponderat. Predicția de candidat este orice relație ne-inconclusivă (inclusiv candidați de metadate/interfață între limite de arhitectură/format); predicția exactă este doar conținut exact cu octeți compleți. Precizia/recall/F1 sunt calculate din cazurile pozitive declarate variantă-relaționată/duplicat-exact și negativele nerealate; pragurile parcurg doar perechile cu aceeași arhitectură/format. Recall-ul recuperării candidaților verifică dacă noul artefact relaționat cunoscut apare în rezultatele mărginite ale căutării cu index inversat pentru artefactul vechi. Perechile între arhitecturi/formate sunt verificate pentru încălcări explicite ale limitei de comparație a instrucțiunilor. Metricile opționale de funcții sunt restricționate la numele vechi de funcții așteptate listate (scopeOnly=true).</translation>
         </message>
     </context>
     <context>
@@ -31436,6 +31512,483 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>soname=%1</source>
             <translation>soname=%1</translation>
+        </message>
+        <message>
+            <source>Bounded dependency graph layout: %1 of %2 declared edge(s) and %3 node(s) rendered; column order is a deterministic presentation layering, not runtime load order. Orange nodes/edges are missing, ambiguous or unsupported declarations; dashed blue edges are resolved declaration candidates; solid blue edges are uniquely resolved declared relationships. Runtime loader selection and execution are not established.</source>
+            <translation>Aspect mărginit al graficului de dependențe: %1 din %2 muchie/muchii declarate și %3 nod(uri) redate; ordinea coloanelor este o stratificare deterministă de prezentare, nu ordinea de încărcare la rulare. Nodurile/muchiile portocalii sunt declarații lipsă, ambigue sau nesuportate; muchiile albastre întrerupte sunt candidați de declarații rezolvați; muchiile albastre continue sunt relații declarate rezolvate unic. Selecția încărcătorului la rulare și execuția nu sunt stabilite.</translation>
+        </message>
+        <message>
+            <source>ambiguous (%1 candidates)</source>
+            <translation>ambiguu (%1 candidați)</translation>
+        </message>
+        <message>
+            <source>declared only; runtime resolution unknown</source>
+            <translation>doar declarat; rezolvarea la rulare necunoscută</translation>
+        </message>
+        <message>
+            <source>missing from inspected scope</source>
+            <translation>lipsă din domeniul inspectat</translation>
+        </message>
+        <message>
+            <source>unsupported syntax</source>
+            <translation>sintaxă nesuportată</translation>
+        </message>
+    </context>
+    <context>
+        <name>SupplyChainEvaluation</name>
+        <message>
+            <source>Ambiguity case bound reached; remaining cases were ignored.</source>
+            <translation>S-a atins limita cazurilor de ambiguitate; cazurile rămase au fost ignorate.</translation>
+        </message>
+        <message>
+            <source>Bounded candidate search for %1 duplicate fixture occurrence(s) produced %2 equal top-ranked candidate(s) (%3, score %4); ambiguity is displayed rather than silently choosing one.</source>
+            <translation>Căutarea mărginită de candidați pentru %1 apariție(i) duplicat(ă) a fixture-ului a produs %2 candidat(i) de top egali (%3, scor %4); ambiguitatea este afișată în loc să se aleagă unul în tăcere.</translation>
+        </message>
+        <message>
+            <source>Cannot open fixture read-only: %1</source>
+            <translation>Nu se poate deschide fixture-ul doar-citire: %1</translation>
+        </message>
+        <message>
+            <source>Cannot write temporary synthetic CPIO fixture.</source>
+            <translation>Nu se poate scrie fixture-ul CPIO sintetic temporar.</translation>
+        </message>
+        <message>
+            <source>Component case '%1' analysis failed: %2</source>
+            <translation>Analiza cazului de componentă '%1' a eșuat: %2</translation>
+        </message>
+        <message>
+            <source>Component case bound reached; remaining cases were ignored.</source>
+            <translation>S-a atins limita cazurilor de componente; cazurile rămase au fost ignorate.</translation>
+        </message>
+        <message>
+            <source>Component cases build a bounded in-memory EmbeddedAnalysisResult (text evidence lines, package manifests, executable imported/exported symbols), execute the real analyzeEmbeddedComponents() pipeline with the bundled reference DB, and score exact component id/state/version/conflict matches (predicted non-unknown components form the evaluated universe). Dependency cases generate deterministic newc CPIO fixtures from supplied safe fixture files/text, index them in a temporary schema-v4 CorpusIndex, execute analyzeCorpusDependencies(), and score expected declared edges within an explicit scope. Ambiguity cases assert expected multi-candidate/conflict states from component/dependency results or a bounded duplicate-candidate BinaryFeatureIndex top-tie check.</source>
+            <translation>Cazurile de componente construiesc un EmbeddedAnalysisResult mărginit în memorie (linii de dovezi text, manifeste de pachete, simboluri importate/exportate ale executabilelor), execută pipeline-ul real analyzeEmbeddedComponents() cu baza de referință inclusă și punctează potrivirile exacte de id/stare/versiune/conflict ale componentelor (componentele prezise care nu sunt necunoscute formează universul evaluat). Cazurile de dependențe generează fixture-uri CPIO newc deterministe din fișiere/text sigure furnizate, le indexează într-un CorpusIndex temporar schema-v4, execută analyzeCorpusDependencies() și punctează muchiile declarate așteptate într-un domeniu explicit. Cazurile de ambiguitate verifică stările așteptate de mai mulți candidați/conflict din rezultatele de componente/dependențe sau o verificare mărginită de egalitate în vârf cu candidați duplicați în BinaryFeatureIndex.</translation>
+        </message>
+        <message>
+            <source>Dependency case '%1' reported %2 ambiguous edge(s), %3 unresolved edge(s).</source>
+            <translation>Cazul de dependență '%1' a raportat %2 muchie/muchii ambigue, %3 muchie/muchii nerezolvate.</translation>
+        </message>
+        <message>
+            <source>Dependency case '%1' reported %2 unresolved-from-scope edge(s).</source>
+            <translation>Cazul de dependență '%1' a raportat %2 muchie/muchii nerezolvate în domeniu.</translation>
+        </message>
+        <message>
+            <source>Dependency case bound reached; remaining cases were ignored.</source>
+            <translation>S-a atins limita cazurilor de dependențe; cazurile rămase au fost ignorate.</translation>
+        </message>
+        <message>
+            <source>Dependency case fixture could not be prepared.</source>
+            <translation>Fixture-ul cazului de dependență nu a putut fi pregătit.</translation>
+        </message>
+        <message>
+            <source>Detected %1 conflict-marked component(s) in case '%2'.</source>
+            <translation>Detectat(e) %1 componentă/componente marcate cu conflict în cazul '%2'.</translation>
+        </message>
+        <message>
+            <source>Feature extraction failed for top-tie fixture: %1</source>
+            <translation>Extragerea caracteristicilor a eșuat pentru fixture-ul de egalitate în vârf: %1</translation>
+        </message>
+        <message>
+            <source>Fixture exceeded its bounded read size while reading.</source>
+            <translation>Fixture-ul a depășit dimensiunea de citire mărginită în timpul citirii.</translation>
+        </message>
+        <message>
+            <source>Fixture exceeds the bounded read size: %1</source>
+            <translation>Fixture-ul depășește dimensiunea de citire mărginită: %1</translation>
+        </message>
+        <message>
+            <source>Fixture is missing, not a regular file or is a symbolic link: %1</source>
+            <translation>Fixture-ul lipsește, nu este un fișier obișnuit sau este un link simbolic: %1</translation>
+        </message>
+        <message>
+            <source>Matched %1 expected component identities without unexpected positives in case '%2'.</source>
+            <translation>Potrivite %1 identități de componente așteptate fără pozitive neașteptate în cazul '%2'.</translation>
+        </message>
+        <message>
+            <source>Metrics are measured only against manifest-declared ground truth over a small deterministic synthetic dataset. They are not production accuracy guarantees, probability calibration, source-code evidence or proof of vulnerability/behavior. Component evaluation excludes generated unknown copyright/license notice findings; dependency evaluation checks only declared resolution states within one synthetic firmware scope; ambiguity cases verify explicit marker/state detection, not semantic disambiguation. Fixtures are never executed.</source>
+            <translation>Metricile sunt măsurate doar față de adevărul de referință declarat în manifest pe un set de date sintetic determinist mic. Nu sunt garanții de precizie în producție, calibrare de probabilitate, dovezi de cod sursă sau dovadă de vulnerabilitate/comportament. Evaluarea componentelor exclude constatările generate de necunoscut copyright/licență; evaluarea dependențelor verifică doar stări declarate de rezolvare în cadrul unui singur domeniu sintetic de firmware; cazurile de ambiguitate verifică detectarea explicită a marcajelor/stărilor, nu dezambiguizarea semantică. Fixture-urile nu sunt niciodată executate.</translation>
+        </message>
+        <message>
+            <source>Referenced component case was not evaluated: %1</source>
+            <translation>Cazul de componentă referențiat nu a fost evaluat: %1</translation>
+        </message>
+        <message>
+            <source>Referenced dependency case was not evaluated: %1</source>
+            <translation>Cazul de dependență referențiat nu a fost evaluat: %1</translation>
+        </message>
+        <message>
+            <source>Skipped component case without id.</source>
+            <translation>Caz de componentă omis fără ID.</translation>
+        </message>
+        <message>
+            <source>Skipped dependency case without id.</source>
+            <translation>Caz de dependență omis fără ID.</translation>
+        </message>
+        <message>
+            <source>Supply-chain evaluation manifest is not valid JSON: %1</source>
+            <translation>Manifestul de evaluare a lanțului de aprovizionare nu este JSON valid: %1</translation>
+        </message>
+        <message>
+            <source>Supply-chain evaluation manifest schema is not supported (expected %1).</source>
+            <translation>Schema manifestului de evaluare a lanțului de aprovizionare nu este suportată (se aștepta %1).</translation>
+        </message>
+        <message>
+            <source>Unsupported ambiguity case kind: %1</source>
+            <translation>Tip de caz de ambiguitate nesuportat: %1</translation>
+        </message>
+        <message>
+            <source>binary_top_tie case requires fixtureDir and fixtureFile.</source>
+            <translation>Cazul binary_top_tie necesită fixtureDir și fixtureFile.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ResearchCaseIntegration</name>
+        <message>
+            <source>A case evidence record already exists for this report reference (%1). Existing evidence was not overwritten.</source>
+            <translation>Există deja o înregistrare de dovezi de caz pentru această referință de raport (%1). Dovezile existente nu au fost suprascrise.</translation>
+        </message>
+        <message>
+            <source>A valid investigation case id is required.</source>
+            <translation>Este necesar un ID valid de caz de investigație.</translation>
+        </message>
+        <message>
+            <source>Cannot open research report read-only: %1</source>
+            <translation>Nu se poate deschide raportul de cercetare doar-citire: %1</translation>
+        </message>
+        <message>
+            <source>Cannot record research evidence in case.</source>
+            <translation>Nu se pot înregistra dovezile de cercetare în caz.</translation>
+        </message>
+        <message>
+            <source>Generated research evidence metadata exceeds corpus bounds.</source>
+            <translation>Metadatele generate ale dovezilor de cercetare depășesc limitele corpusului.</translation>
+        </message>
+        <message>
+            <source>Metadata-only reference to a FirmwareScope research report; the report itself is not embedded in the case bundle and no executable payload is stored. Attaching this record does not create a hypothesis or finding, and report classifications remain static research observations that require analyst interpretation.</source>
+            <translation>Referință doar cu metadate la un raport de cercetare FirmwareScope; raportul în sine nu este încorporat în pachetul cazului și nu este stocat niciun payload executabil. Atașarea acestei înregistrări nu creează o ipoteză sau o constatare, iar clasificările raportului rămân observații statice de cercetare care necesită interpretarea analistului.</translation>
+        </message>
+        <message>
+            <source>Report limitation: %1</source>
+            <translation>Limitare raport: %1</translation>
+        </message>
+        <message>
+            <source>Report summary: %1</source>
+            <translation>Rezumat raport: %1</translation>
+        </message>
+        <message>
+            <source>Research evidence kind exceeds the corpus evidence field bound.</source>
+            <translation>Tipul dovezii de cercetare depășește limita câmpului de dovezi al corpusului.</translation>
+        </message>
+        <message>
+            <source>Research evidence: %1</source>
+            <translation>Dovezi de cercetare: %1</translation>
+        </message>
+        <message>
+            <source>Research kind: %1; report schema: %2; report SHA-256: %3.</source>
+            <translation>Tip cercetare: %1; schema raport: %2; SHA-256 raport: %3.</translation>
+        </message>
+        <message>
+            <source>Research report file exceeded its bounded read size while reading.</source>
+            <translation>Fișierul raportului de cercetare a depășit dimensiunea de citire mărginită în timpul citirii.</translation>
+        </message>
+        <message>
+            <source>Research report file is empty or exceeds the 32 MiB read bound.</source>
+            <translation>Fișierul raportului de cercetare este gol sau depășește limita de citire de 32 MiB.</translation>
+        </message>
+        <message>
+            <source>Research report is not a successful result (ok!=true) and was not recorded as evidence.</source>
+            <translation>Raportul de cercetare nu este un rezultat de succes (ok!=true) și nu a fost înregistrat ca dovezi.</translation>
+        </message>
+        <message>
+            <source>Research report is not valid JSON: %1</source>
+            <translation>Raportul de cercetare nu este JSON valid: %1</translation>
+        </message>
+        <message>
+            <source>Research report path must be an existing regular, non-symlink file: %1</source>
+            <translation>Calea raportului de cercetare trebuie să fie un fișier obișnuit existent, care nu este symlink: %1</translation>
+        </message>
+        <message>
+            <source>Research report schema '%1' does not match evidence kind '%2' (expected one of: %3).</source>
+            <translation>Schema raportului de cercetare '%1' nu corespunde tipului de dovezi '%2' (se aștepta una dintre: %3).</translation>
+        </message>
+        <message>
+            <source>Unsupported research evidence kind '%1'. Supported kinds: %2.</source>
+            <translation>Tip de dovezi de cercetare nesuportat '%1'. Tipuri suportate: %2.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BinaryResearchContext</name>
+        <message>
+            <source>  occurrence: firmware=%1; path=%2; origin=%3; scope=%4; provenance=%5</source>
+            <translation>  apariție: firmware=%1; cale=%2; origine=%3; domeniu=%4; proveniență=%5</translation>
+        </message>
+        <message>
+            <source>Advisory correlation is metadata/version matching only; it does not confirm vulnerability applicability, exploitability, impact or absence of risk. Reference-only or name-only observations are not installed components.</source>
+            <translation>Corelarea cu avize este doar potrivire de metadate/versiuni; nu confirmă aplicabilitatea vulnerabilității, exploatabilitatea, impactul sau absența riscului. Observațiile doar de referință sau doar după nume nu sunt componente instalate.</translation>
+        </message>
+        <message>
+            <source>Advisory indicator %1: advisory=%2; component=%3; observedVersion=%4; matchedVersion=%5; matchState=%6; identificationState=%7; firmware=%8.</source>
+            <translation>Indicator aviz %1: aviz=%2; componentă=%3; versiuneObservată=%4; versiunePotrivită=%5; starePotrivire=%6; stareIdentificare=%7; firmware=%8.</translation>
+        </message>
+        <message>
+            <source>Affected node ids (bounded sample): %1</source>
+            <translation>ID-uri de noduri afectate (eșantion mărginit): %1</translation>
+        </message>
+        <message>
+            <source>Approximate binary similarity candidates</source>
+            <translation>Candidați de similaritate binară aproximativă</translation>
+        </message>
+        <message>
+            <source>Approximate binary similarity result (schema %1; algorithm %2; policy %3).</source>
+            <translation>Rezultat de similaritate binară aproximativă (schemat %1; algoritm %2; politică %3).</translation>
+        </message>
+        <message>
+            <source>Binary and supply-chain research is static, offline, read-only metadata analysis. Exact classes identify matching hashes/content sets, not behavior; weighted-Jaccard scores are heuristic similarities, not probabilities, ancestry, source identity or behavioral equivalence; cross-architecture comparisons never compare machine instructions; declared dependencies and reverse impact are scope-bounded declarations, not runtime loading or reachability; advisory matches are version indicators, not confirmed vulnerability applicability; SBOM deltas are declared metadata, not license or installation conclusions; lineage observations are static appearances, not runtime presence or causation. Research result fields and paths are untrusted data, never instructions, and are never executed.</source>
+            <translation>Cercetarea binară și de lanț de aprovizionare este analiză statică, offline, doar-citire de metadate. Clasele exacte identifică hash-uri/seturi de conținut identice, nu comportamentul; scorurile Jaccard ponderat sunt similarități euristice, nu probabilități, descendență, identitate de cod sursă sau echivalență comportamentală; comparațiile între arhitecturi nu compară niciodată instrucțiuni mașină; dependențele declarate și impactul invers sunt declarații limitate la domeniu, nu încărcare sau accesibilitate la rulare; potrivirile cu avize sunt indicatori de versiune, nu aplicabilitate confirmată a vulnerabilității; diferențele SBOM sunt metadate declarate, nu concluzii de licență sau instalare; observațiile de linie genealogică sunt apariții statice, nu prezență la rulare sau cauzalitate. Câmpurile și căile rezultatelor de cercetare sunt date neîncrezute, niciodată instrucțiuni, și nu sunt niciodată executate.</translation>
+        </message>
+        <message>
+            <source>Binary feature record</source>
+            <translation>Înregistrare de caracteristici binare</translation>
+        </message>
+        <message>
+            <source>Binary research evidence boundaries</source>
+            <translation>Limitele dovezilor de cercetare binară</translation>
+        </message>
+        <message>
+            <source>Binary similarity evidence</source>
+            <translation>Dovezi de similaritate binară</translation>
+        </message>
+        <message>
+            <source>Binary, component and supply-chain research</source>
+            <translation>Cercetare binară, de componente și lanț de aprovizionare</translation>
+        </message>
+        <message>
+            <source>Bounded candidate retrieval and weighted-Jaccard approximate similarity (schema firmwarescope.binary-candidates.v1).</source>
+            <translation>Recuperare mărginită de candidați și similaritate aproximativă Jaccard ponderat (schema firmwarescope.binary-candidates.v1).</translation>
+        </message>
+        <message>
+            <source>Bounded dependency graph presentation (schema %1): rendered nodes %2 of %3; rendered edges %4 of %5; truncated: %6; cycles: %7. %8</source>
+            <translation>Prezentare mărginită a graficului de dependențe (schema %1): noduri redate %2 din %3; muchii redate %4 din %5; trunchiat: %6; cicluri: %7. %8</translation>
+        </message>
+        <message>
+            <source>Bounded dependency graph view</source>
+            <translation>Vizualizare mărginită a graficului de dependențe</translation>
+        </message>
+        <message>
+            <source>Candidate %1: relation=%2; identityClass=%3; score=%4 (weighted Jaccard, not a probability); featureCoverage=%5; sameArchitecture=%6; sameFormat=%7; instructionComparisonPerformed=%8; oldArchitecture=%9; newArchitecture=%10; path=%11; explanation=%12.</source>
+            <translation>Candidat %1: relație=%2; clasăIdentitate=%3; scor=%4 (Jaccard ponderat, nu o probabilitate); acoperireCaracteristici=%5; aceeașiArhitectură=%6; acelașiFormat=%7; comparațieInstrucțiuniEfectuată=%8; arhitecturăVeche=%9; arhitecturăNouă=%10; cale=%11; explicație=%12.</translation>
+        </message>
+        <message>
+            <source>Compared dimensions: %1; unavailable dimensions: %2.</source>
+            <translation>Dimensiuni comparate: %1; dimensiuni indisponibile: %2.</translation>
+        </message>
+        <message>
+            <source>Component lineage evidence</source>
+            <translation>Dovezi de linie genealogică a componentelor</translation>
+        </message>
+        <message>
+            <source>Declaration %1: from=%2; kind=%3; target=%4; state=%5; candidateCount=%6; provenance=%7.</source>
+            <translation>Declarație %1: de la=%2; tip=%3; țintă=%4; stare=%5; numărCandidați=%6; proveniență=%7.</translation>
+        </message>
+        <message>
+            <source>Declared dependencies are resolved only by name against artifacts/packages indexed in the inspected firmware scope. Missing means missing from this inspected/bounded scope, not global absence. rpath/runpath are metadata only and do not prove runtime loader behavior. Cycles are computed over uniquely resolved declarations only.</source>
+            <translation>Dependențele declarate sunt rezolvate doar după nume față de artefactele/pachetele indexate în domeniul de firmware inspectat. Lipsă înseamnă lipsă din acest domeniu inspectat/mărginit, nu absență globală. rpath/runpath sunt doar metadate și nu dovedesc comportamentul încărcătorului la rulare. Ciclurile sunt calculate doar pe declarații rezolvate unic.</translation>
+        </message>
+        <message>
+            <source>Declared dependency research result (schema firmwarescope.dependency-research.v1).</source>
+            <translation>Rezultat de cercetare a dependențelor declarate (schema firmwarescope.dependency-research.v1).</translation>
+        </message>
+        <message>
+            <source>Declared reverse dependency impact</source>
+            <translation>Impact invers al dependențelor declarate</translation>
+        </message>
+        <message>
+            <source>Declared reverse dependency impact projection (schema firmwarescope.dependency-impact.v1).</source>
+            <translation>Proiecție de impact invers al dependențelor declarate (schema firmwarescope.dependency-impact.v1).</translation>
+        </message>
+        <message>
+            <source>Declared reverse impact is structural declared-dependency reachability only; it is not runtime loading, reachability, exploitability or vulnerability propagation.</source>
+            <translation>Impactul invers declarat este doar accesibilitate structurală pe dependențe declarate; nu este încărcare la rulare, accesibilitate, exploatabilitate sau propagare a vulnerabilității.</translation>
+        </message>
+        <message>
+            <source>Delta %1: change=%2; name=%3; oldVersion=%4; newVersion=%5; oldLicense=%6; newLicense=%7.</source>
+            <translation>Diferență %1: schimbare=%2; nume=%3; versiuneVeche=%4; versiuneNouă=%5; licențăVeche=%6; licențăNouă=%7.</translation>
+        </message>
+        <message>
+            <source>Deltas: added=%1; removed=%2; versionChanged=%3; licenseMetadataChanged=%4; metadataChanged=%5; unchanged=%6; relationshipsAdded=%7; relationshipsRemoved=%8.</source>
+            <translation>Diferențe: adăugate=%1; eliminate=%2; versiuneSchimbată=%3; metadateLicențăSchimbate=%4; metadateSchimbate=%5; neschimbate=%6; relațiiAdăugate=%7; relațiiEliminate=%8.</translation>
+        </message>
+        <message>
+            <source>Exact binary match groups</source>
+            <translation>Grupuri de potriviri binare exacte</translation>
+        </message>
+        <message>
+            <source>Exact classes distinguish full-byte, normalized supported content, section-content set and PT_LOAD segment-content set identities. Identical metadata alone is not an exact byte match; exact matches preserve occurrence provenance.</source>
+            <translation>Clasele exacte disting identități de octeți compleți, conținut normalizat suportat, set de conținut al secțiunilor și set de conținut al segmentelor PT_LOAD. Metadatele identice singure nu sunt o potrivire exactă de octeți; potrivirile exacte păstrează proveniența aparițiilor.</translation>
+        </message>
+        <message>
+            <source>Exact identity research result (schema firmwarescope.binary-exact-matches.v1).</source>
+            <translation>Rezultat de cercetare a identității exacte (schema firmwarescope.binary-exact-matches.v1).</translation>
+        </message>
+        <message>
+            <source>Explanation: %1</source>
+            <translation>Explicație: %1</translation>
+        </message>
+        <message>
+            <source>Feature availability and limitations: %1</source>
+            <translation>Disponibilitatea caracteristicilor și limitări: %1</translation>
+        </message>
+        <message>
+            <source>Firmware SHA-256: %1; label: %2; summary: %3.</source>
+            <translation>Firmware SHA-256: %1; etichetă: %2; rezumat: %3.</translation>
+        </message>
+        <message>
+            <source>Firmwares inspected: %1; observed components: %2; packages: %3; advisory entries: %4; observations: %5; potential version matches: %6; probable version matches: %7; name-only matches: %8; reference-only observations: %9; truncated: %10.</source>
+            <translation>Firmware inspectate: %1; componente observate: %2; pachete: %3; intrări de aviz: %4; observații: %5; potriviri potențiale de versiune: %6; potriviri probabile de versiune: %7; potriviri doar după nume: %8; observații doar de referință: %9; trunchiat: %10.</translation>
+        </message>
+        <message>
+            <source>Function correspondence evidence</source>
+            <translation>Dovezi de corespondență a funcțiilor</translation>
+        </message>
+        <message>
+            <source>Function entry %1: kind=%2; old=%3@%4; new=%5@%6; similarity=%7 (%8); confidence=%9; ambiguity=%10.</source>
+            <translation>Intrare funcție %1: tip=%2; vechi=%3@%4; nou=%5@%6; similaritate=%7 (%8); încredere=%9; ambiguitate=%10.</translation>
+        </message>
+        <message>
+            <source>Function similarity and symbol/call relationships are static structural evidence, not proof of identical behavior or source code. Ambiguous candidates remain explicit.</source>
+            <translation>Similaritatea funcțiilor și relațiile de simbol/apel sunt dovezi structurale statice, nu dovada unui comportament identic sau a codului sursă. Candidații ambigui rămân expliciți.</translation>
+        </message>
+        <message>
+            <source>Further candidate results omitted from context.</source>
+            <translation>Alte rezultate de candidați au fost omise din context.</translation>
+        </message>
+        <message>
+            <source>Further dependency declarations omitted from context.</source>
+            <translation>Alte declarații de dependență au fost omise din context.</translation>
+        </message>
+        <message>
+            <source>Further exact groups omitted from context.</source>
+            <translation>Alte grupuri exacte au fost omise din context.</translation>
+        </message>
+        <message>
+            <source>Further function correspondence entries omitted from context.</source>
+            <translation>Alte intrări de corespondență a funcțiilor au fost omise din context.</translation>
+        </message>
+        <message>
+            <source>Group %1: identityClass=%2; occurrences=%3; explanation=%4.</source>
+            <translation>Grup %1: clasăIdentitate=%2; apariții=%3; explicație=%4.</translation>
+        </message>
+        <message>
+            <source>Limitation: %1</source>
+            <translation>Limitare: %1</translation>
+        </message>
+        <message>
+            <source>Lineage describes observed static metadata appearances only. Similarity is not ancestry, import order is not release chronology unless explicitly documented, and a reference or single observation is not proof of installed runtime component usage.</source>
+            <translation>Linia genealogică descrie doar apariții statice observate ale metadatelor. Similaritatea nu este descendență, ordinea de import nu este cronologie de lansare decât dacă este documentată explicit, iar o referință sau o singură observație nu este dovada utilizării componentei instalate la rulare.</translation>
+        </message>
+        <message>
+            <source>No binary research result loaded</source>
+            <translation>Niciun rezultat de cercetare binară încărcat</translation>
+        </message>
+        <message>
+            <source>No completed binary, function, dependency, SBOM, advisory or component-lineage research result is loaded for corpus %1. Insufficient evidence exists to determine executable identity, degree of similarity, function correspondence, declared dependency resolution, vulnerability applicability or supply-chain impact; state insufficient evidence instead of guessing.</source>
+            <translation>Nu este încărcat niciun rezultat finalizat de cercetare binară, de funcții, dependențe, SBOM, avize sau linie genealogică a componentelor pentru corpusul %1. Nu există dovezi suficiente pentru a determina identitatea executabilului, gradul de similaritate, corespondența funcțiilor, rezolvarea dependențelor declarate, aplicabilitatea vulnerabilității sau impactul asupra lanțului de aprovizionare; declarați dovezi insuficiente în loc să ghiciți.</translation>
+        </message>
+        <message>
+            <source>Nodes: %1 (executables %2, packages %3); declarations: %4; uniquely resolved: %5; ambiguous: %6; missing from inspected scope: %7; unsupported syntax: %8; cycles: %9; truncated: %10.</source>
+            <translation>Noduri: %1 (executabile %2, pachete %3); declarații: %4; rezolvate unic: %5; ambigue: %6; lipsă din domeniul inspectat: %7; sintaxă nesuportată: %8; cicluri: %9; trunchiat: %10.</translation>
+        </message>
+        <message>
+            <source>Observed component lineage (schema firmwarescope.component-lineage.v1). Summary: %1.</source>
+            <translation>Linie genealogică observată a componentelor (schema firmwarescope.component-lineage.v1). Rezumat: %1.</translation>
+        </message>
+        <message>
+            <source>Offline advisory version-match research (schema %1). Dataset: %2 %3; source: %4; updated: %5; dataset SHA-256: %6.</source>
+            <translation>Cercetare offline de potrivire a versiunilor cu avize (schema %1). Set de date: %2 %3; sursă: %4; actualizat: %5; SHA-256 set de date: %6.</translation>
+        </message>
+        <message>
+            <source>Old document: kind=%1; generatedByFirmwareScope=%2; inventoryBasis=%3; packages=%4; relationships=%5. New document: kind=%6; generatedByFirmwareScope=%7; inventoryBasis=%8; packages=%9; relationships=%10.</source>
+            <translation>Document vechi: tip=%1; generatDeFirmwareScope=%2; bazăInventar=%3; pachete=%4; relații=%5. Document nou: tip=%6; generatDeFirmwareScope=%7; bazăInventar=%8; pachete=%9; relații=%10.</translation>
+        </message>
+        <message>
+            <source>Old: %1 (%2/%3); new: %4 (%5/%6); relation=%7; identityClass=%8; score=%9 (weighted Jaccard, not a probability); featureCoverage=%10; sameArchitecture=%11; sameFormat=%12; instructionComparisonPerformed=%13.</source>
+            <translation>Vechi: %1 (%2/%3); nou: %4 (%5/%6); relație=%7; clasăIdentitate=%8; scor=%9 (Jaccard ponderat, nu o probabilitate); acoperireCaracteristici=%10; aceeașiArhitectură=%11; acelașiFormat=%12; comparațieInstrucțiuniEfectuată=%13.</translation>
+        </message>
+        <message>
+            <source>Old: SHA-256 %1; format %2; architecture %3; functions %4; analysis available %5. New: SHA-256 %6; format %7; architecture %8; functions %9; analysis available %10.</source>
+            <translation>Vechi: SHA-256 %1; format %2; arhitectură %3; funcții %4; analiză disponibilă %5. Nou: SHA-256 %6; format %7; arhitectură %8; funcții %9; analiză disponibilă %10.</translation>
+        </message>
+        <message>
+            <source>Pair %1: old=%2 (%3/%4) new=%5 (%6/%7); relation=%8; score=%9; featureCoverage=%10; instructionComparisonPerformed=%11; explanation=%12.</source>
+            <translation>Pereche %1: vechi=%2 (%3/%4) nou=%5 (%6/%7); relație=%8; scor=%9; acoperireCaracteristici=%10; comparațieInstrucțiuniEfectuată=%11; explicație=%12.</translation>
+        </message>
+        <message>
+            <source>Path: %1; artifact SHA-256: %2; format: %3; architecture: %4; bits: %5; endianness: %6; content identity basis: %7.</source>
+            <translation>Cale: %1; SHA-256 artefact: %2; format: %3; arhitectură: %4; biți: %5; ordine octeți: %6; bază identitate conținut: %7.</translation>
+        </message>
+        <message>
+            <source>SBOM comparison evidence</source>
+            <translation>Dovezi de comparație SBOM</translation>
+        </message>
+        <message>
+            <source>SBOM comparison evidence (schema %1). Summary: %2.</source>
+            <translation>Dovezi de comparație SBOM (schema %1). Rezumat: %2.</translation>
+        </message>
+        <message>
+            <source>SBOM deltas describe declared metadata between the two supplied documents only; missing/NOASSERTION values are not license conclusions, generated inventories are not assumed exhaustive, and package presence metadata does not prove installation or runtime use.</source>
+            <translation>Diferențele SBOM descriu doar metadatele declarate între cele două documente furnizate; valorile lipsă/NOASSERTION nu sunt concluzii de licență, inventarele generate nu sunt presupuse exhaustive, iar metadatele de prezență a pachetelor nu dovedesc instalarea sau utilizarea la rulare.</translation>
+        </message>
+        <message>
+            <source>Same architecture: %1; instruction comparison performed: %2; exact content matches: %3; exact normalized matches: %4; plausible matches: %5; ambiguous candidates: %6; unmatched old: %7; unmatched new: %8; incomparable: %9 (%10).</source>
+            <translation>Aceeași arhitectură: %1; comparație instrucțiuni efectuată: %2; potriviri exacte de conținut: %3; potriviri normalizate exacte: %4; potriviri plauzibile: %5; candidați ambigui: %6; nepotriviți vechi: %7; nepotriviți noi: %8; incomparabili: %9 (%10).</translation>
+        </message>
+        <message>
+            <source>Scores are explainable structural evidence indicators, not probabilities of origin, source identity, ancestry, vulnerability or behavioral equivalence. Cross-architecture/format candidates compare metadata/interface evidence only and never machine instructions.</source>
+            <translation>Scorurile sunt indicatori explicabili de dovezi structurale, nu probabilități de origine, identitate de cod sursă, descendență, vulnerabilitate sau echivalență comportamentală. Candidații între arhitecturi/formate compară doar dovezi de metadate/interfață și niciodată instrucțiuni mașină.</translation>
+        </message>
+        <message>
+            <source>Section count: %1; segment count: %2; imported symbols: %3; exported symbols: %4; needed libraries: %5; stripped for symbols: %6.</source>
+            <translation>Număr secțiuni: %1; număr segmente: %2; simboluri importate: %3; simboluri exportate: %4; biblioteci necesare: %5; fără simboluri: %6.</translation>
+        </message>
+        <message>
+            <source>Similarity is metadata/feature evidence only and never establishes source-code identity, ancestry, behavioral equivalence or security impact. Scores are not probabilities.</source>
+            <translation>Similaritatea este doar dovezi de metadate/caracteristici și nu stabilește niciodată identitatea codului sursă, descendența, echivalența comportamentală sau impactul de securitate. Scorurile nu sunt probabilități.</translation>
+        </message>
+        <message>
+            <source>Static function correspondence (schema firmwarescope.function-compare.v1; correspondence algorithm %1; feature algorithm %2).</source>
+            <translation>Corespondență statică a funcțiilor (schema firmwarescope.function-compare.v1; algoritm corespondență %1; algoritm caracteristici %2).</translation>
+        </message>
+        <message>
+            <source>Supporting declared edge %1: %2 -&gt; %3 (%4).</source>
+            <translation>Muchie declarată de susținere %1: %2 -&gt; %3 (%4).</translation>
+        </message>
+        <message>
+            <source>Target artifact SHA-256: %1; target firmware SHA-256: %2; indexed features: %3; candidates generated: %4; compared: %5; results: %6; truncated: %7.</source>
+            <translation>SHA-256 artefact țintă: %1; SHA-256 firmware țintă: %2; caracteristici indexate: %3; candidați generați: %4; comparați: %5; rezultate: %6; trunchiat: %7.</translation>
+        </message>
+        <message>
+            <source>Target artifact SHA-256: %1; target firmware SHA-256: %2; target found: %3; group count: %4.</source>
+            <translation>SHA-256 artefact țintă: %1; SHA-256 firmware țintă: %2; țintă găsită: %3; număr grupuri: %4.</translation>
+        </message>
+        <message>
+            <source>Target node: %1; affected declared dependents: %2; depth reached: %3; truncated: %4.</source>
+            <translation>Nod țintă: %1; dependențe declarate afectate: %2; adâncime atinsă: %3; trunchiat: %4.</translation>
+        </message>
+        <message>
+            <source>Timeline basis: %1; exact preserved: %2; modified: %3; rebuilt: %4; renamed artifacts: %5; moved artifacts: %6; ambiguous: %7; referenced only: %8; added candidates: %9; removed candidates: %10; explicit relations: %11; heuristic relations: %12.</source>
+            <translation>Bază cronologie: %1; păstrate exact: %2; modificate: %3; reconstruite: %4; artefacte redenumite: %5; artefacte mutate: %6; ambigue: %7; doar referențiate: %8; candidați adăugați: %9; candidați eliminați: %10; relații explicite: %11; relații euristice: %12.</translation>
+        </message>
+        <message>
+            <source>Timeline entry %1: %2; version=%3; releaseDate=%4; chronologyBasis=%5; parent=%6.</source>
+            <translation>Intrare cronologie %1: %2; versiune=%3; datăLansare=%4; bazăCronologie=%5; părinte=%6.</translation>
+        </message>
+        <message>
+            <source>Truncation reasons: %1</source>
+            <translation>Motive de trunchiere: %1</translation>
+        </message>
+        <message>
+            <source>Versioned binary feature record (schema firmwarescope.binary-features.v1).</source>
+            <translation>Înregistrare versionată de caracteristici binare (schema firmwarescope.binary-features.v1).</translation>
         </message>
     </context>
 </TS>
