@@ -15,7 +15,9 @@
   encryption, unsupported SquashFS compressors, non-512-byte GPT and other existing parser limits
   remain documented in `docs/firmware-intelligence.md`/embedded support matrix. Parsing is bounded
   by nodes/depth/files/entries/decompression/ratio/binary/text/timeout budgets; truncated/partial
-  snapshots carry warnings and limitations.
+  snapshots carry warnings and limitations. Files inside embedded filesystems are classified and
+  analyzed lazily but nested archives/containers stored within a filesystem file are not recursively
+  unpacked/mounted.
 - **Binary/security truth:** hardening indicators derive from header/segment/section flags and
   available symbols; stripped/static binaries keep some indicators unknown; runtime loader/kernel
   enforcement and exploitability are not verified. Pattern/config/import matches (credentials,

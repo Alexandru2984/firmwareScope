@@ -84,7 +84,9 @@ Explicit limitations (reported in warnings/limitations, not simulated):
 - Recursive inspection is bounded; when a node/depth/file/decompression/time budget is reached the
   snapshot is marked partial/truncated and warnings/limits are recorded.
 - No extraction to disk is performed by the default analysis pipeline. The existing explicit safe
-  extraction commands remain available for owner-chosen destinations only.
+  extraction commands remain available for owner-chosen destinations only. Files inside embedded
+  filesystems are classified/analyzed lazily as files/executables/configs/certificates; nested
+  archives/containers stored inside a filesystem file are not recursively unpacked or mounted.
 
 All extraction/path-traversal/symlink/decompression-bomb protections of the existing embedded parser
 remain in force. In addition, normalized firmware-internal path keys clamp `..` at root and are never

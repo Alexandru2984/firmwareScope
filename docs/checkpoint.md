@@ -24,7 +24,7 @@
   `4ec71f63cf3024e349ac74d0d6254f67448e9c03a9fd9804fe5ac8935c7453d4`; packaged smoke `ok=true`;
   packaged intelligence acceptance `ok=true`; packaged scratch base 0 B before/after; Romanian
   catalog **9,470 complete messages, 0 unfinished** (machine-assisted; 405-row CSV, native review
-  pending); TSan/CI results recorded after completion.
+  pending); TSan **189 passed + 1 skipped of 190** (documented `tst_ai` exclusion); GitHub Actions CI run `50866353532` on implementation head `30a0890` all 6 jobs success (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`).
 
 ## 1.4.0-dev working checkpoint (development/1.4.0)
 

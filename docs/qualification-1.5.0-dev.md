@@ -2,7 +2,9 @@
 
 Branch/checkpoint: implemented incrementally on the existing `development/1.4.0` branch after the
 finalized 1.4.0-dev evidence checkpoint (`5401c2eaef83c671f10c3447df9aa59ecf756ecf`, built from
-verified `development/1.3.0`/`f4dfb36`). Immutable `main`/`1.0.0-rc.3` (`11e605b`),
+verified `development/1.3.0`/`f4dfb36`). Implementation commit:
+`30a08903c42cd0e09ebdd7689b37007f2dfb6502`; qualification/evidence documentation follows in a
+separate docs-only commit. Immutable `main`/`1.0.0-rc.3` (`11e605b`),
 `development/1.2.0` (`cf546be`) and `development/1.3.0` were preserved. No 1.5.0 release tag,
 license selection, production signing, publication or `main` promotion occurred.
 
@@ -46,11 +48,11 @@ license selection, production signing, publication or `main` promotion occurred.
 | QML screenshots | **128 captures, 0 failed, 0 QML warnings** | 28 views including populated `intelligence` view (4 viewport/scale captures); total PNG 31,066,063 B; `intelligence` captures 1,068,336 B; `.artifacts/1.5.0-dev/screenshots/manifest.json` |
 | Fuzz smoke/performance | **0 findings/crashes** | `fuzz_firmware` built with Clang ASan+UBSan+fuzzer and new pure intelligence boundary hooks; 10 s empty-corpus run 4,628 runs/11 s, final RSS 614 MB (reduced quarantine); 10 s default-options empty-corpus run 4,119 runs/11 s, RSS 928 MB; logs `.artifacts/1.5.0-dev/fuzz15-{empty,default}.log`; no parser checks weakened |
 | ASan + UBSan | **190 passed + 1 skipped of 191** | `build/sanitizers`; preset `ASAN_OPTIONS=detect_leaks=0:halt_on_error=1`, `UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1`; `.artifacts/1.5.0-dev/sanitizers-ctest.log`; skip opt-in real Ghidra |
-| TSan | TSAN_PENDING | TSAN_PENDING |
+| TSan | **189 passed + 1 skipped of 190** (excluding documented `integration:tst_ai`) | `build/tsan`; `QT_QPA_PLATFORM=offscreen ctest --test-dir build/tsan --output-on-failure -E integration:tst_ai`; `.artifacts/1.5.0-dev/tsan-ctest.log`; skip opt-in real Ghidra |
 | Reproducible archive/package | **byte-identical A/B** | `FirmwareScope-1.5.0-dev-Linux-x86_64.tar.gz` **10,437,456 B** SHA-256 `4ec71f63cf3024e349ac74d0d6254f67448e9c03a9fd9804fe5ac8935c7453d4`; A/B identical; `.artifacts/1.5.0-dev/archive-evidence/`; extracted packaged binary `--version` = `FirmwareScope 1.5.0-dev`; installed README/CHANGELOG/limitations match working tree; extracted smoke `ok=true`; packaged `run_intelligence_acceptance.py` `ok=true` (12 findings, 0 scratch leftovers, cleaned); packaged scratch base **0 B before / 0 B after smoke / 0 B after acceptance**; log `.artifacts/1.5.0-dev/repro-archives.log` |
 | Preserved 1.4.0 workflows | **passed via CTest** | Debug/release CTest includes prior 187 tests plus 6 intelligence unit cases and `integration:intelligence_acceptance`; development acceptance, real QEMU/OVMF acceptance, temp-lifecycle (12 tests), packaging/metadata/localization, fault injection, interop/research suites passed; no prior test removed/relaxed |
 | Temporary storage measurement | **0 B after project-local cleanup** | `.artifacts/scratch` measured **0 B** after acceptance/screenshot/fuzz/repro/packaged runs (manual dev workspace removed); dedicated packaged scratch base 0 B before/after; owned `intel-*` snapshot directories removed on success/failure/cancel/timeout; unit tests assert no leftover owned dirs |
-| GitHub Actions CI | CI_PENDING | CI_PENDING |
+| GitHub Actions CI | **success** (6/6 jobs) | Run `50866353532` on `development/1.4.0` head `30a08903c42cd0e09ebdd7689b37007f2dfb6502` (workflow_dispatch): `hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke` all completed successfully; `.artifacts/1.5.0-dev/ci-run-50866353532.json` |
 
 ## Honest boundaries and limitations
 
