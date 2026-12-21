@@ -88,3 +88,46 @@ persisted comparisons and built-in/custom rule metadata. Exit codes remain 0/2/3
 integers/options; unsupported/partial formats are reported as structured warnings/status, not
 simulated successes. All temporary snapshot directories are project-local owned `intel-*` dirs
 cleaned automatically.
+
+
+## 1.6.0-dev UEFI, Ghidra, forensics, graph and semantic commands
+
+`intel uefi (<image>|<sha256>|<cache-key>) [--workspace DIR] [--output FILE [--force]] [--json]`
+prints structured UEFI volumes/modules/sections/Depex/boot stages/vendor structures from a fresh or
+stored analysis (`firmwarescope.cli.intel.uefi.v1`).
+
+`intel graph [(<image>|<sha256>|<cache-key>)] [--workspace DIR] [--investigation ID]
+[--include-annotations] [--query TEXT] [--kind KIND] [--no-inferred] [--max-nodes N]
+[--format json|dot] [--output FILE [--force]] [--json]` builds a bounded deterministic graph
+(default 420 nodes/preview max 2000, hard caps/truncation warnings) for an analysis or investigation
+evidence (by SHA-256/cache key); JSON nodes/edges/layout/limitations or Graphviz DOT export.
+
+`intel semantic-diff <baseline> <target> [--workspace DIR] [analysis limit/dataset/rule options]
+[--format json|html] [--output FILE [--force]] [--json]` compares two images/SHA-256/cache keys and
+returns `firmwarescope.semantic.intelligence-diff.v1` (structural changes, conservative review
+checks, uncertain heuristic matches, limitations), also persisted in comparison results.
+
+`intel ghidra (<image>|<sha256>|<cache-key>) --module <id|GUID|artifact-path> [--workspace DIR]
+[--ghidra-dir DIR] [--timeout-ms N (1000..3600000)] [--analysis-timeout N (5..3600 s)]
+[--no-cache] [--json]` re-verifies the source SHA-256/size, safely extracts a bounded PE32/PE32+
+UEFI module payload, and invokes the isolated headless adapter. `ghidra-env [--ghidra-dir DIR]
+[--json]` reports `available|unavailable|incompatible`; `ghidra-runs [--sha SHA]
+[--snapshot-digest D] [--workspace DIR] [--json]` lists stored runs (host project paths/volatile
+timing omitted). Unavailable/incompatible/unsupported/cancelled runs return non-zero with explicit
+state JSON and never fabricate results; tool output is attributed interpretation.
+
+Forensics workspace commands:
+`intel investigations [--workspace DIR] [--json]`;
+`intel investigation-create <title> [--description TEXT] [--workspace DIR] [--json]`;
+`intel investigation-show <id> ...`;
+`intel investigation-link <id> (<sha256>|<cache-key>) [--label TEXT] [--role ROLE] ...`;
+`intel investigation-unlink <id> <cache-key> ...`;
+`intel annotation-add <id> --text TEXT [--classification note|observation|hypothesis|conclusion|todo]
+[--target-type TYPE] [--target-id ID] [--target-path PATH] [--author NAME] [--tags a,b]
+[--event-time ISO-8601] [--workspace DIR] [--json]`;
+`intel annotation-list <id> ...`; `intel annotation-remove <annotation-id> ...`;
+`intel timeline <id> [--max-events N] [--workspace DIR] [--json]`;
+`intel forensic-report <id> [--format json|html] [--output FILE [--force]] [--workspace DIR] [--json]`
+writes deterministic forensic JSON/HTML separating immutable analytical evidence/digest, mutable
+analyst annotations and volatile execution metadata. Evidence links verify SHA-256/snapshot digest
+against stored analyses; timeline timestamps come only from parsed metadata or analyst dates.

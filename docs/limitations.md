@@ -1,5 +1,50 @@
 # Known Limitations and Non-Goals
 
+## 1.6.0-dev limitations (current development increment)
+
+- **Scope/status:** `1.6.0-dev` is an unreleased development increment on the existing
+  `development/1.4.0` branch after the finalized 1.5.0-dev code/evidence (`30a0890`/`9f6d35e`);
+  immutable `main`/`1.0.0-rc.3`, `development/1.2.0` and `development/1.3.0` remain preserved. No
+  final release, license, production signing, publication, tag or main promotion occurred.
+- **UEFI static truth:** UEFI volume/module/section metadata, Depex dependency expressions, declared
+  boot-stage buckets, PE/TE linkage, component associations, certificate-table metadata and
+  vendor-structure observations are parsed static declarations only. They do not verify runtime
+  loading, dispatch order, execution, Secure Boot/signature validity, trust chains, revocation,
+  exploitability or compromise. Lack of observed certificate-table metadata never proves a module
+  is unsigned or malicious; certificate presence never establishes trust.
+- **Optional Ghidra:** integration requires an existing compatible local Ghidra/Java installation
+  and only analyzes hash-verified UEFI PE32/PE32+ payloads via the isolated headless adapter.
+  UEFI TE, unsupported formats, missing/incompatible installations, timeouts and cancellation yield
+  explicit states with no fabricated output. Function discovery/names/references and decompiler
+  pseudocode are tool interpretations, not confirmed facts or original source code. Real Ghidra
+  acceptance remains unavailable on the local host (Java 17; compatible Ghidra release absent);
+  orchestration is verified with the existing deterministic fake-headless fixture.
+- **Forensics/timeline trust:** immutable evidence identities bind to verified stored snapshots;
+  mutable analyst annotations/tags/classifications and analyst-supplied dates are interpretations
+  excluded from analytical digests. Timeline events are derived only from present parsed metadata
+  (filesystem mtime, PE COFF timestamp, X.509 validity) or explicit analyst dates; no timestamps
+  are invented, and those metadata values are not trusted release chronology, authenticity or
+  event proof. Store schema v2 migration is additive; unknown/newer schemas are refused.
+- **Semantic differential/graph heuristics:** structural changes are distinguished from
+  conservative potential-regression review prompts and uncertain heuristic matches (same path/
+  different identity, unparsable version order). Lower dotted-numeric component versions,
+  boot-stage/boot-config artifacts, newly observed executable modules, disappeared certificate-
+  table metadata and hardening-indicator loss are review prompts only; they do not prove
+  vulnerabilities, fixes, absence of compromise, maliciousness or equivalence. Graph edges are
+  bounded static metadata relationships (annotations dashed/confirmed=false); connectivity never
+  proves runtime behavior or trust. Graph/semantic/report caps report truncation explicitly.
+- **Resource/format/lifecycle limits:** analysis budgets remain bounded (input 512 MiB, node/depth/
+  file/binary/text/decompression/ratio/findings/timeout limits, Ghidra payload 64 MiB/timeouts/
+  cancellation, graph/report caps); very large or hostile inputs may time out/truncate with
+  warnings. Temporary snapshots/Ghidra payloads use project-local owned scratch and are cleaned on
+  success/failure/cancellation/timeout; abrupt crashes may leave marked directories until later
+  stale recovery. UEFI TE is not headless-Ghidra-imported; existing 1.5 unsupported embedded
+  formats and parser limits remain.
+- **Preserved external gates:** real Ghidra/Java 25 acceptance, ASUS revision 303 artifact,
+  unavailable differential tools/vendor compilers, native Romanian linguistic review (10,045
+  machine-assisted messages), physical desktop/accessibility/HiDPI acceptance, project license,
+  production signing and public distribution remain open.
+
 ## 1.5.0-dev limitations (current development increment)
 
 - **Scope/status:** `1.5.0-dev` is an unreleased development increment on the existing

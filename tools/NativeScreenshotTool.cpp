@@ -148,7 +148,9 @@ int main(int argc, char **argv)
                                   QStringLiteral("binary"), QStringLiteral("binary-functions"), QStringLiteral("binary-evolution"), QStringLiteral("binary-dependencies"),
                                   QStringLiteral("development"), QStringLiteral("development-source"), QStringLiteral("development-packages"),
                                   QStringLiteral("development-modules"), QStringLiteral("development-build"),
-                                  QStringLiteral("architecture"), QStringLiteral("matrix"), QStringLiteral("matrix-validation"), QStringLiteral("matrix-compare"), QStringLiteral("intelligence")};
+                                  QStringLiteral("architecture"), QStringLiteral("matrix"), QStringLiteral("matrix-validation"), QStringLiteral("matrix-compare"),
+                                  QStringLiteral("intelligence"), QStringLiteral("intelligence-uefi"), QStringLiteral("intelligence-ghidra"),
+                                  QStringLiteral("intelligence-forensics"), QStringLiteral("intelligence-graph")};
     if (viewArgs.isEmpty() || viewArgs.contains(QStringLiteral("all")))
         viewArgs = allViews;
     if (scale > 0.0 && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
@@ -381,7 +383,7 @@ int main(int argc, char **argv)
                 page = QStringLiteral("development");
             else if (view == QStringLiteral("architecture"))
                 page = QStringLiteral("architecture");
-            else if (view == QStringLiteral("intelligence"))
+            else if (view == QStringLiteral("intelligence") || view.startsWith(QStringLiteral("intelligence-")))
                 page = QStringLiteral("intelligence");
             else if (view.startsWith(QStringLiteral("matrix")))
                 page = QStringLiteral("matrix");
@@ -422,6 +424,62 @@ int main(int argc, char **argv)
                     intelPopulated = true;
                 }
                 pump(160);
+            } else if (view.startsWith(QStringLiteral("intelligence-"))) {
+                const QString intelWs = QDir(outputDir).filePath(QStringLiteral(".intel-screenshot-workspace"));
+                controller.setIntelWorkspace(intelWs);
+                controller.intelAnalyze(pePath);
+                waitFor([&]() {
+                    return controller.intelInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") &&
+                           !controller.intelSelected().value(QStringLiteral("uefi")).toMap().isEmpty();
+                },
+                        20000);
+                QObject *intelTabs = window->findChild<QObject *>(QStringLiteral("intelTabBar"));
+                QString moduleId;
+                for (const QVariant &v : controller.intelSelected().value(QStringLiteral("uefi")).toMap().value(QStringLiteral("modules")).toList()) {
+                    const QVariantMap m = v.toMap();
+                    if (!m.value(QStringLiteral("id")).toString().isEmpty()) {
+                        moduleId = m.value(QStringLiteral("id")).toString();
+                        break;
+                    }
+                }
+                if (view == QStringLiteral("intelligence-uefi")) {
+                    if (intelTabs)
+                        intelTabs->setProperty("currentIndex", 5);
+                } else if (view == QStringLiteral("intelligence-ghidra")) {
+                    if (!moduleId.isEmpty()) {
+                        controller.intelRunGhidra(moduleId);
+                        waitFor([&]() {
+                            const QString st = controller.intelGhidraInfo().value(QStringLiteral("state")).toString();
+                            return st == QStringLiteral("completed") || st == QStringLiteral("cached") ||
+                                   st == QStringLiteral("failed") || st == QStringLiteral("unsupported") ||
+                                   st == QStringLiteral("unavailable") || st == QStringLiteral("incompatible");
+                        },
+                                20000);
+                    }
+                    if (intelTabs)
+                        intelTabs->setProperty("currentIndex", 6);
+                } else if (view == QStringLiteral("intelligence-forensics")) {
+                    if (controller.intelInvestigations().isEmpty()) {
+                        controller.intelCreateInvestigation(QStringLiteral("Screenshot forensic investigation"),
+                                                            QStringLiteral("Synthetic qualification investigation over immutable UEFI analysis evidence."));
+                    } else {
+                        controller.intelSelectInvestigation(controller.intelInvestigations().first().toMap().value(QStringLiteral("id")).toString());
+                    }
+                    if (controller.intelInvestigation().value(QStringLiteral("evidence")).toList().isEmpty())
+                        controller.intelLinkSelectedEvidence();
+                    if (controller.intelAnnotations().isEmpty())
+                        controller.intelAddAnnotation(QStringLiteral("Analyst hypothesis: review declared DXE module provenance and signing metadata; tool output remains interpretation."),
+                                                      QStringLiteral("hypothesis"), QStringLiteral("uefi_module"), moduleId, QString(), QStringLiteral("boot,uefi"),
+                                                      QStringLiteral("2026-01-02T03:04:05Z"));
+                    if (intelTabs)
+                        intelTabs->setProperty("currentIndex", 7);
+                } else if (view == QStringLiteral("intelligence-graph")) {
+                    controller.intelBuildGraph(true, QString(), QStringLiteral("all"), true, 120);
+                    waitFor([&]() { return controller.intelGraph().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 20000);
+                    if (intelTabs)
+                        intelTabs->setProperty("currentIndex", 8);
+                }
+                pump(180);
             }
             if (view == QStringLiteral("architecture")) {
                 controller.devRefreshArchitecture({});

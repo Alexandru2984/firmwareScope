@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(FirmwareScope VERSION 1.3.0 LANGUAGES CXX)
-set(FIRMWARESCOPE_DISPLAY_VERSION "1.5.0-dev" CACHE STRING "Development milestone / display/package version")
+set(FIRMWARESCOPE_DISPLAY_VERSION "1.6.0-dev" CACHE STRING "Development milestone / display/package version")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -117,6 +117,11 @@ add_library(firmware_core STATIC
     src/projects/ProjectStore.cpp
     src/intelligence/IntelligenceTypes.cpp
     src/intelligence/BinaryIntelligence.cpp
+    src/intelligence/UefiIntelligence.cpp
+    src/intelligence/FirmwareForensics.cpp
+    src/intelligence/IntelligenceGraph.cpp
+    src/intelligence/FirmwareSemanticDiff.cpp
+    src/intelligence/GhidraIntelligence.cpp
     src/intelligence/SecurityAnalysis.cpp
     src/intelligence/FirmwareIngestion.cpp
     src/intelligence/FirmwareComparison.cpp

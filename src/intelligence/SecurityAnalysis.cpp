@@ -174,7 +174,7 @@ QVector<FirmwareRuleInfo> builtInRules()
         r.remediation = remediation;
         r.limitations = limitations;
         r.source = QStringLiteral("builtin");
-        r.version = QStringLiteral("1.5.0-builtin-1");
+        r.version = QStringLiteral("1.6.0-builtin-2");
         return r;
     };
     QVector<FirmwareRuleInfo> out;
@@ -248,6 +248,48 @@ QVector<FirmwareRuleInfo> builtInRules()
                   trIntel("Static executable segment or section permissions include both writable and executable access."),
                   trIntel("Split writable and executable memory permissions; use W^X and enable hardening features where the executable format supports them."),
                   {trIntel("Program-header/section flags describe declared memory permissions only; actual runtime page permissions, loader behavior and exploitability are not verified.")}));
+    out.append(mk(QStringLiteral("FSI-UEFI-001"), trIntel("UEFI executable module lacks observed certificate-table signature metadata"),
+                  QStringLiteral("unverifiable_artifacts"), QStringLiteral("low"), QStringLiteral("heuristic"),
+                  trIntel("A parsed executable UEFI FFS module has no observed PE/TE certificate-table metadata in the static binary record."),
+                  trIntel("Verify the platform's UEFI Secure Boot/signature authentication policy and module signing metadata with dedicated trusted verification tools; do not treat this observation as proof of being unsigned or malicious."),
+                  {trIntel("Absence of observed certificate-table metadata does not prove the module is unsigned, untrusted or malicious; signatures may live in other structures or be enforced by platform policy, and trust chains are not verified.")}));
+    // Semantic differential review prompts (evaluated by FirmwareSemanticDiff during comparisons,
+    // never fabricated from a single-image scan).
+    out.append(mk(QStringLiteral("FSI-SEM-001"), trIntel("Declared boot-stage UEFI module changed"), QStringLiteral("boot_chain_changes"),
+                  QStringLiteral("low"), QStringLiteral("heuristic"),
+                  trIntel("A UEFI module mapped to a declared boot stage (SEC/PEI/DXE/SMM/MM) was added, removed or modified between baseline and target snapshots."),
+                  trIntel("Review boot-chain module changes against expected signed firmware release contents and verify boot policy independently."),
+                  {trIntel("Boot-stage projection is derived from declared FFS file-type/role metadata; runtime loading, execution order, policy enforcement and trust are not verified. A change is not proof of compromise or maliciousness.")}));
+    out.append(mk(QStringLiteral("FSI-SEM-002"), trIntel("New UEFI executable module observed in target"), QStringLiteral("unexpected_module_additions"),
+                  QStringLiteral("low"), QStringLiteral("heuristic"),
+                  trIntel("Target snapshot contains a parsed UEFI executable/Ffs module not present by stable identity in baseline."),
+                  trIntel("Verify the added module's origin, signing metadata and expected firmware build contents with trusted sources."),
+                  {trIntel("Unexpectedness is heuristic: baseline and target may be different legitimate firmware releases or configurations. Module addition does not prove compromise or maliciousness.")}));
+    out.append(mk(QStringLiteral("FSI-SEM-003"), trIntel("UEFI module certificate-table signature metadata no longer observed"), QStringLiteral("unverifiable_artifacts"),
+                  QStringLiteral("medium"), QStringLiteral("heuristic"),
+                  trIntel("A baseline UEFI executable module exposed PE/TE certificate-table metadata, but the matching target module does not."),
+                  trIntel("Verify module signing and authentication state with dedicated trusted verification tooling and platform policy."),
+                  {trIntel("Certificate-table metadata disappearance does not prove the module is unsigned, untrusted or malicious; signatures may be stored or enforced outside the module and trust chains were not verified.")}));
+    out.append(mk(QStringLiteral("FSI-SEM-004"), trIntel("Observed component version decreased"), QStringLiteral("component_version_regression"),
+                  QStringLiteral("medium"), QStringLiteral("probable"),
+                  trIntel("A matched component's observed dotted-numeric version string is lower in target than baseline."),
+                  trIntel("Confirm component version provenance, vendor security advisories and backport status before drawing conclusions."),
+                  {trIntel("Version ordering is metadata-only for clearly comparable dotted-numeric versions; vendor backports, build identifiers and advisory applicability are unverified and a lower string is not proof of a vulnerability or security regression.")}));
+    out.append(mk(QStringLiteral("FSI-SEM-005"), trIntel("Boot/security-related configuration artifact changed"), QStringLiteral("configuration_weakness_review"),
+                  QStringLiteral("low"), QStringLiteral("heuristic"),
+                  trIntel("A configuration artifact whose path suggests boot/security relevance was added, removed or modified between snapshots."),
+                  trIntel("Review the configuration diff and verify the change intentionally preserves required boot-chain and security policy."),
+                  {trIntel("Boot/security relevance is inferred from path keywords only; configuration content semantics, activation and security impact were not evaluated. This is not proof of a weakness or compromise.")}));
+    out.append(mk(QStringLiteral("FSI-SEM-006"), trIntel("Embedded certificate metadata removed or changed"), QStringLiteral("unverifiable_artifacts"),
+                  QStringLiteral("low"), QStringLiteral("heuristic"),
+                  trIntel("Parsed embedded X.509 certificate metadata (hash, subject, issuer or validity) was removed or changed between snapshots."),
+                  trIntel("Verify firmware signing, certificate chains and trust policy with dedicated trusted tooling."),
+                  {trIntel("Certificate metadata presence/validity does not establish signature validity, trust or authenticity; removal/change does not prove compromise.")}));
+    out.append(mk(QStringLiteral("FSI-SEM-007"), trIntel("Previously observed executable hardening indicator absent"), QStringLiteral("missing_hardening"),
+                  QStringLiteral("low"), QStringLiteral("heuristic"),
+                  trIntel("A static executable hardening indicator reported present in baseline is reported absent in target for a matching executable path."),
+                  trIntel("Review compiler/linker flags and executable metadata with trusted tooling."),
+                  {trIntel("Hardening indicator status is a parser observation of declared metadata; runtime enforcement and exploitability are not verified and the change is not proof of a vulnerability.")}));
     return out;
 }
 
@@ -615,7 +657,7 @@ SecurityAuditResult runFirmwareSecurityAudit(const SecurityAuditInput &input, co
                                                                    ids.sort();
                                                                    return ids;
                                                                }())}});
-    result.rulesetVersion = QStringLiteral("builtin-1.5.0-v1") + (customPack.ok ? QStringLiteral("+custom:") + customPack.id.left(32) + QLatin1Char('@') + customPack.version.left(24) : QString());
+    result.rulesetVersion = QStringLiteral("builtin-1.6.0-v2") + (customPack.ok ? QStringLiteral("+custom:") + customPack.id.left(32) + QLatin1Char('@') + customPack.version.left(24) : QString());
     for (const FirmwareRuleInfo &r : result.rules)
         result.enabledRuleIds.append(r.ruleId);
 
@@ -1247,6 +1289,43 @@ SecurityAuditResult runFirmwareSecurityAudit(const SecurityAuditInput &input, co
                     sink.add(std::move(f), capPerRule);
                 }
             }
+        }
+    }
+
+    // UEFI executable modules without observed certificate-table metadata: conservative, non-claiming observation.
+    if (input.uefi && input.uefi->isUefi && options.includeHeuristics) {
+        for (const UefiModuleRecord &m : input.uefi->modules) {
+            token.throwIfCancelled();
+            const bool executableModule = !m.executableFormats.isEmpty() || m.sectionTypes.contains(QStringLiteral("pe32")) ||
+                                          m.sectionTypes.contains(QStringLiteral("te"));
+            if (!executableModule || !m.supported || m.hasCertificateTableMetadata)
+                continue;
+            const QString subject = QStringLiteral("%1|uefi_module|no_certificate_table_metadata").arg(m.artifactPath);
+            FirmwareEvidenceRef ev;
+            ev.kind = QStringLiteral("uefi_module");
+            ev.label = trIntel("UEFI FFS executable module metadata");
+            ev.path = m.artifactPath;
+            ev.nodeIndex = -1;
+            ev.offset = m.physicalOffset;
+            ev.length = m.size;
+            ev.sha256 = m.sha256;
+            ev.provenance = m.provenance;
+            ev.detail = trIntel("module=%1; guid=%2; role=%3; fileType=%4; formats=%5; architectures=%6; securityState=%7")
+                            .arg(m.name.left(160), m.guid.left(80), m.role, m.fileType, m.executableFormats.join(QStringLiteral(",")).left(80),
+                                 m.architectures.join(QStringLiteral(",")).left(80), m.securityState)
+                            .left(480);
+            ev.confidence = QStringLiteral("confirmed");
+            FirmwareFinding f = makeFinding(QStringLiteral("FSI-UEFI-001"),
+                                            trIntel("UEFI executable module lacks observed certificate-table signature metadata"),
+                                            QStringLiteral("unverifiable_artifacts"), QStringLiteral("low"), QStringLiteral("heuristic"),
+                                            m.artifactPath, subject,
+                                            trIntel("UEFI executable module '%1' (GUID %2, role %3) has no observed PE/TE certificate-table metadata in static analysis. This is a conservative verification reminder, not a claim that the module is unsigned, untrusted or malicious.")
+                                                .arg(m.name.left(160), m.guid.isEmpty() ? trIntel("unknown") : m.guid.left(80), m.role),
+                                            trIntel("Verify module signing and Secure Boot/authentication policy with dedicated trusted verification procedures; do not infer trust from certificate presence either."),
+                                            {trIntel("Absence of observed certificate-table metadata does not prove the module is unsigned or malicious; signatures may be stored/verified outside the module, and signature validity/trust chains/Secure Boot state were not verified.")},
+                                            {ev}, {QStringLiteral("uefi"), QStringLiteral("signature_metadata")});
+            f.affectedComponent = m.id;
+            sink.add(std::move(f), capPerRule);
         }
     }
 

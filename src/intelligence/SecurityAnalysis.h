@@ -4,6 +4,7 @@
 #include "core/Cancellation.h"
 #include "formats/EmbeddedFirmware.h"
 #include "intelligence/IntelligenceTypes.h"
+#include "intelligence/UefiIntelligence.h"
 
 #include <QByteArray>
 #include <QString>
@@ -57,6 +58,7 @@ struct SecurityAuditInput {
     const QVector<FirmwareBinaryRecord> *binaries = nullptr;
     const QVector<FirmwareCertificateRecord> *certificates = nullptr;
     const QVector<FirmwareInventoryEntry> *inventory = nullptr;
+    const UefiIntelligence *uefi = nullptr;
 };
 
 struct SecurityAuditResult {

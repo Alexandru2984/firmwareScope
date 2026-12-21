@@ -129,6 +129,7 @@ FirmwareBinaryRecord inspectFirmwareBinaryPayload(int nodeIndex, const QString &
     }
     rec.subsystem = info.subsystem;
     rec.dllCharacteristics = info.dllCharacteristics;
+    rec.peTimestamp = info.timeDateStamp;
     rec.hasCertificateTable = info.hasCertificateTable;
     rec.relocationCount = info.relocationCount;
     rec.warnings = info.warnings;

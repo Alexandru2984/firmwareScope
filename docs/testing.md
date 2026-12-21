@@ -352,3 +352,34 @@ Actual results verified locally at this checkpoint (final source after POSIX-spa
   finding IDs and bounded custom rule-pack JSON parsing (no file writes/execution).
 - `tests/qt/tst_gui.cpp` page navigation includes `intelligence`; screenshot views include
   `intelligence`. All existing 1.4.0 unit/integration/GUI/QEMU tests remain unchanged.
+
+
+## 1.6.0-dev test additions
+
+- `tests/unit/test_uefi_forensics.cpp` (Catch2 `[intelligence]`): structured UEFI volume/module/
+  section/Depex/boot-stage/vendor/payload selection + JSON roundtrip; semantic differential of UEFI
+  module additions/modifications, Depex/boot-stage changes, component version regression,
+  conservative security checks/uncertain matches/determinism; forensics investigation evidence
+  validation/SHA mismatch rejection, mutable annotations, metadata vs analyst timeline separation,
+  no-invented-events case, deterministic JSON/HTML forensic report digest separation and SQLite
+  schema v1→v2 additive migration preserving analyses; bounded graph nodes/edges/kinds/filters/
+  inferred confirmed flags/caps/truncation/DOT/JSON digest; fake-headless Ghidra intelligence
+  orchestration (missing/old-compatible installation states, environment/architecture, source hash
+  verification, symbol vs inferred function origins, decompiler pseudocode provenance, cache hit,
+  TE unsupported, pre-cancelled, changed-source refusal, stored runs, report sanitization, scratch
+  cleanup); built-in UEFI/semantic rule metadata.
+- `tests/qt/tst_gui.cpp` `intelligenceWorkflow` now exercises semantic comparison payload, UEFI
+  Modules tab, Ghidra RE tab with fake headless run, Forensics create/link/annotate/timeline/report
+  export, Relationship Graph build/selection/JSON/DOT export and output/scratch cleanup at 0 QML
+  warnings; same workflow runs under Qt 6.4.2 container build.
+- `tools/run_intelligence_acceptance.py` expanded 1.6 acceptance: synthetic Python-built UEFI FV/FFS/
+  PE modules, `intel uefi`, bounded/filtered graph JSON/DOT, Ghidra env and unavailable-dir JSON
+  state, `semantic-diff` conservative checks/determinism/stored-comparison semantic payload,
+  investigation create/link/mismatch/timeline/annotations/forensic JSON/HTML/no-clobber/graph
+  investigation annotations, rule list and scratch cleanup (baseline 1.5 CLI acceptance preserved).
+- `tests/fuzz/fuzz_firmware.cpp` adds bounded pure hooks for UEFI intelligence/payload selection,
+  forensic timeline, graph build/filter/DOT and semantic diff with tight caps and no file writes/
+  process execution.
+- Screenshot views include `intelligence-uefi`, `intelligence-ghidra`, `intelligence-forensics` and
+  `intelligence-graph` across the documented viewport/scale campaign; ownership scratch cleanup
+  checks remain in place.

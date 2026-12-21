@@ -657,6 +657,15 @@ class AppController : public QObject {
     QVariantMap intelSelected_;
     QVariantMap intelComparison_;
     QVariantMap intelPreview_;
+    QVariantMap intelGhidraInfo_;
+    QVariantList intelGhidraRuns_;
+    QVariantList intelInvestigations_;
+    QVariantMap intelInvestigation_;
+    QVariantList intelAnnotations_;
+    QVariantMap intelTimeline_;
+    QVariantMap intelGraph_;
+    QVariantMap intelGraphSelection_;
+    QVariantMap intelForensicsReport_;
     FirmwareAnalysisResult intelSelectedResult_;
     bool intelHasSelected_ = false;
     int intelGeneration_ = 0;
@@ -704,6 +713,15 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantMap intelSelected READ intelSelected NOTIFY intelSelectedChanged)
     Q_PROPERTY(QVariantMap intelComparison READ intelComparison NOTIFY intelComparisonChanged)
     Q_PROPERTY(QVariantMap intelPreview READ intelPreview NOTIFY intelPreviewChanged)
+    Q_PROPERTY(QVariantMap intelGhidraInfo READ intelGhidraInfo NOTIFY intelGhidraChanged)
+    Q_PROPERTY(QVariantList intelGhidraRuns READ intelGhidraRuns NOTIFY intelGhidraChanged)
+    Q_PROPERTY(QVariantList intelInvestigations READ intelInvestigations NOTIFY intelForensicsChanged)
+    Q_PROPERTY(QVariantMap intelInvestigation READ intelInvestigation NOTIFY intelForensicsChanged)
+    Q_PROPERTY(QVariantList intelAnnotations READ intelAnnotations NOTIFY intelForensicsChanged)
+    Q_PROPERTY(QVariantMap intelTimeline READ intelTimeline NOTIFY intelForensicsChanged)
+    Q_PROPERTY(QVariantMap intelGraph READ intelGraph NOTIFY intelGraphChanged)
+    Q_PROPERTY(QVariantMap intelGraphSelection READ intelGraphSelection NOTIFY intelGraphChanged)
+    Q_PROPERTY(QVariantMap intelForensicsReport READ intelForensicsReport NOTIFY intelForensicsChanged)
     Q_PROPERTY(QVariantMap devInfo READ devInfo NOTIFY devChanged)
     Q_PROPERTY(QString devWorkspace READ devWorkspace NOTIFY devChanged)
     Q_PROPERTY(QVariantList devTemplates READ devTemplates NOTIFY devTemplatesChanged)
@@ -1024,6 +1042,15 @@ public:
     QVariantMap intelSelected() const { return intelSelected_; }
     QVariantMap intelComparison() const { return intelComparison_; }
     QVariantMap intelPreview() const { return intelPreview_; }
+    QVariantMap intelGhidraInfo() const { return intelGhidraInfo_; }
+    QVariantList intelGhidraRuns() const { return intelGhidraRuns_; }
+    QVariantList intelInvestigations() const { return intelInvestigations_; }
+    QVariantMap intelInvestigation() const { return intelInvestigation_; }
+    QVariantList intelAnnotations() const { return intelAnnotations_; }
+    QVariantMap intelTimeline() const { return intelTimeline_; }
+    QVariantMap intelGraph() const { return intelGraph_; }
+    QVariantMap intelGraphSelection() const { return intelGraphSelection_; }
+    QVariantMap intelForensicsReport() const { return intelForensicsReport_; }
     void setIntelWorkspace(const QString &dir);
     Q_INVOKABLE void intelRefreshHistory();
     Q_INVOKABLE void intelAnalyze(const QString &path);
@@ -1036,6 +1063,22 @@ public:
     Q_INVOKABLE void intelExportSbom(const QString &format, const QString &path, bool overwrite);
     Q_INVOKABLE QVariantList intelFilterFindings(const QString &severity, const QString &confidence,
                                                  const QString &category, const QString &query) const;
+    Q_INVOKABLE void intelRefreshForensics();
+    Q_INVOKABLE void intelCreateInvestigation(const QString &title, const QString &description);
+    Q_INVOKABLE void intelSelectInvestigation(const QString &id);
+    Q_INVOKABLE void intelLinkSelectedEvidence();
+    Q_INVOKABLE void intelUnlinkEvidence(const QString &cacheKey);
+    Q_INVOKABLE void intelAddAnnotation(const QString &text, const QString &classification, const QString &targetType,
+                                        const QString &targetId, const QString &targetPath, const QString &tagsCsv,
+                                        const QString &eventTime);
+    Q_INVOKABLE void intelRemoveAnnotation(const QString &id);
+    Q_INVOKABLE void intelCheckGhidraEnvironment();
+    Q_INVOKABLE void intelRunGhidra(const QString &moduleSelector);
+    Q_INVOKABLE void intelBuildGraph(bool includeAnnotations, const QString &query, const QString &kind,
+                                     bool showInferred, int maxNodes);
+    Q_INVOKABLE void intelSelectGraphNode(const QString &id);
+    Q_INVOKABLE void intelExportGraph(const QString &format, const QString &path, bool overwrite);
+    Q_INVOKABLE void intelExportForensicReport(const QString &format, const QString &path, bool overwrite);
     QVariantMap devInfo() const { return devInfo_; }
     QString devWorkspace() const { return devWorkspace_; }
     QVariantList devTemplates() const { return devTemplates_; }
@@ -1525,6 +1568,9 @@ signals:
     void intelSelectedChanged();
     void intelComparisonChanged();
     void intelPreviewChanged();
+    void intelGhidraChanged();
+    void intelForensicsChanged();
+    void intelGraphChanged();
     void devChanged();
     void devArchitectureChanged();
     void devMatrixChanged();

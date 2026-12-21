@@ -7,6 +7,9 @@
 #include "formats/EmbeddedFirmware.h"
 #include "intelligence/FirmwareIngestion.h"
 #include "intelligence/IntelligenceStore.h"
+#include "intelligence/IntelligenceGraph.h"
+#include "intelligence/FirmwareForensics.h"
+#include "intelligence/FirmwareSemanticDiff.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -16,6 +19,8 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonArray>
+#include <QSet>
 #include <QUuid>
 
 #include <algorithm>
@@ -272,7 +277,7 @@ QString makeCacheKey(const FirmwareScanConfig &config, const QString &customPack
     key.insert(QStringLiteral("engineVersion"), QString::fromLatin1(kIntelligenceEngineVersion));
     key.insert(QStringLiteral("toolVersion"), QString::fromLatin1(kAppVersion));
     key.insert(QStringLiteral("parserVersion"), QString::fromLatin1(kParserVersion));
-    key.insert(QStringLiteral("builtinRules"), QStringLiteral("builtin-1.5.0-v1"));
+    key.insert(QStringLiteral("builtinRules"), QStringLiteral("builtin-1.6.0-v2"));
     key.insert(QStringLiteral("imageSha256"), imageSha256);
     key.insert(QStringLiteral("imageSize"), static_cast<double>(imageSize));
     key.insert(QStringLiteral("scanConfig"), config.toJson());
@@ -754,6 +759,620 @@ FirmwarePreviewResult previewIntelligenceArtifact(const QString &imagePath, cons
     } catch (const std::exception &e) {
         out.ok = false;
         out.error = QString::fromUtf8(e.what());
+        return out;
+    }
+}
+
+namespace {
+
+QString workspaceAbs(const QString &workspaceDir)
+{
+    return workspaceDir.trimmed().isEmpty() ? defaultIntelligenceWorkspace() : QDir(workspaceDir).absolutePath();
+}
+
+bool openStoreForWorkspace(const QString &workspace, IntelligenceStore &store, bool createIfMissing,
+                           QString *error)
+{
+    const QString storePath = intelligenceStorePath(workspace);
+    if (!createIfMissing && !QFileInfo::exists(storePath)) {
+        if (error)
+            *error = trIntelSvc("Intelligence workspace store does not exist yet.");
+        return false;
+    }
+    if (createIfMissing) {
+        QString err;
+        if (!ensureWorkspaceDirs(workspace, &err)) {
+            if (error)
+                *error = err;
+            return false;
+        }
+    }
+    return store.open(storePath, error);
+}
+
+bool loadLinkedAnalyses(const QString &workspace, const QVector<ForensicEvidenceIdentity> &evidence,
+                        QVector<FirmwareAnalysisResult> &out, QStringList &warnings, QString *error)
+{
+    out.clear();
+    QSet<QString> seen;
+    QString lastErr;
+    for (const ForensicEvidenceIdentity &e : evidence) {
+        FirmwareAnalysisResult r;
+        QString err;
+        bool loaded = false;
+        if (!e.cacheKey.trimmed().isEmpty())
+            loaded = loadIntelligenceAnalysis(workspace, e.cacheKey, &r, &err);
+        if (!loaded && !e.sha256.trimmed().isEmpty()) {
+            err.clear();
+            loaded = loadIntelligenceAnalysisBySha(workspace, e.sha256, &r, &err);
+        }
+        if (!loaded) {
+            lastErr = err;
+            if (warnings.size() < 64)
+                warnings.append(trIntelSvc("Linked immutable evidence '%1' could not be loaded: %2").arg(e.label.isEmpty() ? e.cacheKey.left(60) : e.label.left(120), err.left(200)));
+            continue;
+        }
+        if (!e.sha256.trimmed().isEmpty() && r.snapshot.sha256.compare(e.sha256.trimmed(), Qt::CaseInsensitive) != 0) {
+            if (warnings.size() < 64)
+                warnings.append(trIntelSvc("Linked evidence SHA-256 no longer matches loaded snapshot for '%1'; entry skipped.").arg(e.label.left(120)));
+            continue;
+        }
+        const QString key = r.snapshot.sha256 + QLatin1Char('|') + r.cacheKey;
+        if (seen.contains(key))
+            continue;
+        seen.insert(key);
+        out.append(std::move(r));
+    }
+    if (out.isEmpty() && !lastErr.isEmpty() && error)
+        *error = lastErr;
+    return true;
+}
+
+} // namespace
+
+bool saveIntelligenceInvestigation(const QString &workspaceDir, ForensicInvestigation *investigation, QString *error)
+{
+    if (!investigation)
+        return false;
+    const QString ws = workspaceAbs(workspaceDir);
+    IntelligenceStore store;
+    if (!openStoreForWorkspace(ws, store, true, error))
+        return false;
+    const QString now = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+    if (investigation->id.trimmed().isEmpty()) {
+        investigation->id = QStringLiteral("inv-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+        investigation->createdAt = now;
+    } else if (investigation->createdAt.trimmed().isEmpty()) {
+        ForensicInvestigation existing;
+        QString ignore;
+        if (store.getInvestigation(investigation->id, &existing, &ignore))
+            investigation->createdAt = existing.createdAt;
+        else
+            investigation->createdAt = now;
+    }
+    investigation->updatedAt = now;
+    QString idOut;
+    if (!store.putInvestigation(*investigation, &idOut, error))
+        return false;
+    if (investigation->id.trimmed().isEmpty())
+        investigation->id = idOut;
+    return true;
+}
+
+bool loadIntelligenceInvestigation(const QString &workspaceDir, const QString &id, ForensicInvestigation *out, QString *error)
+{
+    const QString ws = workspaceAbs(workspaceDir);
+    IntelligenceStore store;
+    if (!openStoreForWorkspace(ws, store, false, error))
+        return false;
+    return store.getInvestigation(id, out, error);
+}
+
+QVector<ForensicInvestigation> listIntelligenceInvestigations(const QString &workspaceDir, QString *error)
+{
+    const QString ws = workspaceAbs(workspaceDir);
+    IntelligenceStore store;
+    if (!openStoreForWorkspace(ws, store, false, error)) {
+        if (error && error->contains(QStringLiteral("does not exist yet")))
+            error->clear();
+        return {};
+    }
+    return store.listInvestigations(200, error);
+}
+
+bool linkIntelligenceEvidence(const QString &workspaceDir, const QString &investigationId, const QString &cacheKey,
+                              const QString &sha256, const QString &label, const QString &role, QString *error)
+{
+    const QString ws = workspaceAbs(workspaceDir);
+    IntelligenceStore store;
+    if (!openStoreForWorkspace(ws, store, false, error))
+        return false;
+    ForensicEvidenceIdentity id;
+    id.cacheKey = cacheKey.trimmed().left(256);
+    id.sha256 = sha256.trimmed().toLower().left(64);
+    id.label = label.trimmed().left(240);
+    id.role = role.trimmed().isEmpty() ? QStringLiteral("firmware_evidence") : role.trimmed().left(80);
+    return store.addInvestigationEvidence(investigationId, id, error);
+}
+
+bool unlinkIntelligenceEvidence(const QString &workspaceDir, const QString &investigationId, const QString &cacheKey, QString *error)
+{
+    const QString ws = workspaceAbs(workspaceDir);
+    IntelligenceStore store;
+    if (!openStoreForWorkspace(ws, store, false, error))
+        return false;
+    return store.removeInvestigationEvidence(investigationId, cacheKey, error);
+}
+
+bool saveIntelligenceAnnotation(const QString &workspaceDir, ForensicAnnotation *annotation, QString *error)
+{
+    if (!annotation)
+        return false;
+    const QString ws = workspaceAbs(workspaceDir);
+    IntelligenceStore store;
+    if (!openStoreForWorkspace(ws, store, true, error))
+        return false;
+    if (!annotation->id.trimmed().isEmpty() && annotation->createdAt.trimmed().isEmpty()) {
+        ForensicAnnotation existing;
+        QString ignore;
+        if (store.getAnnotation(annotation->id, &existing, &ignore))
+            annotation->createdAt = existing.createdAt;
+    }
+    QString idOut;
+    if (!store.putAnnotation(*annotation, &idOut, error))
+        return false;
+    if (annotation->id.trimmed().isEmpty())
+        annotation->id = idOut;
+    return true;
+}
+
+QVector<ForensicAnnotation> listIntelligenceAnnotations(const QString &workspaceDir, const QString &investigationId, QString *error)
+{
+    const QString ws = workspaceAbs(workspaceDir);
+    IntelligenceStore store;
+    if (!openStoreForWorkspace(ws, store, false, error)) {
+        if (error && error->contains(QStringLiteral("does not exist yet")))
+            error->clear();
+        return {};
+    }
+    return store.listAnnotations(investigationId, 4000, error);
+}
+
+bool removeIntelligenceAnnotation(const QString &workspaceDir, const QString &id, QString *error)
+{
+    const QString ws = workspaceAbs(workspaceDir);
+    IntelligenceStore store;
+    if (!openStoreForWorkspace(ws, store, false, error))
+        return false;
+    return store.removeAnnotation(id, error);
+}
+
+QVector<ForensicGhidraRun> listIntelligenceGhidraRuns(const QString &workspaceDir, const QString &imageSha256,
+                                                      const QString &snapshotDigest, QString *error)
+{
+    const QString ws = workspaceAbs(workspaceDir);
+    IntelligenceStore store;
+    if (!openStoreForWorkspace(ws, store, false, error)) {
+        if (error && error->contains(QStringLiteral("does not exist yet")))
+            error->clear();
+        return {};
+    }
+    return store.listGhidraRuns(imageSha256, snapshotDigest, 500, error);
+}
+
+ForensicTimelineRunResult buildIntelligenceTimeline(const QString &workspaceDir, const QString &investigationId,
+                                                    const ForensicTimelineOptions &options, const CancellationToken &token)
+{
+    ForensicTimelineRunResult out;
+    out.timeline.limitations << trIntelSvc("Timeline events are derived only from parsed metadata values or explicit analyst-supplied dates; no timestamps are invented.");
+    try {
+        token.throwIfCancelled();
+        const QString ws = workspaceAbs(workspaceDir);
+        ForensicInvestigation inv;
+        QString err;
+        if (!loadIntelligenceInvestigation(ws, investigationId, &inv, &err)) {
+            out.error = err.isEmpty() ? trIntelSvc("Investigation was not found.") : err;
+            return out;
+        }
+        QVector<FirmwareAnalysisResult> analyses;
+        loadLinkedAnalyses(ws, inv.evidence, analyses, out.timeline.warnings, &err);
+        QVector<ForensicAnnotation> annotations = listIntelligenceAnnotations(ws, inv.id, &err);
+        const int cap = std::clamp(options.maxEvents <= 0 ? 512 : options.maxEvents, 1, 4096);
+        QSet<QString> metaSeen, analystSeen;
+        auto merge = [&](const ForensicTimelineResult &part) {
+            for (const QString &w : part.warnings) {
+                if (out.timeline.warnings.size() < 128 && !out.timeline.warnings.contains(w))
+                    out.timeline.warnings.append(w);
+            }
+            for (const QString &l : part.limitations) {
+                if (out.timeline.limitations.size() < 64 && !out.timeline.limitations.contains(l))
+                    out.timeline.limitations.append(l);
+            }
+            for (const ForensicTimelineEvent &e : part.metadataEvents) {
+                if (out.timeline.metadataEvents.size() >= cap) {
+                    out.timeline.truncated = true;
+                    continue;
+                }
+                if (metaSeen.contains(e.id))
+                    continue;
+                metaSeen.insert(e.id);
+                out.timeline.metadataEvents.append(e);
+            }
+            for (const ForensicTimelineEvent &e : part.analystEvents) {
+                if (out.timeline.analystEvents.size() >= cap) {
+                    out.timeline.truncated = true;
+                    continue;
+                }
+                if (analystSeen.contains(e.id))
+                    continue;
+                analystSeen.insert(e.id);
+                out.timeline.analystEvents.append(e);
+            }
+        };
+        ForensicTimelineOptions partOpts;
+        partOpts.maxEvents = cap;
+        for (const FirmwareAnalysisResult &r : analyses) {
+            token.throwIfCancelled();
+            merge(buildForensicTimeline(r.snapshot, annotations, partOpts, token));
+        }
+        if (analyses.isEmpty()) {
+            // Still surface analyst-supplied dates for annotations attached to an investigation
+            // without linked immutable evidence; metadata events stay absent.
+            merge(buildForensicTimeline(FirmwareAnalysisSnapshot{}, annotations, partOpts, token));
+            if (out.timeline.limitations.size() < 64)
+                out.timeline.limitations.append(trIntelSvc("No linked immutable evidence analyses are present; only explicitly attributed analyst-supplied date annotations could form events."));
+        }
+        auto cmp = [](const ForensicTimelineEvent &a, const ForensicTimelineEvent &b) {
+            if (a.timestamp != b.timestamp)
+                return a.timestamp < b.timestamp;
+            if (a.timestampSource != b.timestampSource)
+                return a.timestampSource < b.timestampSource;
+            return a.id < b.id;
+        };
+        std::sort(out.timeline.metadataEvents.begin(), out.timeline.metadataEvents.end(), cmp);
+        std::sort(out.timeline.analystEvents.begin(), out.timeline.analystEvents.end(), cmp);
+        out.timeline.ok = true;
+        out.ok = true;
+        return out;
+    } catch (const Cancelled &) {
+        out.ok = false;
+        out.error = QStringLiteral("__fs_cancelled__");
+        return out;
+    } catch (const std::exception &e) {
+        out.ok = false;
+        out.error = trIntelSvc("Timeline construction failed within bounds: %1").arg(QString::fromUtf8(e.what()).left(200));
+        return out;
+    }
+}
+
+ForensicSemanticDiffRunResult compareFirmwareSemanticsIntelligence(const QString &baselineTarget, const QString &targetTarget,
+                                                                   const FirmwareIntelligenceServiceOptions &options,
+                                                                   const SemanticDiffOptions &semanticOptions,
+                                                                   const CancellationToken &token, const ProgressFn &progress)
+{
+    ForensicSemanticDiffRunResult out;
+    const FirmwareComparisonRunResult run = compareFirmwareIntelligence(baselineTarget, targetTarget, options, token, progress);
+    if (!run.ok) {
+        out.cancelled = run.cancelled;
+        out.error = run.error;
+        return out;
+    }
+    out.comparisonId = run.comparisonId;
+    out.baseline = run.baseline;
+    out.target = run.target;
+    out.comparison = run.comparison;
+    if (!run.comparison.semantic.isEmpty()) {
+        out.semantic = SemanticDiffResult::fromJson(run.comparison.semantic);
+    }
+    if (out.semantic.schema.isEmpty() || out.semantic.baselineSha256.isEmpty()) {
+        out.semantic = compareFirmwareSemantics(out.baseline.snapshot, out.target.snapshot, semanticOptions, token);
+    }
+    out.ok = out.semantic.ok;
+    if (!out.ok)
+        out.error = out.semantic.error.isEmpty() ? trIntelSvc("Semantic differential analysis failed.") : out.semantic.error;
+    return out;
+}
+
+QByteArray renderIntelligenceGraphJson(const IntelligenceGraph &graph)
+{
+    return QJsonDocument(graph.toJson()).toJson(QJsonDocument::Indented);
+}
+
+namespace {
+
+struct ResolvedGraphAnalysis {
+    bool ok = false;
+    bool cancelled = false;
+    QString error;
+    FirmwareAnalysisResult analysis;
+};
+
+ResolvedGraphAnalysis resolveGraphAnalysis(const QString &workspaceDir, const QString &target, const CancellationToken &token)
+{
+    ResolvedGraphAnalysis out;
+    const QString ws = workspaceAbs(workspaceDir);
+    const QString t = target.trimmed();
+    if (t.isEmpty()) {
+        out.error = trIntelSvc("An image path, SHA-256 or analysis cache key is required.");
+        return out;
+    }
+    const QFileInfo fi(t);
+    if (fi.exists()) {
+        FirmwareIntelligenceServiceOptions opts;
+        opts.workspaceDir = ws;
+        FirmwareAnalysisResult r = analyzeFirmwareIntelligence(t, opts, token);
+        if (!r.ok) {
+            out.cancelled = r.cancelled;
+            out.error = r.error;
+            return out;
+        }
+        out.ok = true;
+        out.analysis = std::move(r);
+        return out;
+    }
+    QString e1, e2;
+    if (QFileInfo(t).fileName().size() == 64 && loadIntelligenceAnalysisBySha(ws, t, &out.analysis, &e1)) {
+        out.ok = true;
+        return out;
+    }
+    if (loadIntelligenceAnalysis(ws, t, &out.analysis, &e2)) {
+        out.ok = true;
+        return out;
+    }
+    out.error = trIntelSvc("Image path '%1' does not exist and no stored analysis matches: %2").arg(t.left(200), e2.isEmpty() ? e1.left(200) : e2.left(200));
+    return out;
+}
+
+} // namespace
+
+ForensicGraphRunResult buildIntelligenceGraphForAnalysis(const QString &workspaceDir, const QString &target,
+                                                         bool includeAnnotations, const QString &search, const QString &kind,
+                                                         bool showInferred, int maxNodes, const CancellationToken &token)
+{
+    ForensicGraphRunResult out;
+    try {
+        token.throwIfCancelled();
+        const QString ws = workspaceAbs(workspaceDir);
+        ResolvedGraphAnalysis resolved = resolveGraphAnalysis(ws, target, token);
+        if (!resolved.ok) {
+            out.cancelled = resolved.cancelled;
+            out.error = resolved.error;
+            return out;
+        }
+        QVector<ForensicAnnotation> annotations;
+        if (includeAnnotations) {
+            QString err;
+            annotations = listIntelligenceAnnotations(ws, QString(), &err);
+        }
+        IntelligenceGraphOptions gopts;
+        if (maxNodes > 0)
+            gopts.maxNodes = std::clamp(maxNodes, 8, 2000);
+        IntelligenceGraph full = buildIntelligenceGraph(resolved.analysis.snapshot, annotations, gopts, token);
+        out.graph = filterIntelligenceGraph(full, search, kind, showInferred, maxNodes > 0 ? maxNodes : gopts.maxNodes);
+        out.graph.limitations = full.limitations;
+        out.graph.warnings = full.warnings;
+        if (full.truncated)
+            out.graph.truncated = true;
+        out.ok = true;
+        return out;
+    } catch (const Cancelled &) {
+        out.ok = false;
+        out.cancelled = true;
+        out.error = QStringLiteral("__fs_cancelled__");
+        return out;
+    } catch (const std::exception &e) {
+        out.ok = false;
+        out.error = trIntelSvc("Graph intelligence failed within bounds: %1").arg(QString::fromUtf8(e.what()).left(200));
+        return out;
+    }
+}
+
+ForensicGraphRunResult buildIntelligenceGraphForInvestigation(const QString &workspaceDir, const QString &investigationId,
+                                                              const QString &sha256, bool includeAnnotations,
+                                                              const QString &search, const QString &kind,
+                                                              bool showInferred, int maxNodes, const CancellationToken &token)
+{
+    ForensicGraphRunResult out;
+    try {
+        token.throwIfCancelled();
+        const QString ws = workspaceAbs(workspaceDir);
+        ForensicInvestigation inv;
+        QString err;
+        if (!loadIntelligenceInvestigation(ws, investigationId, &inv, &err)) {
+            out.error = err.isEmpty() ? trIntelSvc("Investigation was not found.") : err;
+            return out;
+        }
+        QString selected = sha256.trimmed().toLower();
+        if (selected.isEmpty()) {
+            for (const ForensicEvidenceIdentity &e : inv.evidence) {
+                if (!e.sha256.trimmed().isEmpty()) {
+                    selected = e.sha256.trimmed().toLower();
+                    break;
+                }
+            }
+        }
+        if (selected.isEmpty()) {
+            out.error = trIntelSvc("Investigation has no linked evidence identity with a SHA-256.");
+            return out;
+        }
+        QString selectedSha;
+        for (const ForensicEvidenceIdentity &e : inv.evidence) {
+            if (e.sha256.trimmed().compare(selected, Qt::CaseInsensitive) == 0 ||
+                (!e.cacheKey.trimmed().isEmpty() && e.cacheKey.trimmed().compare(selected, Qt::CaseInsensitive) == 0)) {
+                selectedSha = e.sha256.trimmed().toLower();
+                break;
+            }
+        }
+        if (selectedSha.isEmpty()) {
+            out.error = trIntelSvc("Selected analysis SHA-256/cache key is not linked as immutable evidence in this investigation.");
+            return out;
+        }
+        FirmwareAnalysisResult analysis;
+        if (!loadIntelligenceAnalysisBySha(ws, selectedSha, &analysis, &err)) {
+            out.error = err.isEmpty() ? trIntelSvc("Linked analysis could not be loaded.") : err;
+            return out;
+        }
+        QVector<ForensicAnnotation> annotations;
+        if (includeAnnotations) {
+            QString aerr;
+            annotations = listIntelligenceAnnotations(ws, inv.id, &aerr);
+        }
+        IntelligenceGraphOptions gopts;
+        if (maxNodes > 0)
+            gopts.maxNodes = std::clamp(maxNodes, 8, 2000);
+        IntelligenceGraph full = buildIntelligenceGraph(analysis.snapshot, annotations, gopts, token);
+        out.graph = filterIntelligenceGraph(full, search, kind, showInferred, maxNodes > 0 ? maxNodes : gopts.maxNodes);
+        out.graph.limitations = full.limitations;
+        out.graph.warnings = full.warnings;
+        if (full.truncated)
+            out.graph.truncated = true;
+        out.ok = true;
+        return out;
+    } catch (const Cancelled &) {
+        out.ok = false;
+        out.cancelled = true;
+        out.error = QStringLiteral("__fs_cancelled__");
+        return out;
+    } catch (const std::exception &e) {
+        out.ok = false;
+        out.error = trIntelSvc("Graph intelligence failed within bounds: %1").arg(QString::fromUtf8(e.what()).left(200));
+        return out;
+    }
+}
+
+ForensicReportRunResult renderIntelligenceForensicReport(const QString &workspaceDir, const QString &investigationId,
+                                                         const QString &format, const ForensicReportOptions &options,
+                                                         const CancellationToken &token)
+{
+    ForensicReportRunResult out;
+    const QString fmt = format.trimmed().isEmpty() ? QStringLiteral("json") : format.trimmed().toLower();
+    if (fmt != QStringLiteral("json") && fmt != QStringLiteral("html")) {
+        out.error = trIntelSvc("Forensic report format must be json or html.");
+        return out;
+    }
+    try {
+        token.throwIfCancelled();
+        const QString ws = workspaceAbs(workspaceDir);
+        ForensicInvestigation inv;
+        QString err;
+        if (!loadIntelligenceInvestigation(ws, investigationId, &inv, &err)) {
+            out.error = err.isEmpty() ? trIntelSvc("Investigation was not found.") : err;
+            return out;
+        }
+        QStringList loadWarnings;
+        QVector<FirmwareAnalysisResult> analyses;
+        loadLinkedAnalyses(ws, inv.evidence, analyses, loadWarnings, &err);
+        if (analyses.isEmpty() && !inv.evidence.isEmpty() && !err.isEmpty()) {
+            out.error = err;
+            return out;
+        }
+        QVector<ForensicAnnotation> annotations = listIntelligenceAnnotations(ws, inv.id, &err);
+        if (!err.isEmpty() && err.contains(QStringLiteral("not open"), Qt::CaseInsensitive))
+            return out;
+        // Deterministic order before deriving graphs/report.
+        std::sort(analyses.begin(), analyses.end(), [](const FirmwareAnalysisResult &a, const FirmwareAnalysisResult &b) {
+            if (a.snapshot.sha256 != b.snapshot.sha256)
+                return a.snapshot.sha256 < b.snapshot.sha256;
+            return a.cacheKey < b.cacheKey;
+        });
+        QSet<QString> linkedSha;
+        for (const FirmwareAnalysisResult &r : analyses)
+            linkedSha.insert(r.snapshot.sha256.toLower());
+
+        QVector<ForensicGhidraRun> ghidraRuns;
+        QSet<QString> ghidraSeen;
+        for (const FirmwareAnalysisResult &r : analyses) {
+            token.throwIfCancelled();
+            QString gerr;
+            const QVector<ForensicGhidraRun> runs = listIntelligenceGhidraRuns(ws, r.snapshot.sha256, r.snapshot.analyticalDigest(), &gerr);
+            for (const ForensicGhidraRun &run : runs) {
+                if (ghidraRuns.size() >= 256)
+                    break;
+                if (ghidraSeen.contains(run.id))
+                    continue;
+                ghidraSeen.insert(run.id);
+                ghidraRuns.append(run);
+            }
+        }
+
+        QVector<FirmwareComparisonResult> comparisons;
+        QVector<QJsonObject> semanticDiffs;
+        QString cerr;
+        const QVector<QJsonObject> comparisonRows = listIntelligenceComparisons(ws, &cerr);
+        for (const QJsonObject &row : comparisonRows) {
+            token.throwIfCancelled();
+            if (comparisons.size() >= 64 || semanticDiffs.size() >= 64)
+                break;
+            const QString id = row.value(QStringLiteral("id")).toString();
+            if (id.isEmpty())
+                continue;
+            const QString bSha = row.value(QStringLiteral("baselineSha256")).toString().toLower();
+            const QString tSha = row.value(QStringLiteral("targetSha256")).toString().toLower();
+            if (!linkedSha.contains(bSha) && !linkedSha.contains(tSha))
+                continue;
+            FirmwareComparisonResult cmp;
+            QString cmpErr;
+            if (!loadIntelligenceComparison(ws, id, &cmp, &cmpErr))
+                continue;
+            comparisons.append(cmp);
+            if (!cmp.semantic.isEmpty())
+                semanticDiffs.append(cmp.semantic);
+        }
+
+        QVector<QJsonObject> graphs;
+        for (const FirmwareAnalysisResult &r : analyses) {
+            token.throwIfCancelled();
+            const IntelligenceGraph g = buildIntelligenceGraph(r.snapshot, {}, IntelligenceGraphOptions{}, token);
+            graphs.append(g.toJson());
+        }
+
+        ForensicReportRequest req = buildForensicReportRequest(inv, analyses, annotations, ghidraRuns, comparisons, semanticDiffs);
+        req.graphs = graphs;
+        // Preserve load warnings in the report request via investigation metadata-free side channel:
+        // they are surfaced in summary output below and not injected into immutable snapshot data.
+        ForensicReportOptions ropts = options;
+        QString rerr;
+        const QJsonObject report = buildForensicReportJson(req, ropts, &rerr);
+        if (report.isEmpty()) {
+            out.error = rerr.isEmpty() ? trIntelSvc("Forensic report generation failed.") : rerr;
+            return out;
+        }
+        if (fmt == QStringLiteral("html")) {
+            out.bytes = renderForensicReportHtml(req, ropts, &rerr);
+            if (out.bytes.isEmpty()) {
+                out.error = rerr.isEmpty() ? trIntelSvc("Forensic HTML report generation failed.") : rerr;
+                return out;
+            }
+        } else {
+            out.bytes = QJsonDocument(report).toJson(QJsonDocument::Indented);
+        }
+        out.analyticalDigest = report.value(QStringLiteral("analyticalDigest")).toString();
+        const QJsonObject analytical = report.value(QStringLiteral("analytical")).toObject();
+        const QJsonObject derived = analytical.value(QStringLiteral("derivedIntelligence")).toObject();
+        QJsonArray warningsArr;
+        for (const QString &w : loadWarnings)
+            warningsArr.append(w);
+        out.summary = QJsonObject{{QStringLiteral("format"), fmt},
+                                  {QStringLiteral("bytes"), static_cast<double>(out.bytes.size())},
+                                  {QStringLiteral("analyticalDigest"), out.analyticalDigest},
+                                  {QStringLiteral("evidenceCount"), static_cast<int>(analyses.size())},
+                                  {QStringLiteral("moduleCount"), analytical.value(QStringLiteral("uefi")).toObject().value(QStringLiteral("modules")).toArray().size()},
+                                  {QStringLiteral("annotationCount"), annotations.size()},
+                                  {QStringLiteral("ghidraRunCount"), static_cast<int>(ghidraRuns.size())},
+                                  {QStringLiteral("comparisonCount"), static_cast<int>(comparisons.size())},
+                                  {QStringLiteral("semanticDiffCount"), semanticDiffs.size()},
+                                  {QStringLiteral("graphCount"), graphs.size()},
+                                  {QStringLiteral("warnings"), warningsArr}};
+        out.ok = true;
+        return out;
+    } catch (const Cancelled &) {
+        out.ok = false;
+        out.cancelled = true;
+        out.error = QStringLiteral("__fs_cancelled__");
+        return out;
+    } catch (const std::exception &e) {
+        out.ok = false;
+        out.error = trIntelSvc("Forensic reporting failed within bounds: %1").arg(QString::fromUtf8(e.what()).left(200));
         return out;
     }
 }

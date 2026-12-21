@@ -12,11 +12,12 @@
 
 namespace fs {
 
-inline constexpr const char *kIntelligenceEngineVersion = "firmwarescope.intelligence.engine.v1";
+inline constexpr const char *kIntelligenceEngineVersion = "firmwarescope.intelligence.engine.v2";
+inline constexpr const char *kIntelligenceEngineVersionV1 = "firmwarescope.intelligence.engine.v1";
 inline constexpr const char *kIntelligenceSnapshotSchema = "firmwarescope.intelligence.snapshot.v1";
 inline constexpr const char *kIntelligenceReportSchema = "firmwarescope.intelligence.report.v1";
 inline constexpr const char *kIntelligenceComparisonSchema = "firmwarescope.intelligence.comparison.v1";
-inline constexpr const char *kIntelligenceReportVersion = "1.5.0-dev";
+inline constexpr const char *kIntelligenceReportVersion = "1.6.0-dev";
 
 inline constexpr int kMaxIntelligenceNodes = 30000;
 inline constexpr int kMaxIntelligenceInventory = 24000;
@@ -125,6 +126,7 @@ struct FirmwareArtifactNode {
     uint32_t mode = 0;
     uint32_t uid = 0;
     uint32_t gid = 0;
+    uint64_t mtime = 0; // parsed firmware/filesystem metadata; never treated as trusted release chronology
     QString sha256;
     QStringList warnings;
     QJsonObject attributes;
@@ -235,6 +237,7 @@ struct FirmwareBinaryRecord {
     QString compilerComment;
     QString subsystem;
     uint16_t dllCharacteristics = 0;
+    uint32_t peTimestamp = 0; // PE COFF TimeDateStamp metadata (build metadata, not release chronology)
     QStringList neededLibraries;
     QStringList rpath;
     QStringList importedSymbols;
@@ -399,6 +402,7 @@ struct FirmwareAnalysisSnapshot {
     QStringList startupServices;
     QVector<FirmwareFinding> findings;
     QJsonObject findingSummary;
+    QJsonObject uefi; // firmwarescope.uefi.intelligence.v1 structured module/volume/dependency map (when present)
 
     QStringList warnings;
     QStringList limitations;
@@ -596,6 +600,7 @@ struct FirmwareComparisonResult {
     QVector<FirmwareFindingDiffEntry> findings;
     QStringList warnings;
     QStringList limitations;
+    QJsonObject semantic; // optional firmwarescope.semantic.intelligence-diff.v1 payload
 
     QJsonObject toAnalyticalJson() const;
     static FirmwareComparisonResult fromJson(const QJsonObject &o);

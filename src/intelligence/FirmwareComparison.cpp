@@ -1,5 +1,7 @@
 #include "intelligence/FirmwareComparison.h"
 
+#include "intelligence/FirmwareSemanticDiff.h"
+
 #include <QCoreApplication>
 #include <QHash>
 #include <QSet>
@@ -650,6 +652,17 @@ FirmwareComparisonResult compareFirmwareAnalysisSnapshots(const FirmwareAnalysis
     out.limitations << trIntelCmp("Line-level configuration text diffs and semantic/behavioral equivalence are not inferred from snapshots; use the existing dedicated filesystem diff and Ghidra workflows on original images where needed.");
     out.limitations << trIntelCmp("Component identity/version differences and offline advisory changes are observed metadata changes only; advisory applicability remains unverified.");
     out.limitations << trIntelCmp("Certificate and startup-service entries are static metadata observations; signatures, trust chains and runtime service activation were not verified.");
+    // Deterministic semantic differential analysis (UEFI modules/sections/depex, boot-stage
+    // projection, executable metadata, configuration artifacts, certificates, components,
+    // findings, conservative security checks and uncertain heuristic matches).
+    const SemanticDiffResult semantic = compareFirmwareSemanticsForComparison(baseline, target, out, {}, token);
+    out.semantic = semantic.toJson();
+    for (const QString &lim : semantic.limitations) {
+        if (out.limitations.size() >= 64)
+            break;
+        if (!out.limitations.contains(lim))
+            out.limitations.append(lim);
+    }
     out.ok = true;
     return out;
 }

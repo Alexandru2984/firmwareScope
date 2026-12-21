@@ -2,6 +2,9 @@
 
 #include "core/Hash.h"
 #include "intelligence/FirmwareComparison.h"
+#include "intelligence/FirmwareForensics.h"
+#include "intelligence/FirmwareSemanticDiff.h"
+#include "intelligence/IntelligenceGraph.h"
 #include "intelligence/SecurityAnalysis.h"
 #include "intelligence/IntelligenceTypes.h"
 
@@ -82,5 +85,93 @@ struct FirmwarePreviewResult {
 [[nodiscard]] FirmwarePreviewResult previewIntelligenceArtifact(const QString &imagePath, const QString &expectedSha256,
                                                                 int nodeIndex, int maxBytes, const QString &workspaceDir,
                                                                 const CancellationToken &token = {});
+
+// ---------------------------------------------------------------------------
+// 1.6.0 firmware forensics workspace, graph intelligence, semantic diff and reporting
+// ---------------------------------------------------------------------------
+
+[[nodiscard]] bool saveIntelligenceInvestigation(const QString &workspaceDir, ForensicInvestigation *investigation,
+                                                 QString *error = nullptr);
+[[nodiscard]] bool loadIntelligenceInvestigation(const QString &workspaceDir, const QString &id,
+                                                 ForensicInvestigation *out, QString *error = nullptr);
+[[nodiscard]] QVector<ForensicInvestigation> listIntelligenceInvestigations(const QString &workspaceDir,
+                                                                            QString *error = nullptr);
+[[nodiscard]] bool linkIntelligenceEvidence(const QString &workspaceDir, const QString &investigationId,
+                                            const QString &cacheKey, const QString &sha256, const QString &label,
+                                            const QString &role, QString *error = nullptr);
+[[nodiscard]] bool unlinkIntelligenceEvidence(const QString &workspaceDir, const QString &investigationId,
+                                              const QString &cacheKey, QString *error = nullptr);
+
+[[nodiscard]] bool saveIntelligenceAnnotation(const QString &workspaceDir, ForensicAnnotation *annotation,
+                                              QString *error = nullptr);
+[[nodiscard]] QVector<ForensicAnnotation> listIntelligenceAnnotations(const QString &workspaceDir,
+                                                                      const QString &investigationId = QString(),
+                                                                      QString *error = nullptr);
+[[nodiscard]] bool removeIntelligenceAnnotation(const QString &workspaceDir, const QString &id,
+                                                QString *error = nullptr);
+
+[[nodiscard]] QVector<ForensicGhidraRun> listIntelligenceGhidraRuns(const QString &workspaceDir,
+                                                                    const QString &imageSha256 = QString(),
+                                                                    const QString &snapshotDigest = QString(),
+                                                                    QString *error = nullptr);
+
+struct ForensicTimelineRunResult {
+    bool ok = false;
+    QString error;
+    ForensicTimelineResult timeline;
+};
+
+[[nodiscard]] ForensicTimelineRunResult buildIntelligenceTimeline(const QString &workspaceDir,
+                                                                  const QString &investigationId,
+                                                                  const ForensicTimelineOptions &options = {},
+                                                                  const CancellationToken &token = {});
+
+struct ForensicSemanticDiffRunResult {
+    bool ok = false;
+    bool cancelled = false;
+    QString error;
+    QString comparisonId;
+    FirmwareAnalysisResult baseline;
+    FirmwareAnalysisResult target;
+    FirmwareComparisonResult comparison;
+    SemanticDiffResult semantic;
+};
+
+[[nodiscard]] ForensicSemanticDiffRunResult compareFirmwareSemanticsIntelligence(
+    const QString &baselineTarget, const QString &targetTarget, const FirmwareIntelligenceServiceOptions &options,
+    const SemanticDiffOptions &semanticOptions = {}, const CancellationToken &token = {}, const ProgressFn &progress = {});
+
+struct ForensicGraphRunResult {
+    bool ok = false;
+    bool cancelled = false;
+    QString error;
+    IntelligenceGraph graph;
+};
+
+[[nodiscard]] ForensicGraphRunResult buildIntelligenceGraphForAnalysis(const QString &workspaceDir,
+                                                                       const QString &target, bool includeAnnotations,
+                                                                       const QString &search, const QString &kind,
+                                                                       bool showInferred, int maxNodes,
+                                                                       const CancellationToken &token = {});
+[[nodiscard]] ForensicGraphRunResult buildIntelligenceGraphForInvestigation(const QString &workspaceDir,
+                                                                            const QString &investigationId,
+                                                                            const QString &sha256, bool includeAnnotations,
+                                                                            const QString &search, const QString &kind,
+                                                                            bool showInferred, int maxNodes,
+                                                                            const CancellationToken &token = {});
+
+struct ForensicReportRunResult {
+    bool ok = false;
+    bool cancelled = false;
+    QString error;
+    QByteArray bytes;
+    QJsonObject summary;
+    QString analyticalDigest;
+};
+
+[[nodiscard]] QByteArray renderIntelligenceGraphJson(const IntelligenceGraph &graph);
+[[nodiscard]] ForensicReportRunResult renderIntelligenceForensicReport(
+    const QString &workspaceDir, const QString &investigationId, const QString &format,
+    const ForensicReportOptions &options = {}, const CancellationToken &token = {});
 
 } // namespace fs

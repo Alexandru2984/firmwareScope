@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end CLI acceptance for FirmwareScope 1.5.0-dev Firmware Intelligence.
+"""End-to-end CLI acceptance for FirmwareScope 1.6.0-dev Firmware Intelligence.
 
 Builds deterministic synthetic original CPIO firmware fixtures (no proprietary/vendor bytes), exercises
 `firmwareScope intel analyze|findings|report|sbom|compare|preview|list|show|rules` through the real CLI,
@@ -16,6 +16,8 @@ import shutil
 import subprocess
 import sys
 import traceback
+import struct
+import uuid
 
 from fs_scratch import ScratchManager, env_keep_temp
 
@@ -104,6 +106,165 @@ def make_cpio(entries):
     append("TRAILER!!!", 0, b"")
     return bytes(out)
 
+
+
+def guid_bytes(canonical):
+    return uuid.UUID(canonical).bytes_le
+
+
+def make_section(stype, payload):
+    total = 4 + len(payload)
+    if total > 0xFFFFFF:
+        hdr = b"\xff\xff\xff" + bytes([stype & 0xFF]) + struct.pack("<I", total)
+    else:
+        hdr = struct.pack("<I", total)[:3] + bytes([stype & 0xFF])
+    out = bytearray(hdr) + payload
+    while len(out) % 4:
+        out.append(0)
+    return bytes(out)
+
+
+def make_ui_section(name):
+    payload = bytearray(4) + name.encode("utf-16le") + b"\0\0"
+    return make_section(0x15, bytes(payload))
+
+
+def patch_ffs_checksums(data):
+    f = bytearray(data)
+    if len(f) < 24:
+        return bytes(f)
+    attrs = f[19]
+    header_size = 32 if (attrs & 0x01) else 24
+    file_size = struct.unpack_from("<Q", f, 24)[0] if (attrs & 0x01) else int.from_bytes(f[20:23], "little")
+    if file_size > len(f) or header_size > len(f):
+        return bytes(f)
+    f[16] = 0
+    f[17] = 0
+    f[23] = 0
+    hsum = sum(f[i] for i in range(header_size) if i not in (16, 17, 23))
+    f[16] = (256 - (hsum & 0xFF)) & 0xFF
+    f[23] = 0x07
+    fsum = 0xAA
+    if attrs & 0x40:
+        dsum = sum(f[header_size:file_size]) & 0xFF
+        fsum = (256 - dsum) & 0xFF
+    f[17] = fsum
+    return bytes(f)
+
+
+def make_ffs_file(guid, ftype, payload):
+    hdr = bytearray(24)
+    hdr[0:16] = guid_bytes(guid)
+    hdr[18] = ftype & 0xFF
+    hdr[19] = 0
+    total = 24 + len(payload)
+    hdr[20:23] = total.to_bytes(3, "little")
+    hdr[23] = 0x07
+    return patch_ffs_checksums(bytes(hdr) + payload)
+
+
+def make_firmware_volume(files, block_size=0x1000, trailing_fs=0x100):
+    fs_guid = guid_bytes("8C8CE578-8A3D-4F1C-9935-896185C32DD3")
+    header_len = 0x38 + 8 + 8
+    cursor = ((header_len + 7) // 8) * 8
+    content = bytearray(cursor)
+    for file in files:
+        copy = bytearray(file)
+        while len(copy) % 8:
+            copy.append(0)
+        content.extend(copy)
+        cursor += len(copy)
+    total = ((cursor + trailing_fs + block_size - 1) // block_size) * block_size
+    if total <= cursor:
+        total = cursor + block_size
+    image = bytearray([0xFF]) * total
+    image[:len(content)] = content
+    image[:header_len] = bytes(header_len)
+    image[0x10:0x20] = fs_guid
+    struct.pack_into("<Q", image, 0x20, total)
+    image[0x28:0x2C] = b"_FVH"
+    struct.pack_into("<I", image, 0x2C, 0x0004FEFF)
+    struct.pack_into("<H", image, 0x30, header_len)
+    struct.pack_into("<H", image, 0x32, 0)
+    struct.pack_into("<H", image, 0x34, 0)
+    image[0x36] = 0
+    image[0x37] = 2
+    struct.pack_into("<I", image, 0x38, total // block_size)
+    struct.pack_into("<I", image, 0x3C, block_size)
+    struct.pack_into("<I", image, 0x40, 0)
+    struct.pack_into("<I", image, 0x44, 0)
+    hsum = sum(struct.unpack_from("<H", image, i)[0] for i in range(0, header_len - 1, 2))
+    checksum = (0x10000 - (hsum & 0xFFFF)) & 0xFFFF
+    struct.pack_into("<H", image, 0x32, checksum)
+    return bytes(image)
+
+
+def make_pe64():
+    pe = bytearray(0x610)
+    pe[0:2] = b"MZ"
+    struct.pack_into("<I", pe, 0x3C, 0x40)
+    pe[0x40:0x44] = b"PE\0\0"
+    coff = 0x44
+    struct.pack_into("<H", pe, coff + 0, 0x8664)
+    struct.pack_into("<H", pe, coff + 2, 2)
+    struct.pack_into("<I", pe, coff + 4, 0x12345678)
+    struct.pack_into("<H", pe, coff + 16, 240)
+    struct.pack_into("<H", pe, coff + 18, 0x0022)
+    opt = 0x58
+    struct.pack_into("<H", pe, opt + 0, 0x20B)
+    pe[opt + 2] = 14
+    pe[opt + 3] = 30
+    struct.pack_into("<I", pe, opt + 4, 0x200)
+    struct.pack_into("<I", pe, opt + 8, 0x200)
+    struct.pack_into("<I", pe, opt + 16, 0x1000)
+    struct.pack_into("<I", pe, opt + 20, 0x1000)
+    struct.pack_into("<Q", pe, opt + 24, 0x180000000)
+    struct.pack_into("<I", pe, opt + 32, 0x1000)
+    struct.pack_into("<I", pe, opt + 36, 0x200)
+    struct.pack_into("<I", pe, opt + 56, 0x3000)
+    struct.pack_into("<I", pe, opt + 60, 0x200)
+    struct.pack_into("<H", pe, opt + 68, 10)
+    struct.pack_into("<H", pe, opt + 70, 0x8160)
+    struct.pack_into("<I", pe, opt + 108, 16)
+    dirs = opt + 112
+    struct.pack_into("<I", pe, dirs + 32, 0x600)
+    struct.pack_into("<I", pe, dirs + 36, 0x10)
+    sec = opt + 240
+    pe[sec:sec + 8] = b".text\0\0\0"
+    struct.pack_into("<I", pe, sec + 8, 0x20)
+    struct.pack_into("<I", pe, sec + 12, 0x1000)
+    struct.pack_into("<I", pe, sec + 16, 0x200)
+    struct.pack_into("<I", pe, sec + 20, 0x200)
+    struct.pack_into("<I", pe, sec + 36, 0x60000020)
+    sec2 = sec + 40
+    pe[sec2:sec2 + 8] = b".rdata\0\0"
+    struct.pack_into("<I", pe, sec2 + 8, 0x200)
+    struct.pack_into("<I", pe, sec2 + 12, 0x2000)
+    struct.pack_into("<I", pe, sec2 + 16, 0x200)
+    struct.pack_into("<I", pe, sec2 + 20, 0x400)
+    struct.pack_into("<I", pe, sec2 + 36, 0x40000040)
+    code = bytes([0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B,
+                  0xD9, 0xE8, 0x00, 0x00, 0x00, 0x00, 0x48, 0x83, 0xC4, 0x20, 0x5F, 0xC3])
+    pe[0x200:0x200 + len(code)] = code
+    pe[0x200 + len(code):0x400] = b"\xCC" * (0x400 - 0x200 - len(code))
+    pe[0x600:0x600 + 16] = b"FSCERTTABLE0001"
+    return bytes(pe)
+
+
+def make_uefi_image(version=b"OpenSSL 1.1.1w", add_module=False):
+    pe = make_pe64()
+    if add_module:
+        pe2 = bytearray(pe)
+        pe2[-1] ^= 0x5A
+        pe = bytes(pe2)
+    depex = b"\x02" + guid_bytes("D2000000-2222-3333-4444-555555555555") + b"\x08"
+    payload1 = make_ui_section("Acceptance DXE Driver") + make_section(0x10, pe) + make_section(0x19, version) + make_section(0x13, depex)
+    files = [make_ffs_file("D1000000-1111-2222-3333-444444444444", 0x07, payload1)]
+    if add_module:
+        pe3 = make_pe64()
+        payload2 = make_ui_section("Acceptance New Driver") + make_section(0x10, pe3)
+        files.append(make_ffs_file("D3000000-3333-4444-5555-666666666666", 0x07, payload2))
+    return make_firmware_volume(files)
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -278,6 +439,163 @@ def main():
         rc, ru, _, _ = run_cli(binary, ["intel", "rules", "--rules", str(rule_path), "--json"])
         assert any(r["ruleId"] == "ACC-001" for r in ru["rules"])
         assert any(r["ruleId"] == "FSI-CRED-001" for r in ru["rules"])
+
+        # ---------------- 1.6.0 UEFI intelligence, semantic differential, graph, forensics & reports ----------------
+        uefi_base = scratch.path("uefi-base.fd")
+        uefi_target = scratch.path("uefi-target.fd")
+        write(uefi_base, make_uefi_image(b"OpenSSL 1.1.1w", False))
+        write(uefi_target, make_uefi_image(b"OpenSSL 1.0.2u", True))
+        rc, ue, _, _ = run_cli(binary, ["intel", "analyze", str(uefi_base), "--workspace", str(ws), "--json"])
+        assert ue["ok"] is True
+        uefi = ue["analysis"]["uefi"]
+        assert uefi["isUefi"] is True and uefi["volumeCount"] >= 1 and uefi["moduleCount"] >= 1
+        assert uefi["peModuleCount"] >= 1 and uefi["depexModuleCount"] >= 1
+        mod = next(m for m in uefi["modules"] if m["guid"].upper() == "D1000000-1111-2222-3333-444444444444")
+        assert mod["role"] == "dxe" and mod["depexPresent"] is True and mod["depexValid"] is True
+        assert any(s["sectionTypeKey"] == "dxe-depex" for s in mod["sections"])
+        assert len(mod["sha256"]) == 64
+        assert any(c["id"] == "openssl" and c["version"] == "1.1.1w" for c in ue["analysis"]["components"])
+        assert any(f["ruleId"] == "FSI-UEFI-001" for f in ue["analysis"]["findings"])
+        assert any("not prove" in lim.lower() for f in ue["analysis"]["findings"] if f["ruleId"] == "FSI-UEFI-001" for lim in f["limitations"])
+        uefi_key = ue["cacheKey"]
+
+        rc, uj, _, _ = run_cli(binary, ["intel", "uefi", uefi_key, "--workspace", str(ws), "--json"])
+        assert uj["ok"] is True and uj["uefi"]["moduleCount"] >= 1
+        assert "FFS module" in uj["summary"]
+
+        # Bounded graph intelligence export (JSON + DOT), filtering and annotation distinction.
+        graph_json_path = scratch.path("intel-graph.json")
+        graph_dot_path = scratch.path("intel-graph.dot")
+        rc, gj, _, _ = run_cli(binary, ["intel", "graph", uefi_key, "--workspace", str(ws), "--max-nodes", "120",
+                                        "--format", "json", "--output", str(graph_json_path), "--json"])
+        assert gj["ok"] is True and gj["nodeCount"] >= 4 and gj["edgeCount"] >= 1
+        gparsed = json.loads(graph_json_path.read_text())
+        assert gparsed["schema"] == "firmwarescope.intelligence.graph.v1"
+        assert any(n["kind"] == "uefi-module" for n in gparsed["nodes"])
+        rc, gd, _, _ = run_cli(binary, ["intel", "graph", uefi_key, "--workspace", str(ws), "--format", "dot",
+                                        "--output", str(graph_dot_path), "--json"])
+        assert gd["ok"] is True and graph_dot_path.read_text().startswith("digraph FirmwareScopeIntelligence")
+        rc, gf, _, _ = run_cli(binary, ["intel", "graph", uefi_key, "--workspace", str(ws), "--kind", "uefi-module", "--json"])
+        assert gf["ok"] is True and all(n["kind"] == "uefi-module" for n in gf["graph"]["nodes"])
+
+        # Optional Ghidra environment diagnostics and unavailable installation are graceful/non-claiming.
+        rc, genv, _, _ = run_cli(binary, ["intel", "ghidra-env", "--json"])
+        assert genv["schema"] == "firmwarescope.cli.intel.ghidra-env.v1" and genv["state"] in ("available", "unavailable", "incompatible")
+        assert "release" not in json.dumps(genv).lower() or genv["environment"]["requiredJavaMajor"] >= 17
+        missing_ghidra = scratch.path("missing-ghidra")
+        rc, gu, gout, gerr = run_cli(binary, ["intel", "ghidra", uefi_key, "--module", mod["id"], "--workspace", str(ws),
+                                              "--ghidra-dir", str(missing_ghidra), "--json"], expect_ok=False, allow_json_fail=True)
+        assert rc != 0
+        gunavail = json.loads(gout.strip()) if gout.strip().startswith("{") else None
+        assert gunavail is not None and gunavail["ok"] is False and gunavail["state"] in ("unavailable", "incompatible")
+        assert gunavail["unavailable"] or gunavail["incompatible"]
+
+        # Semantic differential beyond hashes with conservative security review prompts.
+        rc, sd, _, _ = run_cli(binary, ["intel", "semantic-diff", str(uefi_base), str(uefi_target), "--workspace", str(ws), "--json"])
+        assert sd["ok"] is True and sd["semantic"]["schema"] == "firmwarescope.semantic.intelligence-diff.v1"
+        sem = sd["semantic"]
+        assert sem["summary"]["modulesAdded"] >= 1 and sem["summary"]["modulesModified"] >= 1
+        check_rules = {c["ruleId"] for c in sem["securityChecks"]}
+        assert "FSI-SEM-001" in check_rules and "FSI-SEM-002" in check_rules and "FSI-SEM-004" in check_rules
+        assert any(c["classification"] == "potential_security_regression" for c in sem["componentChanges"])
+        assert all("not prove" in " ".join(c["limitations"]).lower() or "not proof" in " ".join(c["limitations"]).lower() or "not" in " ".join(c["limitations"]).lower() for c in sem["securityChecks"])
+        sd_again_path = scratch.path("semantic-diff.json")
+        rc, sd2, _, _ = run_cli(binary, ["intel", "semantic-diff", str(uefi_base), str(uefi_target), "--workspace", str(ws),
+                                         "--output", str(sd_again_path), "--json"])
+        assert sd2["ok"] is True and sd2["analyticalDigest"] == sd["analyticalDigest"]
+        # Stored comparison carries the same semantic payload and digest.
+        rc, cmp_uefi, _, _ = run_cli(binary, ["intel", "compare", str(uefi_base), str(uefi_target), "--workspace", str(ws), "--json"])
+        assert cmp_uefi["ok"] is True and cmp_uefi["comparison"]["semantic"]["schema"] == "firmwarescope.semantic.intelligence-diff.v1"
+        rc, cmp_show, _, _ = run_cli(binary, ["intel", "show-comparison", cmp_uefi["comparisonId"], "--workspace", str(ws), "--json"])
+        assert cmp_show["comparison"]["semantic"]["summary"]["securityChecks"] >= 3
+
+        # Forensic investigation workspace: immutable evidence, mutable annotations, timeline, reports.
+        rc, invc, _, _ = run_cli(binary, ["intel", "investigation-create", "Acceptance UEFI investigation",
+                                          "--description", "Synthetic acceptance forensic workspace", "--workspace", str(ws), "--json"])
+        inv_id = invc["investigation"]["id"]
+        assert invc["ok"] is True and inv_id.startswith("inv-")
+        rc, linkr, _, _ = run_cli(binary, ["intel", "investigation-link", inv_id, uefi_key, "--label", "Synthetic UEFI evidence",
+                                           "--role", "firmware_evidence", "--workspace", str(ws), "--json"])
+        assert linkr["ok"] is True and len(linkr["investigation"]["evidence"]) == 1
+        rc, badlink, _, _ = run_cli(binary, ["intel", "investigation-link", inv_id, "0" * 64, "--workspace", str(ws), "--json"],
+                                    expect_ok=False, allow_json_fail=True)
+        assert rc != 0
+        rc, anna, _, _ = run_cli(binary, ["intel", "annotation-add", inv_id, "--text", "Analyst observation: review declared Depex dependency provenance.",
+                                          "--classification", "observation", "--target-type", "uefi_module", "--target-id", mod["id"],
+                                          "--tags", "uefi,boot", "--event-time", "2026-01-02T03:04:05Z", "--workspace", str(ws), "--json"])
+        assert anna["ok"] is True and anna["annotation"]["classification"] == "observation"
+        ann_id = anna["annotation"]["id"]
+        rc, annl, _, _ = run_cli(binary, ["intel", "annotation-list", inv_id, "--workspace", str(ws), "--json"])
+        assert annl["count"] == 1
+        rc, tlr, _, _ = run_cli(binary, ["intel", "timeline", inv_id, "--workspace", str(ws), "--json"])
+        assert tlr["ok"] is True
+        assert len(tlr["analystEvents"]) == 1 and tlr["analystEvents"][0]["timestampSource"] == "analyst_supplied"
+        assert any(e["timestampSource"] == "pe_coff_timestamp" for e in tlr["metadataEvents"])
+        assert all(e["origin"] == "immutable_scan_metadata" for e in tlr["metadataEvents"])
+        assert tlr["limitations"]
+
+        forensic_json = scratch.path("forensic-report.json")
+        forensic_html = scratch.path("forensic-report.html")
+        forensic_json2 = scratch.path("forensic-report-2.json")
+        rc, fr, _, _ = run_cli(binary, ["intel", "forensic-report", inv_id, "--workspace", str(ws), "--format", "json",
+                                        "--output", str(forensic_json), "--json"])
+        assert fr["ok"] is True and fr["analyticalDigest"]
+        rc, fr2, _, _ = run_cli(binary, ["intel", "forensic-report", inv_id, "--workspace", str(ws), "--format", "json",
+                                         "--output", str(forensic_json2), "--json"])
+        rc, frh, _, _ = run_cli(binary, ["intel", "forensic-report", inv_id, "--workspace", str(ws), "--format", "html",
+                                         "--output", str(forensic_html), "--json"])
+        assert frh["ok"] is True and "Dispatcher" not in frh.get("format", "")
+        fro = json.loads(forensic_json.read_text())
+        fro2 = json.loads(forensic_json2.read_text())
+        assert fro["schema"] == "firmwarescope.forensics.report.v1"
+        assert fro["analyticalDigest"] == fro2["analyticalDigest"] == fr["analyticalDigest"]
+        assert fro["analytical"] == fro2["analytical"]
+        assert "annotations" not in fro["analytical"]
+        assert len(fro["mutableAnnotations"]["annotations"]) == 1
+        assert fro["analytical"]["derivedIntelligence"]["graphs"]
+        assert fro["analytical"]["derivedIntelligence"]["semanticDiffs"]
+        assert fro["analytical"]["derivedIntelligence"]["ghidraRuns"]
+        html_forensic = forensic_html.read_text()
+        assert "<html" in html_forensic and "<script" not in html_forensic.lower()
+        assert "Analyst annotations" in html_forensic and "Acceptance DXE Driver" in html_forensic
+        # No-clobber on forensic report output.
+        before_forensic = forensic_json.read_bytes()
+        rc, _, _, _ = run_cli(binary, ["intel", "forensic-report", inv_id, "--workspace", str(ws), "--format", "json",
+                                       "--output", str(forensic_json), "--json"], expect_ok=False, allow_json_fail=True)
+        assert rc != 0 and forensic_json.read_bytes() == before_forensic
+
+        # Graph scoped to investigation evidence/annotations marks analyst nodes as non-confirmed.
+        rc, ginv, _, _ = run_cli(binary, ["intel", "graph", uefi_key, "--workspace", str(ws), "--investigation", inv_id,
+                                          "--include-annotations", "--max-nodes", "160", "--json"])
+        assert ginv["ok"] is True
+        gnodes = ginv["graph"]["nodes"]
+        assert any(n["kind"] == "annotation" and n["confirmed"] is False for n in gnodes)
+        assert any(n["kind"] == "uefi-module" for n in gnodes)
+
+        rc, annr, _, _ = run_cli(binary, ["intel", "annotation-remove", ann_id, "--workspace", str(ws), "--json"])
+        assert annr["ok"] is True
+        rc, annl2, _, _ = run_cli(binary, ["intel", "annotation-list", inv_id, "--workspace", str(ws), "--json"])
+        assert annl2["count"] == 0
+        rc, unlinkr, _, _ = run_cli(binary, ["intel", "investigation-unlink", inv_id, uefi_key, "--workspace", str(ws), "--json"])
+        assert unlinkr["ok"] is True and len(unlinkr["investigation"]["evidence"]) == 0
+        rc, rules16, _, _ = run_cli(binary, ["intel", "rules", "--json"])
+        rule_ids = {r["ruleId"] for r in rules16["rules"]}
+        assert {"FSI-UEFI-001", "FSI-SEM-001", "FSI-SEM-002", "FSI-SEM-003", "FSI-SEM-004", "FSI-SEM-005", "FSI-SEM-006", "FSI-SEM-007"}.issubset(rule_ids)
+
+        evidence["steps"]["uefi"] = {"cacheKey": uefi_key, "modules": uefi["moduleCount"], "volumes": uefi["volumeCount"],
+                                     "peModules": uefi["peModuleCount"], "depexModules": uefi["depexModuleCount"],
+                                     "summary": uj["summary"]}
+        evidence["steps"]["semanticDiff"] = {"digest": sd["analyticalDigest"], "summary": sem["summary"],
+                                             "securityCheckRules": sorted(check_rules)}
+        evidence["steps"]["graph"] = {"nodes": gj["nodeCount"], "edges": gj["edgeCount"], "digest": gj["analyticalDigest"],
+                                      "investigationAnnotationNodes": sum(1 for n in gnodes if n["kind"] == "annotation")}
+        evidence["steps"]["forensics"] = {"investigationId": inv_id, "analyticalDigest": fro["analyticalDigest"],
+                                          "timelineMetadataEvents": len(fro["analytical"]["timeline"]),
+                                          "mutableAnnotations": len(fro["mutableAnnotations"]["annotations"]),
+                                          "forensicJsonBytes": forensic_json.stat().st_size,
+                                          "forensicHtmlBytes": forensic_html.stat().st_size}
+        evidence["steps"]["ghidraEnvironment"] = {"state": genv["state"], "compatible": genv["environment"]["compatible"],
+                                                  "missingInstallState": gunavail["state"]}
 
         # Unsupported input is reported gracefully; output limits/failed config are explicit errors.
         zip_path = scratch.path("looks-like.zip")

@@ -200,6 +200,10 @@ Item {
                     TabButton { objectName: "intelTabFindings"; text: qsTr("Security Findings"); font.family: app.theme.uiFont; font.pixelSize: 9 }
                     TabButton { objectName: "intelTabComparison"; text: qsTr("Firmware Comparison"); font.family: app.theme.uiFont; font.pixelSize: 9 }
                     TabButton { objectName: "intelTabJobs"; text: qsTr("Analysis Jobs & Reports"); font.family: app.theme.uiFont; font.pixelSize: 9 }
+                    TabButton { objectName: "intelTabUefi"; text: qsTr("UEFI Modules"); font.family: app.theme.uiFont; font.pixelSize: 9 }
+                    TabButton { objectName: "intelTabGhidra"; text: qsTr("Ghidra RE"); font.family: app.theme.uiFont; font.pixelSize: 9 }
+                    TabButton { objectName: "intelTabForensics"; text: qsTr("Forensics"); font.family: app.theme.uiFont; font.pixelSize: 9 }
+                    TabButton { objectName: "intelTabGraph"; text: qsTr("Relationship Graph"); font.family: app.theme.uiFont; font.pixelSize: 9 }
                 }
 
                 StackLayout {
@@ -509,6 +513,44 @@ Item {
                                                 }
                                             } }
                                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
+                                            Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
+                                            Text { text: qsTr("SEMANTIC DIFFERENTIAL INTELLIGENCE (UEFI / BOOT / METADATA / CONSERVATIVE CHECKS)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                            Text { Layout.fillWidth: true; visible: Object.keys(page.comparison.semantic || {}).length === 0; text: qsTr("No semantic differential payload is attached to this comparison."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                            ColumnLayout {
+                                                id: semCol
+                                                Layout.fillWidth: true; spacing: 3; visible: Object.keys(page.comparison.semantic || {}).length > 0
+                                                property var sem: page.comparison.semantic || ({})
+                                                property var semSummary: semCol.sem.summary || ({})
+                                                Text { Layout.fillWidth: true; text: qsTr("Modules +%1 -%2 ~%3 · volumes changed %4 · boot stages %5 · dependencies %6 · executables %7 · configs %8 · certificates %9 · components %10 · findings introduced %11 resolved %12 · review checks %13 · uncertain %14%15").arg((semCol.semSummary.modulesAdded || 0)).arg((semCol.semSummary.modulesRemoved || 0)).arg((semCol.semSummary.modulesModified || 0)).arg((semCol.semSummary.volumesChanged || 0)).arg((semCol.semSummary.bootStageChanges || 0)).arg((semCol.semSummary.dependencyChanges || 0)).arg((semCol.semSummary.executableChanges || 0)).arg((semCol.semSummary.configChanges || 0)).arg((semCol.semSummary.certificateChanges || 0)).arg((semCol.semSummary.componentChanges || 0)).arg((semCol.semSummary.findingsIntroduced || 0)).arg((semCol.semSummary.findingsResolved || 0)).arg((semCol.semSummary.securityChecks || 0)).arg((semCol.semSummary.uncertainMatches || 0)).arg(semCol.sem.truncated ? qsTr(" · truncated at configured bounds") : ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                                Text { Layout.fillWidth: true; text: qsTr("Classifications distinguish structural changes, conservative potential security regression review prompts and uncertain heuristic matches. They are not proof of vulnerability, compromise, maliciousness, security regression or equivalence; missing findings/differences do not establish security."); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                                Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
+                                                Text { text: qsTr("CONSERVATIVE SECURITY REVIEW CHECKS (%1)").arg((semCol.sem.securityChecks || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                                Repeater {
+                                                    model: semCol.sem.securityChecks || []
+                                                    Rectangle { Layout.fillWidth: true; implicitHeight: semChk.implicitHeight + 10; radius: 3; color: app.theme.surface; border.width: 1; border.color: app.theme.border
+                                                        ColumnLayout { id: semChk; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 5; spacing: 2
+                                                            Text { Layout.fillWidth: true; text: (modelData.ruleId || "") + " · " + (modelData.severity || "") + " · " + (modelData.confidence || "") + " · " + (modelData.title || ""); color: page.severityColor(modelData.severity || "low"); font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                                            Text { Layout.fillWidth: true; text: (modelData.explanation || "") + (modelData.affectedPath ? " — " + modelData.affectedPath : "") + (modelData.affectedModuleId ? " [" + modelData.affectedModuleId + "]" : ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                                            Text { Layout.fillWidth: true; text: qsTr("Review guidance: %1").arg(modelData.recommendation || ""); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                                            Text { Layout.fillWidth: true; text: qsTr("Limitations: %1").arg((modelData.limitations || []).join(" ")); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                                        }
+                                                    }
+                                                }
+                                                Text { text: qsTr("UEFI MODULE SEMANTIC CHANGES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                                Repeater { model: (semCol.sem.moduleChanges || []).slice(0, 80); Text { Layout.fillWidth: true; text: (modelData.change || "") + " · " + (modelData.name || "") + " · " + (modelData.guid || "") + " · role " + (modelData.role || "") + " · " + (modelData.classification || "") + " (" + (modelData.confidence || "") + ") · " + ((modelData.details || []).join("; ")); color: modelData.classification === "potential_security_regression" ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Text { text: qsTr("BOOT-STAGE, DEPENDENCY, VOLUME & EXECUTABLE CHANGES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                                Repeater { model: semCol.sem.bootStageChanges || []; Text { Layout.fillWidth: true; text: "boot stage " + (modelData.key || "") + " " + (modelData.change || "") + " · added [" + ((modelData.addedModuleIds || []).join(", ")) + "] removed [" + ((modelData.removedModuleIds || []).join(", ")) + "] · " + (modelData.classification || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Repeater { model: (semCol.sem.volumeChanges || []).slice(0, 40); Text { Layout.fillWidth: true; text: "volume " + (modelData.change || "") + " · " + (modelData.name || "") + " · " + (modelData.guid || "") + " · " + ((modelData.details || []).join("; ")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Repeater { model: (semCol.sem.dependencyChanges || []).slice(0, 80); Text { Layout.fillWidth: true; text: "dependency " + (modelData.change || "") + " · " + (modelData.kind || "") + " · " + (modelData.fromModuleId || "") + " -> " + (modelData.toModuleId || modelData.targetGuid || "") + " · " + (modelData.limitation || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Repeater { model: (semCol.sem.executableChanges || []).slice(0, 80); Text { Layout.fillWidth: true; text: "executable " + (modelData.change || "") + " · " + (modelData.path || "") + " · " + (modelData.classification || "") + " · hardening removed [" + ((modelData.hardeningRemoved || []).join(", ")) + "] · " + ((modelData.metadataChanges || []).join("; ")); color: modelData.classification === "potential_security_regression" ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Text { text: qsTr("COMPONENT, CONFIG, CERTIFICATE, FINDING & UNCERTAIN MATCHES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                                Repeater { model: semCol.sem.componentChanges || []; Text { Layout.fillWidth: true; text: "component " + (modelData.change || "") + " · " + (modelData.name || modelData.componentId || "") + " · " + (modelData.oldVersion || "unknown") + " -> " + (modelData.newVersion || "unknown") + " · " + (modelData.classification || "") + " · " + ((modelData.details || []).join("; ")); color: modelData.classification === "potential_security_regression" ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Repeater { model: semCol.sem.configChanges || []; Text { Layout.fillWidth: true; text: "config " + (modelData.change || "") + " · " + (modelData.path || "") + (modelData.bootRelated ? " [boot/security-relevant path heuristic]" : "") + (modelData.bootRelated ? " · " + (modelData.classification || "") : "") + " · " + (modelData.summary || ""); color: modelData.bootRelated ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Repeater { model: semCol.sem.certificateChanges || []; Text { Layout.fillWidth: true; text: "certificate " + (modelData.change || "") + " · " + (modelData.path || "") + " · " + (modelData.oldSubject || "") + " -> " + (modelData.newSubject || "") + " · " + ((modelData.details || []).join("; ")) + " [trust/signature not verified]"; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Repeater { model: semCol.sem.findingChanges || []; Text { Layout.fillWidth: true; text: "finding " + (modelData.change || "") + " · " + (modelData.ruleId || "") + " · " + (modelData.severity || "") + " · " + (modelData.title || "") + " — " + (modelData.path || "") + " · " + (modelData.classification || ""); color: modelData.classification === "potential_security_regression" ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Repeater { model: semCol.sem.uncertainMatches || []; Text { Layout.fillWidth: true; text: "uncertain match (" + (modelData.kind || "") + ", " + (modelData.confidence || "") + "): " + (modelData.description || "") + " — " + ((modelData.limitations || []).join(" ")); color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                                Repeater { model: semCol.sem.limitations || []; Text { Layout.fillWidth: true; text: "• " + modelData; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                                            }
                                             Text { text: qsTr("FILESYSTEM CHANGES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                                             Repeater { model: (page.comparison.files || []).slice(0, 200); Text { Layout.fillWidth: true; text: (modelData.change || "") + " · " + (modelData.path || "") + " · " + (modelData.category || "") + " · " + (modelData.summary || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
                                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
@@ -583,6 +625,16 @@ Item {
                             }
                         }
                     }
+                    IntelligenceUefiTab {
+                        onGhidraRequested: function(moduleId) {
+                            app.intelRunGhidra(moduleId)
+                            intelTabs.currentIndex = 6
+                        }
+                    }
+                    IntelligenceGhidraTab { objectName: "intelGhidraTabItem" }
+                    IntelligenceForensicsTab { objectName: "intelForensicsTabItem" }
+                    IntelligenceGraphTab { objectName: "intelGraphTabItem" }
+
                 }
             }
         }

@@ -364,3 +364,21 @@ Single-run wall-clock/RSS measurements with `/usr/bin/time -f '%e s %M KB'` on s
   analysis snapshots/cache live in `<workspace>/.firmwareScope/intelligence.sqlite` (metadata/
   analytical JSON only, no raw firmware bytes); content-addressed keys include input/tool/parser/
   rule/config/dataset hashes and entries are digest-verified on load.
+
+
+## 1.6.0-dev intelligence UEFI/forensics/graph resource notes
+
+- UEFI intelligence bounds module/section hashing (default 8 MiB/module, 64 MiB total; 2 MiB/
+  128 KiB per/total section hashes), Depex reads 64 KiB, module/section/node counts inherit the
+  bounded parser/snapshot budgets and report truncation/warnings; payload selection for optional
+  Ghidra is capped (default 64 MiB) and requires hash/size verification.
+- Graph intelligence defaults to 420 nodes / 1,400 edges / 5 sections per module / 2 evidence refs
+  per finding / 120 components / 160 findings / 160 annotations / 64 certificates / 40 vendor
+  structures (CLI max 2000 nodes; hard clamps 8–4000 nodes / 8–8000 edges) and reports truncation.
+- Semantic differential caps changes/categories (default 2,000), review checks (500) and uncertain
+  matches (200) with deterministic ordering; forensic report HTML caps rows (default 1,500) and
+  Ghidra result summaries cap functions/symbols/sections/pseudocode per configured/derived defaults.
+- Ghidra analysis is isolated/application-owned with per-run timeouts/cancellation, payload/export
+  64 MiB bounds, bounded batch/cache, and removes host project paths/volatile timing from analytical
+  report provenance. No throughput or leak-proof claim is made from these bounds alone; local
+  measurements/evidence are recorded in `docs/qualification-1.6.0-dev.md` and `.artifacts/1.6.0-dev/`.

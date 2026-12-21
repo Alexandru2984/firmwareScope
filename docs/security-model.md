@@ -239,3 +239,30 @@ verification (PID + start ticks + boot ID), not PID existence alone, and reports
 - Previews re-open the source image, require matching SHA-256 and embed node-analysis cleanliness,
   and return bounded in-memory text/hex output only; changed content is refused. Virtual/QEMU
   evidence remains a separate explicit workflow; imported untrusted firmware is not booted.
+
+
+## 1.6.0-dev UEFI, Ghidra, forensics, semantic and graph boundaries
+
+- UEFI intelligence is read-only structural parsing over the existing bounded FirmwareImage tree;
+  no module is executed/emulated/flashed, Depex expressions are never evaluated as code and
+  declared boot-stage roles/provenance/signature metadata do not verify runtime loading, dispatch,
+  Secure Boot, signature validity or trust.
+- Optional Ghidra runs only over a fresh SHA-256/size-reverified source whose bytes match the stored
+  snapshot; it extracts a bounded PE32/PE32+ payload into application-owned isolated project/cache
+  dirs and invokes the existing shell-free packaged headless adapter with timeouts/cancellation.
+  TE/unsupported formats and missing/incompatible installations are explicit non-results; inferred
+  names and decompiled pseudocode are tool interpretations, excluding host paths/volatile timing
+  from report analytical content.
+- Forensic evidence links require an existing verified stored snapshot matching SHA-256/digest.
+  Mutable analyst annotations are validated/bounded and excluded from analytical digests;
+  timelines use only present parsed metadata or explicit analyst dates (no invented timestamps);
+  certificate metadata never establishes trust. Report HTML escapes all untrusted content and uses
+  no scripts/external resources.
+- Graph/semantic builders enforce explicit node/edge/change/report caps and truncation warnings;
+  all workers are cancellation-aware and clean owned temporary directories. Semantic review checks,
+  component version ordering, path-keyword boot-config heuristics and same-path/identity uncertain
+  matches are conservative prompts, not proof of vulnerability, compromise, maliciousness, fix or
+  equivalence. SQLite schema v2 migration is transactional/additive; unknown/newer schemas refused.
+- No shell execution of imported content, network/non-loopback AI, privilege escalation, package
+  installation, raw-device/`/dev/mem` access, SPI/flashing or physical firmware modification was
+  added. Existing 1.5 boundaries remain in force.

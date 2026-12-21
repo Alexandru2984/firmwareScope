@@ -123,32 +123,6 @@ bool nodeLooksLikeUefi(const FormatDetection &det)
     return det.isUefiContainer() || det.kind == FormatKind::Capsule || det.kind == FormatKind::FmpCapsule;
 }
 
-QString uefiSegmentFor(const FirmwareNode *node)
-{
-    if (!node)
-        return QStringLiteral("root");
-    QString label = node->name.trimmed();
-    if (label.isEmpty() && node->guid)
-        label = QString::fromStdString(node->guid->toString());
-    if (label.isEmpty())
-        label = nodeTypeLabel(node->type);
-    label = label.left(120);
-    return label;
-}
-
-QString uefiNodePath(const FirmwareNode *node, const QString &parentPath)
-{
-    if (!node)
-        return QStringLiteral("/uefi");
-    const QString seg = normalizeFirmwarePath(uefiSegmentFor(node)).mid(1);
-    const QString cleanSeg = seg.isEmpty() ? QStringLiteral("node") : seg;
-    if (node->type == NodeType::Image)
-        return QStringLiteral("/uefi");
-    if (parentPath.isEmpty() || parentPath == QStringLiteral("/uefi"))
-        return normalizeFirmwarePath(QStringLiteral("/uefi/") + cleanSeg);
-    return normalizeFirmwarePath(parentPath + QLatin1Char('/') + cleanSeg);
-}
-
 ComponentInventoryResult mergeComponentInventories(const ComponentInventoryResult &a, const ComponentInventoryResult &b)
 {
     ComponentInventoryResult out = a;
@@ -539,6 +513,7 @@ FirmwareIngestionResult ingestFirmwareSource(const std::shared_ptr<const ByteSou
             a.mode = n.mode;
             a.uid = n.uid;
             a.gid = n.gid;
+            a.mtime = n.mtime;
             a.sha256 = n.sha256;
             a.warnings = n.warnings.mid(0, 32);
             // Keep only bounded scalar/short attributes to prevent snapshot bloat.
@@ -703,7 +678,7 @@ FirmwareIngestionResult ingestFirmwareSource(const std::shared_ptr<const ByteSou
                 const FirmwareNode *node = item.node;
                 if (!node)
                     continue;
-                const QString nodePath = uefiNodePath(node, item.parentPath);
+                const QString nodePath = uefiTreeNodePath(node, item.parentPath);
                 const int localIndex = static_cast<int>(snap.artifacts.size());
                 FirmwareArtifactNode a;
                 a.index = localIndex;
@@ -713,7 +688,7 @@ FirmwareIngestionResult ingestFirmwareSource(const std::shared_ptr<const ByteSou
                     ++a.depth;
                 a.id = QStringLiteral("uefi:%1").arg(firmwareNodeStableKey(node, item.parentPath).left(24));
                 a.kind = QStringLiteral("uefi_") + QString::fromLatin1(nodeTypeKey(node->type));
-                a.name = uefiSegmentFor(node);
+                a.name = uefiTreeNodeSegment(node);
                 a.path = nodePath;
                 a.formatId = node->type == NodeType::File ? QStringLiteral("uefi.file.%1").arg(fileTypeKey(static_cast<uint8_t>(node->fileType)))
                                                           : (node->type == NodeType::Section ? QStringLiteral("uefi.section.%1").arg(sectionTypeKey(static_cast<uint8_t>(node->sectionType)))
@@ -1007,8 +982,26 @@ FirmwareIngestionResult ingestFirmwareSource(const std::shared_ptr<const ByteSou
             if (e.category == QStringLiteral("startup_service") && snap.startupServices.size() < 2000)
                 snap.startupServices.append(e.path);
         }
+        UefiIntelligence uefiIntelligence;
+        bool uefiStructured = false;
+        if (firmwareImage) {
+            token.throwIfCancelled();
+            UefiIntelligenceOptions uopts;
+            uefiIntelligence = analyzeUefiIntelligence(*firmwareImage, snap.binaries, out.componentInventory.components, uopts, token,
+                                                       stageProgress(82, 86));
+            uefiIntelligence.imageSha256 = snap.sha256;
+            uefiIntelligence.imageSize = snap.imageSize;
+            uefiStructured = uefiIntelligence.isUefi || !uefiIntelligence.error.isEmpty();
+            for (const QString &w : uefiIntelligence.warnings)
+                appendWarningLimited(snap.warnings, w);
+            for (const QString &l : uefiIntelligence.limitations)
+                appendWarningLimited(snap.limitations, l);
+            if (uefiIntelligence.truncated)
+                out.partial = true;
+            snap.uefi = uefiIntelligence.toJson();
+        }
         if (progress)
-            progress(82, 100);
+            progress(86, 100);
 
         // Security analysis over all collected evidence.
         SecurityAuditInput sinput;
@@ -1020,9 +1013,11 @@ FirmwareIngestionResult ingestFirmwareSource(const std::shared_ptr<const ByteSou
         sinput.binaries = &snap.binaries;
         sinput.certificates = &snap.certificates;
         sinput.inventory = &snap.inventory;
+        if (uefiStructured)
+            sinput.uefi = &uefiIntelligence;
         out.security = runFirmwareSecurityAudit(sinput, securityOptions, customRulePack, token, [&](uint64_t done, uint64_t total) {
             if (progress && total > 0)
-                progress(static_cast<uint64_t>(std::clamp(82 + static_cast<int>((done * 16) / total), 0, 100)), 100);
+                progress(static_cast<uint64_t>(std::clamp(86 + static_cast<int>((done * 12) / total), 0, 100)), 100);
         });
         if (!out.security.ok) {
             out.error = out.security.error.isEmpty() ? trIntelIng("Security rule evaluation failed.") : out.security.error;

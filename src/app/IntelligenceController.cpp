@@ -2,6 +2,10 @@
 
 #include "core/Version.h"
 #include "intelligence/FirmwareIntelligenceService.h"
+#include "intelligence/FirmwareForensics.h"
+#include "intelligence/FirmwareSemanticDiff.h"
+#include "intelligence/GhidraIntelligence.h"
+#include "intelligence/IntelligenceGraph.h"
 #include "intelligence/IntelligenceReport.h"
 #include "intelligence/IntelligenceStore.h"
 #include "reporting/Reporting.h"
@@ -79,6 +83,18 @@ void AppController::setIntelWorkspace(const QString &dir)
     intelSelected_ = {};
     intelComparison_ = {};
     intelPreview_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("idle")}};
+    cancelJobsByTag(QStringLiteral("intelligence-ghidra"));
+    cancelJobsByTag(QStringLiteral("intelligence-graph"));
+    cancelJobsByTag(QStringLiteral("intelligence-forensics"));
+    intelGhidraInfo_ = {};
+    intelGhidraRuns_ = {};
+    intelInvestigations_ = {};
+    intelInvestigation_ = {};
+    intelAnnotations_ = {};
+    intelTimeline_ = {};
+    intelGraph_ = {};
+    intelGraphSelection_ = {};
+    intelForensicsReport_ = {};
     intelSelectedResult_ = FirmwareAnalysisResult{};
     intelHasSelected_ = false;
     intelInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("idle")},
@@ -89,6 +105,9 @@ void AppController::setIntelWorkspace(const QString &dir)
     emit intelSelectedChanged();
     emit intelComparisonChanged();
     emit intelPreviewChanged();
+    emit intelGhidraChanged();
+    emit intelForensicsChanged();
+    emit intelGraphChanged();
     emit intelChanged();
 }
 
@@ -106,6 +125,7 @@ void AppController::intelRefreshHistory()
         comparisons.append(o.toVariantMap());
     intelComparisons_ = comparisons;
     emit intelHistoryChanged();
+    intelRefreshForensics();
 }
 
 void AppController::intelAnalyze(const QString &path)
@@ -197,6 +217,9 @@ void AppController::intelCancel()
 {
     cancelJobsByTag(QStringLiteral("intelligence"));
     cancelJobsByTag(QStringLiteral("intelligence-preview"));
+    cancelJobsByTag(QStringLiteral("intelligence-ghidra"));
+    cancelJobsByTag(QStringLiteral("intelligence-graph"));
+    cancelJobsByTag(QStringLiteral("intelligence-forensics"));
     if (intelInfo_.value(QStringLiteral("state")).toString() == QStringLiteral("running")) {
         intelInfo_.insert(QStringLiteral("message"), trAppI("Cancellation requested; active parsers check the token and clean owned temporary files before returning."));
         emit intelChanged();
@@ -521,6 +544,452 @@ QVariantList AppController::intelFilterFindings(const QString &severity, const Q
         out.append(f.toJson().toVariantMap());
     }
     return out;
+}
+
+void AppController::intelRefreshForensics()
+{
+    const QString ws = intelWorkspace_;
+    QString err;
+    QVariantList invs;
+    const QVector<ForensicInvestigation> list = listIntelligenceInvestigations(ws, &err);
+    for (const ForensicInvestigation &i : list)
+        invs.append(i.toJson().toVariantMap());
+    intelInvestigations_ = invs;
+    QVariantList runs;
+    const QVector<ForensicGhidraRun> storedRuns = listIntelligenceGhidraRuns(ws, QString(), QString(), &err);
+    for (const ForensicGhidraRun &r : storedRuns) {
+        QVariantMap m = r.toJson().toVariantMap();
+        m.remove(QStringLiteral("projectDir"));
+        m.remove(QStringLiteral("projectName"));
+        m.remove(QStringLiteral("durationMs"));
+        runs.append(m);
+    }
+    intelGhidraRuns_ = runs;
+    emit intelForensicsChanged();
+    emit intelGhidraChanged();
+}
+
+void AppController::intelCreateInvestigation(const QString &title, const QString &description)
+{
+    const QString t = title.trimmed();
+    if (t.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppI("Enter an investigation title before creating a forensic workspace."));
+        return;
+    }
+    ForensicInvestigation inv;
+    inv.title = t.left(240);
+    inv.description = description.left(8192);
+    QString err;
+    if (!saveIntelligenceInvestigation(intelWorkspace_, &inv, &err)) {
+        showMessage(QStringLiteral("error"), trAppI("Could not create investigation: %1").arg(err.left(300)));
+        return;
+    }
+    intelForensicsReport_ = {};
+    intelRefreshForensics();
+    intelSelectInvestigation(inv.id);
+    showMessage(QStringLiteral("success"), trAppI("Created forensic investigation '%1'.").arg(inv.title.left(120)));
+}
+
+void AppController::intelSelectInvestigation(const QString &id)
+{
+    const QString invId = id.trimmed();
+    if (invId.isEmpty()) {
+        intelInvestigation_ = {};
+        intelAnnotations_ = {};
+        intelTimeline_ = {};
+        emit intelForensicsChanged();
+        return;
+    }
+    ForensicInvestigation inv;
+    QString err;
+    if (!loadIntelligenceInvestigation(intelWorkspace_, invId, &inv, &err)) {
+        showMessage(QStringLiteral("warning"), trAppI("Could not load investigation: %1").arg(err.left(300)));
+        return;
+    }
+    intelInvestigation_ = inv.toJson().toVariantMap();
+    QVariantList anns;
+    const QVector<ForensicAnnotation> listAnns = listIntelligenceAnnotations(intelWorkspace_, invId, &err);
+    for (const ForensicAnnotation &a : listAnns)
+        anns.append(a.toJson().toVariantMap());
+    intelAnnotations_ = anns;
+    const ForensicTimelineRunResult tl = buildIntelligenceTimeline(intelWorkspace_, invId, ForensicTimelineOptions{}, CancellationToken{});
+    intelTimeline_ = tl.ok ? tl.timeline.toJson().toVariantMap() : QVariantMap{{QStringLiteral("ok"), false}, {QStringLiteral("warnings"), QStringList{tl.error}}};
+    emit intelForensicsChanged();
+}
+
+void AppController::intelLinkSelectedEvidence()
+{
+    if (!intelHasSelected_) {
+        showMessage(QStringLiteral("warning"), trAppI("Select or run an intelligence analysis before linking immutable evidence."));
+        return;
+    }
+    const QString invId = intelInvestigation_.value(QStringLiteral("id")).toString();
+    if (invId.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppI("Select or create a forensic investigation before linking evidence."));
+        return;
+    }
+    QString err;
+    if (!linkIntelligenceEvidence(intelWorkspace_, invId, intelSelectedResult_.cacheKey, intelSelectedResult_.snapshot.sha256,
+                                  intelSelectedResult_.snapshot.imageName, QStringLiteral("firmware_evidence"), &err)) {
+        showMessage(QStringLiteral("error"), trAppI("Could not link immutable evidence: %1").arg(err.left(300)));
+        return;
+    }
+    intelSelectInvestigation(invId);
+    intelRefreshForensics();
+    showMessage(QStringLiteral("success"), trAppI("Linked verified immutable analysis snapshot %1 to the investigation.").arg(intelSelectedResult_.cacheKey.left(16)));
+}
+
+void AppController::intelUnlinkEvidence(const QString &cacheKey)
+{
+    const QString invId = intelInvestigation_.value(QStringLiteral("id")).toString();
+    if (invId.isEmpty() || cacheKey.trimmed().isEmpty())
+        return;
+    QString err;
+    if (!unlinkIntelligenceEvidence(intelWorkspace_, invId, cacheKey.trimmed(), &err)) {
+        showMessage(QStringLiteral("warning"), trAppI("Could not unlink evidence: %1").arg(err.left(300)));
+        return;
+    }
+    intelSelectInvestigation(invId);
+    intelRefreshForensics();
+}
+
+void AppController::intelAddAnnotation(const QString &text, const QString &classification, const QString &targetType,
+                                       const QString &targetId, const QString &targetPath, const QString &tagsCsv,
+                                       const QString &eventTime)
+{
+    const QString invId = intelInvestigation_.value(QStringLiteral("id")).toString();
+    if (invId.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppI("Select or create a forensic investigation before adding analyst annotations."));
+        return;
+    }
+    if (text.trimmed().isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppI("Enter annotation text (mutable analyst interpretation) before saving."));
+        return;
+    }
+    ForensicAnnotation a;
+    a.investigationId = invId;
+    a.text = text;
+    a.classification = classification.trimmed().isEmpty() ? QStringLiteral("note") : classification.trimmed().toLower();
+    a.targetType = targetType.trimmed().isEmpty() ? QStringLiteral("investigation") : targetType.trimmed();
+    a.targetId = targetId.trimmed();
+    if (a.targetId.isEmpty() && a.targetType == QStringLiteral("investigation"))
+        a.targetId = invId;
+    a.targetPath = targetPath;
+    a.author = QStringLiteral("analyst");
+    a.eventTimestamp = eventTime.trimmed();
+    for (const QString &tag : tagsCsv.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        const QString t = tag.trimmed().left(64);
+        if (!t.isEmpty() && a.tags.size() < 32 && !a.tags.contains(t))
+            a.tags.append(t);
+    }
+    QString err;
+    if (!saveIntelligenceAnnotation(intelWorkspace_, &a, &err)) {
+        showMessage(QStringLiteral("warning"), trAppI("Annotation was not saved: %1").arg(err.left(300)));
+        return;
+    }
+    intelSelectInvestigation(invId);
+    intelRefreshForensics();
+    intelForensicsReport_ = {};
+    showMessage(QStringLiteral("success"), trAppI("Saved mutable analyst annotation %1.").arg(a.id.left(48)));
+}
+
+void AppController::intelRemoveAnnotation(const QString &id)
+{
+    QString err;
+    if (!removeIntelligenceAnnotation(intelWorkspace_, id.trimmed(), &err)) {
+        showMessage(QStringLiteral("warning"), trAppI("Could not remove annotation: %1").arg(err.left(300)));
+        return;
+    }
+    const QString invId = intelInvestigation_.value(QStringLiteral("id")).toString();
+    if (!invId.isEmpty())
+        intelSelectInvestigation(invId);
+    intelForensicsReport_ = {};
+    showMessage(QStringLiteral("success"), trAppI("Removed mutable analyst annotation."));
+}
+
+void AppController::intelCheckGhidraEnvironment()
+{
+    const GhidraIntelligenceEnvironment env = checkGhidraIntelligenceEnvironment(ghidraInstallDir_);
+    intelGhidraInfo_ = QVariantMap{{QStringLiteral("state"), env.state},
+                                   {QStringLiteral("ok"), env.valid},
+                                   {QStringLiteral("message"), env.valid ? trAppI("Ghidra %1 with Java %2 is available for optional isolated headless analysis.").arg(env.ghidraVersion, env.javaVersion)
+                                                                         : trAppI("Ghidra integration is optional and currently %1: %2").arg(env.state, env.error)},
+                                   {QStringLiteral("environment"), env.toJson().toVariantMap()}};
+    emit intelGhidraChanged();
+    showMessage(env.valid ? QStringLiteral("success") : QStringLiteral("warning"), intelGhidraInfo_.value(QStringLiteral("message")).toString().left(400));
+}
+
+void AppController::intelRunGhidra(const QString &moduleSelector)
+{
+    if (!intelHasSelected_) {
+        showMessage(QStringLiteral("warning"), trAppI("Select or run an intelligence analysis before optional Ghidra analysis."));
+        return;
+    }
+    if (intelSelectedResult_.sourcePath.trimmed().isEmpty() || !QFileInfo::exists(intelSelectedResult_.sourcePath)) {
+        showMessage(QStringLiteral("warning"), trAppI("The original source image path is required to re-verify immutable snapshot evidence for Ghidra analysis."));
+        return;
+    }
+    const QString selector = moduleSelector.trimmed();
+    if (selector.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppI("Select or enter a UEFI executable module id, GUID or artifact path before running Ghidra."));
+        return;
+    }
+    if (intelGhidraInfo_.value(QStringLiteral("state")).toString() == QStringLiteral("running")) {
+        showMessage(QStringLiteral("warning"), trAppI("A Ghidra analysis job is already running. Wait or cancel it first."));
+        return;
+    }
+    const QString ws = intelWorkspace_;
+    const int generation = intelGeneration_;
+    const FirmwareAnalysisSnapshot snapshot = intelSelectedResult_.snapshot;
+    const QString sourcePath = intelSelectedResult_.sourcePath;
+    const QString ghidraDir = ghidraInstallDir_;
+    struct Result {
+        GhidraIntelligenceResult result;
+    };
+    auto result = std::make_shared<Result>();
+    intelGhidraInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("running")},
+                                   {QStringLiteral("moduleSelector"), selector},
+                                   {QStringLiteral("message"), trAppI("Running optional isolated Ghidra headless analysis over a verified UEFI module payload…")},
+                                   {QStringLiteral("error"), QString()}};
+    emit intelGhidraChanged();
+    startJob(trAppI("Optional Ghidra module analysis"), QStringLiteral("intelligence-ghidra"), [result, snapshot, sourcePath, selector, ws, ghidraDir](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+                 GhidraIntelligenceOptions gopts;
+                 gopts.workspaceDir = ws;
+                 gopts.installDir = ghidraDir;
+                 gopts.useCache = true;
+                 result->result = runGhidraIntelligenceModule(snapshot, sourcePath, selector, gopts, token, [&](uint64_t done, uint64_t total) {
+                     if (total > 0)
+                         report(static_cast<int>((std::min<uint64_t>(done, total) * 100) / total), trAppI("Ghidra analysis in progress (bounded timeout/cancellation)…"));
+                 }); }, [this, result, generation, selector]() {
+                 if (generation != intelGeneration_)
+                     return;
+                 const GhidraIntelligenceResult &r = result->result;
+                 QVariantMap runMap = r.run.toJson().toVariantMap();
+                 runMap.remove(QStringLiteral("projectDir"));
+                 runMap.remove(QStringLiteral("projectName"));
+                 intelGhidraInfo_ = QVariantMap{{QStringLiteral("state"), r.run.state},
+                                                {QStringLiteral("ok"), r.ok},
+                                                {QStringLiteral("cancelled"), r.cancelled},
+                                                {QStringLiteral("unavailable"), r.unavailable},
+                                                {QStringLiteral("incompatible"), r.incompatible},
+                                                {QStringLiteral("unsupported"), r.unsupported},
+                                                {QStringLiteral("moduleSelector"), selector},
+                                                {QStringLiteral("error"), r.error},
+                                                {QStringLiteral("message"), r.ok ? trAppI("Ghidra run %1: %2 (tool interpretations only, not confirmed facts).").arg(r.run.id.left(48), r.run.state)
+                                                                                : trAppI("Ghidra analysis did not complete (%1): %2").arg(r.run.state, r.error.left(300))},
+                                                {QStringLiteral("environment"), r.environment.toJson().toVariantMap()},
+                                                {QStringLiteral("run"), runMap},
+                                                {QStringLiteral("provenance"), r.provenance.toVariantMap()}};
+                 emit intelGhidraChanged();
+                 intelRefreshForensics();
+                 showMessage(r.ok ? QStringLiteral("success") : QStringLiteral("warning"), intelGhidraInfo_.value(QStringLiteral("message")).toString().left(400)); }, [this, generation](const QString &error) {
+                 if (generation != intelGeneration_)
+                     return;
+                 intelGhidraInfo_ = QVariantMap{{QStringLiteral("state"), error == QStringLiteral("__fs_cancelled__") ? QStringLiteral("cancelled") : QStringLiteral("failed")},
+                                                {QStringLiteral("ok"), false},
+                                                {QStringLiteral("error"), error.left(500)},
+                                                {QStringLiteral("message"), error == QStringLiteral("__fs_cancelled__") ? trAppI("Ghidra analysis cancelled.") : trAppI("Ghidra analysis failed: %1").arg(error.left(300))}};
+                 emit intelGhidraChanged();
+                 showMessage(QStringLiteral("warning"), intelGhidraInfo_.value(QStringLiteral("message")).toString().left(400)); });
+}
+
+void AppController::intelBuildGraph(bool includeAnnotations, const QString &query, const QString &kind,
+                                    bool showInferred, int maxNodes)
+{
+    if (!intelHasSelected_ && intelInvestigation_.value(QStringLiteral("id")).toString().isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppI("Select or run an intelligence analysis before building an intelligence graph."));
+        return;
+    }
+    if (intelGraph_.value(QStringLiteral("state")).toString() == QStringLiteral("running")) {
+        showMessage(QStringLiteral("warning"), trAppI("An intelligence graph job is already running. Wait or cancel it first."));
+        return;
+    }
+    const QString ws = intelWorkspace_;
+    const QString invId = intelInvestigation_.value(QStringLiteral("id")).toString();
+    const QString target = intelHasSelected_ ? intelSelectedResult_.cacheKey : QString();
+    const QString sha = intelHasSelected_ ? intelSelectedResult_.snapshot.sha256 : QString();
+    const int nodes = std::clamp(maxNodes <= 0 ? 420 : maxNodes, 8, 2000);
+    const int generation = intelGeneration_;
+    struct Result {
+        ForensicGraphRunResult graph;
+    };
+    auto result = std::make_shared<Result>();
+    intelGraph_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("running")},
+                              {QStringLiteral("message"), trAppI("Building bounded deterministic relationship graph…")},
+                              {QStringLiteral("error"), QString()},
+                              {QStringLiteral("graph"), QVariantMap{}}};
+    intelGraphSelection_ = {};
+    emit intelGraphChanged();
+    startJob(trAppI("Build intelligence relationship graph"), QStringLiteral("intelligence-graph"), [result, ws, invId, target, sha, includeAnnotations, query, kind, showInferred, nodes](const CancellationToken &token, const std::function<void(int, const QString &)> &) {
+                 const bool scoped = !invId.isEmpty() && target.isEmpty() && !sha.isEmpty();
+                 if (scoped) {
+                     result->graph = buildIntelligenceGraphForInvestigation(ws, invId, sha, includeAnnotations, query, kind, showInferred, nodes, token);
+                 } else if (!target.isEmpty()) {
+                     const bool withAnnotations = includeAnnotations || !invId.isEmpty();
+                     result->graph = buildIntelligenceGraphForAnalysis(ws, target, withAnnotations, query, kind, showInferred, nodes, token);
+                 } else {
+                     result->graph = buildIntelligenceGraphForInvestigation(ws, invId, sha, includeAnnotations, query, kind, showInferred, nodes, token);
+                 } }, [this, result, generation]() {
+                 if (generation != intelGeneration_)
+                     return;
+                 const ForensicGraphRunResult &g = result->graph;
+                 if (!g.ok) {
+                     intelGraph_ = QVariantMap{{QStringLiteral("state"), g.cancelled ? QStringLiteral("cancelled") : QStringLiteral("failed")},
+                                               {QStringLiteral("error"), g.error.left(500)},
+                                               {QStringLiteral("message"), g.error.left(400)},
+                                               {QStringLiteral("graph"), QVariantMap{}}};
+                     emit intelGraphChanged();
+                     showMessage(QStringLiteral("warning"), trAppI("Graph generation failed: %1").arg(g.error.left(300)));
+                     return;
+                 }
+                 const QJsonObject graphJson = g.graph.toJson();
+                 intelGraph_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("done")},
+                                           {QStringLiteral("message"), trAppI("Bounded graph: %1 node(s), %2 edge(s)%3.").arg(g.graph.nodes.size()).arg(g.graph.edges.size()).arg(g.graph.truncated ? trAppI(" (truncated at configured bounds)") : QString())},
+                                           {QStringLiteral("nodeCount"), static_cast<int>(g.graph.nodes.size())},
+                                           {QStringLiteral("edgeCount"), static_cast<int>(g.graph.edges.size())},
+                                           {QStringLiteral("truncated"), g.graph.truncated},
+                                           {QStringLiteral("analyticalDigest"), g.graph.analyticalDigest()},
+                                           {QStringLiteral("warnings"), g.graph.warnings},
+                                           {QStringLiteral("limitations"), g.graph.limitations},
+                                           {QStringLiteral("graph"), graphJson.toVariantMap()}};
+                 emit intelGraphChanged();
+                 showMessage(QStringLiteral("success"), intelGraph_.value(QStringLiteral("message")).toString().left(400)); }, [this, generation](const QString &error) {
+                 if (generation != intelGeneration_)
+                     return;
+                 intelGraph_ = QVariantMap{{QStringLiteral("state"), error == QStringLiteral("__fs_cancelled__") ? QStringLiteral("cancelled") : QStringLiteral("failed")},
+                                           {QStringLiteral("error"), error.left(500)},
+                                           {QStringLiteral("message"), error.left(400)},
+                                           {QStringLiteral("graph"), QVariantMap{}}};
+                 emit intelGraphChanged();
+                 showMessage(QStringLiteral("warning"), trAppI("Graph generation failed: %1").arg(error.left(300))); });
+}
+
+void AppController::intelSelectGraphNode(const QString &id)
+{
+    const QString nodeId = id.trimmed();
+    if (nodeId.isEmpty()) {
+        intelGraphSelection_ = {};
+        emit intelGraphChanged();
+        return;
+    }
+    const QVariantMap graph = intelGraph_.value(QStringLiteral("graph")).toMap();
+    for (const QVariant &v : graph.value(QStringLiteral("nodes")).toList()) {
+        const QVariantMap n = v.toMap();
+        if (n.value(QStringLiteral("id")).toString() == nodeId) {
+            intelGraphSelection_ = n;
+            emit intelGraphChanged();
+            return;
+        }
+    }
+}
+
+void AppController::intelExportGraph(const QString &format, const QString &path, bool overwrite)
+{
+    if (intelGraph_.value(QStringLiteral("state")).toString() != QStringLiteral("done")) {
+        showMessage(QStringLiteral("warning"), trAppI("Build an intelligence graph before exporting."));
+        return;
+    }
+    const QString fmt = format.trimmed().toLower();
+    if (fmt != QStringLiteral("json") && fmt != QStringLiteral("dot")) {
+        showMessage(QStringLiteral("warning"), trAppI("Graph export format must be json or dot."));
+        return;
+    }
+    if (path.trimmed().isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppI("Enter an output path for the graph export."));
+        return;
+    }
+    const QJsonObject graphObj = QJsonObject::fromVariantMap(intelGraph_.value(QStringLiteral("graph")).toMap());
+    const QByteArray bytes = fmt == QStringLiteral("dot")
+                                 ? renderIntelligenceGraphDot(IntelligenceGraph::fromJson(graphObj)).toUtf8()
+                                 : QJsonDocument(graphObj).toJson(QJsonDocument::Indented);
+    QString err;
+    if (!writeReportFile(path.trimmed(), bytes, overwrite, &err)) {
+        showMessage(QStringLiteral("error"), trAppI("Graph export refused/failed: %1").arg(err.left(300)));
+        return;
+    }
+    const QString msg = trAppI("Wrote %1 graph export (%2 bytes) to %3.").arg(fmt).arg(bytes.size()).arg(QFileInfo(path.trimmed()).absoluteFilePath());
+    recordTimeline(QStringLiteral("intelligence"), trAppI("Export intelligence graph"), msg);
+    showMessage(QStringLiteral("success"), msg.left(400));
+}
+
+void AppController::intelExportForensicReport(const QString &format, const QString &path, bool overwrite)
+{
+    const QString invId = intelInvestigation_.value(QStringLiteral("id")).toString();
+    if (invId.isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppI("Select a forensic investigation before exporting a forensic report."));
+        return;
+    }
+    const QString fmt = format.trimmed().toLower();
+    if (fmt != QStringLiteral("json") && fmt != QStringLiteral("html")) {
+        showMessage(QStringLiteral("warning"), trAppI("Forensic report format must be json or html."));
+        return;
+    }
+    if (path.trimmed().isEmpty()) {
+        showMessage(QStringLiteral("warning"), trAppI("Enter an output path for the forensic report."));
+        return;
+    }
+    if (intelForensicsReport_.value(QStringLiteral("state")).toString() == QStringLiteral("running")) {
+        showMessage(QStringLiteral("warning"), trAppI("A forensic report export is already running."));
+        return;
+    }
+    const QString ws = intelWorkspace_;
+    const QString outPath = path.trimmed();
+    const int generation = intelGeneration_;
+    struct Result {
+        ForensicReportRunResult report;
+        bool wrote = false;
+        QString writeError;
+    };
+    auto result = std::make_shared<Result>();
+    intelForensicsReport_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("running")},
+                                        {QStringLiteral("format"), fmt},
+                                        {QStringLiteral("path"), QFileInfo(outPath).absoluteFilePath()},
+                                        {QStringLiteral("message"), trAppI("Rendering deterministic forensic report with immutable evidence, semantic diffs, graphs, Ghidra provenance and separate mutable annotations…")}};
+    emit intelForensicsChanged();
+    startJob(trAppI("Render forensic report"), QStringLiteral("intelligence-forensics"), [result, ws, invId, fmt, outPath, overwrite](const CancellationToken &token, const std::function<void(int, const QString &)> &) {
+                 ForensicReportOptions ropts;
+                 result->report = renderIntelligenceForensicReport(ws, invId, fmt, ropts, token);
+                 if (result->report.ok)
+                     result->wrote = writeReportFile(outPath, result->report.bytes, overwrite, &result->writeError); }, [this, result, generation, fmt, outPath]() {
+                 if (generation != intelGeneration_)
+                     return;
+                 if (!result->report.ok) {
+                     const bool cancelled = result->report.cancelled;
+                     intelForensicsReport_ = QVariantMap{{QStringLiteral("state"), cancelled ? QStringLiteral("cancelled") : QStringLiteral("failed")},
+                                                         {QStringLiteral("format"), fmt},
+                                                         {QStringLiteral("error"), result->report.error.left(500)},
+                                                         {QStringLiteral("message"), cancelled ? trAppI("Forensic report generation cancelled.") : trAppI("Forensic report generation failed: %1").arg(result->report.error.left(300))}};
+                     emit intelForensicsChanged();
+                     showMessage(QStringLiteral("warning"), intelForensicsReport_.value(QStringLiteral("message")).toString().left(400));
+                     return;
+                 }
+                 if (!result->wrote) {
+                     intelForensicsReport_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("failed")},
+                                                         {QStringLiteral("format"), fmt},
+                                                         {QStringLiteral("path"), QFileInfo(outPath).absoluteFilePath()},
+                                                         {QStringLiteral("error"), result->writeError.left(500)},
+                                                         {QStringLiteral("message"), trAppI("Forensic report export refused/failed: %1").arg(result->writeError.left(300))}};
+                     emit intelForensicsChanged();
+                     showMessage(QStringLiteral("error"), intelForensicsReport_.value(QStringLiteral("message")).toString().left(400));
+                     return;
+                 }
+                 intelForensicsReport_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("done")},
+                                                     {QStringLiteral("format"), fmt},
+                                                     {QStringLiteral("path"), QFileInfo(outPath).absoluteFilePath()},
+                                                     {QStringLiteral("bytes"), result->report.bytes.size()},
+                                                     {QStringLiteral("analyticalDigest"), result->report.analyticalDigest},
+                                                     {QStringLiteral("summary"), result->report.summary.toVariantMap()},
+                                                     {QStringLiteral("message"), trAppI("Wrote deterministic forensic %1 report (%2 bytes) to %3.").arg(fmt).arg(result->report.bytes.size()).arg(QFileInfo(outPath).absoluteFilePath())}};
+                 emit intelForensicsChanged();
+                 recordTimeline(QStringLiteral("intelligence"), trAppI("Export forensic report"), intelForensicsReport_.value(QStringLiteral("message")).toString());
+                 showMessage(QStringLiteral("success"), intelForensicsReport_.value(QStringLiteral("message")).toString().left(400)); }, [this, generation](const QString &error) {
+                 if (generation != intelGeneration_)
+                     return;
+                 intelForensicsReport_ = QVariantMap{{QStringLiteral("state"), error == QStringLiteral("__fs_cancelled__") ? QStringLiteral("cancelled") : QStringLiteral("failed")},
+                                                     {QStringLiteral("error"), error.left(500)},
+                                                     {QStringLiteral("message"), error.left(400)}};
+                 emit intelForensicsChanged();
+                 showMessage(QStringLiteral("warning"), error.left(400)); });
 }
 
 } // namespace fs

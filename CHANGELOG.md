@@ -1,5 +1,42 @@
 # Changelog
 
+## [1.6.0-dev] — 2026-12-21
+
+Development increment on the existing `development/1.4.0` branch after the finalized 1.5.0-dev
+code/evidence checkpoints (`30a0890`/`9f6d35e`), preserving immutable `main`/`1.0.0-rc.3` (`11e605b`),
+`development/1.2.0` (`cf546be`), `development/1.3.0` (`f4dfb36`) and all 1.5.0 functionality. No
+1.6.0 tag, license, production signing, publication or `main` promotion occurred.
+
+- **UEFI/BIOS intelligence:** `UefiIntelligence` adds structured bounded firmware volumes, FFS
+  modules, sections, PE/TE linkage, Depex dependency metadata, declared boot-stage projection,
+  validated Intel/AMD vendor structures and safe module payload selection, stored as optional
+  snapshot `uefi` JSON (`firmwarescope.uefi.intelligence.v1`); snapshot engine v2 accepts v1/v2
+  stored analyses; optional artifact `mtime`/PE `peTimestamp` fields serialize only when present.
+- **Optional isolated Ghidra integration:** `GhidraIntelligence` checks installation compatibility,
+  re-verifies source SHA-256/size, safely selects a UEFI PE32/PE32+ payload (TE/unsupported
+  explicit), checks architecture, invokes the existing shell-free headless adapter with
+  timeouts/cancellation/cache and persists `ForensicGhidraRun` provenance separating original
+  structure metadata, symbols, inferred functions and decompiler pseudocode as tool interpretations.
+- **Firmware forensics:** investigation/evidence/annotation/ghidra-run tables via additive SQLite
+  schema v2 migration; immutable verified evidence identities; mutable analyst annotations/tags/
+  classifications; timeline derived only from parsed metadata or analyst-supplied dates with
+  source/confidence/limitations; deterministic JSON/HTML `firmwarescope.forensics.report.v1`
+  separating immutable analytical content/digest, mutable annotations and volatile execution metadata.
+- **Semantic differential analysis:** `FirmwareSemanticDiff` compares volumes, modules, sections,
+  Depex, declared boot stages, executable metadata/hardening, config artifacts, certificate metadata,
+  component versions, findings and uncertain heuristic matches with explicit structural/potential-
+  regression/uncertain classifications and conservative `FSI-SEM-001..007` review prompts (never
+  proof of vulnerability/compromise); embedded in comparison results/digests.
+- **Graph intelligence:** bounded deterministic `IntelligenceGraph` nodes/edges/caps/layout for
+  firmware/volumes/modules/sections/dependencies/executables/components/certificates/findings/
+  evidence/annotations with filters, DOT/JSON export and native `RelationshipGraphView` reuse.
+- **Reports/UI/CLI:** extended `intel uefi|graph|semantic-diff|ghidra|ghidra-env|ghidra-runs|
+  investigations|investigation-create/show/link/unlink|annotation-add/list/remove|timeline|
+  forensic-report`; native QML `IntelligenceUefiTab`, `IntelligenceGhidraTab`,
+  `IntelligenceForensicsTab`, `IntelligenceGraphTab` and semantic comparison display; conservative
+  `FSI-UEFI-001` + `FSI-SEM-*` rules; expanded tests/fuzz hooks/CLI acceptance/screenshots; Romanian
+  catalog 10,045 complete messages (machine-assisted; native review pending); English docs updated.
+
 ## [1.5.0-dev] — 2026-12-21
 
 Development increment on the existing `development/1.4.0` branch after the finalized 1.4.0-dev

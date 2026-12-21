@@ -1,5 +1,30 @@
 # FirmwareScope Milestone Checkpoints
 
+## 1.6.0-dev working checkpoint (existing development/1.4.0 branch)
+
+- Branch/checkpoint: 1.6.0-dev work is on existing `development/1.4.0` after finalized 1.5.0-dev
+  (`30a0890` code, `9f6d35e` evidence), which builds on `5401c2e`/`development/1.3.0` (`f4dfb36`);
+  immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`) and `development/1.3.0`
+  preserved. Version/display `1.6.0-dev`; no 1.6.0 tag, license, signing, publication or main
+  promotion.
+- Implemented: structured `UefiIntelligence`; optional isolated `GhidraIntelligence` provenance/
+  states; `FirmwareForensics` workspace + SQLite schema v2 migration; `FirmwareSemanticDiff` +
+  conservative `FSI-UEFI-001`/`FSI-SEM-001..007` review checks; bounded `IntelligenceGraph` +
+  DOT/JSON; deterministic forensic JSON/HTML reports; extended `intel` CLI; native QML UEFI Modules/
+  Ghidra RE/Forensics/Relationship Graph tabs + semantic comparison display; tests/fuzz hooks/
+  screenshots/docs; Romanian catalog **10,045 complete messages, 0 unfinished** (machine-assisted;
+  native review pending; 405-row unreviewed CSV).
+- Local evidence under `.artifacts/1.6.0-dev/` (see `docs/qualification-1.6.0-dev.md`):
+  Debug/Release CTest **199 passed + 1 skipped of 200**; Catch2 **181 cases / 12,703 assertions**;
+  ASan+UBSan **196 passed + 1 skipped of 197**; TSan excluding documented `integration:tst_ai`
+  **195 passed + 1 skipped of 196**; Qt 6.4.2 GUI **22/22**; screenshots **144 captures, 0 failed,
+  0 QML warnings**; fuzz 10 s 0 findings (2,508 + 2,501 runs); CLI acceptance `ok=true` (UEFI/
+  semantic/graph/forensics/Ghidra states/0 scratch leftovers); reproducible archive
+  `FirmwareScope-1.6.0-dev-Linux-x86_64.tar.gz` byte-identical A/B **11,143,929 B** SHA-256
+  `6bbce6054b00aba2b7e67610e43d304b0b8a15e5e718a2fbc7d9c82b8382f155`; packaged smoke and packaged
+  intelligence acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup; GitHub Actions CI
+  evidence recorded after push.
+
 ## 1.5.0-dev working checkpoint (existing development/1.4.0 branch)
 
 - Branch/checkpoint: 1.5.0-dev work is on existing `development/1.4.0` after finalized 1.4.0-dev

@@ -220,3 +220,28 @@ All parsers accept `CancellationToken`, check offsets/sizes with overflow-safe a
   `IntelligenceController.cpp`, `qml/pages/IntelligencePage.qml` and Main navigation integration.
 - `FileByteSource::open(path, snapshotDirectory, token, maxBytes)` overload preserves existing
   callers while enabling project-local disk-backed snapshots, input-size caps and cancellation.
+
+
+## 1.6.0-dev additions — UEFI, forensics, semantic differential, graph & Ghidra intelligence
+
+- `src/intelligence/UefiIntelligence.{h,cpp}`: structured read-only UEFI volume/module/section/Depex/
+  declared boot-stage/vendor-structure intelligence and safe payload selection; optional snapshot
+  `uefi` JSON (engine v2; v1/v2 snapshot compatibility).
+- `src/intelligence/FirmwareForensics.{h,cpp}`: immutable evidence identities, mutable analyst
+  annotations, parsed-metadata/analyst timeline and deterministic JSON/HTML forensic reports
+  separating analytical digest, mutable annotations and volatile execution metadata; SQLite schema
+  v2 additive migration (`investigations`, `investigation_evidence`, `analyst_annotations`,
+  `ghidra_runs`) in `IntelligenceStore`.
+- `src/intelligence/FirmwareSemanticDiff.{h,cpp}`: deterministic semantic comparison beyond hashes
+  with structural/potential-regression/uncertain classifications and conservative review checks;
+  embedded in `FirmwareComparisonResult::semantic` and digests.
+- `src/intelligence/IntelligenceGraph.{h,cpp}`: bounded deterministic graph builder/filter/paint-
+  compatible layout/JSON/DOT export.
+- `src/intelligence/GhidraIntelligence.{h,cpp}`: snapshot hash re-verification, isolated UEFI
+  PE32/PE32+ payload orchestration over existing `Ghidra.*` adapter, environment states, timeouts/
+  cancellation/cache, interpretation-separated provenance and store persistence.
+- `IntelligenceCli` extended (`uefi`, `graph`, `semantic-diff`, `ghidra`, `ghidra-env`, `ghidra-runs`,
+  investigation/annotation/timeline/forensic-report); `IntelligenceController`/`AppController`
+  extended async jobs/properties; native QML tabs `IntelligenceUefiTab`, `IntelligenceGhidraTab`,
+  `IntelligenceForensicsTab`, `IntelligenceGraphTab` plus semantic comparison rendering;
+  `SecurityAnalysis` adds `FSI-UEFI-001` and semantic review rule metadata `FSI-SEM-001..007`.

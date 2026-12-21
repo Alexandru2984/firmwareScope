@@ -3,6 +3,10 @@
 #include "cli/Cli.h"
 #include "core/Version.h"
 #include "intelligence/FirmwareIntelligenceService.h"
+#include "intelligence/FirmwareForensics.h"
+#include "intelligence/FirmwareSemanticDiff.h"
+#include "intelligence/GhidraIntelligence.h"
+#include "intelligence/IntelligenceGraph.h"
 #include "intelligence/IntelligenceReport.h"
 #include "intelligence/SecurityAnalysis.h"
 #include "reporting/Reporting.h"
@@ -58,7 +62,13 @@ const QStringList &valueOptions()
         QStringLiteral("category"), QStringLiteral("query"), QStringLiteral("max-nodes"),
         QStringLiteral("max-depth"), QStringLiteral("max-findings"), QStringLiteral("max-input-bytes"),
         QStringLiteral("timeout-ms"), QStringLiteral("max-bytes"), QStringLiteral("sha"),
-        QStringLiteral("node"), QStringLiteral("enable-rule"), QStringLiteral("disable-rule")};
+        QStringLiteral("node"), QStringLiteral("enable-rule"), QStringLiteral("disable-rule"),
+        QStringLiteral("module"), QStringLiteral("ghidra-dir"), QStringLiteral("analysis-timeout"),
+        QStringLiteral("classification"), QStringLiteral("target-type"), QStringLiteral("target-id"),
+        QStringLiteral("target-path"), QStringLiteral("tags"), QStringLiteral("author"),
+        QStringLiteral("event-time"), QStringLiteral("description"), QStringLiteral("label"),
+        QStringLiteral("role"), QStringLiteral("max-events"), QStringLiteral("snapshot-digest"),
+        QStringLiteral("kind"), QStringLiteral("text"), QStringLiteral("investigation")};
     return opts;
 }
 
@@ -66,7 +76,8 @@ const QStringList &flagOptions()
 {
     static const QStringList opts = {QStringLiteral("json"), QStringLiteral("force"), QStringLiteral("no-entropy"),
                                      QStringLiteral("no-binary"), QStringLiteral("no-heuristics"),
-                                     QStringLiteral("help")};
+                                     QStringLiteral("include-annotations"), QStringLiteral("no-inferred"),
+                                     QStringLiteral("no-cache"), QStringLiteral("help")};
     return opts;
 }
 
@@ -90,6 +101,28 @@ QString usageText()
         "  intel show (<sha256>|<cache-key>) [--workspace DIR] [--json]\n"
         "  intel show-comparison <id> [--workspace DIR] [--json]\n"
         "  intel rules [--rules FILE] [--json]\n"
+        "  intel uefi (<image>|<sha256>|<cache-key>) [--workspace DIR] [--output FILE [--force]] [--json]\n"
+        "  intel graph [(<image>|<sha256>|<cache-key>)] [--workspace DIR] [--investigation ID] [--include-annotations]\n"
+        "        [--query TEXT] [--kind K] [--no-inferred] [--max-nodes N] [--format json|dot]\n"
+        "        [--output FILE [--force]] [--json]\n"
+        "  intel semantic-diff <baseline> <target> [--workspace DIR] [--component-db FILE] [--advisory-db FILE]\n"
+        "        [--rules FILE] [--format json|html] [--output FILE [--force]] [--json] [analysis limit options]\n"
+        "  intel ghidra (<image>|<sha256>|<cache-key>) --module <id|guid|path> [--workspace DIR] [--ghidra-dir DIR]\n"
+        "        [--timeout-ms N] [--analysis-timeout N] [--no-cache] [--json]\n"
+        "  intel ghidra-env [--ghidra-dir DIR] [--json]\n"
+        "  intel ghidra-runs [--sha SHA256] [--snapshot-digest D] [--workspace DIR] [--json]\n"
+        "  intel investigations [--workspace DIR] [--json]\n"
+        "  intel investigation-create <title> [--description TEXT] [--workspace DIR] [--json]\n"
+        "  intel investigation-show <id> [--workspace DIR] [--json]\n"
+        "  intel investigation-link <id> (<sha256>|<cache-key>) [--label TEXT] [--role ROLE] [--workspace DIR] [--json]\n"
+        "  intel investigation-unlink <id> <cache-key> [--workspace DIR] [--json]\n"
+        "  intel annotation-add <investigation-id> --text TEXT [--classification note|observation|hypothesis|conclusion|todo]\n"
+        "        [--target-type TYPE] [--target-id ID] [--target-path PATH] [--author NAME] [--tags a,b]\n"
+        "        [--event-time ISO] [--workspace DIR] [--json]\n"
+        "  intel annotation-list <investigation-id> [--workspace DIR] [--json]\n"
+        "  intel annotation-remove <id> [--workspace DIR] [--json]\n"
+        "  intel timeline <investigation-id> [--max-events N] [--workspace DIR] [--json]\n"
+        "  intel forensic-report <investigation-id> [--workspace DIR] [--format json|html] [--output FILE [--force]] [--json]\n"
         "      Offline static intelligence only; all workspace state/temp files are project-local disk-backed.\n");
 }
 
@@ -122,7 +155,7 @@ bool parseArgs(const QStringList &raw, IntelArgs &out, QString &error)
     for (int i = 0; i < raw.size(); ++i) {
         const QString &a = raw.at(i);
         if (!a.startsWith(QLatin1Char('-'))) {
-            if (out.positionals.size() >= 8) {
+            if (out.positionals.size() >= 16) {
                 error = QStringLiteral("Too many positional arguments.");
                 return false;
             }
@@ -947,7 +980,696 @@ int cmdShowComparison(const IntelArgs &args)
     return kExitOk;
 }
 
-} // namespace
+int cmdUefi(const IntelArgs &args)
+{
+    if (args.positionals.size() != 1) {
+        printError(QStringLiteral("intel uefi requires exactly one image path, SHA-256 or cache key."), args.json);
+        return kExitUsage;
+    }
+    QString err;
+    const FirmwareIntelligenceServiceOptions opts = serviceOptionsFrom(args, err);
+    if (!err.isEmpty()) {
+        printError(err, args.json);
+        return kExitUsage;
+    }
+    FirmwareAnalysisResult result;
+    QString rerr;
+    bool cancelled = false;
+    bool usage = false;
+    if (!resolveAnalysis(args, args.positionals.front(), opts, result, rerr, cancelled, usage)) {
+        if (cancelled)
+            return kExitCancelled;
+        printError(rerr, args.json);
+        return usage ? kExitUsage : kExitInput;
+    }
+    const QJsonObject uefi = result.snapshot.uefi;
+    if (uefi.isEmpty()) {
+        printError(QStringLiteral("No structured UEFI intelligence is present for this image (not a supported UEFI firmware volume image or parsing produced no structures)."), args.json);
+        return kExitAnalysis;
+    }
+    const QByteArray bytes = QJsonDocument(uefi).toJson(QJsonDocument::Indented);
+    const QString outPath = args.last(QStringLiteral("output")).trimmed();
+    if (!outPath.isEmpty()) {
+        QString werr;
+        const int rc = writeOutput(outPath, bytes, args.flags.contains(QStringLiteral("force")), werr);
+        if (rc != kExitOk) {
+            printError(werr, args.json);
+            return rc;
+        }
+    }
+    if (args.json) {
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.uefi.v1")},
+                              {QStringLiteral("ok"), true},
+                              {QStringLiteral("sha256"), result.snapshot.sha256},
+                              {QStringLiteral("cacheKey"), result.cacheKey},
+                              {QStringLiteral("summary"), uefi.value(QStringLiteral("summary"))},
+                              {QStringLiteral("uefi"), uefi},
+                              {QStringLiteral("warnings"), QJsonArray::fromStringList(result.snapshot.warnings.mid(0, 64))},
+                              {QStringLiteral("limitations"), uefi.value(QStringLiteral("limitations"))}});
+        return kExitOk;
+    }
+    if (!outPath.isEmpty()) {
+        std::cout << "Wrote UEFI intelligence (" << bytes.size() << " bytes) to "
+                  << QFileInfo(outPath).absoluteFilePath().toUtf8().constData() << "\n";
+    } else {
+        std::cout << uefi.value(QStringLiteral("summary")).toString().toUtf8().constData();
+        if (!uefi.value(QStringLiteral("summary")).toString().endsWith(QLatin1Char('\n')))
+            std::cout << "\n";
+        const QJsonArray modules = uefi.value(QStringLiteral("modules")).toArray();
+        for (const QJsonValue &v : modules) {
+            const QJsonObject m = v.toObject();
+            std::cout << "  " << m.value(QStringLiteral("id")).toString().toUtf8().constData() << "  "
+                      << m.value(QStringLiteral("name")).toString().toUtf8().constData() << "  ["
+                      << m.value(QStringLiteral("role")).toString().toUtf8().constData() << "/"
+                      << m.value(QStringLiteral("fileTypeKey")).toString().toUtf8().constData() << "]  GUID "
+                      << (m.value(QStringLiteral("guid")).toString().isEmpty() ? QStringLiteral("unknown") : m.value(QStringLiteral("guid")).toString()).toUtf8().constData()
+                      << "  offset=" << m.value(QStringLiteral("physicalOffset")).toVariant().toString().toUtf8().constData()
+                      << " size=" << static_cast<qint64>(m.value(QStringLiteral("size")).toDouble()) << "\n";
+        }
+    }
+    std::cout.flush();
+    return kExitOk;
+}
+
+int cmdGraph(const IntelArgs &args)
+{
+    if (args.positionals.size() > 1) {
+        printError(QStringLiteral("intel graph accepts at most one image path, SHA-256 or cache key."), args.json);
+        return kExitUsage;
+    }
+    const QString target = args.positionals.isEmpty() ? QString() : args.positionals.front();
+    const QString workspace = args.last(QStringLiteral("workspace"));
+    const QString investigationId = args.last(QStringLiteral("investigation")).trimmed();
+    const bool includeAnnotations = args.flags.contains(QStringLiteral("include-annotations"));
+    const bool showInferred = !args.flags.contains(QStringLiteral("no-inferred"));
+    const QString search = args.last(QStringLiteral("query"));
+    const QString kind = args.last(QStringLiteral("kind"));
+    int maxNodes = 420;
+    if (args.has(QStringLiteral("max-nodes"))) {
+        bool ok = false;
+        const int v = args.last(QStringLiteral("max-nodes")).toInt(&ok);
+        if (!ok || v < 8 || v > 2000) {
+            printError(QStringLiteral("--max-nodes must be an integer between 8 and 2000."), args.json);
+            return kExitUsage;
+        }
+        maxNodes = v;
+    }
+    QString fmt = args.last(QStringLiteral("format")).trimmed().toLower();
+    if (fmt.isEmpty())
+        fmt = QStringLiteral("json");
+    if (fmt != QStringLiteral("json") && fmt != QStringLiteral("dot")) {
+        printError(QStringLiteral("--format must be json or dot for intel graph."), args.json);
+        return kExitUsage;
+    }
+    ForensicGraphRunResult run;
+    if (!investigationId.isEmpty() && (target.isEmpty() || isHex64(target))) {
+        run = buildIntelligenceGraphForInvestigation(workspace, investigationId, target, includeAnnotations, search, kind, showInferred, maxNodes, cliCancellationToken());
+    } else {
+        if (target.isEmpty()) {
+            printError(QStringLiteral("intel graph requires an analysis target or --investigation ID."), args.json);
+            return kExitUsage;
+        }
+        run = buildIntelligenceGraphForAnalysis(workspace, target, includeAnnotations || !investigationId.isEmpty(), search, kind, showInferred, maxNodes, cliCancellationToken());
+    }
+    if (!run.ok) {
+        if (run.cancelled)
+            return kExitCancelled;
+        printError(run.error.isEmpty() ? QStringLiteral("Intelligence graph generation failed.") : run.error, args.json);
+        return kExitAnalysis;
+    }
+    const QByteArray bytes = fmt == QStringLiteral("dot") ? renderIntelligenceGraphDot(run.graph).toUtf8() : renderIntelligenceGraphJson(run.graph);
+    const QString outPath = args.last(QStringLiteral("output")).trimmed();
+    if (!outPath.isEmpty()) {
+        QString werr;
+        const int rc = writeOutput(outPath, bytes, args.flags.contains(QStringLiteral("force")), werr);
+        if (rc != kExitOk) {
+            printError(werr, args.json);
+            return rc;
+        }
+    }
+    if (args.json) {
+        QJsonObject env{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.graph.v1")},
+                        {QStringLiteral("ok"), true},
+                        {QStringLiteral("format"), fmt},
+                        {QStringLiteral("nodeCount"), static_cast<int>(run.graph.nodes.size())},
+                        {QStringLiteral("edgeCount"), static_cast<int>(run.graph.edges.size())},
+                        {QStringLiteral("truncated"), run.graph.truncated},
+                        {QStringLiteral("analyticalDigest"), run.graph.analyticalDigest()},
+                        {QStringLiteral("nodes"), QJsonArray::fromVariantList(QVariantList())},
+                        {QStringLiteral("graph"), run.graph.toJson()}};
+        if (fmt == QStringLiteral("dot"))
+            env.insert(QStringLiteral("dot"), QString::fromUtf8(bytes));
+        if (!outPath.isEmpty())
+            env.insert(QStringLiteral("output"), QJsonObject{{QStringLiteral("path"), QFileInfo(outPath).absoluteFilePath()}, {QStringLiteral("bytes"), static_cast<double>(bytes.size())}});
+        env.remove(QStringLiteral("nodes"));
+        printJson(env);
+    } else if (!outPath.isEmpty()) {
+        std::cout << "Wrote graph (" << bytes.size() << " bytes; " << run.graph.nodes.size() << " nodes, " << run.graph.edges.size()
+                  << " edges) to " << QFileInfo(outPath).absoluteFilePath().toUtf8().constData() << "\n";
+    } else {
+        std::cout.write(bytes.constData(), bytes.size());
+        if (!bytes.endsWith('\n'))
+            std::cout << '\n';
+    }
+    std::cout.flush();
+    return kExitOk;
+}
+
+int cmdSemanticDiff(const IntelArgs &args)
+{
+    if (args.positionals.size() != 2) {
+        printError(QStringLiteral("intel semantic-diff requires baseline and target image paths, SHA-256 values or cache keys."), args.json);
+        return kExitUsage;
+    }
+    QString err;
+    const FirmwareIntelligenceServiceOptions opts = serviceOptionsFrom(args, err);
+    if (!err.isEmpty()) {
+        printError(err, args.json);
+        return kExitUsage;
+    }
+    const QString format = args.last(QStringLiteral("format")).trimmed().toLower();
+    if (!format.isEmpty() && format != QStringLiteral("json") && format != QStringLiteral("html")) {
+        printError(QStringLiteral("--format must be json or html."), args.json);
+        return kExitUsage;
+    }
+    const ForensicSemanticDiffRunResult run = compareFirmwareSemanticsIntelligence(args.positionals.at(0), args.positionals.at(1), opts, SemanticDiffOptions{}, cliCancellationToken());
+    if (!run.ok) {
+        if (run.cancelled)
+            return kExitCancelled;
+        printError(run.error.isEmpty() ? QStringLiteral("Semantic differential analysis failed.") : run.error, args.json);
+        return kExitCompare;
+    }
+    const QString fmt = format.isEmpty() ? QStringLiteral("json") : format;
+    const QString outPath = args.last(QStringLiteral("output")).trimmed();
+    if (!outPath.isEmpty()) {
+        const QByteArray bytes = fmt == QStringLiteral("html")
+                                     ? renderFirmwareComparisonReportHtml(run.baseline, run.target, run.comparison, IntelligenceReportOptions{})
+                                     : QJsonDocument(run.semantic.toJson()).toJson(QJsonDocument::Indented);
+        QString werr;
+        const int rc = writeOutput(outPath, bytes, args.flags.contains(QStringLiteral("force")), werr);
+        if (rc != kExitOk) {
+            printError(werr, args.json);
+            return rc;
+        }
+        if (args.json) {
+            printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.semantic-diff.v1")},
+                                  {QStringLiteral("ok"), true},
+                                  {QStringLiteral("comparisonId"), run.comparisonId},
+                                  {QStringLiteral("baselineSha256"), run.baseline.snapshot.sha256},
+                                  {QStringLiteral("targetSha256"), run.target.snapshot.sha256},
+                                  {QStringLiteral("analyticalDigest"), run.semantic.analyticalDigest()},
+                                  {QStringLiteral("summary"), run.semantic.summary},
+                                  {QStringLiteral("semantic"), run.semantic.toJson()},
+                                  {QStringLiteral("output"), QJsonObject{{QStringLiteral("format"), fmt}, {QStringLiteral("path"), QFileInfo(outPath).absoluteFilePath()}, {QStringLiteral("bytes"), static_cast<double>(bytes.size())}}}});
+        } else {
+            std::cout << "Wrote semantic differential report (" << bytes.size() << " bytes) to "
+                      << QFileInfo(outPath).absoluteFilePath().toUtf8().constData() << "\n";
+            std::cout.flush();
+        }
+        return kExitOk;
+    }
+    const QByteArray bytes = QJsonDocument(run.semantic.toJson()).toJson(QJsonDocument::Indented);
+    if (args.json) {
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.semantic-diff.v1")},
+                              {QStringLiteral("ok"), true},
+                              {QStringLiteral("comparisonId"), run.comparisonId},
+                              {QStringLiteral("baselineSha256"), run.baseline.snapshot.sha256},
+                              {QStringLiteral("targetSha256"), run.target.snapshot.sha256},
+                              {QStringLiteral("analyticalDigest"), run.semantic.analyticalDigest()},
+                              {QStringLiteral("summary"), run.semantic.summary},
+                              {QStringLiteral("semantic"), run.semantic.toJson()}});
+    } else {
+        std::cout.write(bytes.constData(), bytes.size());
+        if (!bytes.endsWith('\n'))
+            std::cout << '\n';
+        std::cout.flush();
+    }
+    return kExitOk;
+}
+
+int cmdGhidraEnv(const IntelArgs &args)
+{
+    const GhidraIntelligenceEnvironment env = checkGhidraIntelligenceEnvironment(args.last(QStringLiteral("ghidra-dir")));
+    if (args.json) {
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.ghidra-env.v1")},
+                              {QStringLiteral("ok"), env.valid},
+                              {QStringLiteral("state"), env.state},
+                              {QStringLiteral("environment"), env.toJson()}});
+    } else {
+        std::cout << "Ghidra intelligence environment: " << env.state.toUtf8().constData() << "\n";
+        if (env.valid)
+            std::cout << "  Ghidra " << env.ghidraVersion.toUtf8().constData() << ", Java " << env.javaVersion.toUtf8().constData()
+                      << " (required Java " << env.requiredJavaMajor << ")\n";
+        else
+            std::cout << "  " << env.error.toUtf8().constData() << "\n";
+        std::cout.flush();
+    }
+    return kExitOk;
+}
+
+int cmdGhidraRuns(const IntelArgs &args)
+{
+    QString err;
+    const QVector<ForensicGhidraRun> runs = listIntelligenceGhidraRuns(args.last(QStringLiteral("workspace")), args.last(QStringLiteral("sha")),
+                                                                       args.last(QStringLiteral("snapshot-digest")), &err);
+    if (!err.isEmpty()) {
+        printError(err, args.json);
+        return kExitAnalysis;
+    }
+    QJsonArray arr;
+    for (const ForensicGhidraRun &r : runs) {
+        QJsonObject o = r.toJson();
+        o.remove(QStringLiteral("projectDir"));
+        o.remove(QStringLiteral("projectName"));
+        o.remove(QStringLiteral("durationMs"));
+        arr.append(o);
+    }
+    if (args.json) {
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.ghidra-runs.v1")},
+                              {QStringLiteral("ok"), true},
+                              {QStringLiteral("count"), arr.size()},
+                              {QStringLiteral("runs"), arr}});
+    } else {
+        if (arr.isEmpty())
+            std::cout << "No stored Ghidra intelligence runs.\n";
+        for (const QJsonValue &v : arr) {
+            const QJsonObject o = v.toObject();
+            std::cout << o.value(QStringLiteral("id")).toString().toUtf8().constData() << "  "
+                      << o.value(QStringLiteral("state")).toString().toUtf8().constData() << "  "
+                      << o.value(QStringLiteral("modulePath")).toString().toUtf8().constData() << "  "
+                      << o.value(QStringLiteral("ghidraVersion")).toString().toUtf8().constData() << "\n";
+        }
+        std::cout.flush();
+    }
+    return kExitOk;
+}
+
+int cmdGhidra(const IntelArgs &args)
+{
+    if (args.positionals.size() != 1) {
+        printError(QStringLiteral("intel ghidra requires exactly one image path, SHA-256 or cache key."), args.json);
+        return kExitUsage;
+    }
+    const QString module = args.last(QStringLiteral("module")).trimmed();
+    if (module.isEmpty()) {
+        printError(QStringLiteral("intel ghidra requires --module <module id|GUID|artifact path>."), args.json);
+        return kExitUsage;
+    }
+    QString err;
+    const FirmwareIntelligenceServiceOptions opts = serviceOptionsFrom(args, err);
+    if (!err.isEmpty()) {
+        printError(err, args.json);
+        return kExitUsage;
+    }
+    FirmwareAnalysisResult result;
+    QString rerr;
+    bool cancelled = false;
+    bool usage = false;
+    if (!resolveAnalysis(args, args.positionals.front(), opts, result, rerr, cancelled, usage)) {
+        if (cancelled)
+            return kExitCancelled;
+        printError(rerr, args.json);
+        return usage ? kExitUsage : kExitInput;
+    }
+    QString sourcePath = result.sourcePath;
+    if (QFileInfo(args.positionals.front()).isFile())
+        sourcePath = QFileInfo(args.positionals.front()).absoluteFilePath();
+    if (sourcePath.trimmed().isEmpty()) {
+        printError(QStringLiteral("Source firmware image path is required to re-verify immutable snapshot evidence; stored analysis has no source path."), args.json);
+        return kExitInput;
+    }
+    GhidraIntelligenceOptions gopts;
+    gopts.workspaceDir = opts.workspaceDir;
+    gopts.installDir = args.last(QStringLiteral("ghidra-dir"));
+    gopts.useCache = !args.flags.contains(QStringLiteral("no-cache"));
+    if (args.has(QStringLiteral("timeout-ms"))) {
+        bool ok = false;
+        const int v = args.last(QStringLiteral("timeout-ms")).toInt(&ok);
+        if (!ok || v < 1000 || v > 3600000) {
+            printError(QStringLiteral("--timeout-ms must be between 1000 and 3600000."), args.json);
+            return kExitUsage;
+        }
+        gopts.timeoutMs = v;
+    }
+    if (args.has(QStringLiteral("analysis-timeout"))) {
+        bool ok = false;
+        const int v = args.last(QStringLiteral("analysis-timeout")).toInt(&ok);
+        if (!ok || v < 5 || v > 3600) {
+            printError(QStringLiteral("--analysis-timeout must be between 5 and 3600 seconds."), args.json);
+            return kExitUsage;
+        }
+        gopts.analysisTimeoutSec = v;
+    }
+    const GhidraIntelligenceResult run = runGhidraIntelligenceModule(result.snapshot, sourcePath, module, gopts, cliCancellationToken());
+    QJsonObject runObj = run.run.toJson();
+    runObj.remove(QStringLiteral("projectDir"));
+    runObj.remove(QStringLiteral("projectName"));
+    QJsonObject env{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.ghidra.v1")},
+                    {QStringLiteral("ok"), run.ok},
+                    {QStringLiteral("state"), run.run.state},
+                    {QStringLiteral("cancelled"), run.cancelled},
+                    {QStringLiteral("unavailable"), run.unavailable},
+                    {QStringLiteral("incompatible"), run.incompatible},
+                    {QStringLiteral("unsupported"), run.unsupported},
+                    {QStringLiteral("error"), run.error},
+                    {QStringLiteral("environment"), run.environment.toJson()},
+                    {QStringLiteral("run"), runObj},
+                    {QStringLiteral("provenance"), run.provenance}};
+    if (args.json)
+        printJson(env);
+    else if (run.ok)
+        std::cout << "Ghidra intelligence run " << run.run.id.toUtf8().constData() << ": " << run.run.state.toUtf8().constData()
+                  << " (" << run.run.modulePath.toUtf8().constData() << ", Ghidra " << run.run.ghidraVersion.toUtf8().constData()
+                  << ", functions " << run.run.resultJson.value(QStringLiteral("functions")).toArray().size()
+                  << ", symbols " << run.run.resultJson.value(QStringLiteral("symbols")).toArray().size() << ")\n";
+    else
+        printError(run.error.isEmpty() ? QStringLiteral("Ghidra intelligence analysis did not complete.") : run.error, false);
+    if (run.cancelled)
+        return kExitCancelled;
+    return run.ok ? kExitOk : kExitAnalysis;
+}
+
+int cmdInvestigations(const IntelArgs &args)
+{
+    QString err;
+    const QVector<ForensicInvestigation> invs = listIntelligenceInvestigations(args.last(QStringLiteral("workspace")), &err);
+    if (!err.isEmpty()) {
+        printError(err, args.json);
+        return kExitAnalysis;
+    }
+    QJsonArray arr;
+    for (const ForensicInvestigation &i : invs)
+        arr.append(i.toJson());
+    if (args.json) {
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.investigations.v1")},
+                              {QStringLiteral("ok"), true},
+                              {QStringLiteral("count"), arr.size()},
+                              {QStringLiteral("investigations"), arr}});
+    } else {
+        if (invs.isEmpty())
+            std::cout << "No forensic investigations.\n";
+        for (const ForensicInvestigation &i : invs)
+            std::cout << i.id.toUtf8().constData() << "  " << i.title.toUtf8().constData() << "  evidence="
+                      << i.evidence.size() << "  updated=" << i.updatedAt.toUtf8().constData() << "\n";
+        std::cout.flush();
+    }
+    return kExitOk;
+}
+
+int cmdInvestigationCreate(const IntelArgs &args)
+{
+    if (args.positionals.size() != 1) {
+        printError(QStringLiteral("intel investigation-create requires a title."), args.json);
+        return kExitUsage;
+    }
+    ForensicInvestigation inv;
+    inv.title = args.positionals.front();
+    inv.description = args.last(QStringLiteral("description"));
+    QString err;
+    if (!saveIntelligenceInvestigation(args.last(QStringLiteral("workspace")), &inv, &err)) {
+        printError(err, args.json);
+        return kExitAnalysis;
+    }
+    if (args.json)
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.investigation.v1")},
+                              {QStringLiteral("ok"), true},
+                              {QStringLiteral("investigation"), inv.toJson()}});
+    else
+        std::cout << inv.id.toUtf8().constData() << "\n";
+    std::cout.flush();
+    return kExitOk;
+}
+
+int cmdInvestigationShow(const IntelArgs &args)
+{
+    if (args.positionals.size() != 1) {
+        printError(QStringLiteral("intel investigation-show requires an investigation id."), args.json);
+        return kExitUsage;
+    }
+    ForensicInvestigation inv;
+    QString err;
+    if (!loadIntelligenceInvestigation(args.last(QStringLiteral("workspace")), args.positionals.front(), &inv, &err)) {
+        printError(err.isEmpty() ? QStringLiteral("Investigation was not found.") : err, args.json);
+        return kExitInput;
+    }
+    if (args.json)
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.investigation.v1")},
+                              {QStringLiteral("ok"), true},
+                              {QStringLiteral("investigation"), inv.toJson()}});
+    else {
+        std::cout << inv.id.toUtf8().constData() << "  " << inv.title.toUtf8().constData() << "\n";
+        if (!inv.description.isEmpty())
+            std::cout << "  " << inv.description.toUtf8().constData() << "\n";
+        for (const ForensicEvidenceIdentity &e : inv.evidence)
+            std::cout << "  evidence " << e.cacheKey.toUtf8().constData() << " " << e.sha256.toUtf8().constData()
+                      << " [" << e.role.toUtf8().constData() << "] " << e.label.toUtf8().constData() << "\n";
+        std::cout.flush();
+    }
+    return kExitOk;
+}
+
+int cmdInvestigationLink(const IntelArgs &args, bool link)
+{
+    if (args.positionals.size() != 2) {
+        printError(link ? QStringLiteral("intel investigation-link requires <investigation-id> <sha256|cache-key>.")
+                        : QStringLiteral("intel investigation-unlink requires <investigation-id> <cache-key>."),
+                   args.json);
+        return kExitUsage;
+    }
+    const QString invId = args.positionals.at(0);
+    const QString target = args.positionals.at(1);
+    QString err;
+    bool ok = false;
+    if (link) {
+        const QString ws = args.last(QStringLiteral("workspace"));
+        const QString label = args.last(QStringLiteral("label"));
+        const QString role = args.last(QStringLiteral("role"));
+        if (isHex64(target)) {
+            // A 64-hex identifier may be a stored analysis cache key or an image SHA-256;
+            // try cache-key identity first, then fall back to SHA-256 evidence lookup.
+            ok = linkIntelligenceEvidence(ws, invId, target, QString(), label, role, &err);
+            if (!ok) {
+                QString shaErr;
+                ok = linkIntelligenceEvidence(ws, invId, QString(), target, label, role, &shaErr);
+                if (!ok)
+                    err = shaErr.isEmpty() ? err : shaErr;
+            }
+        } else {
+            ok = linkIntelligenceEvidence(ws, invId, target, QString(), label, role, &err);
+        }
+    } else {
+        ok = unlinkIntelligenceEvidence(args.last(QStringLiteral("workspace")), invId, target, &err);
+    }
+    if (!ok) {
+        printError(err, args.json);
+        return kExitInput;
+    }
+    ForensicInvestigation inv;
+    QString lerr;
+    if (args.json) {
+        QJsonObject env{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.investigation.v1")}, {QStringLiteral("ok"), true}};
+        if (loadIntelligenceInvestigation(args.last(QStringLiteral("workspace")), invId, &inv, &lerr))
+            env.insert(QStringLiteral("investigation"), inv.toJson());
+        printJson(env);
+    } else {
+        std::cout << (link ? "Linked evidence" : "Unlinked evidence") << " for " << invId.toUtf8().constData() << "\n";
+        std::cout.flush();
+    }
+    return kExitOk;
+}
+
+int cmdAnnotationAdd(const IntelArgs &args)
+{
+    if (args.positionals.size() != 1) {
+        printError(QStringLiteral("intel annotation-add requires an investigation id."), args.json);
+        return kExitUsage;
+    }
+    const QString text = args.last(QStringLiteral("text"));
+    if (text.trimmed().isEmpty()) {
+        printError(QStringLiteral("intel annotation-add requires --text TEXT."), args.json);
+        return kExitUsage;
+    }
+    ForensicAnnotation a;
+    a.investigationId = args.positionals.front();
+    a.text = text;
+    a.classification = args.last(QStringLiteral("classification")).trimmed().isEmpty() ? QStringLiteral("note")
+                                                                                       : args.last(QStringLiteral("classification")).trimmed().toLower();
+    a.targetType = args.last(QStringLiteral("target-type")).trimmed();
+    if (a.targetType.isEmpty())
+        a.targetType = QStringLiteral("investigation");
+    a.targetId = args.last(QStringLiteral("target-id")).trimmed();
+    if (a.targetId.isEmpty() && a.targetType == QStringLiteral("investigation"))
+        a.targetId = a.investigationId;
+    a.targetPath = args.last(QStringLiteral("target-path"));
+    a.author = args.last(QStringLiteral("author"));
+    a.eventTimestamp = args.last(QStringLiteral("event-time"));
+    const QStringList rawTags = args.last(QStringLiteral("tags")).split(QLatin1Char(','), Qt::SkipEmptyParts);
+    for (const QString &t : rawTags) {
+        const QString tag = t.trimmed().left(64);
+        if (!tag.isEmpty() && a.tags.size() < 32 && !a.tags.contains(tag))
+            a.tags.append(tag);
+    }
+    QString err;
+    if (!saveIntelligenceAnnotation(args.last(QStringLiteral("workspace")), &a, &err)) {
+        printError(err, args.json);
+        return kExitUsage;
+    }
+    if (args.json)
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.annotation.v1")},
+                              {QStringLiteral("ok"), true},
+                              {QStringLiteral("annotation"), a.toJson()}});
+    else
+        std::cout << a.id.toUtf8().constData() << "\n";
+    std::cout.flush();
+    return kExitOk;
+}
+
+int cmdAnnotationList(const IntelArgs &args)
+{
+    if (args.positionals.size() != 1) {
+        printError(QStringLiteral("intel annotation-list requires an investigation id."), args.json);
+        return kExitUsage;
+    }
+    QString err;
+    const QVector<ForensicAnnotation> anns = listIntelligenceAnnotations(args.last(QStringLiteral("workspace")), args.positionals.front(), &err);
+    if (!err.isEmpty()) {
+        printError(err, args.json);
+        return kExitAnalysis;
+    }
+    QJsonArray arr;
+    for (const ForensicAnnotation &a : anns)
+        arr.append(a.toJson());
+    if (args.json) {
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.annotations.v1")},
+                              {QStringLiteral("ok"), true},
+                              {QStringLiteral("count"), arr.size()},
+                              {QStringLiteral("annotations"), arr}});
+    } else {
+        for (const ForensicAnnotation &a : anns)
+            std::cout << a.id.toUtf8().constData() << "  [" << a.classification.toUtf8().constData() << "]  "
+                      << a.targetType.toUtf8().constData() << " " << a.targetId.toUtf8().constData() << "  "
+                      << a.text.left(200).toUtf8().constData() << "\n";
+        std::cout.flush();
+    }
+    return kExitOk;
+}
+
+int cmdAnnotationRemove(const IntelArgs &args)
+{
+    if (args.positionals.size() != 1) {
+        printError(QStringLiteral("intel annotation-remove requires an annotation id."), args.json);
+        return kExitUsage;
+    }
+    QString err;
+    if (!removeIntelligenceAnnotation(args.last(QStringLiteral("workspace")), args.positionals.front(), &err)) {
+        printError(err, args.json);
+        return kExitInput;
+    }
+    if (args.json)
+        printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.annotation.v1")},
+                              {QStringLiteral("ok"), true},
+                              {QStringLiteral("removed"), args.positionals.front()}});
+    else
+        std::cout << "Removed annotation " << args.positionals.front().toUtf8().constData() << "\n";
+    std::cout.flush();
+    return kExitOk;
+}
+
+int cmdTimeline(const IntelArgs &args)
+{
+    if (args.positionals.size() != 1) {
+        printError(QStringLiteral("intel timeline requires an investigation id."), args.json);
+        return kExitUsage;
+    }
+    ForensicTimelineOptions topts;
+    if (args.has(QStringLiteral("max-events"))) {
+        bool ok = false;
+        const int v = args.last(QStringLiteral("max-events")).toInt(&ok);
+        if (!ok || v < 1 || v > 4096) {
+            printError(QStringLiteral("--max-events must be between 1 and 4096."), args.json);
+            return kExitUsage;
+        }
+        topts.maxEvents = v;
+    }
+    const ForensicTimelineRunResult run = buildIntelligenceTimeline(args.last(QStringLiteral("workspace")), args.positionals.front(), topts, cliCancellationToken());
+    if (!run.ok) {
+        if (run.error == QStringLiteral("__fs_cancelled__"))
+            return kExitCancelled;
+        printError(run.error.isEmpty() ? QStringLiteral("Timeline generation failed.") : run.error, args.json);
+        return kExitInput;
+    }
+    if (args.json) {
+        QJsonObject env{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.timeline.v1")}, {QStringLiteral("ok"), true}};
+        const QJsonObject tl = run.timeline.toJson();
+        for (auto it = tl.constBegin(); it != tl.constEnd(); ++it)
+            env.insert(it.key(), it.value());
+        printJson(env);
+    } else {
+        std::cout << "Metadata timeline events: " << run.timeline.metadataEvents.size()
+                  << "; analyst-supplied date events: " << run.timeline.analystEvents.size()
+                  << (run.timeline.truncated ? " (truncated)" : "") << "\n";
+        for (const ForensicTimelineEvent &e : run.timeline.metadataEvents)
+            std::cout << "  " << e.timestamp.toUtf8().constData() << " [" << e.timestampSource.toUtf8().constData() << "] "
+                      << e.description.left(200).toUtf8().constData() << "\n";
+        for (const ForensicTimelineEvent &e : run.timeline.analystEvents)
+            std::cout << "  " << e.timestamp.toUtf8().constData() << " [analyst_supplied] "
+                      << e.description.left(200).toUtf8().constData() << "\n";
+        std::cout.flush();
+    }
+    return kExitOk;
+}
+
+int cmdForensicReport(const IntelArgs &args)
+{
+    if (args.positionals.size() != 1) {
+        printError(QStringLiteral("intel forensic-report requires an investigation id."), args.json);
+        return kExitUsage;
+    }
+    const QString format = args.last(QStringLiteral("format")).trimmed().isEmpty() ? QStringLiteral("json")
+                                                                                   : args.last(QStringLiteral("format")).trimmed().toLower();
+    if (format != QStringLiteral("json") && format != QStringLiteral("html")) {
+        printError(QStringLiteral("--format must be json or html."), args.json);
+        return kExitUsage;
+    }
+    ForensicReportOptions ropts;
+    const ForensicReportRunResult run = renderIntelligenceForensicReport(args.last(QStringLiteral("workspace")), args.positionals.front(), format, ropts, cliCancellationToken());
+    if (!run.ok) {
+        if (run.cancelled)
+            return kExitCancelled;
+        printError(run.error.isEmpty() ? QStringLiteral("Forensic report generation failed.") : run.error, args.json);
+        return kExitAnalysis;
+    }
+    const QString outPath = args.last(QStringLiteral("output")).trimmed();
+    if (!outPath.isEmpty()) {
+        QString werr;
+        const int rc = writeOutput(outPath, run.bytes, args.flags.contains(QStringLiteral("force")), werr);
+        if (rc != kExitOk) {
+            printError(werr, args.json);
+            return rc;
+        }
+        if (args.json) {
+            QJsonObject summary = run.summary;
+            summary.insert(QStringLiteral("path"), QFileInfo(outPath).absoluteFilePath());
+            printJson(QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.intel.forensic-report.v1")},
+                                  {QStringLiteral("ok"), true},
+                                  {QStringLiteral("analyticalDigest"), run.analyticalDigest},
+                                  {QStringLiteral("format"), format},
+                                  {QStringLiteral("output"), summary}});
+        } else {
+            std::cout << "Wrote forensic " << format.toUtf8().constData() << " report (" << run.bytes.size()
+                      << " bytes) to " << QFileInfo(outPath).absoluteFilePath().toUtf8().constData() << "\n";
+            std::cout.flush();
+        }
+        return kExitOk;
+    }
+    std::cout.write(run.bytes.constData(), run.bytes.size());
+    if (!run.bytes.endsWith('\n'))
+        std::cout << '\n';
+    std::cout.flush();
+    return kExitOk;
+}
+
+}
 
 int runIntelligenceCli(const QStringList &args)
 {
@@ -976,7 +1698,14 @@ int runIntelligenceCli(const QStringList &args)
     const QStringList commands = {QStringLiteral("analyze"), QStringLiteral("report"), QStringLiteral("findings"),
                                   QStringLiteral("list"), QStringLiteral("show"), QStringLiteral("compare"),
                                   QStringLiteral("comparisons"), QStringLiteral("sbom"), QStringLiteral("preview"),
-                                  QStringLiteral("rules"), QStringLiteral("show-comparison")};
+                                  QStringLiteral("rules"), QStringLiteral("show-comparison"),
+                                  QStringLiteral("uefi"), QStringLiteral("graph"), QStringLiteral("semantic-diff"),
+                                  QStringLiteral("ghidra"), QStringLiteral("ghidra-env"), QStringLiteral("ghidra-runs"),
+                                  QStringLiteral("investigations"), QStringLiteral("investigation-create"),
+                                  QStringLiteral("investigation-show"), QStringLiteral("investigation-link"),
+                                  QStringLiteral("investigation-unlink"), QStringLiteral("annotation-add"),
+                                  QStringLiteral("annotation-list"), QStringLiteral("annotation-remove"),
+                                  QStringLiteral("timeline"), QStringLiteral("forensic-report")};
     if (!commands.contains(command)) {
         printError(QStringLiteral("Unknown intel subcommand '%1'. Use 'firmwareScope intel --help'.").arg(command.left(40)), parsed.json);
         return kExitUsage;
@@ -1001,6 +1730,38 @@ int runIntelligenceCli(const QStringList &args)
         return cmdPreview(parsed);
     if (command == QStringLiteral("rules"))
         return cmdRules(parsed);
+    if (command == QStringLiteral("uefi"))
+        return cmdUefi(parsed);
+    if (command == QStringLiteral("graph"))
+        return cmdGraph(parsed);
+    if (command == QStringLiteral("semantic-diff"))
+        return cmdSemanticDiff(parsed);
+    if (command == QStringLiteral("ghidra"))
+        return cmdGhidra(parsed);
+    if (command == QStringLiteral("ghidra-env"))
+        return cmdGhidraEnv(parsed);
+    if (command == QStringLiteral("ghidra-runs"))
+        return cmdGhidraRuns(parsed);
+    if (command == QStringLiteral("investigations"))
+        return cmdInvestigations(parsed);
+    if (command == QStringLiteral("investigation-create"))
+        return cmdInvestigationCreate(parsed);
+    if (command == QStringLiteral("investigation-show"))
+        return cmdInvestigationShow(parsed);
+    if (command == QStringLiteral("investigation-link"))
+        return cmdInvestigationLink(parsed, true);
+    if (command == QStringLiteral("investigation-unlink"))
+        return cmdInvestigationLink(parsed, false);
+    if (command == QStringLiteral("annotation-add"))
+        return cmdAnnotationAdd(parsed);
+    if (command == QStringLiteral("annotation-list"))
+        return cmdAnnotationList(parsed);
+    if (command == QStringLiteral("annotation-remove"))
+        return cmdAnnotationRemove(parsed);
+    if (command == QStringLiteral("timeline"))
+        return cmdTimeline(parsed);
+    if (command == QStringLiteral("forensic-report"))
+        return cmdForensicReport(parsed);
     return cmdShowComparison(parsed);
 }
 

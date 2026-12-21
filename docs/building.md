@@ -185,3 +185,17 @@ Network/Qml/Quick, OpenSSL, liblzma, zlib, zstd and Capstone. Intelligence works
 to project-local `.artifacts/firmwarescope-intelligence` and owned temporary snapshots to
 `<workspace>/.artifacts/scratch/intel-*` on disk-backing storage. Romanian catalog extended to
 9,470 complete messages, 0 unfinished (machine-assisted; native review pending).
+
+
+### 1.6.0-dev build/package notes
+
+Version/display metadata is `1.6.0-dev` (CMake `FIRMWARESCOPE_DISPLAY_VERSION`, `src/core/Version.h`,
+packaging scripts and packaged smoke assertions). Existing build/test commands are unchanged. No
+new dependency or system package is required: UEFI/forensics/graph/semantic/Ghidra-intelligence
+code uses existing Qt 6 Core/Gui/Sql/Network/Qml/Quick, OpenSSL, liblzma, zlib, zstd and Capstone.
+Optional Ghidra remains an existing explicitly configured local installation. Intelligence
+stores/caches default project-local; owned temporary snapshots/payload extraction use
+`<workspace>/.artifacts/scratch/intel-*` (Ghidra project storage uses
+`<workspace>/.artifacts/ghidra-projects`). Romanian catalog is **10,045 complete messages, 0
+unfinished** (machine-assisted; native linguistic review pending); 405-row review CSV generated
+under `.artifacts/1.6.0-dev/`.

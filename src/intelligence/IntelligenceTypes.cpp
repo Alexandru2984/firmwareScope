@@ -293,6 +293,8 @@ QJsonObject FirmwareArtifactNode::toJson() const
     o.insert(QStringLiteral("modeValue"), static_cast<int>(mode));
     o.insert(QStringLiteral("uid"), static_cast<int>(uid));
     o.insert(QStringLiteral("gid"), static_cast<int>(gid));
+    if (mtime > 0)
+        o.insert(QStringLiteral("mtime"), static_cast<double>(mtime));
     o.insert(QStringLiteral("sha256"), sha256);
     o.insert(QStringLiteral("warnings"), stringListToJson(warnings));
     o.insert(QStringLiteral("attributes"), attributes);
@@ -349,6 +351,7 @@ FirmwareArtifactNode FirmwareArtifactNode::fromJson(const QJsonObject &o)
     }
     n.uid = static_cast<uint32_t>(std::max(0, o.value(QStringLiteral("uid")).toInt()));
     n.gid = static_cast<uint32_t>(std::max(0, o.value(QStringLiteral("gid")).toInt()));
+    n.mtime = static_cast<uint64_t>(std::max(0.0, o.value(QStringLiteral("mtime")).toDouble()));
     n.sha256 = o.value(QStringLiteral("sha256")).toString();
     n.warnings = stringListFromJson(o.value(QStringLiteral("warnings")));
     n.attributes = o.value(QStringLiteral("attributes")).toObject();
@@ -536,6 +539,8 @@ QJsonObject FirmwareBinaryRecord::toJson() const
     o.insert(QStringLiteral("compilerComment"), compilerComment);
     o.insert(QStringLiteral("subsystem"), subsystem);
     o.insert(QStringLiteral("dllCharacteristics"), static_cast<int>(dllCharacteristics));
+    if (peTimestamp > 0)
+        o.insert(QStringLiteral("peTimestamp"), static_cast<double>(peTimestamp));
     o.insert(QStringLiteral("neededLibraries"), stringListToJson(neededLibraries));
     o.insert(QStringLiteral("rpath"), stringListToJson(rpath));
     o.insert(QStringLiteral("importedSymbols"), stringListToJson(importedSymbols));
@@ -591,6 +596,7 @@ FirmwareBinaryRecord FirmwareBinaryRecord::fromJson(const QJsonObject &o)
     b.compilerComment = o.value(QStringLiteral("compilerComment")).toString();
     b.subsystem = o.value(QStringLiteral("subsystem")).toString();
     b.dllCharacteristics = static_cast<uint16_t>(std::max(0, o.value(QStringLiteral("dllCharacteristics")).toInt()));
+    b.peTimestamp = static_cast<uint32_t>(std::max(0.0, o.value(QStringLiteral("peTimestamp")).toDouble()));
     b.neededLibraries = stringListFromJson(o.value(QStringLiteral("neededLibraries")));
     b.rpath = stringListFromJson(o.value(QStringLiteral("rpath")));
     b.importedSymbols = stringListFromJson(o.value(QStringLiteral("importedSymbols")));
@@ -848,6 +854,8 @@ QJsonObject FirmwareAnalysisSnapshot::toAnalyticalJson() const
     o.insert(QStringLiteral("startupServices"), stringListToJson(startupServices));
     o.insert(QStringLiteral("findings"), find);
     o.insert(QStringLiteral("findingSummary"), findingSummary);
+    if (!uefi.isEmpty())
+        o.insert(QStringLiteral("uefi"), uefi);
     o.insert(QStringLiteral("warnings"), stringListToJson(warnings));
     o.insert(QStringLiteral("limitations"), stringListToJson(limitations));
     o.insert(QStringLiteral("errors"), stringListToJson(errors));
@@ -916,6 +924,7 @@ FirmwareAnalysisSnapshot FirmwareAnalysisSnapshot::fromJson(const QJsonObject &o
     for (const QJsonValue &v : o.value(QStringLiteral("findings")).toArray())
         s.findings.append(FirmwareFinding::fromJson(v.toObject()));
     s.findingSummary = o.value(QStringLiteral("findingSummary")).toObject();
+    s.uefi = o.value(QStringLiteral("uefi")).toObject();
     s.warnings = stringListFromJson(o.value(QStringLiteral("warnings")));
     s.limitations = stringListFromJson(o.value(QStringLiteral("limitations")));
     s.errors = stringListFromJson(o.value(QStringLiteral("errors")));
@@ -1241,6 +1250,8 @@ QJsonObject FirmwareComparisonResult::toAnalyticalJson() const
     append(o, QStringLiteral("findings"), findings);
     o.insert(QStringLiteral("warnings"), stringListToJson(warnings));
     o.insert(QStringLiteral("limitations"), stringListToJson(limitations));
+    if (!semantic.isEmpty())
+        o.insert(QStringLiteral("semantic"), semantic);
     return o;
 }
 
@@ -1274,6 +1285,7 @@ FirmwareComparisonResult FirmwareComparisonResult::fromJson(const QJsonObject &o
         r.findings.append(FirmwareFindingDiffEntry::fromJson(v.toObject()));
     r.warnings = stringListFromJson(o.value(QStringLiteral("warnings")));
     r.limitations = stringListFromJson(o.value(QStringLiteral("limitations")));
+    r.semantic = o.value(QStringLiteral("semantic")).toObject();
     return r;
 }
 

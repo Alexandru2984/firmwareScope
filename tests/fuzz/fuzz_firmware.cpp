@@ -35,6 +35,10 @@
 #include "workspace/WorkspaceTools.h"
 #include "intelligence/IntelligenceTypes.h"
 #include "intelligence/SecurityAnalysis.h"
+#include "intelligence/UefiIntelligence.h"
+#include "intelligence/FirmwareForensics.h"
+#include "intelligence/FirmwareSemanticDiff.h"
+#include "intelligence/IntelligenceGraph.h"
 
 #include <QCoreApplication>
 #include <QByteArray>
@@ -208,6 +212,71 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             // Dependency expression parsing over raw bytes is itself an attack surface.
             fs::parseDepex(fs::Bytes(data, std::min<size_t>(size, 4096)));
             (void)fs::analyzeFirmwareDependencies(*image, token);
+            // 1.6.0 UEFI intelligence, forensics timeline/graph and semantic differential pure parsers.
+            {
+                fs::UefiIntelligenceOptions uo;
+                uo.maxModuleHashBytes = 64 * 1024;
+                uo.maxTotalHashBytes = 128 * 1024;
+                uo.maxSectionHashBytes = 32 * 1024;
+                uo.maxTotalSectionHashBytes = 64 * 1024;
+                const fs::UefiIntelligence ui = fs::analyzeUefiIntelligence(*image, {}, {}, uo, token);
+                const QJsonObject uj = ui.toJson();
+                (void)fs::UefiIntelligence::fromJson(uj);
+                if (ui.isUefi && !ui.modules.isEmpty()) {
+                    (void)fs::readUefiModulePayload(*image, ui.modules.front().id, 64 * 1024, token);
+                    (void)fs::uefiExecutableModuleIds(ui);
+                }
+                fs::ForensicAnnotation ann;
+                ann.id = QStringLiteral("ann-fuzz");
+                ann.investigationId = QStringLiteral("inv-fuzz");
+                ann.targetType = QStringLiteral("firmware");
+                ann.targetId = QStringLiteral("firmware:root");
+                ann.classification = QStringLiteral("hypothesis");
+                ann.text = QString::fromUtf8(bytes.left(256));
+                ann.eventTimestamp = QString::fromUtf8(bytes.mid(0, std::min<size_t>(size, 20)));
+                QVector<fs::ForensicAnnotation> anns{ann};
+                fs::ForensicTimelineOptions tlo;
+                tlo.maxEvents = 64;
+                (void)fs::buildForensicTimeline(fs::FirmwareAnalysisSnapshot{}, anns, tlo, token).toJson();
+                fs::FirmwareAnalysisSnapshot snap;
+                snap.imageName = QStringLiteral("fuzz");
+                snap.sha256 = QString(64, QLatin1Char('a'));
+                snap.imageSize = size;
+                snap.formatKey = QStringLiteral("fuzzed");
+                snap.uefi = uj;
+                if (!ui.modules.isEmpty()) {
+                    fs::FirmwareArtifactNode a;
+                    a.index = 0;
+                    a.path = QStringLiteral("/fuzz");
+                    a.mtime = static_cast<uint64_t>(size) * 1000ULL;
+                    snap.artifacts.append(a);
+                    fs::FirmwareFinding f;
+                    f.id = QStringLiteral("FSI-FUZZ");
+                    f.ruleId = QStringLiteral("FSI-UEFI-001");
+                    f.title = QStringLiteral("fuzz finding");
+                    f.severity = QStringLiteral("low");
+                    f.confidence = QStringLiteral("heuristic");
+                    f.affectedPath = a.path;
+                    fs::FirmwareEvidenceRef ev;
+                    ev.kind = QStringLiteral("file_path");
+                    ev.path = a.path;
+                    f.evidence.append(ev);
+                    snap.findings.append(f);
+                }
+                fs::IntelligenceGraphOptions go;
+                go.maxNodes = 64;
+                go.maxEdges = 96;
+                go.maxSectionsPerModule = 3;
+                go.maxEvidencePerFinding = 2;
+                const fs::IntelligenceGraph g = fs::buildIntelligenceGraph(snap, anns, go, token);
+                (void)fs::renderIntelligenceGraphDot(g);
+                (void)fs::filterIntelligenceGraph(g, QString::fromUtf8(bytes.left(32)), QString(), true, 32).toJson();
+                fs::SemanticDiffOptions so;
+                so.maxChangesPerCategory = 64;
+                so.maxSecurityChecks = 32;
+                so.maxUncertain = 32;
+                (void)fs::compareFirmwareSemantics(snap, snap, so, token).toJson();
+            }
             // Multi-format embedded probing/parsing with tight bounds; no extraction writes or execution.
             fs::EmbeddedProbeOptions embeddedOptions;
             embeddedOptions.limits.maxDepth = 6;

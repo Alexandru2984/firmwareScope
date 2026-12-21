@@ -15456,6 +15456,206 @@ Text (date neîncrezute din imagine): %4</translation>
             <source>fresh execution</source>
             <translation>fresh execuție</translation>
         </message>
+        <message>
+            <source> (truncated at configured bounds)</source>
+            <translation>(trunchiat la configurat limite)</translation>
+        </message>
+        <message>
+            <source>A Ghidra analysis job is already running. Wait or cancel it first.</source>
+            <translation>Ghidra analiză job este already în execuție. Așteaptă sau anulat el primul.</translation>
+        </message>
+        <message>
+            <source>A forensic report export is already running.</source>
+            <translation>forensic raport exportă este already în execuție.</translation>
+        </message>
+        <message>
+            <source>An intelligence graph job is already running. Wait or cancel it first.</source>
+            <translation>inteligență graf job este already în execuție. Așteaptă sau anulat el primul.</translation>
+        </message>
+        <message>
+            <source>Annotation was not saved: %1</source>
+            <translation>Adnotare a fost nu salvat: %1</translation>
+        </message>
+        <message>
+            <source>Bounded graph: %1 node(s), %2 edge(s)%3.</source>
+            <translation>Limitat graf: %1 nod(s), %2 muchie(s)%3.</translation>
+        </message>
+        <message>
+            <source>Build an intelligence graph before exporting.</source>
+            <translation>Build inteligență graf înainte exporting.</translation>
+        </message>
+        <message>
+            <source>Build intelligence relationship graph</source>
+            <translation>Build inteligență Grafic de relații</translation>
+        </message>
+        <message>
+            <source>Building bounded deterministic relationship graph…</source>
+            <translation>Building limitat determinist Grafic de relații…</translation>
+        </message>
+        <message>
+            <source>Could not create investigation: %1</source>
+            <translation>Ar putea nu Creează investigație: %1</translation>
+        </message>
+        <message>
+            <source>Could not link immutable evidence: %1</source>
+            <translation>Ar putea nu leagă imuabil dovezi: %1</translation>
+        </message>
+        <message>
+            <source>Could not load investigation: %1</source>
+            <translation>Ar putea nu load investigație: %1</translation>
+        </message>
+        <message>
+            <source>Could not remove annotation: %1</source>
+            <translation>Ar putea nu Elimină adnotarea: %1</translation>
+        </message>
+        <message>
+            <source>Could not unlink evidence: %1</source>
+            <translation>Ar putea nu Dezagă dovezi: %1</translation>
+        </message>
+        <message>
+            <source>Created forensic investigation '%1'.</source>
+            <translation>Creat forensic investigație '%1'.</translation>
+        </message>
+        <message>
+            <source>Enter an investigation title before creating a forensic workspace.</source>
+            <translation>Enter investigație titlu înainte creating forensic spațiu de lucru.</translation>
+        </message>
+        <message>
+            <source>Enter an output path for the forensic report.</source>
+            <translation>Enter ieșire cale pentru forensic raport.</translation>
+        </message>
+        <message>
+            <source>Enter an output path for the graph export.</source>
+            <translation>Enter ieșire cale pentru graf exportă.</translation>
+        </message>
+        <message>
+            <source>Enter annotation text (mutable analyst interpretation) before saving.</source>
+            <translation>Enter adnotare text (mutabil analist interpretation) înainte saving.</translation>
+        </message>
+        <message>
+            <source>Export forensic report</source>
+            <translation>Exportă raportul forensic</translation>
+        </message>
+        <message>
+            <source>Export intelligence graph</source>
+            <translation>Exportă inteligență graf</translation>
+        </message>
+        <message>
+            <source>Forensic report export refused/failed: %1</source>
+            <translation>Forensic raport exportă refuzat/eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Forensic report format must be json or html.</source>
+            <translation>Forensic raport format trebuie fi JSON sau HTML.</translation>
+        </message>
+        <message>
+            <source>Forensic report generation cancelled.</source>
+            <translation>Forensic raport generation anulat.</translation>
+        </message>
+        <message>
+            <source>Forensic report generation failed: %1</source>
+            <translation>Forensic raport generation eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Ghidra %1 with Java %2 is available for optional isolated headless analysis.</source>
+            <translation>Ghidra %1 cu Java %2 este disponibil pentru opțional izolat headless analiză.</translation>
+        </message>
+        <message>
+            <source>Ghidra analysis did not complete (%1): %2</source>
+            <translation>Ghidra analiză a nu complet (%1): %2</translation>
+        </message>
+        <message>
+            <source>Ghidra analysis in progress (bounded timeout/cancellation)…</source>
+            <translation>Ghidra analiză în progres (limitat timeout/anulare)…</translation>
+        </message>
+        <message>
+            <source>Ghidra integration is optional and currently %1: %2</source>
+            <translation>Ghidra integration este opțional și currently %1: %2</translation>
+        </message>
+        <message>
+            <source>Ghidra run %1: %2 (tool interpretations only, not confirmed facts).</source>
+            <translation>Ghidra rulează %1: %2 (instrument interpretations doar, nu confirmat facts).</translation>
+        </message>
+        <message>
+            <source>Graph export format must be json or dot.</source>
+            <translation>Graf exportă format trebuie fi JSON sau DOT.</translation>
+        </message>
+        <message>
+            <source>Graph export refused/failed: %1</source>
+            <translation>Graf exportă refuzat/eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Graph generation failed: %1</source>
+            <translation>Graf generation eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Linked verified immutable analysis snapshot %1 to the investigation.</source>
+            <translation>Legat verificat imuabil analiză snapshot %1 la investigație.</translation>
+        </message>
+        <message>
+            <source>Optional Ghidra module analysis</source>
+            <translation>Opțional Ghidra modul analiză</translation>
+        </message>
+        <message>
+            <source>Removed mutable analyst annotation.</source>
+            <translation>Eliminat mutabil analist adnotare.</translation>
+        </message>
+        <message>
+            <source>Render forensic report</source>
+            <translation>Render forensic raport</translation>
+        </message>
+        <message>
+            <source>Rendering deterministic forensic report with immutable evidence, semantic diffs, graphs, Ghidra provenance and separate mutable annotations…</source>
+            <translation>Rendering determinist forensic raport cu imuabil dovezi, semantic diffs, grafuri, Ghidra proveniență și separate mutabil adnotări…</translation>
+        </message>
+        <message>
+            <source>Running optional isolated Ghidra headless analysis over a verified UEFI module payload…</source>
+            <translation>În execuție opțional izolat Ghidra headless analiză peste verificat UEFI modul payload…</translation>
+        </message>
+        <message>
+            <source>Saved mutable analyst annotation %1.</source>
+            <translation>Salvat mutabil analist adnotare %1.</translation>
+        </message>
+        <message>
+            <source>Select a forensic investigation before exporting a forensic report.</source>
+            <translation>Selectează forensic investigație înainte exporting forensic raport.</translation>
+        </message>
+        <message>
+            <source>Select or create a forensic investigation before adding analyst annotations.</source>
+            <translation>Selectează sau creează forensic investigație înainte adding analist adnotări.</translation>
+        </message>
+        <message>
+            <source>Select or create a forensic investigation before linking evidence.</source>
+            <translation>Selectează sau creează forensic investigație înainte linking dovezi.</translation>
+        </message>
+        <message>
+            <source>Select or enter a UEFI executable module id, GUID or artifact path before running Ghidra.</source>
+            <translation>Selectează sau enter UEFI executabil modul ID, GUID sau artefact cale înainte în execuție Ghidra.</translation>
+        </message>
+        <message>
+            <source>Select or run an intelligence analysis before building an intelligence graph.</source>
+            <translation>Selectează sau rulează inteligență analiză înainte building inteligență graf.</translation>
+        </message>
+        <message>
+            <source>Select or run an intelligence analysis before linking immutable evidence.</source>
+            <translation>Selectează sau rulează inteligență analiză înainte linking imuabil dovezi.</translation>
+        </message>
+        <message>
+            <source>Select or run an intelligence analysis before optional Ghidra analysis.</source>
+            <translation>Selectează sau rulează inteligență analiză înainte opțional Ghidra analiză.</translation>
+        </message>
+        <message>
+            <source>The original source image path is required to re-verify immutable snapshot evidence for Ghidra analysis.</source>
+            <translation>original sursă imagine cale este necesar la re-verify imuabil snapshot dovezi pentru Ghidra analiză.</translation>
+        </message>
+        <message>
+            <source>Wrote %1 graph export (%2 bytes) to %3.</source>
+            <translation>Scris %1 graf exportă (%2 octeți) la %3.</translation>
+        </message>
+        <message>
+            <source>Wrote deterministic forensic %1 report (%2 bytes) to %3.</source>
+            <translation>Scris determinist forensic %1 raport (%2 octeți) la %3.</translation>
+        </message>
     </context>
     <context>
         <name>ImageDocument</name>
@@ -37960,6 +38160,358 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>telnet enablement flag set to %1</source>
             <translation>telnet enablement flag set la %1</translation>
         </message>
+        <message>
+            <source>A UEFI module mapped to a declared boot stage (SEC/PEI/DXE/SMM/MM) was added, removed or modified between baseline and target snapshots.</source>
+            <translation>UEFI modul mapped la declarat pornire etapă (SEC/PEI/DXE/SMM/MM) a fost adăugat, eliminat sau modificat între referință și țintă snapshots.</translation>
+        </message>
+        <message>
+            <source>A baseline UEFI executable module exposed PE/TE certificate-table metadata, but the matching target module does not.</source>
+            <translation>referință UEFI executabil modul exposed PE/TE certificate-table metadate, but potrivire țintă modul face nu.</translation>
+        </message>
+        <message>
+            <source>A configuration artifact whose path suggests boot/security relevance was added, removed or modified between snapshots.</source>
+            <translation>configurație artefact whose cale suggests pornire/securitate relevance a fost adăugat, eliminat sau modificat între snapshots.</translation>
+        </message>
+        <message>
+            <source>A matched component's observed dotted-numeric version string is lower in target than baseline.</source>
+            <translation>potrivit component's observed dotted-numeric versiune șir este mai mic în țintă decât referință.</translation>
+        </message>
+        <message>
+            <source>A parsed executable UEFI FFS module has no observed PE/TE certificate-table metadata in the static binary record.</source>
+            <translation>parsat executabil UEFI FFS modul are nu observed PE/TE certificate-table metadate în static binar înregistrare.</translation>
+        </message>
+        <message>
+            <source>A static executable hardening indicator reported present in baseline is reported absent in target for a matching executable path.</source>
+            <translation>static executabil hardening indicator raportat prezent în referință este raportat absent în țintă pentru potrivire executabil cale.</translation>
+        </message>
+        <message>
+            <source>Absence of observed certificate-table metadata does not prove the module is unsigned or malicious; signatures may be stored/verified outside the module, and signature validity/trust chains/Secure Boot state were not verified.</source>
+            <translation>Absence al observed certificate-table metadate face nu prove modul este unsigned sau rău intenționat; semnături poate fi stocat/verificat outside modul, și semnătură validitate/încredere chains/Securizat Pornire stare au fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>Absence of observed certificate-table metadata does not prove the module is unsigned, untrusted or malicious; signatures may live in other structures or be enforced by platform policy, and trust chains are not verified.</source>
+            <translation>Absence al observed certificate-table metadate face nu prove modul este unsigned, neîncrezut sau rău intenționat; semnături poate live în alt structuri sau fi enforced de platformă politică, și încredere chains sunt nu verificat.</translation>
+        </message>
+        <message>
+            <source>An image path, SHA-256 or analysis cache key is required.</source>
+            <translation>imagine cale, SHA-256 sau analiză cache cheie este necesar.</translation>
+        </message>
+        <message>
+            <source>Annotation classification is not supported.</source>
+            <translation>Adnotare clasificare este nu suportat.</translation>
+        </message>
+        <message>
+            <source>Annotation investigation does not exist.</source>
+            <translation>Adnotare investigație face nu exist.</translation>
+        </message>
+        <message>
+            <source>Annotation requires an investigation id.</source>
+            <translation>Adnotare necesită investigație ID.</translation>
+        </message>
+        <message>
+            <source>Annotation target/text exceeds bounded length.</source>
+            <translation>Adnotare țintă/text depășește limitat lungime.</translation>
+        </message>
+        <message>
+            <source>Annotation text must be non-empty and bounded to 16384 characters.</source>
+            <translation>Adnotare text trebuie fi ne-gol și limitat la 16384 caractere.</translation>
+        </message>
+        <message>
+            <source>Annotation was not found.</source>
+            <translation>Adnotare a fost nu găsit.</translation>
+        </message>
+        <message>
+            <source>Boot-stage projection is derived from declared FFS file-type/role metadata; runtime loading, execution order, policy enforcement and trust are not verified. A change is not proof of compromise or maliciousness.</source>
+            <translation>Etapă de pornire proiecție este derivat din declarat FFS file-type/rol metadate; runtime încărcare, execuție ordine, politică aplicare și încredere sunt nu verificat. schimbare este nu proof al compromitere sau reaua-intenție.</translation>
+        </message>
+        <message>
+            <source>Boot/security relevance is inferred from path keywords only; configuration content semantics, activation and security impact were not evaluated. This is not proof of a weakness or compromise.</source>
+            <translation>Pornire/securitate relevance este inferat din cale keywords doar; configurație conținut semantics, activation și securitate impact au fost nu evaluated. Acest este nu proof al slăbiciune sau compromitere.</translation>
+        </message>
+        <message>
+            <source>Boot/security-related configuration artifact changed</source>
+            <translation>Artefactul de configurație legat de pornire/securitate s-a schimbat</translation>
+        </message>
+        <message>
+            <source>Cannot commit intelligence store schema migration.</source>
+            <translation>Nu poate confirmare inteligență stoc schemă migrare.</translation>
+        </message>
+        <message>
+            <source>Cannot link investigation evidence: %1</source>
+            <translation>Nu poate leagă investigație dovezi: %1</translation>
+        </message>
+        <message>
+            <source>Cannot list Ghidra runs: %1</source>
+            <translation>Nu poate listă Ghidra rulări: %1</translation>
+        </message>
+        <message>
+            <source>Cannot list annotations: %1</source>
+            <translation>Nu poate listă adnotări: %1</translation>
+        </message>
+        <message>
+            <source>Cannot list investigations: %1</source>
+            <translation>Nu poate listă investigații: %1</translation>
+        </message>
+        <message>
+            <source>Cannot migrate intelligence store schema: %1</source>
+            <translation>Nu poate migrate inteligență stoc schemă: %1</translation>
+        </message>
+        <message>
+            <source>Cannot query Ghidra run: %1</source>
+            <translation>Nu poate interogare Ghidra rulează: %1</translation>
+        </message>
+        <message>
+            <source>Cannot query annotation: %1</source>
+            <translation>Nu poate interogare adnotare: %1</translation>
+        </message>
+        <message>
+            <source>Cannot query investigation evidence: %1</source>
+            <translation>Nu poate interogare investigație dovezi: %1</translation>
+        </message>
+        <message>
+            <source>Cannot query investigation: %1</source>
+            <translation>Nu poate interogare investigație: %1</translation>
+        </message>
+        <message>
+            <source>Cannot remove annotation: %1</source>
+            <translation>Nu poate Elimină adnotarea: %1</translation>
+        </message>
+        <message>
+            <source>Cannot resolve stored analysis cache key for evidence.</source>
+            <translation>Nu poate resolve stocat analiză cache cheie pentru dovezi.</translation>
+        </message>
+        <message>
+            <source>Cannot start intelligence store schema migration transaction.</source>
+            <translation>Nu poate pornește inteligență stoc schemă migrare tranzacție.</translation>
+        </message>
+        <message>
+            <source>Cannot store Ghidra provenance run: %1</source>
+            <translation>Nu poate stoc Ghidra proveniență rulează: %1</translation>
+        </message>
+        <message>
+            <source>Cannot store annotation: %1</source>
+            <translation>Nu poate stoc adnotare: %1</translation>
+        </message>
+        <message>
+            <source>Cannot store investigation: %1</source>
+            <translation>Nu poate stoc investigație: %1</translation>
+        </message>
+        <message>
+            <source>Cannot unlink investigation evidence: %1</source>
+            <translation>Nu poate dezagă investigație dovezi: %1</translation>
+        </message>
+        <message>
+            <source>Cannot update intelligence store schema version during migration.</source>
+            <translation>Nu poate update inteligență stoc schemă versiune în timpul migrare.</translation>
+        </message>
+        <message>
+            <source>Certificate metadata presence/validity does not establish signature validity, trust or authenticity; removal/change does not prove compromise.</source>
+            <translation>Certificat metadate presence/validitate face nu establish semnătură validitate, încredere sau autenticitate; removal/schimbare face nu prove compromitere.</translation>
+        </message>
+        <message>
+            <source>Certificate-table metadata disappearance does not prove the module is unsigned, untrusted or malicious; signatures may be stored or enforced outside the module and trust chains were not verified.</source>
+            <translation>Certificate-table metadate disappearance face nu prove modul este unsigned, neîncrezut sau rău intenționat; semnături poate fi stocat sau enforced outside modul și încredere chains au fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>Confirm component version provenance, vendor security advisories and backport status before drawing conclusions.</source>
+            <translation>Confirm componentă versiune proveniență, furnizor securitate avize și backport stare înainte drawing conclusions.</translation>
+        </message>
+        <message>
+            <source>Declared boot-stage UEFI module changed</source>
+            <translation>Modul UEFI din etapa de pornire declarată s-a schimbat</translation>
+        </message>
+        <message>
+            <source>Embedded certificate metadata removed or changed</source>
+            <translation>Metadatele certificatului încorporat au fost eliminate sau schimbate</translation>
+        </message>
+        <message>
+            <source>Evidence SHA-256 does not match the stored immutable analysis snapshot.</source>
+            <translation>Dovezi SHA-256 face nu potrivire stocat imuabil analiză snapshot.</translation>
+        </message>
+        <message>
+            <source>Evidence identity requires a cache key or SHA-256.</source>
+            <translation>Dovezi identitate necesită cache cheie sau SHA-256.</translation>
+        </message>
+        <message>
+            <source>Evidence snapshot digest does not match verified stored analysis.</source>
+            <translation>Dovezi snapshot amprentă face nu potrivire verificat stocat analiză.</translation>
+        </message>
+        <message>
+            <source>Forensic HTML report generation failed.</source>
+            <translation>Forensic HTML raport generation eșuat.</translation>
+        </message>
+        <message>
+            <source>Forensic report format must be json or html.</source>
+            <translation>Forensic raport format trebuie fi JSON sau HTML.</translation>
+        </message>
+        <message>
+            <source>Forensic report generation failed.</source>
+            <translation>Forensic raport generation eșuat.</translation>
+        </message>
+        <message>
+            <source>Forensic reporting failed within bounds: %1</source>
+            <translation>Forensic reporting eșuat în interiorul limite: %1</translation>
+        </message>
+        <message>
+            <source>Ghidra run record exceeds repository storage limit.</source>
+            <translation>Ghidra rulează înregistrare depășește repository stocare limită.</translation>
+        </message>
+        <message>
+            <source>Ghidra run requires id, analysis key and state.</source>
+            <translation>Ghidra rulează necesită ID, analiză cheie și stare.</translation>
+        </message>
+        <message>
+            <source>Ghidra run was not found.</source>
+            <translation>Ghidra rulează a fost nu găsit.</translation>
+        </message>
+        <message>
+            <source>Graph intelligence failed within bounds: %1</source>
+            <translation>Graf inteligență eșuat în interiorul limite: %1</translation>
+        </message>
+        <message>
+            <source>Hardening indicator status is a parser observation of declared metadata; runtime enforcement and exploitability are not verified and the change is not proof of a vulnerability.</source>
+            <translation>Hardening indicator stare este parser observație al declarat metadate; runtime aplicare și exploatabilitate sunt nu verificat și schimbare este nu proof al vulnerabilitate.</translation>
+        </message>
+        <message>
+            <source>Image path '%1' does not exist and no stored analysis matches: %2</source>
+            <translation>Imagine cale '%1' face nu exist și nu stocat analiză potriviri: %2</translation>
+        </message>
+        <message>
+            <source>Investigation has no linked evidence identity with a SHA-256.</source>
+            <translation>Investigație are nu legat dovezi identitate cu SHA-256.</translation>
+        </message>
+        <message>
+            <source>Investigation title is required.</source>
+            <translation>Investigație titlu este necesar.</translation>
+        </message>
+        <message>
+            <source>Investigation title/description exceeds bounded length.</source>
+            <translation>Investigație titlu/descriere depășește limitat lungime.</translation>
+        </message>
+        <message>
+            <source>Investigation was not found.</source>
+            <translation>Investigație a fost nu găsit.</translation>
+        </message>
+        <message>
+            <source>Linked analysis could not be loaded.</source>
+            <translation>Legat analiză ar putea nu fi loaded.</translation>
+        </message>
+        <message>
+            <source>Linked evidence SHA-256 no longer matches loaded snapshot for '%1'; entry skipped.</source>
+            <translation>Legat dovezi SHA-256 nu longer potriviri loaded snapshot pentru '%1'; intrare skipped.</translation>
+        </message>
+        <message>
+            <source>Linked immutable analysis snapshot was not found in the intelligence store.</source>
+            <translation>Legat imuabil analiză snapshot a fost nu găsit în inteligență stoc.</translation>
+        </message>
+        <message>
+            <source>Linked immutable evidence '%1' could not be loaded: %2</source>
+            <translation>Legat imuabil dovezi '%1' ar putea nu fi loaded: %2</translation>
+        </message>
+        <message>
+            <source>New UEFI executable module observed in target</source>
+            <translation>Modul executabil UEFI nou observat în țintă</translation>
+        </message>
+        <message>
+            <source>No linked immutable evidence analyses are present; only explicitly attributed analyst-supplied date annotations could form events.</source>
+            <translation>Nu legat imuabil dovezi analize sunt prezent; doar explicitly attributed analyst-supplied dată adnotări ar putea formular evenimente.</translation>
+        </message>
+        <message>
+            <source>Observed component version decreased</source>
+            <translation>Versiunea observată a componentei a scăzut</translation>
+        </message>
+        <message>
+            <source>Parsed embedded X.509 certificate metadata (hash, subject, issuer or validity) was removed or changed between snapshots.</source>
+            <translation>Parsat embedded X.509 certificat metadate (hash, subiect, emitent sau validitate) a fost eliminat sau schimbat între snapshots.</translation>
+        </message>
+        <message>
+            <source>Previously observed executable hardening indicator absent</source>
+            <translation>Indicatorul de hardening executabil observat anterior este absent</translation>
+        </message>
+        <message>
+            <source>Review boot-chain module changes against expected signed firmware release contents and verify boot policy independently.</source>
+            <translation>Revizuire boot-chain modul modificări împotriva expected signed firmware versiune contents și verifică pornire politică independently.</translation>
+        </message>
+        <message>
+            <source>Review compiler/linker flags and executable metadata with trusted tooling.</source>
+            <translation>Revizuire compilator/linker flags și executabil metadate cu de încredere tooling.</translation>
+        </message>
+        <message>
+            <source>Review the configuration diff and verify the change intentionally preserves required boot-chain and security policy.</source>
+            <translation>Revizuire configurație diff și verifică schimbare intentionally preserves necesar boot-chain și securitate politică.</translation>
+        </message>
+        <message>
+            <source>Selected analysis SHA-256/cache key is not linked as immutable evidence in this investigation.</source>
+            <translation>Selectat analiză SHA-256/cache cheie este nu legat ca imuabil dovezi în acest investigație.</translation>
+        </message>
+        <message>
+            <source>Semantic differential analysis failed.</source>
+            <translation>Semantic diferențial analiză eșuat.</translation>
+        </message>
+        <message>
+            <source>Stored Ghidra run JSON is corrupt.</source>
+            <translation>Stocat Ghidra rulează JSON este corupt.</translation>
+        </message>
+        <message>
+            <source>Target snapshot contains a parsed UEFI executable/Ffs module not present by stable identity in baseline.</source>
+            <translation>Țintă snapshot contains parsat UEFI executabil/FFS modul nu prezent de stabil identitate în referință.</translation>
+        </message>
+        <message>
+            <source>Timeline construction failed within bounds: %1</source>
+            <translation>Cronologie construction eșuat în interiorul limite: %1</translation>
+        </message>
+        <message>
+            <source>Timeline events are derived only from parsed metadata values or explicit analyst-supplied dates; no timestamps are invented.</source>
+            <translation>Cronologie evenimente sunt derivat doar din parsat metadate valori sau explicit analyst-supplied date; nu marcaje de timp sunt inventate.</translation>
+        </message>
+        <message>
+            <source>UEFI FFS executable module metadata</source>
+            <translation>UEFI FFS executabil modul metadate</translation>
+        </message>
+        <message>
+            <source>UEFI executable module '%1' (GUID %2, role %3) has no observed PE/TE certificate-table metadata in static analysis. This is a conservative verification reminder, not a claim that the module is unsigned, untrusted or malicious.</source>
+            <translation>UEFI executabil modul '%1' (GUID %2, rol %3) are nu observed PE/TE certificate-table metadate în static analiză. Acest este conservator verificare reminder, nu claim că modul este unsigned, neîncrezut sau rău intenționat.</translation>
+        </message>
+        <message>
+            <source>UEFI executable module lacks observed certificate-table signature metadata</source>
+            <translation>Modulului executabil UEFI îi lipsesc metadatele observate ale tabelului de certificate pentru semnătură</translation>
+        </message>
+        <message>
+            <source>UEFI module certificate-table signature metadata no longer observed</source>
+            <translation>Metadatele semnăturii tabelului de certificate al modulului UEFI nu mai sunt observate</translation>
+        </message>
+        <message>
+            <source>Unexpectedness is heuristic: baseline and target may be different legitimate firmware releases or configurations. Module addition does not prove compromise or maliciousness.</source>
+            <translation>Unexpectedness este euristic: referință și țintă poate fi diferit legitimate firmware versiuni sau configurații. Modul addition face nu prove compromitere sau reaua-intenție.</translation>
+        </message>
+        <message>
+            <source>Verify firmware signing, certificate chains and trust policy with dedicated trusted tooling.</source>
+            <translation>Verifică firmware semnare, certificat chains și încredere politică cu dedicated de încredere tooling.</translation>
+        </message>
+        <message>
+            <source>Verify module signing and Secure Boot/authentication policy with dedicated trusted verification procedures; do not infer trust from certificate presence either.</source>
+            <translation>Verifică modul semnare și Securizat Pornire/autentificare politică cu dedicated de încredere verificare procedures; face nu infer încredere din certificat presence oricare.</translation>
+        </message>
+        <message>
+            <source>Verify module signing and authentication state with dedicated trusted verification tooling and platform policy.</source>
+            <translation>Verifică modul semnare și autentificare stare cu dedicated de încredere verificare tooling și platformă politică.</translation>
+        </message>
+        <message>
+            <source>Verify the added module's origin, signing metadata and expected firmware build contents with trusted sources.</source>
+            <translation>Verifică adăugat module's origine, semnare metadate și expected firmware build contents cu de încredere surse.</translation>
+        </message>
+        <message>
+            <source>Verify the platform's UEFI Secure Boot/signature authentication policy and module signing metadata with dedicated trusted verification tools; do not treat this observation as proof of being unsigned or malicious.</source>
+            <translation>Verifică platform's UEFI Securizat Pornire/semnătură autentificare politică și modul semnare metadate cu dedicated de încredere verificare instrumente; face nu treat acest observație ca proof al fiind unsigned sau rău intenționat.</translation>
+        </message>
+        <message>
+            <source>Version ordering is metadata-only for clearly comparable dotted-numeric versions; vendor backports, build identifiers and advisory applicability are unverified and a lower string is not proof of a vulnerability or security regression.</source>
+            <translation>Versiune ordonare este doar metadate pentru clearly comparable dotted-numeric versiuni; furnizor backports, build identifiers și aviz aplicabilitate sunt neverificat și mai mic șir este nu proof al vulnerabilitate sau securitate regresie.</translation>
+        </message>
+        <message>
+            <source>module=%1; guid=%2; role=%3; fileType=%4; formats=%5; architectures=%6; securityState=%7</source>
+            <translation>modul=%1; GUID=%2; rol=%3; fileType=%4; formate=%5; arhitecturi=%6; securityState=%7</translation>
+        </message>
     </context>
     <context>
         <name>IntelligencePage</name>
@@ -38370,6 +38922,1778 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>entry 0x%1 · PIE %2 · dynamic %3 · stripped %4 · build-id %5 · magic %6</source>
             <translation>intrare 0x%1 · PIE %2 · dynamic %3 · stripped %4 · build-id %5 · magic %6</translation>
+        </message>
+        <message>
+            <source> · truncated at configured bounds</source>
+            <translation>· trunchiat la configurat limite</translation>
+        </message>
+        <message>
+            <source>BOOT-STAGE, DEPENDENCY, VOLUME &amp; EXECUTABLE CHANGES</source>
+            <translation>ETAPĂ DE PORNIRE, DEPENDENCY, VOLUM &amp; EXECUTABIL MODIFICĂRI</translation>
+        </message>
+        <message>
+            <source>COMPONENT, CONFIG, CERTIFICATE, FINDING &amp; UNCERTAIN MATCHES</source>
+            <translation>COMPONENTĂ, CONFIGURAȚIE, CERTIFICAT, CONSTATARE &amp; INCERT POTRIVIRI</translation>
+        </message>
+        <message>
+            <source>CONSERVATIVE SECURITY REVIEW CHECKS (%1)</source>
+            <translation>CONSERVATOR SECURITATE REVIZUIRE VERIFICĂRI (%1)</translation>
+        </message>
+        <message>
+            <source>Classifications distinguish structural changes, conservative potential security regression review prompts and uncertain heuristic matches. They are not proof of vulnerability, compromise, maliciousness, security regression or equivalence; missing findings/differences do not establish security.</source>
+            <translation>Clasificări distinguish structural modificări, conservator potențial securitate regresie revizuire prompts și incert euristic potriviri. Ei sunt nu proof al vulnerabilitate, compromitere, reaua-intenție, securitate regresie sau echivalență; lipsă constatări/diferențe face nu establish securitate.</translation>
+        </message>
+        <message>
+            <source>Forensics</source>
+            <translation>Expertiză forensică</translation>
+        </message>
+        <message>
+            <source>Ghidra RE</source>
+            <translation>Inginerie inversă Ghidra</translation>
+        </message>
+        <message>
+            <source>Modules +%1 -%2 ~%3 · volumes changed %4 · boot stages %5 · dependencies %6 · executables %7 · configs %8 · certificates %9 · components %10 · findings introduced %11 resolved %12 · review checks %13 · uncertain %14%15</source>
+            <translation>Module +%1 -%2 ~%3 · volume schimbat %4 · pornire etape %5 · dependencies %6 · executabile %7 · configurații %8 · certificate %9 · componente %10 · constatări introdus %11 rezolvat %12 · revizuire verificări %13 · incert %14%15</translation>
+        </message>
+        <message>
+            <source>No semantic differential payload is attached to this comparison.</source>
+            <translation>Nu semantic diferențial payload este attached la acest comparație.</translation>
+        </message>
+        <message>
+            <source>Review guidance: %1</source>
+            <translation>Revizuire ghidare: %1</translation>
+        </message>
+        <message>
+            <source>SEMANTIC DIFFERENTIAL INTELLIGENCE (UEFI / BOOT / METADATA / CONSERVATIVE CHECKS)</source>
+            <translation>SEMANTIC DIFERENȚIAL INTELIGENȚĂ (UEFI / PORNIRE / METADATE / CONSERVATOR VERIFICĂRI)</translation>
+        </message>
+        <message>
+            <source>UEFI MODULE SEMANTIC CHANGES</source>
+            <translation>UEFI MODUL SEMANTIC MODIFICĂRI</translation>
+        </message>
+        <message>
+            <source>UEFI Modules</source>
+            <translation>Module UEFI</translation>
+        </message>
+    </context>
+    <context>
+        <name>IntelligenceForensicsTab</name>
+        <message>
+            <source> (truncated at bounds)</source>
+            <translation>(trunchiat la limite)</translation>
+        </message>
+        <message>
+            <source>Analyst note/interpretation text (mutable; never immutable evidence)</source>
+            <translation>Text notă/interpretare analist (mutabil; niciodată dovezi imuabile)</translation>
+        </message>
+        <message>
+            <source>Create investigation</source>
+            <translation>Creează investigație</translation>
+        </message>
+        <message>
+            <source>DETERMINISTIC FORENSIC REPORT EXPORT</source>
+            <translation>EXPORT RAPORT FORENSIC DETERMINIST</translation>
+        </message>
+        <message>
+            <source>Description / scope (optional)</source>
+            <translation>Descriere / domeniu (opțional)</translation>
+        </message>
+        <message>
+            <source>Export forensic report</source>
+            <translation>Exportă raportul forensic</translation>
+        </message>
+        <message>
+            <source>FORENSIC INVESTIGATIONS (%1)</source>
+            <translation>INVESTIGAȚII FORENSICE (%1)</translation>
+        </message>
+        <message>
+            <source>Forensic report output path (never overwritten unless allowed)</source>
+            <translation>Cale ieșire raport forensic (nu se suprascrie decât dacă este permis)</translation>
+        </message>
+        <message>
+            <source>Immutable evidence identities are bound to verified stored analysis snapshots. Linked evidence is never modified by annotations.</source>
+            <translation>Imuabil dovezi identități sunt limită la verificat stocat analiză snapshots. Legat dovezi este niciodată modificat de adnotări.</translation>
+        </message>
+        <message>
+            <source>Investigation workspace separates immutable evidence identities (verified SHA-256, cache key and snapshot digest) from mutable analyst annotations/notes/tags/classifications. Timeline events are derived only from parsed metadata values (filesystem mtime, PE COFF TimeDateStamp, parsed X.509 validity) or explicit analyst-supplied dates; no timestamps are invented, and metadata dates are not trusted release chronology. Certificate presence or validity never establishes trust, signature validity or compromise.</source>
+            <translation>Investigație spațiu de lucru separates imuabil dovezi identități (verificat SHA-256, cache cheie și snapshot amprentă) din mutabil analist adnotări/note/etichete/clasificări. Cronologie evenimente sunt derivat doar din parsat metadate valori (sistem de fișiere mtime, PE COFF TimeDateStamp, parsat X.509 validitate) sau explicit analyst-supplied date; nu marcaje de timp sunt inventate, și metadate date sunt nu de încredere versiune chronology. Certificat presence sau validitate niciodată establishes încredere, semnătură validitate sau compromitere.</translation>
+        </message>
+        <message>
+            <source>JSON/HTML reports include immutable structure inventories, UEFI module maps, semantic diffs, graph exports, Ghidra tool provenance and analyst notes. Analytical content is protected by an analyticalDigest; mutable annotations and volatile execution metadata are separated.</source>
+            <translation>JSON/HTML rapoarte include imuabil structură inventories, UEFI modul maps, semantic diffs, graf exporturi, Ghidra instrument proveniență și analist note. Analitic conținut este protected de amprentă analitică; mutabil adnotări și volatil execuție metadate sunt separated.</translation>
+        </message>
+        <message>
+            <source>Link selected immutable analysis</source>
+            <translation>Leagă analiza imuabilă selectată</translation>
+        </message>
+        <message>
+            <source>MUTABLE ANALYST ANNOTATIONS (%1)</source>
+            <translation>ADNOTĂRI MUTABILE ALE ANALISTULUI (%1)</translation>
+        </message>
+        <message>
+            <source>Metadata-derived events: %1 · analyst-supplied date events: %2%3</source>
+            <translation>Derivat din metadate evenimente: %1 · analyst-supplied dată evenimente: %2%3</translation>
+        </message>
+        <message>
+            <source>New investigation title</source>
+            <translation>Titlu investigație nouă</translation>
+        </message>
+        <message>
+            <source>No forensic investigations exist in this workspace. Create one, then link a verified immutable analysis snapshot as evidence.</source>
+            <translation>Nu forensic investigații exist în acest spațiu de lucru. Creează one, atunci leagă verificat imuabil analiză snapshot ca dovezi.</translation>
+        </message>
+        <message>
+            <source>No immutable evidence is linked to this investigation yet.</source>
+            <translation>Nu imuabil dovezi este legat la acest investigație yet.</translation>
+        </message>
+        <message>
+            <source>Remove annotation</source>
+            <translation>Elimină adnotarea</translation>
+        </message>
+        <message>
+            <source>Save annotation</source>
+            <translation>Salvează adnotarea</translation>
+        </message>
+        <message>
+            <source>Scope: %1</source>
+            <translation>Scope: %1</translation>
+        </message>
+        <message>
+            <source>Select a stored analysis first to link evidence.</source>
+            <translation>Selectează stocat analiză primul la leagă dovezi.</translation>
+        </message>
+        <message>
+            <source>Select investigation</source>
+            <translation>Selectează investigația</translation>
+        </message>
+        <message>
+            <source>Select or create a forensic investigation to manage immutable evidence links, mutable analyst annotations, metadata-derived timeline events and deterministic forensic report exports.</source>
+            <translation>Selectează sau creează forensic investigație la manage imuabil dovezi links, mutabil analist adnotări, derivat din metadate cronologie evenimente și EXPORTĂ RAPORT FORENSIC DETERMINISTs.</translation>
+        </message>
+        <message>
+            <source>Selected: %1 (%2)</source>
+            <translation>Selectat: %1 (%2)</translation>
+        </message>
+        <message>
+            <source>TIMELINE (PARSED METADATA ONLY, SEPARATE FROM ANALYST DATES)</source>
+            <translation>CRONOLOGIE (DOAR METADATE PARSEATE, SEPARATE DE DATELE ANALISTULUI)</translation>
+        </message>
+        <message>
+            <source>Unlink evidence</source>
+            <translation>Dezagă dovezi</translation>
+        </message>
+        <message>
+            <source>analyst date (ISO-8601, optional)</source>
+            <translation>dată analist (ISO-8601, opțional)</translation>
+        </message>
+        <message>
+            <source>cache %1 · SHA-256 %2 · snapshot digest %3</source>
+            <translation>cache %1 · SHA-256 %2 · snapshot amprentă %3</translation>
+        </message>
+        <message>
+            <source>tags (comma separated)</source>
+            <translation>etichete (separate prin virgulă)</translation>
+        </message>
+        <message>
+            <source>tags [%1] · analyst date %2 · updated %3 · id %4</source>
+            <translation>etichete [%1] · analist dată %2 · actualizat %3 · ID %4</translation>
+        </message>
+        <message>
+            <source>target firmware path</source>
+            <translation>cale firmware țintă</translation>
+        </message>
+        <message>
+            <source>target id / GUID / finding id</source>
+            <translation>ID țintă / GUID / ID constatare</translation>
+        </message>
+        <message>
+            <source>target type</source>
+            <translation>tip țintă</translation>
+        </message>
+        <message>
+            <source>updated %1 · evidence links %2</source>
+            <translation>actualizat %1 · dovezi links %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>FirmwareForensics</name>
+        <message>
+            <source> · compression %1</source>
+            <translation>· compresie %1</translation>
+        </message>
+        <message>
+            <source>%1 %2</source>
+            <translation>%1 %2</translation>
+        </message>
+        <message>
+            <source>%1 · %2 · %3 bytes · SHA-256 %4</source>
+            <translation>%1 · %2 · %3 octeți · SHA-256 %4</translation>
+        </message>
+        <message>
+            <source>%1 · %2 · %3-bit %4 · magic %5 · hardening indicators %6</source>
+            <translation>%1 · %2 · %3-bit %4 · magic %5 · hardening indicators %6</translation>
+        </message>
+        <message>
+            <source>%1 · %2 · confidence %3 · offset %4 · size %5</source>
+            <translation>%1 · %2 · încredere %3 · decalaj %4 · dimensiune %5</translation>
+        </message>
+        <message>
+            <source>%1 · %2 · identification %3 · confidence %4 · version confidence %5</source>
+            <translation>%1 · %2 · identificare %3 · încredere %4 · versiune încredere %5</translation>
+        </message>
+        <message>
+            <source>%1 · %2 · role %3 · GUID %4 · offset %5 · size %6</source>
+            <translation>%1 · %2 · rol %3 · GUID %4 · decalaj %5 · dimensiune %6</translation>
+        </message>
+        <message>
+            <source>%1 · offset %2 · size %3%4</source>
+            <translation>%1 · decalaj %2 · dimensiune %3%4</translation>
+        </message>
+        <message>
+            <source>%1 · path %2 · offset 0x%3 · length %4 · confidence %5</source>
+            <translation>%1 · cale %2 · decalaj 0x%3 · lungime %4 · încredere %5</translation>
+        </message>
+        <message>
+            <source>(none)</source>
+            <translation>(niciunul)</translation>
+        </message>
+        <message>
+            <source>Analyst %1 (%2) date note: %3</source>
+            <translation>Analist %1 (%2) dată notă: %3</translation>
+        </message>
+        <message>
+            <source>Analyst %1 · target %2 %3 · tags %4</source>
+            <translation>Analist %1 · țintă %2 %3 · etichete %4</translation>
+        </message>
+        <message>
+            <source>Analyst annotation '%1' has an unparsable analyst-supplied date; it is omitted from the timeline rather than guessed.</source>
+            <translation>Analist adnotare '%1' are neparsabil analyst-supplied dată; el este omis din cronologie rather decât guessed.</translation>
+        </message>
+        <message>
+            <source>Analyst-supplied date/interpretation; not verified scan evidence and not proof of firmware release or event chronology.</source>
+            <translation>Analyst-supplied dată/interpretation; nu verificat scanare dovezi și nu proof al firmware versiune sau eveniment chronology.</translation>
+        </message>
+        <message>
+            <source>Analyst-supplied dates remain mutable interpretations and are reported separately from immutable scan metadata.</source>
+            <translation>Analyst-supplied date remain mutabil interpretations și sunt raportat separately din imuabil scanare metadate.</translation>
+        </message>
+        <message>
+            <source>Artifact '%1' has an out-of-range filesystem mtime value and was not added to the timeline.</source>
+            <translation>Artefact '%1' are out-of-range sistem de fișiere mtime valoare și a fost nu adăugat la cronologie.</translation>
+        </message>
+        <message>
+            <source>Binary '%1' has an invalid PE COFF timestamp and was not added to the timeline.</source>
+            <translation>Binar '%1' are invalid PE COFF marcaj de timp și a fost nu adăugat la cronologie.</translation>
+        </message>
+        <message>
+            <source>Bounded vendor structure scanner observation; vendor-specific limitations apply</source>
+            <translation>Limitat furnizor structură scanner observație; vendor-specific limitări apply</translation>
+        </message>
+        <message>
+            <source>Build-tool timestamp metadata; may be zero/deterministic/arbitrary and is not a trusted release date.</source>
+            <translation>Build-tool marcaj de timp metadate; poate fi zero/determinist/arbitrary și este nu de încredere versiune dată.</translation>
+        </message>
+        <message>
+            <source>Certificate %1 metadata for '%2' (subject %3; signature algorithm %4).</source>
+            <translation>Certificat %1 metadate pentru '%2' (subiect %3; semnătură algoritm %4).</translation>
+        </message>
+        <message>
+            <source>Certificate validity periods are parsed structural X.509 metadata; certificate presence or validity dates do not establish signature validity, trust, authenticity or firmware release dates.</source>
+            <translation>Certificat validitate periods sunt parsat structural X.509 metadate; certificat presence sau validitate date face nu establish semnătură validitate, încredere, autenticitate sau firmware versiune date.</translation>
+        </message>
+        <message>
+            <source>Certificate, component, UEFI module and finding nodes preserve only evidence collected in the deterministic analysis snapshot; no additional claim is inferred from graph connectivity.</source>
+            <translation>Certificat, componentă, UEFI modul și constatare noduri preserve doar dovezi collected în determinist analiză snapshot; nu additional claim este inferat din graf connectivity.</translation>
+        </message>
+        <message>
+            <source>Certificate: %1</source>
+            <translation>Certificat: %1</translation>
+        </message>
+        <message>
+            <source>Component evidence path matches parsed module artifact path</source>
+            <translation>Componentă dovezi cale potriviri parsat modul artefact cale</translation>
+        </message>
+        <message>
+            <source>Declared Depex dependency metadata parsed statically; runtime dispatch is not verified.</source>
+            <translation>Declarat Depex dependency metadate parsat statically; runtime dispecerizare este nu verificat.</translation>
+        </message>
+        <message>
+            <source>Depex reference to GUID with no parsed module match; static reference only</source>
+            <translation>Depex reference la GUID cu nu parsat modul potrivire; static reference doar</translation>
+        </message>
+        <message>
+            <source>Depex: %1</source>
+            <translation>Depex: %1</translation>
+        </message>
+        <message>
+            <source>Edges marked confirmed=false represent analyst annotations or lower-confidence interpretations; inferred/uncertain relationships are never presented as facts.</source>
+            <translation>Muchii marked confirmat=fals represent analist adnotări sau lower-confidence interpretations; inferat/incert relationships sunt niciodată presented ca facts.</translation>
+        </message>
+        <message>
+            <source>Embedded filesystem timestamps are mutable metadata and do not establish firmware release chronology, provenance or authenticity.</source>
+            <translation>Embedded sistem de fișiere marcaje de timp sunt mutabil metadate și face nu establish firmware versiune chronology, proveniență sau autenticitate.</translation>
+        </message>
+        <message>
+            <source>Embedded filesystem/node metadata mtime for '%1' (mode %2; size %3 bytes).</source>
+            <translation>Embedded sistem de fișiere/nod metadate mtime pentru '%1' (mod %2; dimensiune %3 octeți).</translation>
+        </message>
+        <message>
+            <source>Evidence path context (exact parsed path node may be omitted under bounds)</source>
+            <translation>Dovezi cale context (exact parsat cale nod poate fi omis sub limite)</translation>
+        </message>
+        <message>
+            <source>Evidence path matches parsed artifact/file path</source>
+            <translation>Dovezi cale potriviri parsat artefact/fișier cale</translation>
+        </message>
+        <message>
+            <source>Evidence path matches parsed module artifact path</source>
+            <translation>Dovezi cale potriviri parsat modul artefact cale</translation>
+        </message>
+        <message>
+            <source>Evidence reference applies to the firmware image</source>
+            <translation>Dovezi reference applies la firmware imagine</translation>
+        </message>
+        <message>
+            <source>Evidence-based component inventory entry; version/identification uncertainties preserved</source>
+            <translation>Evidence-based componentă inventar intrare; versiune/identificare incertitudini preserved</translation>
+        </message>
+        <message>
+            <source>Finding affectedPath matches parsed file/artifact evidence</source>
+            <translation>Constatare affectedPath potriviri parsat fișier/artefact dovezi</translation>
+        </message>
+        <message>
+            <source>Finding affectedPath matches parsed module artifact path</source>
+            <translation>Constatare affectedPath potriviri parsat modul artefact cale</translation>
+        </message>
+        <message>
+            <source>GUID %1</source>
+            <translation>GUID %1</translation>
+        </message>
+        <message>
+            <source>GUID %1 · offset %2 · size %3 · files %4</source>
+            <translation>GUID %1 · decalaj %2 · dimensiune %3 · fișiere %4</translation>
+        </message>
+        <message>
+            <source>Ghidra project/tool output; inferred names and pseudocode are tool interpretations.</source>
+            <translation>Ghidra proiect/instrument ieșire; inferat nume și pseudocod sunt instrument interpretations.</translation>
+        </message>
+        <message>
+            <source>Graph %1 cap reached or configured bound applied; additional nodes/edges were omitted.</source>
+            <translation>Graf %1 limită atins sau configurat limită applied; additional noduri/muchii au fost omis.</translation>
+        </message>
+        <message>
+            <source>Graph edge limit (%1) reached; additional relationships were omitted.</source>
+            <translation>Graf muchie limită (%1) atins; additional relationships au fost omis.</translation>
+        </message>
+        <message>
+            <source>Graph generation failed within bounds; partial bounded graph returned.</source>
+            <translation>Graf generation eșuat în interiorul limite; parțial limitat graf returned.</translation>
+        </message>
+        <message>
+            <source>Graph generation is bounded by explicit node/edge caps; omitted nodes/edges are reported via truncated/warnings rather than partially hidden.</source>
+            <translation>Graf generation este limitat de explicit nod/muchie limite; omis noduri/muchii sunt raportat via trunchiat/avertismente rather decât partially ascuns.</translation>
+        </message>
+        <message>
+            <source>Graph node limit (%1) reached; additional nodes and their edges were omitted.</source>
+            <translation>Graf nod limită (%1) atins; additional noduri și lor muchii au fost omis.</translation>
+        </message>
+        <message>
+            <source>Graph nodes and edges represent bounded static metadata relationships only; containment/reference edges are structural declarations and do not prove runtime loading, dispatch, execution or trust.</source>
+            <translation>Graf noduri și muchii represent limitat static metadate relationships doar; containment/reference muchii sunt structural declarații și face nu prove runtime încărcare, dispecerizare, execuție sau încredere.</translation>
+        </message>
+        <message>
+            <source>Immutable analysis snapshot %1</source>
+            <translation>Imuabil analiză snapshot %1</translation>
+        </message>
+        <message>
+            <source>Module semantic changes</source>
+            <translation>Modul semantic modificări</translation>
+        </message>
+        <message>
+            <source>Mutable analyst annotation %1</source>
+            <translation>Mutabil analist adnotare %1</translation>
+        </message>
+        <message>
+            <source>Mutable analyst annotation %1 (%2)</source>
+            <translation>Mutabil analist adnotare %1 (%2)</translation>
+        </message>
+        <message>
+            <source>Mutable analyst annotation; interpretation not immutable scan evidence</source>
+            <translation>Mutabil analist adnotare; interpretation nu imuabil scanare dovezi</translation>
+        </message>
+        <message>
+            <source>Mutable analyst annotation; target node may be omitted or unresolved under bounds</source>
+            <translation>Mutabil analist adnotare; țintă nod poate fi omis sau unresolved sub limite</translation>
+        </message>
+        <message>
+            <source>Mutable filesystem metadata parsed from the image; not proof of firmware release chronology or authenticity.</source>
+            <translation>Mutabil sistem de fișiere metadate parsat din imagine; nu proof al firmware versiune chronology sau autenticitate.</translation>
+        </message>
+        <message>
+            <source>Mutable investigator workspace data; excluded from analyticalDigest and never modifies immutable scan evidence.</source>
+            <translation>Mutabil investigator spațiu de lucru date; excluded din amprentă analitică și niciodată modifies imuabil scanare dovezi.</translation>
+        </message>
+        <message>
+            <source>No parsed filesystem, PE timestamp or certificate validity metadata timestamps were present; no chronological events were invented.</source>
+            <translation>Nu parsat sistem de fișiere, PE marcaj de timp sau certificat validitate metadate marcaje de timp au fost prezent; nu chronological evenimente au fost inventate.</translation>
+        </message>
+        <message>
+            <source>PE COFF TimeDateStamp metadata for executable '%1' (%2, %3).</source>
+            <translation>PE COFF TimeDateStamp metadate pentru executabil '%1' (%2, %3).</translation>
+        </message>
+        <message>
+            <source>PE COFF TimeDateStamp values are build-tool metadata that may be zero, deterministic or producer-defined; they are not trusted release dates.</source>
+            <translation>PE COFF TimeDateStamp valori sunt build-tool metadate că poate fi zero, determinist sau producer-defined; ei sunt nu de încredere versiune date.</translation>
+        </message>
+        <message>
+            <source>Parsed FFS file inside firmware volume; static containment only</source>
+            <translation>Parsat FFS fișier inside firmware volum; static containment doar</translation>
+        </message>
+        <message>
+            <source>Parsed FFS module; parent volume not resolved</source>
+            <translation>Parsat FFS modul; parent volum nu rezolvat</translation>
+        </message>
+        <message>
+            <source>Parsed UEFI firmware volume structure; static containment only</source>
+            <translation>Parsat UEFI firmware volum structură; static containment doar</translation>
+        </message>
+        <message>
+            <source>Parsed UEFI section within module; static containment only</source>
+            <translation>Parsat UEFI secțiune în interiorul modul; static containment doar</translation>
+        </message>
+        <message>
+            <source>Parsed X.509 metadata; certificate presence does not establish signatures, trust or authenticity</source>
+            <translation>Parsat X.509 metadate; certificat presence face nu establish semnături, încredere sau autenticitate</translation>
+        </message>
+        <message>
+            <source>Parsed X.509 validity metadata only; signature validity, trust chain and release chronology were not verified.</source>
+            <translation>Parsat X.509 validitate metadate doar; semnătură validitate, încredere lanț și versiune chronology au fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>Parsed firmware filesystem/artifact path evidence</source>
+            <translation>Parsat firmware sistem de fișiere/artefact cale dovezi</translation>
+        </message>
+        <message>
+            <source>Potential security regression checks (conservative, not proof of compromise)</source>
+            <translation>Potențial securitate regresie verificări (conservator, nu proof al compromitere)</translation>
+        </message>
+        <message>
+            <source>Static finding evidence; not proof of exploitability, compromise or security regression</source>
+            <translation>Static constatare dovezi; nu proof al exploatabilitate, compromitere sau securitate regresie</translation>
+        </message>
+        <message>
+            <source>Static security finding %1 (%2)</source>
+            <translation>Static securitate constatare %1 (%2)</translation>
+        </message>
+        <message>
+            <source>Structured PE/TE/ELF section metadata parsed from module payload</source>
+            <translation>Structurat PE/TE/ELF secțiune metadate parsat din modul payload</translation>
+        </message>
+        <message>
+            <source>Structured executable metadata parsed from firmware/file payload</source>
+            <translation>Structurat executabil metadate parsat din firmware/fișier payload</translation>
+        </message>
+        <message>
+            <source>Structured filesystem/artifact evidence path</source>
+            <translation>Structurat sistem de fișiere/artefact dovezi cale</translation>
+        </message>
+        <message>
+            <source>Structured finding evidence reference</source>
+            <translation>Structurat constatare dovezi reference</translation>
+        </message>
+        <message>
+            <source>Timeline construction failed within bounds: %1</source>
+            <translation>Cronologie construction eșuat în interiorul limite: %1</translation>
+        </message>
+        <message>
+            <source>Timeline event limit reached; remaining metadata/analyst events were omitted.</source>
+            <translation>Cronologie eveniment limită atins; remaining metadate/analist evenimente au fost omis.</translation>
+        </message>
+        <message>
+            <source>Timeline events are derived only from parsed metadata values or explicit analyst-supplied dates; no timestamps are invented and absent metadata produces no events.</source>
+            <translation>Cronologie evenimente sunt derivat doar din parsat metadate valori sau explicit analyst-supplied date; nu marcaje de timp sunt inventate și absent metadate produces nu evenimente.</translation>
+        </message>
+        <message>
+            <source>Uncertain matches</source>
+            <translation>Incert potriviri</translation>
+        </message>
+        <message>
+            <source>Unresolved dependency reference GUID (declared by %1)</source>
+            <translation>Unresolved dependency reference GUID (declarat de %1)</translation>
+        </message>
+        <message>
+            <source>Volatile execution metadata; deterministic analytical content is under 'analytical' and protected by analyticalDigest; mutable annotations are under 'mutableAnnotations'.</source>
+            <translation>Volatil execuție metadate; determinist analitic conținut este sub 'analytical' și protected de amprentă analitică; mutabil adnotări sunt sub 'mutableAnnotations'.</translation>
+        </message>
+        <message>
+            <source>affected by static finding</source>
+            <translation>afectat de static constatare</translation>
+        </message>
+        <message>
+            <source>analyst annotation (target unresolved)</source>
+            <translation>analist adnotare (țintă unresolved)</translation>
+        </message>
+        <message>
+            <source>analyst annotation on target</source>
+            <translation>analist adnotare pornit țintă</translation>
+        </message>
+        <message>
+            <source>arch unknown</source>
+            <translation>arch necunoscut</translation>
+        </message>
+        <message>
+            <source>architecture not determined</source>
+            <translation>arhitectură nu determined</translation>
+        </message>
+        <message>
+            <source>certificate metadata observation</source>
+            <translation>certificat metadate observație</translation>
+        </message>
+        <message>
+            <source>component</source>
+            <translation>componentă</translation>
+        </message>
+        <message>
+            <source>component evidence in module</source>
+            <translation>componentă dovezi în modul</translation>
+        </message>
+        <message>
+            <source>contains FFS module</source>
+            <translation>contains FFS modul</translation>
+        </message>
+        <message>
+            <source>contains firmware volume</source>
+            <translation>contains firmware volum</translation>
+        </message>
+        <message>
+            <source>contains path evidence</source>
+            <translation>contains cale dovezi</translation>
+        </message>
+        <message>
+            <source>contains section</source>
+            <translation>contains secțiune</translation>
+        </message>
+        <message>
+            <source>contains validated vendor structure</source>
+            <translation>contains validat furnizor structură</translation>
+        </message>
+        <message>
+            <source>declared dependency reference</source>
+            <translation>declarat dependency reference</translation>
+        </message>
+        <message>
+            <source>derived from firmware evidence</source>
+            <translation>derivat din firmware dovezi</translation>
+        </message>
+        <message>
+            <source>evidence from firmware image</source>
+            <translation>dovezi din firmware imagine</translation>
+        </message>
+        <message>
+            <source>evidence located in module</source>
+            <translation>dovezi located în modul</translation>
+        </message>
+        <message>
+            <source>evidence located in parsed path</source>
+            <translation>dovezi located în parsat cale</translation>
+        </message>
+        <message>
+            <source>evidence reference</source>
+            <translation>dovezi reference</translation>
+        </message>
+        <message>
+            <source>executable</source>
+            <translation>executabil</translation>
+        </message>
+        <message>
+            <source>filesystem/artifact path</source>
+            <translation>sistem de fișiere/artefact cale</translation>
+        </message>
+        <message>
+            <source>functions=%1; symbols=%2; sections=%3; programSha256=%4; language=%5</source>
+            <translation>funcții=%1; simboluri=%2; secțiuni=%3; programSha256=%4; limbaj=%5</translation>
+        </message>
+        <message>
+            <source>identified/referenced component evidence</source>
+            <translation>identified/referenced componentă dovezi</translation>
+        </message>
+        <message>
+            <source>issuer %1 · notAfter %2 · sig %3 · SHA-256 %4</source>
+            <translation>emitent %1 · notAfter %2 · sig %3 · SHA-256 %4</translation>
+        </message>
+        <message>
+            <source>matched/expected</source>
+            <translation>potrivit/expected</translation>
+        </message>
+        <message>
+            <source>mismatch warning</source>
+            <translation>nepotrivire avertisment</translation>
+        </message>
+        <message>
+            <source>no path</source>
+            <translation>nu cale</translation>
+        </message>
+        <message>
+            <source>not verified</source>
+            <translation>nu verificat</translation>
+        </message>
+        <message>
+            <source>notAfter</source>
+            <translation>notAfter</translation>
+        </message>
+        <message>
+            <source>notBefore</source>
+            <translation>notBefore</translation>
+        </message>
+        <message>
+            <source>observed</source>
+            <translation>observed</translation>
+        </message>
+        <message>
+            <source>parsed executable artifact</source>
+            <translation>parsat executabil artefact</translation>
+        </message>
+        <message>
+            <source>parsed executable section</source>
+            <translation>parsat executabil secțiune</translation>
+        </message>
+        <message>
+            <source>reported static finding</source>
+            <translation>raportat static constatare</translation>
+        </message>
+        <message>
+            <source>supported by evidence reference</source>
+            <translation>suportat de dovezi reference</translation>
+        </message>
+        <message>
+            <source>supported metadata</source>
+            <translation>suportat metadate</translation>
+        </message>
+        <message>
+            <source>unknown format</source>
+            <translation>necunoscut format</translation>
+        </message>
+        <message>
+            <source>unsupported/partial</source>
+            <translation>nesuportat/parțial</translation>
+        </message>
+        <message>
+            <source>verified by tool</source>
+            <translation>verificat de instrument</translation>
+        </message>
+    </context>
+    <context>
+        <name>IntelligenceGhidraTab</name>
+        <message>
+            <source>%1 · %2 · namespace %3 · %4 · origin %5</source>
+            <translation>%1 · %2 · namespace %3 · %4 · origine %5</translation>
+        </message>
+        <message>
+            <source>%1 · %2..%3 · readable %4 writable %5 executable %6</source>
+            <translation>%1 · %2..%3 · readable %4 writable %5 executabil %6</translation>
+        </message>
+        <message>
+            <source>Check environment</source>
+            <translation>Verifică mediul</translation>
+        </message>
+        <message>
+            <source>Decompiler output (%1; truncated %2): %3</source>
+            <translation>Decompilator ieșire (%1; trunchiat %2): %3</translation>
+        </message>
+        <message>
+            <source>ENVIRONMENT &amp; PROVENANCE</source>
+            <translation>MEDIU ȘI PROVENIENȚĂ</translation>
+        </message>
+        <message>
+            <source>Error/state detail: %1</source>
+            <translation>Eroare/stare detaliu: %1</translation>
+        </message>
+        <message>
+            <source>FUNCTIONS (TOOL INTERPRETATION, %1 SHOWN)</source>
+            <translation>FUNCȚII (INTERPRETARE INSTRUMENT, %1 AFIȘATE)</translation>
+        </message>
+        <message>
+            <source>Ghidra %1 · Java %2 · language %3 · payload %4</source>
+            <translation>Ghidra %1 · Java %2 · limbaj %3 · payload %4</translation>
+        </message>
+        <message>
+            <source>No Ghidra runs recorded in this workspace yet. Ghidra integration is optional and never fabricates results when unavailable.</source>
+            <translation>Nu Ghidra rulări înregistrat în acest spațiu de lucru yet. Ghidra integration este opțional și niciodată fabricates results când indisponibil.</translation>
+        </message>
+        <message>
+            <source>No function output is present. Missing/incompatible tools or unsupported formats produce explicit states instead of fabricated results.</source>
+            <translation>Nu funcție ieșire este prezent. Lipsă/incompatibil instrumente sau nesuportat formate produce explicit states instead al fabricated results.</translation>
+        </message>
+        <message>
+            <source>Optional isolated Ghidra headless integration. Firmware bytes are never executed and imported content is never run as a host script. Ghidra function discovery, inferred names, references and decompiler pseudocode are attributed tool interpretations, not confirmed facts or original source code. Missing or incompatible installations are reported explicitly; UEFI TE payloads are rejected gracefully by the headless adapter and remain available in the static Capstone workspace.</source>
+            <translation>Opțional izolat Ghidra headless integration. Firmware octeți sunt niciodată executed și importat conținut este niciodată rulează ca gazdă script. Ghidra funcție descoperire, inferat nume, references și decompilator pseudocod sunt attributed instrument interpretations, nu confirmat facts sau original sursă cod. Lipsă sau incompatibil installations sunt raportat explicitly; UEFI TE payloads sunt rejected gracefully de headless adaptor și remain disponibil în static Capstone spațiu de lucru.</translation>
+        </message>
+        <message>
+            <source>Provenance classes: source identity vs imported symbols vs tool-inferred functions vs decompiler pseudocode are separated in the stored run record. Report exports exclude host project paths and volatile execution timing.</source>
+            <translation>Proveniență classes: sursă identitate vs importat simboluri vs tool-inferred funcții vs decompilator pseudocod sunt separated în stocat rulează înregistrare. Raport exporturi exclude gazdă proiect căi și volatil execuție timing.</translation>
+        </message>
+        <message>
+            <source>Run %1 · module %2 · payload SHA-256 %3 · source hash verified by tool: %4 · architecture match: %5 · cache: %6</source>
+            <translation>Rulează %1 · modul %2 · payload SHA-256 %3 · sursă hash verificat de instrument: %4 · arhitectură potrivire: %5 · cache: %6</translation>
+        </message>
+        <message>
+            <source>Run isolated Ghidra analysis</source>
+            <translation>Rulează analiza Ghidra izolată</translation>
+        </message>
+        <message>
+            <source>STORED GHIDRA PROVENANCE RUNS (%1)</source>
+            <translation>RULĂRI GHIDRA CU PROVENIENȚĂ STOCATE (%1)</translation>
+        </message>
+        <message>
+            <source>SYMBOLS &amp; SECTIONS (%1 symbols · %2 sections)</source>
+            <translation>SIMBOLURI ȘI SECȚIUNI (%1 simboluri · %2 secțiuni)</translation>
+        </message>
+        <message>
+            <source>Select a stored UEFI analysis and an executable module, then run optional Ghidra analysis or check installation compatibility.</source>
+            <translation>Selectează stocat UEFI analiză și executabil modul, atunci rulează opțional Ghidra analiză sau verificare instalare compatibilitate.</translation>
+        </message>
+        <message>
+            <source>State: %1 · Ghidra %2 · Java %3 (required %4) · environment %5</source>
+            <translation>Stare: %1 · Ghidra %2 · Java %3 (necesar %4) · mediu %5</translation>
+        </message>
+        <message>
+            <source>UEFI executable module id, GUID or artifact path (select a module in UEFI Modules tab or enter here)</source>
+            <translation>ID modul executabil UEFI, GUID sau cale artefact (selectați un modul în fila Module UEFI sau introduceți aici)</translation>
+        </message>
+        <message>
+            <source>instructions %1 · blocks %2 · callers %3 · callees %4 · offset mapping %5 · external %6 · thunk %7</source>
+            <translation>instrucțiuni %1 · blocuri %2 · apelanți %3 · apelați %4 · decalaj mapping %5 · external %6 · thunk %7</translation>
+        </message>
+        <message>
+            <source>matched/unspecified</source>
+            <translation>potrivit/nespecificat</translation>
+        </message>
+        <message>
+            <source>mismatch warning</source>
+            <translation>nepotrivire avertisment</translation>
+        </message>
+        <message>
+            <source>not confirmed</source>
+            <translation>nu confirmat</translation>
+        </message>
+    </context>
+    <context>
+        <name>FirmwareGhidraIntelligence</name>
+        <message>
+            <source>A UEFI executable module selector (module id, GUID or artifact path) is required.</source>
+            <translation>UEFI executabil modul selector (modul ID, GUID sau artefact cale) este necesar.</translation>
+        </message>
+        <message>
+            <source>All Ghidra output is attributed tool interpretation; only original parsed executable/UEFI metadata comes from the immutable snapshot.</source>
+            <translation>Toate Ghidra ieșire este attributed instrument interpretation; doar original parsat executabil/UEFI metadate comes din imuabil snapshot.</translation>
+        </message>
+        <message>
+            <source>Cannot create project-local Ghidra scratch directory.</source>
+            <translation>Nu poate creează local proiectului Ghidra scratch director.</translation>
+        </message>
+        <message>
+            <source>Cannot create project-local scratch directory for Ghidra payload extraction.</source>
+            <translation>Nu poate creează local proiectului scratch director pentru Ghidra payload extraction.</translation>
+        </message>
+        <message>
+            <source>Cannot open source firmware image for verification: %1</source>
+            <translation>Nu poate deschis sursă firmware imagine pentru verificare: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open verified firmware source: %1</source>
+            <translation>Nu poate deschis verificat firmware sursă: %1</translation>
+        </message>
+        <message>
+            <source>Detected executable architecture '%1' does not match UEFI parsed metadata architecture(s) [%2]; proceeding only as attributed tool interpretation with architecture mismatch warning.</source>
+            <translation>Detected executabil arhitectură '%1' face nu potrivire UEFI parsat metadate arhitectură(s) [%2]; proceeding doar ca attributed instrument interpretation cu arhitectură nepotrivire avertisment.</translation>
+        </message>
+        <message>
+            <source>Executable format '%1' is not supported by the isolated Ghidra headless adapter.</source>
+            <translation>Executabil format '%1' este nu suportat de izolat Ghidra headless adaptor.</translation>
+        </message>
+        <message>
+            <source>Failed while reading source firmware image for verification.</source>
+            <translation>Eșuat în timp ce citire sursă firmware imagine pentru verificare.</translation>
+        </message>
+        <message>
+            <source>Firmware image could not be parsed for UEFI module extraction.</source>
+            <translation>Firmware imagine ar putea nu fi parsat pentru UEFI modul extraction.</translation>
+        </message>
+        <message>
+            <source>Ghidra decompiler output; interpretation, never original source code.</source>
+            <translation>Ghidra decompilator ieșire; interpretation, niciodată original sursă cod.</translation>
+        </message>
+        <message>
+            <source>Ghidra export did not cryptographically confirm the payload SHA-256; identity relies on adapter context only.</source>
+            <translation>Ghidra exportă a nu cryptographically confirm payload SHA-256; identitate relies pornit adaptor context doar.</translation>
+        </message>
+        <message>
+            <source>Ghidra function discovery, naming and references; tool interpretations, not confirmed facts.</source>
+            <translation>Ghidra funcție descoperire, naming și references; instrument interpretations, nu confirmat facts.</translation>
+        </message>
+        <message>
+            <source>Ghidra function names, inferred functions and decompiler output are external tool interpretations, not confirmed source facts.</source>
+            <translation>Ghidra funcție nume, inferat funcții și decompilator ieșire sunt external instrument interpretations, nu confirmat sursă facts.</translation>
+        </message>
+        <message>
+            <source>Ghidra headless integration over verified immutable snapshot evidence.</source>
+            <translation>Ghidra headless integration peste verificat imuabil snapshot dovezi.</translation>
+        </message>
+        <message>
+            <source>Ghidra installation is incompatible with the packaged adapter; optional analysis was skipped gracefully.</source>
+            <translation>Ghidra instalare este incompatibil cu packaged adaptor; opțional analiză a fost skipped gracefully.</translation>
+        </message>
+        <message>
+            <source>Ghidra intelligence orchestration failed within bounds: %1</source>
+            <translation>Ghidra inteligență orchestration eșuat în interiorul limite: %1</translation>
+        </message>
+        <message>
+            <source>Ghidra output is derived tool interpretation; function names, inferred boundaries and pseudocode are not confirmed facts.</source>
+            <translation>Ghidra ieșire este derivat instrument interpretation; funcție nume, inferat boundaries și pseudocod sunt nu confirmat facts.</translation>
+        </message>
+        <message>
+            <source>Ghidra run provenance could not be persisted: %1</source>
+            <translation>Ghidra rulează proveniență ar putea nu fi persistat: %1</translation>
+        </message>
+        <message>
+            <source>Ghidra symbol table/import/export names; tool-reported metadata.</source>
+            <translation>Ghidra simbol tabel/importă/exportă nume; tool-reported metadate.</translation>
+        </message>
+        <message>
+            <source>Host project/cache paths and execution timing are volatile metadata excluded from analytical report digests.</source>
+            <translation>Gazdă proiect/cache căi și execuție timing sunt volatil metadate excluded din analitic raport digests.</translation>
+        </message>
+        <message>
+            <source>Immutable static UEFI/executable parser evidence; confirmed structural metadata only.</source>
+            <translation>Imuabil static UEFI/executabil parser dovezi; confirmat structural metadate doar.</translation>
+        </message>
+        <message>
+            <source>Intelligence workspace is a symbolic link or not a directory.</source>
+            <translation>Inteligență spațiu de lucru este symbolic leagă sau nu director.</translation>
+        </message>
+        <message>
+            <source>Intelligence workspace metadata directory is unsafe.</source>
+            <translation>Inteligență spațiu de lucru metadate director este nesigur.</translation>
+        </message>
+        <message>
+            <source>No compatible Ghidra installation is available; optional headless analysis was skipped gracefully.</source>
+            <translation>Nu compatibil Ghidra instalare este disponibil; opțional headless analiză a fost skipped gracefully.</translation>
+        </message>
+        <message>
+            <source>No runtime behavior, reachability, trust or compromise is established by disassembly/decompilation.</source>
+            <translation>Nu runtime comportament, reachability, încredere sau compromitere este established de disassembly/decompilare.</translation>
+        </message>
+        <message>
+            <source>Opened immutable source snapshot digest differs from the stored snapshot; refusing analysis.</source>
+            <translation>Deschis imuabil sursă snapshot amprentă differs din stocat snapshot; refusing analiză.</translation>
+        </message>
+        <message>
+            <source>Optional integration only; missing/incompatible installations are reported without fabricating analysis results.</source>
+            <translation>Opțional integration doar; lipsă/incompatibil installations sunt raportat fără fabricating analiză results.</translation>
+        </message>
+        <message>
+            <source>Scratch base is a symbolic link or not a directory.</source>
+            <translation>Scratch base este symbolic leagă sau nu director.</translation>
+        </message>
+        <message>
+            <source>Selected UEFI module is a TE image; the isolated Ghidra adapter supports PE32, PE32+ and ELF only, so analysis was skipped gracefully.</source>
+            <translation>Selectat UEFI modul este TE imagine; izolat Ghidra adaptor supports PE32, PE32+ și ELF doar, deci analiză a fost skipped gracefully.</translation>
+        </message>
+        <message>
+            <source>Selected UEFI module payload is not a validated PE/TE/ELF executable: %1</source>
+            <translation>Selectat UEFI modul payload este nu validat PE/TE/ELF executabil: %1</translation>
+        </message>
+        <message>
+            <source>Source firmware SHA-256 no longer matches the verified analysis snapshot; refusing Ghidra analysis of changed content.</source>
+            <translation>Sursă firmware SHA-256 nu longer potriviri verificat analiză snapshot; refusing Ghidra analiză al schimbat conținut.</translation>
+        </message>
+        <message>
+            <source>Source firmware path is a symbolic link or not a regular file.</source>
+            <translation>Sursă firmware cale este symbolic leagă sau nu regulat fișier.</translation>
+        </message>
+        <message>
+            <source>Source firmware path no longer exists.</source>
+            <translation>Sursă firmware cale nu longer exists.</translation>
+        </message>
+        <message>
+            <source>Source firmware size (%1 bytes) no longer matches the stored snapshot (%2 bytes); refusing to analyze changed content.</source>
+            <translation>Sursă firmware dimensiune (%1 octeți) nu longer potriviri stocat snapshot (%2 octeți); refusing la analizează schimbat conținut.</translation>
+        </message>
+        <message>
+            <source>Static analysis only; runtime behavior, trust and exploitability are not verified.</source>
+            <translation>Static analiză doar; runtime comportament, încredere și exploatabilitate sunt nu verificat.</translation>
+        </message>
+        <message>
+            <source>Stored snapshot has no SHA-256 identity; refusing external tool analysis.</source>
+            <translation>Stocat snapshot are nu SHA-256 identitate; refusing external instrument analiză.</translation>
+        </message>
+        <message>
+            <source>Stored snapshot has no verified SHA-256 identity.</source>
+            <translation>Stocat snapshot are nu verificat SHA-256 identitate.</translation>
+        </message>
+        <message>
+            <source>The source firmware image path is required to re-verify immutable snapshot evidence.</source>
+            <translation>sursă firmware imagine cale este necesar la re-verify imuabil snapshot dovezi.</translation>
+        </message>
+        <message>
+            <source>This snapshot is not a parsed UEFI firmware image; Ghidra module extraction is only implemented for validated UEFI firmware volumes.</source>
+            <translation>Acest snapshot este nu parsat UEFI firmware imagine; Ghidra modul extraction este doar implementat pentru validat UEFI firmware volume.</translation>
+        </message>
+        <message>
+            <source>Tool output can be incomplete or wrong; verify findings independently.</source>
+            <translation>Instrument ieșire poate fi incomplet sau wrong; verifică constatări independently.</translation>
+        </message>
+        <message>
+            <source>UEFI TE images are not imported by the headless Ghidra adapter; use the static Capstone workspace.</source>
+            <translation>UEFI TE imagini sunt nu importat de headless Ghidra adaptor; folosește static Capstone spațiu de lucru.</translation>
+        </message>
+        <message>
+            <source>UEFI TE images are not supported by the headless Ghidra import adapter; use the static Capstone disassembly workspace.</source>
+            <translation>UEFI TE imagini sunt nu suportat de headless Ghidra importă adaptor; folosește static Capstone disassembly spațiu de lucru.</translation>
+        </message>
+        <message>
+            <source>UEFI module payload from %1; %2</source>
+            <translation>UEFI modul payload din %1; %2</translation>
+        </message>
+        <message>
+            <source>derived/decoded bytes</source>
+            <translation>derivat/decodat octeți</translation>
+        </message>
+        <message>
+            <source>original image bytes</source>
+            <translation>original imagine octeți</translation>
+        </message>
+    </context>
+    <context>
+        <name>FirmwareSemantics</name>
+        <message>
+            <source>A lower observed version string is a review prompt only; vendor backports, build identifiers and advisory applicability were not verified.</source>
+            <translation>mai mic observed versiune șir este revizuire indiciu doar; furnizor backports, build identifiers și aviz aplicabilitate au fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>A newly observed module is a structural change; unexpectedness and trust cannot be established from static presence alone.</source>
+            <translation>newly observed modul este structural schimbare; unexpectedness și încredere nu poate fi established din static presence alone.</translation>
+        </message>
+        <message>
+            <source>A resolved finding may reflect changed content, changed configuration or parsing/coverage differences; it is not proof that a weakness was fixed.</source>
+            <translation>rezolvat constatare poate reflect schimbat conținut, schimbat configurație sau parsare/coverage diferențe; el este nu proof că slăbiciune a fost fixed.</translation>
+        </message>
+        <message>
+            <source>Absence of observed certificate-table metadata does not prove the module is unsigned, untrusted or malicious; signatures may be stored or enforced elsewhere.</source>
+            <translation>Absence al observed certificate-table metadate face nu prove modul este unsigned, neîncrezut sau rău intenționat; semnături poate fi stocat sau enforced elsewhere.</translation>
+        </message>
+        <message>
+            <source>Absence of semantic differences or resolved findings does not establish security, equivalence, authenticity or absence of compromise.</source>
+            <translation>Absence al semantic diferențe sau rezolvat constatări face nu establish securitate, echivalență, autenticitate sau absence al compromitere.</translation>
+        </message>
+        <message>
+            <source>Architecture %1 -&gt; %2.</source>
+            <translation>Arhitectură %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Baseline and target analyses used different scan configurations; semantic differences may reflect configuration changes rather than firmware changes.</source>
+            <translation>Referință și țintă analize folosit diferit Configurație de scanares; semantic diferențe poate reflect configurație modificări rather decât firmware modificări.</translation>
+        </message>
+        <message>
+            <source>Baseline module '%1' (GUID %2) exposed PE/TE certificate-table metadata; the matching target module does not. This is metadata disappearance only and does not prove the module is unsigned or untrusted.</source>
+            <translation>Referință modul '%1' (GUID %2) exposed PE/TE certificate-table metadate; potrivire țintă modul face nu. Acest este metadate disappearance doar și face nu prove modul este unsigned sau neîncrezut.</translation>
+        </message>
+        <message>
+            <source>Boot-stage projection is derived from declared module/FFS type metadata; it does not prove which modules execute or enforce policy.</source>
+            <translation>Etapă de pornire proiecție este derivat din declarat modul/FFS type metadate; el face nu prove care module execute sau enforce politică.</translation>
+        </message>
+        <message>
+            <source>Boot-stage projection is derived from file-type/role metadata only; a change is not proof of compromise, maliciousness, bypass or security regression.</source>
+            <translation>Etapă de pornire proiecție este derivat din file-type/rol metadate doar; schimbare este nu proof al compromitere, reaua-intenție, bypass sau securitate regresie.</translation>
+        </message>
+        <message>
+            <source>Boot-stage-relevant UEFI module '%1' (role %2, GUID %3) was %4 between baseline and target. Declared role metadata places it in a boot-chain projection, but runtime participation and policy enforcement were not verified.</source>
+            <translation>Boot-stage-relevant UEFI modul '%1' (rol %2, GUID %3) a fost %4 între referință și țintă. Declarat rol metadate places el în boot-chain proiecție, but runtime participation și politică aplicare au fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>Boot/security-related configuration artifact changed</source>
+            <translation>Artefactul de configurație legat de pornire/securitate s-a schimbat</translation>
+        </message>
+        <message>
+            <source>Boot/security-related configuration path '%1' was %2 between baseline and target. This is a review prompt based on path/change metadata only; configuration content semantics were not evaluated.</source>
+            <translation>Pornire/security-related configurație cale '%1' a fost %2 între referință și țintă. Acest este revizuire indiciu based pornit cale/schimbare metadate doar; configurație conținut semantics au fost nu evaluated.</translation>
+        </message>
+        <message>
+            <source>Certificate metadata hash/subject/issuer/validity changed; cryptographic verification and trust establishment were not performed.</source>
+            <translation>Certificat metadate hash/subiect/emitent/validitate schimbat; criptografic verificare și încredere establishment au fost nu performed.</translation>
+        </message>
+        <message>
+            <source>Certificate metadata is not proof that any artifact was signed by this certificate or that trust was established.</source>
+            <translation>Certificat metadate este nu proof că orice artefact a fost signed de acest certificat sau că încredere a fost established.</translation>
+        </message>
+        <message>
+            <source>Certificate metadata observed only in baseline.</source>
+            <translation>Certificat metadate observed doar în referință.</translation>
+        </message>
+        <message>
+            <source>Certificate metadata observed only in target; presence does not establish trust.</source>
+            <translation>Certificat metadate observed doar în țintă; presence face nu establish încredere.</translation>
+        </message>
+        <message>
+            <source>Certificate presence, subject and validity metadata are parsed observations only; signature verification, trust chains and firmware authenticity were not established.</source>
+            <translation>Certificat presence, subiect și validitate metadate sunt parsat observații doar; semnătură verificare, încredere chains și firmware autenticitate au fost nu established.</translation>
+        </message>
+        <message>
+            <source>Certificate presence, subject and validity metadata do not establish signature validity, trust chains or firmware authenticity.</source>
+            <translation>Certificat presence, subiect și validitate metadate face nu establish semnătură validitate, încredere chains sau firmware autenticitate.</translation>
+        </message>
+        <message>
+            <source>Component '%1' observed version changed from '%2' to '%3' (dotted numeric ordering). This is metadata-only and does not establish a vulnerability or regression.</source>
+            <translation>Componentă '%1' observed versiune schimbat din '%2' la '%3' (cu puncte numeric ordonare). Acest este doar metadate și face nu establish vulnerabilitate sau regresie.</translation>
+        </message>
+        <message>
+            <source>Component '%1' version strings '%2' -&gt; '%3' cannot be ordered as dotted numeric versions; regression direction is uncertain.</source>
+            <translation>Componentă '%1' versiune șiruri '%2' -&gt; '%3' nu poate fi ordered ca cu puncte numeric versiuni; regresie direction este incert.</translation>
+        </message>
+        <message>
+            <source>Component evidence observed only in baseline (version %1, confidence %2).</source>
+            <translation>Componentă dovezi observed doar în referință (versiune %1, încredere %2).</translation>
+        </message>
+        <message>
+            <source>Component evidence observed only in target (version %1, confidence %2).</source>
+            <translation>Componentă dovezi observed doar în țintă (versiune %1, încredere %2).</translation>
+        </message>
+        <message>
+            <source>Component identity/version is inferred from static evidence with recorded confidence; it is not a package-manager or vendor-authenticated inventory.</source>
+            <translation>Componentă identitate/versiune este inferat din static dovezi cu înregistrat încredere; el este nu package-manager sau vendor-authenticated inventar.</translation>
+        </message>
+        <message>
+            <source>Component version ordering is only asserted for clear dotted numeric versions; all other version changes remain uncertain metadata differences.</source>
+            <translation>Componentă versiune ordonare este doar asserted pentru curăță cu puncte numeric versiuni; toate alt versiune modificări remain incert metadate diferențe.</translation>
+        </message>
+        <message>
+            <source>Compressed section count %1 -&gt; %2.</source>
+            <translation>Comprimat secțiune număr %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Configuration artifact content hash changed (%1 -&gt; %2).</source>
+            <translation>Configurație artefact conținut hash schimbat (%1 -&gt; %2).</translation>
+        </message>
+        <message>
+            <source>Configuration artifact observed only in baseline.</source>
+            <translation>Configurație artefact observed doar în referință.</translation>
+        </message>
+        <message>
+            <source>Configuration artifact observed only in target.</source>
+            <translation>Configurație artefact observed doar în țintă.</translation>
+        </message>
+        <message>
+            <source>Configuration artifact presence/hash is metadata only; configuration semantics, activation and security impact were not evaluated.</source>
+            <translation>Configurație artefact presence/hash este metadate doar; configurație semantics, activation și securitate impact au fost nu evaluated.</translation>
+        </message>
+        <message>
+            <source>Confirm component version provenance and vendor security advisories/backport status before drawing conclusions.</source>
+            <translation>Confirm componentă versiune proveniență și furnizor securitate avize/backport stare înainte drawing conclusions.</translation>
+        </message>
+        <message>
+            <source>Declared Depex/static dependency metadata only; runtime dispatch order and enforcement were not verified.</source>
+            <translation>Declarat Depex/static dependency metadate doar; runtime dispecerizare ordine și aplicare au fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>Declared boot-stage UEFI module set or content changed</source>
+            <translation>Declarat etapă de pornire UEFI modul set sau conținut schimbat</translation>
+        </message>
+        <message>
+            <source>Declared module role changed %1 -&gt; %2.</source>
+            <translation>Declarat modul rol schimbat %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Declared volume attributes changed: [%1] -&gt; [%2].</source>
+            <translation>Declarat volum atribute schimbat: [%1] -&gt; [%2].</translation>
+        </message>
+        <message>
+            <source>Depex metadata changed (present %1 -&gt; %2).</source>
+            <translation>Depex metadate schimbat (prezent %1 -&gt; %2).</translation>
+        </message>
+        <message>
+            <source>Dotted numeric version decreased (%1 -&gt; %2); potential version regression based on metadata only.</source>
+            <translation>Cu puncte numeric versiune scăzut (%1 -&gt; %2); potențial versiune regresie based pornit metadate doar.</translation>
+        </message>
+        <message>
+            <source>Embedded X.509 certificate metadata at '%1' was %2. This metadata observation does not establish signature invalidity, trust loss or compromise.</source>
+            <translation>Embedded X.509 certificat metadate la '%1' a fost %2. Acest metadate observație face nu establish semnătură invalidity, încredere loss sau compromitere.</translation>
+        </message>
+        <message>
+            <source>Embedded certificate metadata removed or changed</source>
+            <translation>Metadatele certificatului încorporat au fost eliminate sau schimbate</translation>
+        </message>
+        <message>
+            <source>Executable format, hardening indicators and metadata are static parser observations; runtime exploitability and enforcement were not verified.</source>
+            <translation>Executabil format, hardening indicators și metadate sunt static parser observații; runtime exploatabilitate și aplicare au fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>FFS module observed only in baseline (role %1, file type %2, size %3 bytes).</source>
+            <translation>FFS modul observed doar în referință (rol %1, fișier type %2, dimensiune %3 octeți).</translation>
+        </message>
+        <message>
+            <source>FFS module observed only in target (role %1, file type %2, size %3 bytes).</source>
+            <translation>FFS modul observed doar în țintă (rol %1, fișier type %2, dimensiune %3 octeți).</translation>
+        </message>
+        <message>
+            <source>Firmware volume present only in baseline (%1 bytes, file count %2).</source>
+            <translation>Firmware volum prezent doar în referință (%1 octeți, fișier număr %2).</translation>
+        </message>
+        <message>
+            <source>Firmware volume present only in target (%1 bytes, file count %2).</source>
+            <translation>Firmware volum prezent doar în țintă (%1 octeți, fișier număr %2).</translation>
+        </message>
+        <message>
+            <source>Format %1 -&gt; %2.</source>
+            <translation>Format %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Hardening indicator %1 observation state changed (%2 -&gt; %3); not assumed absent.</source>
+            <translation>Hardening indicator %1 observație stare schimbat (%2 -&gt; %3); nu assumed absent.</translation>
+        </message>
+        <message>
+            <source>Hardening indicator status is a parser observation of declared header/metadata flags; runtime enforcement was not verified.</source>
+            <translation>Hardening indicator stare este parser observație al declarat antet/metadate flags; runtime aplicare a fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>Heuristic uncertain matches are explicitly separated and must not be treated as confirmed renames or equivalence.</source>
+            <translation>Euristic incert potriviri sunt explicitly separated și trebuie nu fi treated ca confirmat renames sau echivalență.</translation>
+        </message>
+        <message>
+            <source>Identification confidence %1 -&gt; %2.</source>
+            <translation>Identificare încredere %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Identification state %1 -&gt; %2.</source>
+            <translation>Identificare stare %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Linked component evidence ids changed [%1] -&gt; [%2].</source>
+            <translation>Legat componentă dovezi ID-uri schimbat [%1] -&gt; [%2].</translation>
+        </message>
+        <message>
+            <source>Loss of a previously observed static hardening indicator is a conservative review prompt; it does not prove exploitability or a vulnerability.</source>
+            <translation>Loss al previously observed static hardening indicator este conservator revizuire indiciu; el face nu prove exploatabilitate sau vulnerabilitate.</translation>
+        </message>
+        <message>
+            <source>Module content hash changed (%1 -&gt; %2); byte-level equivalence not assumed.</source>
+            <translation>Modul conținut hash schimbat (%1 -&gt; %2); byte-level echivalență nu assumed.</translation>
+        </message>
+        <message>
+            <source>Module id membership changed within layout projection.</source>
+            <translation>Modul ID membership schimbat în interiorul aspect proiecție.</translation>
+        </message>
+        <message>
+            <source>Module path '%1' exists in both images but GUID/identity changed (%2 -&gt; %3); offset/path reuse may not indicate the same component.</source>
+            <translation>Modul cale '%1' exists în ambele imagini but GUID/identitate schimbat (%2 -&gt; %3); decalaj/cale reuse poate nu indicate același componentă.</translation>
+        </message>
+        <message>
+            <source>Module role is part of the declared boot-stage projection; removal may change boot chain composition and requires verification.</source>
+            <translation>Modul rol este parte al declarat etapă de pornire proiecție; removal poate schimbare pornire lanț composition și necesită verificare.</translation>
+        </message>
+        <message>
+            <source>New UEFI executable module observed in target image</source>
+            <translation>Modul executabil UEFI nou observat în țintă imagine</translation>
+        </message>
+        <message>
+            <source>Newly observed executable format %1 (%2).</source>
+            <translation>Newly observed executabil format %1 (%2).</translation>
+        </message>
+        <message>
+            <source>No version ordering or regression is asserted for unparsable/non-numeric version schemes.</source>
+            <translation>Nu versiune ordonare sau regresie este asserted pentru neparsabil/non-numeric versiune schemes.</translation>
+        </message>
+        <message>
+            <source>Observed architectures changed [%1] -&gt; [%2].</source>
+            <translation>Observed arhitecturi schimbat [%1] -&gt; [%2].</translation>
+        </message>
+        <message>
+            <source>Observed component metadata changed; no vulnerability introduction/removal is asserted.</source>
+            <translation>Observed componentă metadate schimbat; nu vulnerabilitate introduction/removal este asserted.</translation>
+        </message>
+        <message>
+            <source>Observed component version decreased</source>
+            <translation>Versiunea observată a componentei a scăzut</translation>
+        </message>
+        <message>
+            <source>Observed executable formats changed [%1] -&gt; [%2].</source>
+            <translation>Observed executabil formate schimbat [%1] -&gt; [%2].</translation>
+        </message>
+        <message>
+            <source>Observed signature metadata state changed %1 -&gt; %2 (metadata observation only).</source>
+            <translation>Observed semnătură metadate stare schimbat %1 -&gt; %2 (metadate observație doar).</translation>
+        </message>
+        <message>
+            <source>Observed version string '%1' -&gt; '%2' (confidence %3 -&gt; %4).</source>
+            <translation>Observed versiune șir '%1' -&gt; '%2' (încredere %3 -&gt; %4).</translation>
+        </message>
+        <message>
+            <source>Offline advisory correlation id set changed [%1] -&gt; [%2] (applicability unverified).</source>
+            <translation>Offline aviz correlation ID set schimbat [%1] -&gt; [%2] (aplicabilitate neverificat).</translation>
+        </message>
+        <message>
+            <source>PE COFF timestamp metadata %1 -&gt; %2 (not trusted release chronology).</source>
+            <translation>PE COFF marcaj de timp metadate %1 -&gt; %2 (nu de încredere versiune chronology).</translation>
+        </message>
+        <message>
+            <source>PIE indicator %1 -&gt; %2.</source>
+            <translation>PIE indicator %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Parsed file count %1 -&gt; %2.</source>
+            <translation>Parsat fișier număr %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Path keyword classification is heuristic; a changed config file is not proof of a weakness or compromise.</source>
+            <translation>Cale keyword clasificare este euristic; schimbat configurație fișier este nu proof al slăbiciune sau compromitere.</translation>
+        </message>
+        <message>
+            <source>Path/key reuse is not evidence of code identity, removal or malicious replacement.</source>
+            <translation>Cale/cheie reuse este nu dovezi al cod identitate, removal sau rău intenționat replacement.</translation>
+        </message>
+        <message>
+            <source>Potential security regression classifications are conservative review prompts, not proof of vulnerability, compromise, maliciousness or missing security controls.</source>
+            <translation>Potențial securitate regresie clasificări sunt conservator revizuire prompts, nu proof al vulnerabilitate, compromitere, reaua-intenție sau lipsă securitate controls.</translation>
+        </message>
+        <message>
+            <source>Previously observed executable hardening indicator is no longer observed</source>
+            <translation>Previously observed executabil hardening indicator este nu longer observed</translation>
+        </message>
+        <message>
+            <source>Review boot-chain module changes against expected signed firmware release contents and verify boot policy independently.</source>
+            <translation>Revizuire boot-chain modul modificări împotriva expected signed firmware versiune contents și verifică pornire politică independently.</translation>
+        </message>
+        <message>
+            <source>Review build/linker flags and executable metadata with trusted tooling; do not infer exploitability from this observation alone.</source>
+            <translation>Revizuire build/linker flags și executabil metadate cu de încredere tooling; face nu infer exploatabilitate din acest observație alone.</translation>
+        </message>
+        <message>
+            <source>Review the configuration diff and verify the change intentionally preserves required boot-chain and security policy.</source>
+            <translation>Revizuire configurație diff și verifică schimbare intentionally preserves necesar boot-chain și securitate politică.</translation>
+        </message>
+        <message>
+            <source>Section count %1 -&gt; %2.</source>
+            <translation>Secțiune număr %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Semantic difference cap reached while recording %1; remaining entries were omitted.</source>
+            <translation>Semantic diferență limită atins în timp ce recording %1; remaining intrări au fost omis.</translation>
+        </message>
+        <message>
+            <source>Semantic differential analysis failed within bounds: %1</source>
+            <translation>Semantic diferențial analiză eșuat în interiorul limite: %1</translation>
+        </message>
+        <message>
+            <source>Semantic differential analysis operates only on deterministic static snapshots; it never executes, emulates or modifies firmware and does not establish runtime behavior.</source>
+            <translation>Semantic diferențial analiză operates doar pornit determinist static snapshots; el niciodată executes, emulates sau modifies firmware și face nu establish runtime comportament.</translation>
+        </message>
+        <message>
+            <source>Severity/confidence are static rule metadata; verify the finding independently in context.</source>
+            <translation>Severitate/încredere sunt static regulă metadate; verifică constatare independently în context.</translation>
+        </message>
+        <message>
+            <source>Static finding set difference under recorded rules/config; newly observed findings are not proof of exploitability, compromise or regression.</source>
+            <translation>Static constatare set diferență sub înregistrat reguli/configurație; newly observed constatări sunt nu proof al exploatabilitate, compromitere sau regresie.</translation>
+        </message>
+        <message>
+            <source>Subsystem %1 -&gt; %2.</source>
+            <translation>Subsystem %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Target executable metadata for '%1' no longer reports static hardening indicator(s): %2. Static metadata observation only.</source>
+            <translation>Țintă executabil metadate pentru '%1' nu longer rapoarte static hardening indicator(s): %2. Static metadate observație doar.</translation>
+        </message>
+        <message>
+            <source>Target image contains a UEFI executable/Ffs module '%1' (GUID %2, role %3) not present by identity in baseline. Unexpected module additions warrant review; presence is not evidence of maliciousness.</source>
+            <translation>Țintă imagine contains UEFI executabil/FFS modul '%1' (GUID %2, rol %3) nu prezent de identitate în referință. Unexpected modul additions warrant revizuire; presence este nu dovezi al reaua-intenție.</translation>
+        </message>
+        <message>
+            <source>UEFI Depex dependency edges are declared static expressions; runtime dispatch order, trust and Secure Boot enforcement were not verified.</source>
+            <translation>UEFI Depex dependency muchii sunt declarat static expressions; runtime dispecerizare ordine, încredere și Securizat Pornire aplicare au fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>UEFI module certificate-table signature metadata no longer observed</source>
+            <translation>Metadatele semnăturii tabelului de certificate al modulului UEFI nu mai sunt observate</translation>
+        </message>
+        <message>
+            <source>UEFI module observations come from parsed FFS/section structure; signature validity, trust and runtime loading were not verified.</source>
+            <translation>UEFI modul observații come din parsat FFS/secțiune structură; semnătură validitate, încredere și runtime încărcare au fost nu verificat.</translation>
+        </message>
+        <message>
+            <source>Unexpectedness is heuristic: baseline/target may be different legitimate firmware versions or configurations. Module addition is not proof of compromise or maliciousness.</source>
+            <translation>Unexpectedness este euristic: referință/țintă poate fi diferit legitimate firmware versiuni sau configurații. Modul addition este nu proof al compromitere sau reaua-intenție.</translation>
+        </message>
+        <message>
+            <source>Verify firmware signing, certificate chains and trust policy with dedicated trusted tooling.</source>
+            <translation>Verifică firmware semnare, certificat chains și încredere politică cu dedicated de încredere tooling.</translation>
+        </message>
+        <message>
+            <source>Verify module signing and authentication policy with dedicated trusted verification tools.</source>
+            <translation>Verifică modul semnare și autentificare politică cu dedicated de încredere verificare instrumente.</translation>
+        </message>
+        <message>
+            <source>Verify the added module's origin, signing policy and expected firmware build contents using trusted sources.</source>
+            <translation>Verifică adăugat module's origine, semnare politică și expected firmware build contents folosind de încredere surse.</translation>
+        </message>
+        <message>
+            <source>Version confidence %1 -&gt; %2.</source>
+            <translation>Versiune încredere %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Version string ordering does not prove a security regression; vendor backporting and advisory applicability are unverified.</source>
+            <translation>Versiune șir ordonare face nu prove securitate regresie; furnizor backporting și aviz aplicabilitate sunt neverificat.</translation>
+        </message>
+        <message>
+            <source>Volume header length %1 -&gt; %2 bytes.</source>
+            <translation>Volum antet lungime %1 -&gt; %2 octeți.</translation>
+        </message>
+        <message>
+            <source>Volume layout index %1 -&gt; %2.</source>
+            <translation>Volum aspect index %1 -&gt; %2.</translation>
+        </message>
+        <message>
+            <source>Volume size %1 -&gt; %2 bytes.</source>
+            <translation>Volum dimensiune %1 -&gt; %2 octeți.</translation>
+        </message>
+        <message>
+            <source>absent</source>
+            <translation>absent</translation>
+        </message>
+        <message>
+            <source>baseline hardening indicators present; target reports absent for listed indicator id(s)</source>
+            <translation>referință hardening indicators prezent; țintă rapoarte absent pentru listed indicator ID(s)</translation>
+        </message>
+        <message>
+            <source>baseline version=%1; target version=%2; version confidence=%3</source>
+            <translation>referință versiune=%1; țintă versiune=%2; versiune încredere=%3</translation>
+        </message>
+        <message>
+            <source>certificate table metadata present (not verified)</source>
+            <translation>certificat tabel metadate prezent (nu verificat)</translation>
+        </message>
+        <message>
+            <source>module sha256=%1; formats=[%2]; architectures=[%3]; signature metadata state=%4</source>
+            <translation>modul SHA-256=%1; formate=[%2]; arhitecturi=[%3]; semnătură metadate stare=%4</translation>
+        </message>
+        <message>
+            <source>no GUID</source>
+            <translation>nu GUID</translation>
+        </message>
+        <message>
+            <source>none observed</source>
+            <translation>niciunul observed</translation>
+        </message>
+        <message>
+            <source>old security state=%1; new security state=%2</source>
+            <translation>vechi securitate stare=%1; nou securitate stare=%2</translation>
+        </message>
+        <message>
+            <source>potential security regression</source>
+            <translation>potențial securitate regresie</translation>
+        </message>
+        <message>
+            <source>present</source>
+            <translation>prezent</translation>
+        </message>
+        <message>
+            <source>structural change</source>
+            <translation>structural schimbare</translation>
+        </message>
+        <message>
+            <source>uncertain heuristic match</source>
+            <translation>incert euristic potrivire</translation>
+        </message>
+    </context>
+    <context>
+        <name>IntelligenceUefiTab</name>
+        <message>
+            <source>BOOT-STAGE PROJECTION (DECLARED ROLES ONLY)</source>
+            <translation>PROIECȚIA ETAPELOR DE PORNIERE (DOAR ROLURI DECLARATE)</translation>
+        </message>
+        <message>
+            <source>Component evidence links: %1</source>
+            <translation>Componentă dovezi links: %1</translation>
+        </message>
+        <message>
+            <source>DEPENDENCY / DEPEX EDGES (%1)</source>
+            <translation>MUCHII DE DEPENDENȚĂ / DEPEX (%1)</translation>
+        </message>
+        <message>
+            <source>Depex: %1 [valid=%2 complete=%3]</source>
+            <translation>Depex: %1 [valid=%2 complet=%3]</translation>
+        </message>
+        <message>
+            <source>Depex: %1 · summary: %2</source>
+            <translation>Depex: %1 · rezumat: %2</translation>
+        </message>
+        <message>
+            <source>FFS MODULES (BOUNDED)</source>
+            <translation>MODULE FFS (LIMITAT)</translation>
+        </message>
+        <message>
+            <source>FIRMWARE VOLUMES (%1)</source>
+            <translation>VOLUME FIRMWARE (%1)</translation>
+        </message>
+        <message>
+            <source>Filter modules by name, GUID, path, role or architecture</source>
+            <translation>Filtrează module după nume, GUID, cale, rol sau arhitectură</translation>
+        </message>
+        <message>
+            <source>GUID %1 · %2 · %3 · %4 B</source>
+            <translation>GUID %1 · %2 · %3 · %4 B</translation>
+        </message>
+        <message>
+            <source>Ghidra (TE unsupported)</source>
+            <translation>Ghidra (TE nesuportat)</translation>
+        </message>
+        <message>
+            <source>ID %1 · GUID %2 · file type %3 (%4)</source>
+            <translation>ID %1 · GUID %2 · fișier type %3 (%4)</translation>
+        </message>
+        <message>
+            <source>MODULE DETAIL &amp; SECTIONS</source>
+            <translation>DETALIU MODUL ȘI SECȚIUNI</translation>
+        </message>
+        <message>
+            <source>Matched modules: %1 of %2</source>
+            <translation>Potrivit module: %1 al %2</translation>
+        </message>
+        <message>
+            <source>No structured UEFI module intelligence is present for the selected analysis. Supported UEFI firmware volume images populate this view; unsupported or non-UEFI images remain explicit parser limitations.</source>
+            <translation>Nu structurat UEFI modul inteligență este prezent pentru selectat analiză. Suportat UEFI firmware volum imagini populate acest vizualizare; nesuportat sau non-UEFI imagini remain explicit parser limitări.</translation>
+        </message>
+        <message>
+            <source>Read-only structural evidence only. UEFI volumes, FFS files, section metadata, Depex expressions, certificate-table metadata, GUIDs and boot-stage roles are declared parser observations; no module is executed, runtime loading/dispatch order and Secure Boot enforcement are not verified, and no trust or compromise conclusion is implied. Derived/decoded bytes retain their provenance.</source>
+            <translation>Doar citire structural dovezi doar. UEFI volume, FFS fișiere, secțiune metadate, Depex expressions, certificate-table metadate, GUID-uri și etapă de pornire roluri sunt declarat parser observații; nu modul este executed, runtime încărcare/dispecerizare ordine și Securizat Pornire aplicare sunt nu verificat, și nu încredere sau compromitere conclusion este implied. Derivat/decodat octeți retain lor proveniență.</translation>
+        </message>
+        <message>
+            <source>SECTIONS (%1)</source>
+            <translation>SECȚIUNI (%1)</translation>
+        </message>
+        <message>
+            <source>Select a UEFI module row to inspect its GUID, declared role evidence, offsets and hashes, section hierarchy, compression provenance, Depex summary and parser warnings. All values are static metadata.</source>
+            <translation>Selectează UEFI modul rând la inspect său GUID, declarat rol dovezi, offsets și hash-uri, secțiune hierarchy, compresie proveniență, Depex rezumat și parser avertismente. Toate valori sunt static metadate.</translation>
+        </message>
+        <message>
+            <source>Select a supported UEFI firmware image analysis to inspect parsed firmware volumes, FFS modules, sections, PE/TE executable payloads, Depex dependency metadata and declared boot-stage projection.</source>
+            <translation>Selectează suportat UEFI firmware imagine analiză la inspect parsat firmware volume, FFS module, secțiuni, PE/TE executabil payloads, Depex dependency metadate și declarat etapă de pornire proiecție.</translation>
+        </message>
+        <message>
+            <source>Signature metadata observation: %1 (certificate-table metadata %2; trust/signature validity NOT verified)</source>
+            <translation>Semnătură metadate observație: %1 (certificate-table metadate %2; încredere/semnătură validitate NU verificat)</translation>
+        </message>
+        <message>
+            <source>VALIDATED VENDOR STRUCTURES (%1)</source>
+            <translation>STRUCTURI DE FURNIZOR VALIDATE (%1)</translation>
+        </message>
+        <message>
+            <source>Volumes %1 · modules %2 · sections %3 · PE %4 · TE %5 · Depex %6</source>
+            <translation>Volume %1 · module %2 · secțiuni %3 · PE %4 · TE %5 · Depex %6</translation>
+        </message>
+        <message>
+            <source>arch unknown</source>
+            <translation>arch necunoscut</translation>
+        </message>
+        <message>
+            <source>artifact %1</source>
+            <translation>artefact %1</translation>
+        </message>
+        <message>
+            <source>formats %1 · architectures %2 · sections %3 (compressed %4, unsupported %5) · boot-chain relevant %6</source>
+            <translation>formate %1 · arhitecturi %2 · secțiuni %3 (comprimat %4, nesuportat %5) · boot-chain relevant %6</translation>
+        </message>
+        <message>
+            <source>formats %1 · sections %2 · depex %3 · signature metadata: %4</source>
+            <translation>formate %1 · secțiuni %2 · Depex %3 · semnătură metadate: %4</translation>
+        </message>
+        <message>
+            <source>not present</source>
+            <translation>nu prezent</translation>
+        </message>
+        <message>
+            <source>observed</source>
+            <translation>observed</translation>
+        </message>
+        <message>
+            <source>offset %1 · payload %2 · size %3 · header %4 · derived %5 · compression %6</source>
+            <translation>decalaj %1 · payload %2 · dimensiune %3 · antet %4 · derivat %5 · compresie %6</translation>
+        </message>
+        <message>
+            <source>parsed declaration</source>
+            <translation>parsat declarație</translation>
+        </message>
+        <message>
+            <source>physical offset %1 · logical offset %2 · size %3 · header %4 · derived %5</source>
+            <translation>fizic decalaj %1 · logic decalaj %2 · dimensiune %3 · antet %4 · derivat %5</translation>
+        </message>
+        <message>
+            <source>present/unparsed</source>
+            <translation>prezent/neparsat</translation>
+        </message>
+        <message>
+            <source>provenance: %1</source>
+            <translation>proveniență: %1</translation>
+        </message>
+        <message>
+            <source>role evidence: %1</source>
+            <translation>rol dovezi: %1</translation>
+        </message>
+        <message>
+            <source>unparsed/partial</source>
+            <translation>neparsat/parțial</translation>
+        </message>
+        <message>
+            <source>unsupported/partial</source>
+            <translation>nesuportat/parțial</translation>
+        </message>
+        <message>
+            <source>valid declaration</source>
+            <translation>valid declarație</translation>
+        </message>
+        <message>
+            <source>validated metadata</source>
+            <translation>validat metadate</translation>
+        </message>
+        <message>
+            <source>warnings: %1</source>
+            <translation>avertismente: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>UefiIntelligence</name>
+        <message>
+            <source>Boot-stage bucket is derived from static FFS file type only; it is not proof of boot order, loading or execution.</source>
+            <translation>Etapă de pornire bucket este derivat din static FFS fișier type doar; el este nu proof al pornire ordine, încărcare sau execuție.</translation>
+        </message>
+        <message>
+            <source>Certificate-table presence, embedded certificates or lack of observed signature metadata do not prove signing, signature validity, trust-chain status, Secure Boot state or absence of compromise.</source>
+            <translation>Certificate-table presence, embedded certificate sau lack al observed semnătură metadate face nu prove semnare, semnătură validitate, trust-chain stare, Securizat Pornire stare sau absence al compromitere.</translation>
+        </message>
+        <message>
+            <source>Compression decoding follows the bounded UEFI parser; unsupported/unknown GUID-defined sections remain opaque metadata with parser warnings.</source>
+            <translation>Compresie decoding follows limitat UEFI parser; nesuportat/necunoscut GUID-defined secțiuni remain opaque metadate cu parser avertismente.</translation>
+        </message>
+        <message>
+            <source>DXE (Driver Execution Environment)</source>
+            <translation>DXE (Driver Execuție Mediu)</translation>
+        </message>
+        <message>
+            <source>Depex expressions are parsed as static references/constraints and never evaluated; boot-stage buckets and dependency edges do not prove runtime dispatch, loading order, reachability or security.</source>
+            <translation>Depex expressions sunt parsat ca static references/constraints și niciodată evaluated; etapă de pornire buckets și dependency muchii face nu prove runtime dispecerizare, încărcare ordine, reachability sau securitate.</translation>
+        </message>
+        <message>
+            <source>Depex parse failed: %1</source>
+            <translation>Depex parsează eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Depex parse warning in module %1: %2</source>
+            <translation>Depex parsează avertisment în modul %1: %2</translation>
+        </message>
+        <message>
+            <source>FFS file type declaration order preserved from parsed tree; no runtime dispatch/loading claim.</source>
+            <translation>FFS fișier type declarație ordine preserved din parsat arbore; nu runtime dispecerizare/încărcare claim.</translation>
+        </message>
+        <message>
+            <source>Firmware Volume %1</source>
+            <translation>Firmware Volum %1</translation>
+        </message>
+        <message>
+            <source>Intel/AMD vendor structures are limited to validated flash-descriptor/microcode/PSP-directory metadata from the existing bounded scanner; universal vendor support is not claimed.</source>
+            <translation>Intel/AMD furnizor structuri sunt limitat la validat flash-descriptor/microcode/PSP-directory metadate din existing limitat scanner; universal furnizor support este nu claimed.</translation>
+        </message>
+        <message>
+            <source>MM (Management Mode)</source>
+            <translation>MM (Management Mod)</translation>
+        </message>
+        <message>
+            <source>Module names come from parsed UI/name metadata, known structural identifiers or GUIDs; unknown GUIDs remain unknown and no vendor identity is invented.</source>
+            <translation>Modul nume come din parsat UI/nume metadate, known structural identifiers sau GUID-uri; necunoscut GUID-uri remain necunoscut și nu furnizor identitate este inventate.</translation>
+        </message>
+        <message>
+            <source>Multiple FFS files share GUID %1; identifiers are disambiguated by occurrence/path.</source>
+            <translation>Multiple FFS fișiere share GUID %1; identifiers sunt disambiguated de occurrence/cale.</translation>
+        </message>
+        <message>
+            <source>No UEFI firmware volumes or FFS modules were present in this image.</source>
+            <translation>Nu UEFI firmware volume sau FFS module au fost prezent în acest imagine.</translation>
+        </message>
+        <message>
+            <source>No parsed firmware tree is available for UEFI intelligence.</source>
+            <translation>Nu parsat firmware arbore este disponibil pentru UEFI inteligență.</translation>
+        </message>
+        <message>
+            <source>Other file types</source>
+            <translation>Alt fișier types</translation>
+        </message>
+        <message>
+            <source>PEI (Pre-EFI Initialization)</source>
+            <translation>PEI (Pre-EFI Initialization)</translation>
+        </message>
+        <message>
+            <source>Parsed %1 expression(s), complete=%2, referenced GUIDs=%3</source>
+            <translation>Parsat %1 expression(s), complet=%2, referenced GUID-uri=%3</translation>
+        </message>
+        <message>
+            <source>SEC / Security Core</source>
+            <translation>SEC / Securitate Core</translation>
+        </message>
+        <message>
+            <source>SMM (System Management Mode)</source>
+            <translation>SMM (Sistem Management Mod)</translation>
+        </message>
+        <message>
+            <source>Selected module executable payload could not be parsed as PE/TE/ELF: %1</source>
+            <translation>Selectat modul executabil payload ar putea nu fi parsat ca PE/TE/ELF: %1</translation>
+        </message>
+        <message>
+            <source>Selected module executable payload size %1 exceeds the bounded reverse-engineering payload limit %2 bytes.</source>
+            <translation>Selectat modul executabil payload dimensiune %1 depășește limitat reverse-engineering payload limită %2 octeți.</translation>
+        </message>
+        <message>
+            <source>Selected module payload range is outside the parsed source bounds.</source>
+            <translation>Selectat modul payload range este outside parsat sursă limite.</translation>
+        </message>
+        <message>
+            <source>Static Depex dependency metadata parsed from FFS module %1 (%2); never evaluated or executed.</source>
+            <translation>Static Depex dependency metadate parsat din FFS modul %1 (%2); niciodată evaluated sau executed.</translation>
+        </message>
+        <message>
+            <source>Static declaration-level UEFI structure evidence only; modules are never executed, loaded, validated against a runtime or modified.</source>
+            <translation>Static declaration-level UEFI structură dovezi doar; module sunt niciodată executed, loaded, validat împotriva runtime sau modificat.</translation>
+        </message>
+        <message>
+            <source>Static dependency cycle observed among %1 module(s): %2. This is declaration metadata, not proof of runtime deadlock or malice.</source>
+            <translation>Static dependency cycle observed între %1 modul(s): %2. Acest este declarație metadate, nu proof al runtime deadlock sau malice.</translation>
+        </message>
+        <message>
+            <source>UEFI dependency edge limit reached; additional declared edges were omitted.</source>
+            <translation>UEFI dependency muchie limită atins; additional declarat muchii au fost omis.</translation>
+        </message>
+        <message>
+            <source>UEFI dependency metadata analysis did not complete: %1</source>
+            <translation>UEFI dependency metadate analiză a nu complet: %1</translation>
+        </message>
+        <message>
+            <source>UEFI executable module payload was not found.</source>
+            <translation>UEFI executabil modul payload a fost nu găsit.</translation>
+        </message>
+        <message>
+            <source>UEFI intelligence failed within bounds: %1</source>
+            <translation>UEFI inteligență eșuat în interiorul limite: %1</translation>
+        </message>
+        <message>
+            <source>UEFI intelligence traversal reached its bounded node/visit limit (%1).</source>
+            <translation>UEFI inteligență traversal atins său limitat nod/visit limită (%1).</translation>
+        </message>
+        <message>
+            <source>UEFI intelligence: %1 firmware volume(s), %2 FFS module(s), %3 section record(s), %4 PE32 / %5 TE module(s), %6 Depex module(s), %7 resolved / %8 unresolved dependency edge(s), %9 vendor structure(s).</source>
+            <translation>UEFI inteligență: %1 firmware volum(s), %2 FFS modul(s), %3 secțiune înregistrare(s), %4 PE32 / %5 TE modul(s), %6 Depex modul(s), %7 rezolvat / %8 unresolved dependency muchie(s), %9 furnizor structură(s).</translation>
+        </message>
+        <message>
+            <source>UEFI payload selection failed: %1</source>
+            <translation>UEFI payload selecție eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Vendor structure record limit reached; additional vendor structures were omitted.</source>
+            <translation>Furnizor structură înregistrare limită atins; additional furnizor structuri au fost omis.</translation>
+        </message>
+        <message>
+            <source>Vendor structure scan reached its bounded scan range.</source>
+            <translation>Furnizor structură scanare atins său limitat scanare range.</translation>
+        </message>
+    </context>
+    <context>
+        <name>IntelligenceGraphTab</name>
+        <message>
+            <source>Bounded navigable relationship graph over immutable analysis evidence. Solid edges are confirmed structural metadata relationships; dashed edges are analyst annotations or interpretations. Bounded node/edge caps prevent unbounded generation and report truncation. Connectivity does not prove runtime loading, dispatch, trust or compromise.</source>
+            <translation>Limitat navigable Grafic de relații peste imuabil analiză dovezi. Solid muchii sunt confirmat structural metadate relationships; dashed muchii sunt analist adnotări sau interpretations. Limitat nod/muchie limite prevent unbounded generation și raport trunchiere. Connectivity face nu prove runtime încărcare, dispecerizare, încredere sau compromitere.</translation>
+        </message>
+        <message>
+            <source>Build a bounded graph for the selected analysis or forensic investigation evidence. Search/filter runs on the deterministic graph model; zoom/pan/selection are available in the native rendered view.</source>
+            <translation>Build limitat graf pentru selectat analiză sau forensic investigație dovezi. Căutare/filtru rulări pornit determinist graf model; zoom/pan/selecție sunt disponibil în nativ rendered vizualizare.</translation>
+        </message>
+        <message>
+            <source>Build graph</source>
+            <translation>Construiește graful</translation>
+        </message>
+        <message>
+            <source>Click a node in the graph or choose a row from the bounded node list to navigate and inspect structural evidence, provenance and confidence.</source>
+            <translation>Click nod în graf sau choose rând din limitat nod listă la navighează și inspect structural dovezi, proveniență și încredere.</translation>
+        </message>
+        <message>
+            <source>EXPORT GRAPH</source>
+            <translation>EXPORT GRAF</translation>
+        </message>
+        <message>
+            <source>Export graph</source>
+            <translation>Exportă graful</translation>
+        </message>
+        <message>
+            <source>GRAPH MODEL &amp; SELECTION</source>
+            <translation>MODEL GRAF ȘI SELECȚIE</translation>
+        </message>
+        <message>
+            <source>Graph digest %1</source>
+            <translation>Graf amprentă %1</translation>
+        </message>
+        <message>
+            <source>Graph output path</source>
+            <translation>Cale ieșire graf</translation>
+        </message>
+        <message>
+            <source>Include analyst annotations</source>
+            <translation>Include adnotările analistului</translation>
+        </message>
+        <message>
+            <source>NODE LIST (BOUNDED %1)</source>
+            <translation>LISTĂ NODURI (LIMITATĂ %1)</translation>
+        </message>
+        <message>
+            <source>No intelligence graph built yet. Select a stored analysis or investigation and choose Build graph.</source>
+            <translation>Nu inteligență graf built yet. Selectează stocat analiză sau investigație și choose ConstruieșTE graful.</translation>
+        </message>
+        <message>
+            <source>Nodes %1 · edges %2 · truncated %3</source>
+            <translation>Noduri %1 · muchii %2 · trunchiat %3</translation>
+        </message>
+        <message>
+            <source>SELECTED NODE</source>
+            <translation>NOD SELECTAT</translation>
+        </message>
+        <message>
+            <source>Search/filter nodes (label, GUID, path, provenance)</source>
+            <translation>Caută/filtrează noduri (etichetă, GUID, cale, proveniență)</translation>
+        </message>
+        <message>
+            <source>Show inferred/annotations</source>
+            <translation>Arată inferate/adnotări</translation>
+        </message>
+        <message>
+            <source>confirmed structural/analyst-flagged</source>
+            <translation>confirmat structural/analyst-flagged</translation>
+        </message>
+        <message>
+            <source>inferred/interpretation</source>
+            <translation>inferat/interpretation</translation>
+        </message>
+        <message>
+            <source>kind %1 · confidence %2 · %3</source>
+            <translation>tip %1 · încredere %2 · %3</translation>
+        </message>
+        <message>
+            <source>max nodes</source>
+            <translation>max noduri</translation>
+        </message>
+        <message>
+            <source>metadata: %1</source>
+            <translation>metadate: %1</translation>
+        </message>
+        <message>
+            <source>path: %1</source>
+            <translation>cale: %1</translation>
+        </message>
+        <message>
+            <source>provenance: %1</source>
+            <translation>proveniență: %1</translation>
         </message>
     </context>
 </TS>

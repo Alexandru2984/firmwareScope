@@ -162,3 +162,40 @@ binaries, components, configs, certificates, startup scripts and introduced/carr
 findings. Use **Analysis Jobs & Reports** to inspect status/scan configuration and export JSON/HTML
 reports or validated SPDX/CycloneDX SBOMs (overwrite defaults off). Reports are static evidence only:
 no findings does not prove security; verify hardening/runtime/certificate/advisory limitations shown.
+
+
+## 1.6.0-dev UEFI Modules, Ghidra RE, Forensics, Semantic Comparison & Relationship Graph
+
+The **Firmware Intelligence** page (`FI`) adds four tabs and extends comparison rendering:
+
+- **UEFI Modules**: structured late-bound UEFI intelligence for supported firmware volume images:
+  volumes, bounded filterable FFS module list, selected module offsets/hashes/role/architectures/
+  provenance/sections/compression/Depex/signature-metadata observation, boot-stage projection,
+  dependency edges and validated vendor structures. Depex/boot-stage/role/certificate metadata are
+  declared static evidence: runtime loading/order/trust/Secure Boot are not verified. **Analyze with
+  Ghidra** selects a module for optional RE.
+- **Ghidra RE**: **Check environment** reports available/unavailable/incompatible with explicit
+  reasons; choose a UEFI PE32/PE32+ module and **Run isolated Ghidra analysis** (async, cancellable,
+  bounded timeout/cache). Explicit states cover unavailable/incompatible/unsupported/TE/cancelled/
+  timeout/failed. Function names, references and decompiler pseudocode are labelled tool
+  interpretations (symbol-table vs inferred names, `ghidra_decompiler_output_not_source_code`) and
+  never confirmed facts/source code; stored provenance runs are listed without host project paths.
+- **Forensics**: create/select investigations, link the selected verified immutable analysis as
+  evidence (unlink supported), add mutable analyst notes/observations/hypotheses/conclusions/todos
+  with target/tags/optional analyst date, inspect separated parsed-metadata vs analyst-supplied
+  timeline events with source/confidence/limitations, and export deterministic forensic JSON/HTML
+  reports. `analyticalDigest` covers immutable evidence/snapshots, timeline metadata, UEFI maps,
+  semantic diffs, graphs and Ghidra provenance; mutable annotations and volatile execution metadata
+  are separate. No timestamps are invented; metadata dates are not trusted release chronology.
+- **Relationship Graph**: build a bounded graph for the selected analysis or investigation evidence
+  with optional analyst annotations; native `RelationshipGraphView` supports wheel zoom, drag pan,
+  node selection, search highlight, kind filter and show/hide inferred/annotations. Bounded node
+  list provides text navigation; selection panel shows confidence/confirmed/provenance/metadata;
+  JSON/DOT export writes atomically with overwrite off by default. Solid edges are confirmed
+  structural metadata; dashed edges are analyst/interpretation links; graph caps/truncation and
+  non-behavioral limitations are displayed.
+- **Firmware Comparison** now renders the semantic diff beyond hashes: volume/module/boot-stage/
+  dependency/executable/config/certificate/component/finding deltas, conservative security review
+  checks (`FSI-UEFI-001`, `FSI-SEM-001..007`), uncertain heuristic matches and limitations.
+  Potential-regression prompts are not proof of vulnerability, compromise, maliciousness, fix or
+  equivalence; absence of differences/findings never proves security.

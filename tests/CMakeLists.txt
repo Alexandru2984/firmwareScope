@@ -131,6 +131,7 @@ add_executable(firmware_tests
     unit/test_binary_research.cpp
     unit/test_development.cpp
     unit/test_intelligence.cpp
+    unit/test_uefi_forensics.cpp
     unit/test_lab.cpp
     integration/test_workflows.cpp
 )

@@ -1,3 +1,51 @@
+# Development Progress — FirmwareScope 1.6.0-dev
+
+Working increment on the existing `development/1.4.0` branch after finalized 1.5.0-dev checkpoints
+(`30a0890`/`9f6d35e`), preserving immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0`
+(`cf546be`), `development/1.3.0` (`f4dfb36`) and all prior behavior. Version/display `1.6.0-dev`;
+no 1.6.0 tag, publication, signing or `main` promotion.
+
+## Implemented in the 1.6.0-dev increment
+
+- Structured read-only UEFI/BIOS intelligence (`UefiIntelligence`) with volumes, FFS modules,
+  sections, PE/TE linkage, Depex dependency metadata, boot-stage projection, validated vendor
+  structures, payload selection and optional snapshot `uefi` JSON; snapshot engine v2 with
+  v1/v2 stored-analysis compatibility and additive optional metadata fields.
+- Optional isolated Ghidra intelligence (`GhidraIntelligence`) over hash-verified UEFI PE32/PE32+
+  payloads with environment diagnostics, architecture checks, graceful TE/unsupported/unavailable/
+  incompatible states, timeouts/cancellation/cache, store persistence and interpretation-separated
+  provenance.
+- Forensic investigation workspace (`FirmwareForensics`, SQLite schema v2 additive migration):
+  immutable verified evidence identities, mutable annotations/tags/classifications, parsed-metadata-
+  only/analyst-date-separated timeline and deterministic JSON/HTML reports separating analytical
+  digest, mutable annotations and volatile execution metadata.
+- Semantic differential analysis (`FirmwareSemanticDiff`) and conservative review rules
+  (`FSI-UEFI-001`, `FSI-SEM-001..007`) with structural/potential-regression/uncertain
+  classifications and explicit non-claiming limitations.
+- Bounded deterministic relationship graph intelligence (`IntelligenceGraph`) with filters,
+  DOT/JSON export and native QML RelationshipGraphView integration.
+- Expanded `intel` CLI, native QML tabs (UEFI Modules, Ghidra RE, Forensics, Relationship Graph,
+  semantic comparison view), async jobs/cancellation, unit/CLI/GUI/fuzz tests, screenshots,
+  localization catalog **10,045 complete messages, 0 unfinished** (machine-assisted; native review
+  pending) and English documentation.
+
+## Local verification (1.6.0-dev)
+
+- Debug and Release CTest **199 passed + 1 skipped of 200** (only opt-in real Ghidra).
+- Catch2 Debug/Release **181 cases / 12,703 assertions**; new `tests/unit/test_uefi_forensics.cpp`
+  covers structured UEFI, semantic differential/security checks, forensics/timeline/report/store
+  migration, bounded graph/filter/DOT and fake-headless Ghidra orchestration/states/hash drift.
+- ASan+UBSan **196 passed + 1 skipped of 197**; TSan **195 passed + 1 skipped of 196** excluding
+  the documented pre-existing `integration:tst_ai` TSan failure.
+- Qt 6.10 local GUI **22/22**; Qt 6.4.2 container GUI **22/22**; screenshots **144 captures, 0
+  failed, 0 QML warnings** (including UEFI Modules, Ghidra RE, Forensics and Relationship Graph at
+  four viewports/scales).
+- Fuzz 10 s runs 0 findings (2,508 + 2,501 runs); CLI acceptance `ok=true` with UEFI/semantic/
+  graph/forensics/Ghidra states/0 scratch leftovers; reproducible archive A/B byte-identical
+  **11,143,929 B** SHA-256 `6bbce6054b00aba2b7e67610e43d304b0b8a15e5e718a2fbc7d9c82b8382f155`;
+  packaged smoke/intelligence acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup.
+- GitHub Actions CI run recorded in `docs/qualification-1.6.0-dev.md` after push.
+
 # Development Progress — FirmwareScope 1.5.0-dev
 
 Working increment on the existing `development/1.4.0` branch after finalized 1.4.0 checkpoint
