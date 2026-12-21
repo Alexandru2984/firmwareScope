@@ -65,7 +65,7 @@
     catalog extended to **8,623 complete messages, 0 unfinished** (740 new entries, placeholders/
     newlines preserved, native review pending; 405-row unreviewed review CSV/summary).
 - Local verification evidence (gitignored `.artifacts/1.3.0-dev/`):
-  - Debug/Release CTest **183 passed + 1 skipped of 184** each; Catch2 **167 cases / 11,807
+  - Debug/Release CTest **183 passed + 1 skipped of 184** each; Catch2 **167 cases / 11,808
     assertions** both; ASan/UBSan **180 passed + 1 skipped of 181**; TSan (excluding documented
     `integration:tst_ai`) **179 passed + 1 skipped of 180**; host Qt 6.10.2 offscreen GUI
     **20/20**, including full real build/validation workflow; Qt 6.4.2 container **20/20**
@@ -87,10 +87,16 @@
   - libFuzzer post-integration **1,256 runs / 21 s, 0 findings, peak RSS ~1,450 MB** (Clang 21
     ASan+UBSan+fuzzer, `-max_len=4096 -timeout=3 -rss_limit_mb=2048`); log
     `.artifacts/1.3.0-dev/fuzz-1.3.0-dev.log`.
-  - ENDURANCE_PENDING
+  - 20-minute standard endurance rerun **11,288 cycles / 1,200,077.282 ms, ok=true**; cycle
+    median 5.229 ms/p90 6.619 ms; RSS start 29,464 KiB / reported peak 29,296 / sampled max
+    30,100 / final 20,068 KiB; FDs 5→5, threads 1→1, children 0→0, queue depth 0; 240 samples;
+    temp peak 3,034,265 B / final 1,189,467 B/no leftovers; 113 backup/verify/restore cycles; 226
+    health checks; cancelled import rejected in 4.49 ms; cleanup median 26.63 ms; QEMU/OVMF
+    before+after passed (13.48 s/13.69 s wall; reference 1,388/1,338 ms; timeout cleanup
+    3,272/3,335 ms). Evidence `.artifacts/1.3.0-dev/endurance-1.3.0-dev/`.
   - Reproducible archive A/B byte-identical: `FirmwareScope-1.3.0-dev-Linux-x86_64.tar.gz` **9,418,983
     B** SHA-256 `8fa972003ca8791767fc5025fdf52454ce115acc2ea21072c95fe019a1cd5506`
-    (`.artifacts/1.3.0-dev/` copy with `.sha256`, log `repro-archives.log`); installed
+    (`.artifacts/1.3.0-dev/` copy with `.sha256`, final-source rebuild log `repro-archives-final.log`); installed
     README/CHANGELOG/limitations match working tree; extracted package smoke `ok=true`
     (incl. developmentStudio step) and packaged binary passed full
     `run_development_acceptance.py` (`ok=true`, `.artifacts/1.3.0-dev/packaged-smoke.json`,
@@ -100,7 +106,12 @@
     tools and local EDK II BaseTools/nasm/iasl remain unavailable; full upstream EDK II project
     builds are not claimed and `registered_edk2_tree` remains capability-discovery only for
     original template workspaces.
-  - CI_PENDING
+  - GitHub Actions `CI` run [50708219283](https://github.com/Alexandru2984/firmwareScope/actions/runs/50708219283)
+    dispatched on `development/1.3.0` at commit `81900ea2ba68c06d6de0166e836e29fe310e7a1b` completed
+    **success on all six jobs** (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`,
+    `tsan`, `fuzz-smoke`); evidence `.artifacts/1.3.0-dev/ci-run-50708219283.json`. A later
+    documentation/evidence-only commit does not change code/tests; `main` remains `11e605b` and
+    `development/1.2.0` remains `cf546be`.
 - Remaining gates: native Romanian linguistic review; project license; production signing/
   publication; physical desktop/accessibility/HiDPI acceptance; external HardwareScope Rust
   action/ownership; local Java 25 for real Ghidra; ASUS revision 303 authorized artifact; local
