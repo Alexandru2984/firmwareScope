@@ -1,5 +1,14 @@
 # Firmware Intelligence & Security Analysis (1.5.0-dev)
 
+> **1.6.0-dev extension:** UEFI module/section/Depex/boot-stage intelligence, optional isolated Ghidra
+> orchestration, forensic investigations/annotations/timeline, semantic differential analysis,
+> bounded relationship graph intelligence and deterministic forensic reporting are documented in
+> [uefi-forensics-1.6.0.md](uefi-forensics-1.6.0.md) and qualified in
+> [qualification-1.6.0-dev.md](qualification-1.6.0-dev.md). The 1.5.0 intelligence pipeline below
+> remains preserved.
+
+
+
 FirmwareScope 1.5.0-dev adds an offline, evidence-driven firmware intelligence and static security
 analysis layer on top of the verified 1.4.0-dev multi-architecture development laboratory. It keeps
 the existing analyzer, Development Studio, QEMU/OVMF laboratory, architecture/platform matrix,

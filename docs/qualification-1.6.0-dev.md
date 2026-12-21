@@ -26,7 +26,7 @@ Version/display `1.6.0-dev`. No 1.6.0 tag, license, production signing, publicat
 | Packaged smoke & intelligence acceptance | **ok=true / ok=true** | Extracted archive in `/tmp/opencode/pkg16-extract`: `tools/smoke_packaged_app.py` (`packaged-smoke.json`: version/doctor/demo/search/templates/workspace backup/verify/restore) and `tools/run_intelligence_acceptance.py` (`packaged-intelligence-acceptance.json`: UEFI/semantic/graph/forensics/0 scratch leftovers) |
 | Temporary storage | **0 B `.artifacts/scratch` after runs** | Measured `du -sb .artifacts/scratch` = **0** after acceptance, packaged smoke/acceptance, screenshot campaign, fuzz and archive reproducibility; owned `intel-*`/Ghidra scratch directories cleaned; unit/GUI tests assert no leftover owned dirs |
 | Formatting/hygiene | **clean** | `clang-format-18 --dry-run --Werror` clean on all modified/new C++/headers; `git diff --check` clean; Python tools compile; QML warning gate 0 in GUI and screenshot campaign |
-| GitHub Actions CI | **pending push/trigger** | Record run id/head/result here after push and workflow dispatch (hygiene, linux-debug, linux-release, sanitizers, tsan, fuzz-smoke) |
+| GitHub Actions CI | **success (6/6 jobs)** | Run `50891181076` on `development/1.4.0` head `7bfbfc20edc778013199c51ced97c8c12b4723f4` (workflow_dispatch): `hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke` all completed successfully; `.artifacts/1.6.0-dev/ci-run-50891181076.json` |
 
 ## Implemented scope checked by evidence
 

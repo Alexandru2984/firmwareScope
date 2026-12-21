@@ -22,8 +22,8 @@
   semantic/graph/forensics/Ghidra states/0 scratch leftovers); reproducible archive
   `FirmwareScope-1.6.0-dev-Linux-x86_64.tar.gz` byte-identical A/B **11,143,929 B** SHA-256
   `6bbce6054b00aba2b7e67610e43d304b0b8a15e5e718a2fbc7d9c82b8382f155`; packaged smoke and packaged
-  intelligence acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup; GitHub Actions CI
-  evidence recorded after push.
+  intelligence acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup; GitHub Actions CI run `50891181076` on head `7bfbfc2` all 6 jobs success (`hygiene`,
+  `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`).
 
 ## 1.5.0-dev working checkpoint (existing development/1.4.0 branch)
 

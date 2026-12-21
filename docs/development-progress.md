@@ -44,7 +44,9 @@ no 1.6.0 tag, publication, signing or `main` promotion.
   graph/forensics/Ghidra states/0 scratch leftovers; reproducible archive A/B byte-identical
   **11,143,929 B** SHA-256 `6bbce6054b00aba2b7e67610e43d304b0b8a15e5e718a2fbc7d9c82b8382f155`;
   packaged smoke/intelligence acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup.
-- GitHub Actions CI run recorded in `docs/qualification-1.6.0-dev.md` after push.
+- GitHub Actions CI run `50891181076` on `development/1.4.0` head `7bfbfc2`: all 6 jobs success
+  (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`);
+  `.artifacts/1.6.0-dev/ci-run-50891181076.json`.
 
 # Development Progress — FirmwareScope 1.5.0-dev
 

@@ -142,3 +142,8 @@ The optional local-only assistant contexts from 1.0–1.4 (including `developmen
 `binary`, `architecture`, `laboratory` and forensics scopes) are preserved unchanged. Firmware
 Intelligence findings/reports are exported as explicit static evidence with limitations and do not
 grant the assistant any execution, installation, modification or non-loopback network capability.
+
+
+## 1.6.0-dev assistant compatibility
+
+The optional local-only AI assistant remains unchanged; the `intelligence`/forensics integration does not add any remote model calls, command execution or automatic interpretation of Ghidra/tool output. New structured UEFI, semantic, graph and forensic reports are static evidence outputs that an analyst may review or cite manually.
