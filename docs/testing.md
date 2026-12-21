@@ -400,3 +400,20 @@ Actual results verified locally at this checkpoint (final source after POSIX-spa
 - `tools/run_intelligence_workload.py`: synthetic duplicate-ELF CPIO benchmark reporting wall
   medians and output counts; `tools/run_intelligence_acceptance.py` now includes Android boot/sparse
   CLI analysis, `FSI-BOOT` findings, `embedded-research` JSON and format probes.
+
+
+## 1.6.0-dev continuation test additions: UBI/UBIFS
+
+- `tests/unit/test_embedded.cpp` (`[ubi]`, `[ubifs]`, `[embedded-format]`, `[security]`) now covers
+  big-endian UBI EC/VID/VTBL validation and volume mapping, synthetic UBI-wrapped UBIFS trees with
+  directories/files/hardlinks/symlinks/char-device descriptors, lazy reads for none/LZO1X/raw
+  deflate/zstd blocks, support-matrix entries, safe extraction (mode/no-clobber/symlink+device
+  metadata), corrupt inode/data CRC paths, unsupported compression id handling, LZO malformed
+  payload handling, zlib expansion bomb refusal, unsafe traversal names/cycles, truncated
+  standalone/UBI images and corrupt superblock/header rejection.
+- `tools/run_intelligence_acceptance.py` adds synthetic UBIFS and UBI fixtures with `formats`,
+  `embedded-research` artifacts/support-matrix checks, `intel analyze` inventory/config-finding
+  (`FSI-CFG-001` from UBIFS `etc/sshd_config`) and scratch cleanup checks.
+- Real-format local check (not committed): system `mkfs.ubifs`/`ubinize` generated
+  `/tmp/opencode/ubi-real/root2.ubi`; FirmwareScope parsed all three regular-file SHA-256 values
+  (including 5000-byte LZO-compressed data) and metadata-only symlink/extraction.

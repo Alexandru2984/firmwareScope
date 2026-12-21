@@ -91,6 +91,7 @@ add_library(firmware_core STATIC
     src/formats/EmbeddedStructures.cpp
     src/formats/EmbeddedResearch.cpp
     src/formats/FilesystemParsers.cpp
+    src/formats/Ubifs.cpp
     src/formats/EmbeddedParser.cpp
     src/formats/EmbeddedExtract.cpp
     src/formats/EmbeddedAnalysis.cpp

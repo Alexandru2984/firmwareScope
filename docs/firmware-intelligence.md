@@ -77,7 +77,8 @@ Reuses the validated embedded parser support matrix (`embeddedResearchSupportMat
 
 - UEFI firmware volumes, capsules and raw firmware; PE32/PE32+/TE/ELF metadata;
   TRX, U-Boot uImage, FIT/DTB, coreboot CBFS, Intel Flash Descriptor, MBR/GPT partition tables;
-- SquashFS 4, CramFS, CPIO newc/CRC, ext2/3/4, UBI/UBIFS metadata-focused inspection;
+- SquashFS 4, CramFS, CPIO newc/CRC, ext2/3/4, big-endian UBI volume mapping and bounded read-only
+  UBIFS inode/dentry/data parsing (none/LZO1X/raw-deflate/zstd 4096-byte block decoding);
 - GZIP, XZ, LZMA-alone and Zstd bounded decoding.
 
 Explicit limitations (reported in warnings/limitations, not simulated):
@@ -87,8 +88,9 @@ Explicit limitations (reported in warnings/limitations, not simulated):
   implemented and no external archive tool is invoked.
 - BZip2 and LZ4 compressed payloads are recognized by magic but not decoded by linked bounded
   decoders.
-- UBI/UBIFS file reconstruction, ext journal replay/repair/inline-encrypted data, non-512-byte GPT
-  sectors, SquashFS unsupported compressors and LZMA-F86/unknown FFS GUID processing are not
+- UBIFS journal replay/orphan cleanup/LPT reconstruction, encrypted content decryption and
+  authentication/HMAC verification, ext journal replay/repair/inline-encrypted data, non-512-byte
+  GPT sectors, SquashFS unsupported compressors and LZMA-F86/unknown FFS GUID processing are not
   implemented or partially supported as documented by the existing embedded support matrix.
 - Recursive inspection is bounded; when a node/depth/file/decompression/time budget is reached the
   snapshot is marked partial/truncated and warnings/limits are recorded.
@@ -419,3 +421,18 @@ No release tag or publication was created for 1.5.0-dev.
   (`buildFirmwareBinaryIntelligence`), cloning results with per-path/node provenance preserved.
   `BinaryInspectionResult::reusedByContentHash` reports reuse in unit tests. A reproducible
   synthetic workload benchmark (`tools/run_intelligence_workload.py`) measures the real CLI.
+
+
+## 1.6.0-dev continuation: read-only UBI/UBIFS and filesystem intelligence
+
+- `parseUbi`/UBI probe now validate kernel-convention big-endian EC/VID/VTBL header CRCs, infer
+  bounded PEB geometry, select LEB mappings by sqnum, and descend into UBIFS volumes; non-UBIFS
+  volumes stay explicit opaque metadata with warnings.
+- `src/formats/Ubifs.cpp` validates superblock geometry/version/key fields, checks metadata node
+  CRC-32 values, reconstructs the inode/dentry tree from root inode 1 with hardlinks, device
+  descriptors, symlink inline data and unsafe-name/cycle containment; data nodes are CRC-verified
+  and decompressed lazily with 4096-byte per-block bounds for none/LZO1X/raw-deflate/zstd.
+- UBIFS files feed the existing embedded Linux analysis (config/package/ELF/security findings) and
+  safe extraction. Unit tests cover clean/malformed/truncated/cycle/bomb/unsupported-compression
+  cases; CLI acceptance includes synthetic UBIFS/UBI fixtures; local mtd-utils-generated UBI/UBIFS
+  validation is recorded in `docs/embedded-formats.md`.

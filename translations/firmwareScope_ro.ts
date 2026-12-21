@@ -18006,6 +18006,358 @@ Fișier: %5 %6</translation>
             <source>unsafe or dot directory name</source>
             <translation>Nume de director nesigur sau cu puncte.</translation>
         </message>
+        <message>
+            <source>%1 UBIFS LEB mapping(s) are shorter than the declared LEB size %2 bytes; only available bytes are scanned.</source>
+            <translation>%1 mapări LEB UBIFS sunt mai scurte decât dimensiunea LEB declarată de %2 octeți; se scanează doar octeții disponibili.</translation>
+        </message>
+        <message>
+            <source>UBI big-endian erase-counter header with version 1, valid header CRC-32 and plausible VID/data offsets; volumes are mapped read-only.</source>
+            <translation>Antet UBI big-endian de contor de ștergere versiunea 1, cu CRC-32 valid și decalaje VID/date plauzibile; volumele sunt mapate doar în citire.</translation>
+        </message>
+        <message>
+            <source>UBI volume '%1' (id %2) detected; no validated UBIFS superblock or supported nested filesystem was found, so the volume remains opaque metadata.</source>
+            <translation>Volum UBI '%1' (id %2) detectat; nu a fost găsit niciun superbloc UBIFS validat sau sistem de fișiere imbricat acceptat, deci volumul rămâne metadată opacă.</translation>
+        </message>
+        <message>
+            <source>UBI volume content is not decoded; no validated UBIFS superblock or supported nested filesystem was found at logical eraseblock 0.</source>
+            <translation>Conținutul volumului UBI nu este decodat; nu a fost găsit niciun superbloc UBIFS validat sau sistem de fișiere imbricat acceptat la eraseblock-ul logic 0.</translation>
+        </message>
+        <message>
+            <source>UBI volume data has no valid layout table record; its name and geometry are unavailable.</source>
+            <translation>Datele volumului UBI nu au o înregistrare validă în tabela de aspect; numele și geometria nu sunt disponibile.</translation>
+        </message>
+        <message>
+            <source>UBI volume has no mapped logical eraseblocks; no content was decoded.</source>
+            <translation>Volumul UBI nu are eraseblock-uri logice mapate; nu a fost decodat niciun conținut.</translation>
+        </message>
+        <message>
+            <source>UBI volume logical eraseblock numbers exceed parser bounds; content was not decoded.</source>
+            <translation>Numerele eraseblock-urilor logice ale volumului UBI depășesc limitele parserului; conținutul nu a fost decodat.</translation>
+        </message>
+        <message>
+            <source>UBI volume table record</source>
+            <translation>Înregistrare a tabelei de volume UBI</translation>
+        </message>
+        <message>
+            <source>UBI volume update marker is set; the volume may be only partially written.</source>
+            <translation>Markerul de actualizare al volumului UBI este setat; volumul poate fi doar parțial scris.</translation>
+        </message>
+        <message>
+            <source>UBIFS LZO block exceeds its declared output bound.</source>
+            <translation>Blocul UBIFS LZO depășește limita de ieșire declarată.</translation>
+        </message>
+        <message>
+            <source>UBIFS LZO block has unexpected trailing data.</source>
+            <translation>Blocul UBIFS LZO are date suplimentare neașteptate la final.</translation>
+        </message>
+        <message>
+            <source>UBIFS LZO block is malformed or has an unexpected output size.</source>
+            <translation>Blocul UBIFS LZO este malformat sau are o dimensiune de ieșire neașteptată.</translation>
+        </message>
+        <message>
+            <source>UBIFS LZO block is truncated.</source>
+            <translation>Blocul UBIFS LZO este trunchiat.</translation>
+        </message>
+        <message>
+            <source>UBIFS LZO block references bytes before its start.</source>
+            <translation>Blocul UBIFS LZO face referire la octeți dinaintea începutului său.</translation>
+        </message>
+        <message>
+            <source>UBIFS authentication flag is set; HMAC/authentication tags are not cryptographically verified.</source>
+            <translation>Steagul de autentificare UBIFS este setat; etichetele HMAC/autentificare nu sunt verificate criptografic.</translation>
+        </message>
+        <message>
+            <source>UBIFS data block compression id %1 is not supported.</source>
+            <translation>Id-ul de compresie %1 al blocului de date UBIFS nu este acceptat.</translation>
+        </message>
+        <message>
+            <source>UBIFS data block declares an invalid uncompressed size (%1 bytes; maximum 4096).</source>
+            <translation>Blocul de date UBIFS declară o dimensiune necomprimată invalidă (%1 octeți; maximum 4096).</translation>
+        </message>
+        <message>
+            <source>UBIFS data node CRC-32 or magic mismatch at %1.</source>
+            <translation>Neconcordanță CRC-32 sau magic al nodului de date UBIFS la %1.</translation>
+        </message>
+        <message>
+            <source>UBIFS data node at %1 uses unsupported compression id %2 or declares an invalid uncompressed size (%3); content cannot be decoded.</source>
+            <translation>Nodul de date UBIFS de la %1 folosește id-ul de compresie neacceptat %2 sau declară o dimensiune necomprimată invalidă (%3); conținutul nu poate fi decodat.</translation>
+        </message>
+        <message>
+            <source>UBIFS data node at LEB %1:%2 has an invalid length (%3).</source>
+            <translation>Nodul de date UBIFS la LEB %1:%2 are o lungime invalidă (%3).</translation>
+        </message>
+        <message>
+            <source>UBIFS data node header at LEB %1:%2 is invalid or uses unsupported compression %3.</source>
+            <translation>Antetul nodului de date UBIFS la LEB %1:%2 este invalid sau folosește compresia neacceptată %3.</translation>
+        </message>
+        <message>
+            <source>UBIFS data node header at LEB %1:%2 is malformed.</source>
+            <translation>Antetul nodului de date UBIFS la LEB %1:%2 este malformat.</translation>
+        </message>
+        <message>
+            <source>UBIFS data node header is inconsistent at %1.</source>
+            <translation>Antetul nodului de date UBIFS este inconsistent la %1.</translation>
+        </message>
+        <message>
+            <source>UBIFS data node lies outside available bytes or has an invalid length.</source>
+            <translation>Nodul de date UBIFS se află în afara octeților disponibili sau are o lungime invalidă.</translation>
+        </message>
+        <message>
+            <source>UBIFS data node metadata changed between indexing and reading at %1.</source>
+            <translation>Metadatele nodului de date UBIFS s-au schimbat între indexare și citire la %1.</translation>
+        </message>
+        <message>
+            <source>UBIFS declares %1 LEBs but only %2 LEB mappings are available; missing LEBs are not scanned.</source>
+            <translation>UBIFS declară %1 LEB-uri, dar sunt disponibile doar %2 mapări LEB; LEB-urile lipsă nu sunt scanate.</translation>
+        </message>
+        <message>
+            <source>UBIFS default compression id %1 is not supported.</source>
+            <translation>Id-ul de compresie implicit %1 al UBIFS nu este acceptat.</translation>
+        </message>
+        <message>
+            <source>UBIFS directory at %1</source>
+            <translation>Director UBIFS la %1</translation>
+        </message>
+        <message>
+            <source>UBIFS directory depth bound reached; subdirectories were not listed.</source>
+            <translation>Limita de adâncime a directoarelor UBIFS a fost atinsă; subdirectoarele nu au fost listate.</translation>
+        </message>
+        <message>
+            <source>UBIFS directory entry '%1' references missing inode %2.</source>
+            <translation>Intrarea de director UBIFS '%1' face referire la inodul lipsă %2.</translation>
+        </message>
+        <message>
+            <source>UBIFS directory entry CRC-32 mismatch at LEB %1:%2; node skipped.</source>
+            <translation>Neconcordanță CRC-32 a intrării de director UBIFS la LEB %1:%2; nod omis.</translation>
+        </message>
+        <message>
+            <source>UBIFS directory entry at LEB %1:%2 has invalid key/name fields.</source>
+            <translation>Intrarea de director UBIFS la LEB %1:%2 are câmpuri cheie/nume invalide.</translation>
+        </message>
+        <message>
+            <source>UBIFS directory entry node at LEB %1:%2 has an invalid length (%3).</source>
+            <translation>Nodul intrării de director UBIFS la LEB %1:%2 are o lungime invalidă (%3).</translation>
+        </message>
+        <message>
+            <source>UBIFS encryption flag is set; encrypted file contents are not decrypted by this parser.</source>
+            <translation>Steagul de criptare UBIFS este setat; conținutul fișierelor criptate nu este decriptat de acest parser.</translation>
+        </message>
+        <message>
+            <source>UBIFS entry in directory inode %1 was skipped: %2.</source>
+            <translation>Intrarea UBIFS din inodul de director %1 a fost omisă: %2.</translation>
+        </message>
+        <message>
+            <source>UBIFS file at %1</source>
+            <translation>Fișier UBIFS la %1</translation>
+        </message>
+        <message>
+            <source>UBIFS file block index exceeds supported bounds.</source>
+            <translation>Indexul blocului de fișier UBIFS depășește limitele acceptate.</translation>
+        </message>
+        <message>
+            <source>UBIFS file read length exceeds the configured embedded read bound.</source>
+            <translation>Lungimea citirii fișierului UBIFS depășește limita configurată de citire pentru conținutul încorporat.</translation>
+        </message>
+        <message>
+            <source>UBIFS file read produced an incomplete range.</source>
+            <translation>Citirea fișierului UBIFS a produs un interval incomplet.</translation>
+        </message>
+        <message>
+            <source>UBIFS file read range lies outside the file size.</source>
+            <translation>Intervalul de citire al fișierului UBIFS se află în afara dimensiunii fișierului.</translation>
+        </message>
+        <message>
+            <source>UBIFS file size %1 exceeds the configured bounded read limit.</source>
+            <translation>Dimensiunea fișierului UBIFS %1 depășește limita configurată de citire mărginită.</translation>
+        </message>
+        <message>
+            <source>UBIFS filesystem</source>
+            <translation>Sistem de fișiere UBIFS</translation>
+        </message>
+        <message>
+            <source>UBIFS filesystem at %1 has no valid root inode.</source>
+            <translation>Sistemul de fișiere UBIFS de la %1 nu are un inod rădăcină valid.</translation>
+        </message>
+        <message>
+            <source>UBIFS filesystem entry bound (%1) reached.</source>
+            <translation>Limita de intrări (%1) a sistemului de fișiere UBIFS a fost atinsă.</translation>
+        </message>
+        <message>
+            <source>UBIFS filesystem file count bound (%1) reached.</source>
+            <translation>Limita de numărare a fișierelor (%1) a sistemului de fișiere UBIFS a fost atinsă.</translation>
+        </message>
+        <message>
+            <source>UBIFS filesystem read range is outside bounds or exceeds the read limit.</source>
+            <translation>Intervalul de citire al sistemului de fișiere UBIFS este în afara limitelor sau depășește limita de citire.</translation>
+        </message>
+        <message>
+            <source>UBIFS hardlink at %1</source>
+            <translation>Legătură fizică UBIFS la %1</translation>
+        </message>
+        <message>
+            <source>UBIFS indexing stopped at a configured bound.</source>
+            <translation>Indexarea UBIFS s-a oprit la o limită configurată.</translation>
+        </message>
+        <message>
+            <source>UBIFS inode at LEB %1:%2 has invalid inode/data lengths.</source>
+            <translation>Inodul UBIFS la LEB %1:%2 are lungimi invalide de inod/date.</translation>
+        </message>
+        <message>
+            <source>UBIFS inode node CRC-32 mismatch at LEB %1:%2; node skipped.</source>
+            <translation>Neconcordanță CRC-32 a nodului de inod UBIFS la LEB %1:%2; nod omis.</translation>
+        </message>
+        <message>
+            <source>UBIFS inode node at LEB %1:%2 has an invalid length (%3).</source>
+            <translation>Nodul de inod UBIFS la LEB %1:%2 are o lungime invalidă (%3).</translation>
+        </message>
+        <message>
+            <source>UBIFS inode node at LEB %1:%2 has an unexpected key type.</source>
+            <translation>Nodul de inod UBIFS la LEB %1:%2 are un tip de cheie neașteptat.</translation>
+        </message>
+        <message>
+            <source>UBIFS key format %1 is not supported.</source>
+            <translation>Formatul cheii UBIFS %1 nu este acceptat.</translation>
+        </message>
+        <message>
+            <source>UBIFS key hash id %1 is not supported.</source>
+            <translation>Id-ul hashului cheii UBIFS %1 nu este acceptat.</translation>
+        </message>
+        <message>
+            <source>UBIFS logical read addresses an unmapped LEB.</source>
+            <translation>Citirea logică UBIFS adresează un LEB nemapat.</translation>
+        </message>
+        <message>
+            <source>UBIFS logical read addresses unavailable LEB bytes.</source>
+            <translation>Citirea logică UBIFS adresează octeți indisponibili ai unui LEB.</translation>
+        </message>
+        <message>
+            <source>UBIFS logical read leaves the backing byte source.</source>
+            <translation>Citirea logică UBIFS iese din sursa de octeți suport.</translation>
+        </message>
+        <message>
+            <source>UBIFS node header at LEB %1:%2 is invalid (type %3, length %4); scanning this LEB stopped.</source>
+            <translation>Antetul nodului UBIFS la LEB %1:%2 este invalid (tip %3, lungime %4); scanarea acestui LEB s-a oprit.</translation>
+        </message>
+        <message>
+            <source>UBIFS node magic 0x06101831 was not found.</source>
+            <translation>Magicul nodului UBIFS 0x06101831 nu a fost găsit.</translation>
+        </message>
+        <message>
+            <source>UBIFS node scan bound (%1) reached.</source>
+            <translation>Limita de scanare a nodurilor UBIFS (%1) a fost atinsă.</translation>
+        </message>
+        <message>
+            <source>UBIFS node stream in LEB %1 ended unexpectedly at offset %2.</source>
+            <translation>Fluxul de noduri UBIFS din LEB %1 s-a terminat brusc la decalajul %2.</translation>
+        </message>
+        <message>
+            <source>UBIFS on-flash format version %1 is not supported (supported: 4-5).</source>
+            <translation>Versiunea formatului on-flash UBIFS %1 nu este acceptată (acceptate: 4-5).</translation>
+        </message>
+        <message>
+            <source>UBIFS requested read is too large.</source>
+            <translation>Citirea solicitată UBIFS este prea mare.</translation>
+        </message>
+        <message>
+            <source>UBIFS root directory</source>
+            <translation>Director rădăcină UBIFS</translation>
+        </message>
+        <message>
+            <source>UBIFS root inode 1 was not found in valid scanned nodes; no files are listed.</source>
+            <translation>Inodul rădăcină UBIFS 1 nu a fost găsit în nodurile valide scanate; nu sunt listate fișiere.</translation>
+        </message>
+        <message>
+            <source>UBIFS special entry at %1</source>
+            <translation>Intrare specială UBIFS la %1</translation>
+        </message>
+        <message>
+            <source>UBIFS structural summary: %1 corrupt node(s), %2 CRC failure(s), %3 missing inode reference(s), %4 skipped name(s), %5 depth-limited directories.</source>
+            <translation>Rezumat structural UBIFS: %1 nod(uri) corupt(e), %2 eșec(uri) CRC, %3 referințe lipsă la inoduri, %4 nume omise, %5 directoare limitate de adâncime.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock CRC-32 mismatch.</source>
+            <translation>Neconcordanță CRC-32 a superblocului UBIFS.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock LEB count (%1 of max %2) is invalid.</source>
+            <translation>Numărul de LEB-uri al superblocului UBIFS (%1 din maximum %2) este invalid.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock geometry (min I/O %1, LEB %2) is outside supported bounds.</source>
+            <translation>Geometria superblocului UBIFS (I/O minim %1, LEB %2) este în afara limitelor acceptate.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock node could not be read completely.</source>
+            <translation>Nodul superbloc UBIFS nu a putut fi citit complet.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock node in LEB %1 has a non-standard length.</source>
+            <translation>Nodul superbloc UBIFS din LEB %1 are o lungime nestandard.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock node requires 4096 available bytes.</source>
+            <translation>Nodul superbloc UBIFS necesită 4096 octeți disponibili.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock node type or length is invalid.</source>
+            <translation>Tipul sau lungimea nodului superbloc UBIFS este invalidă.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock node with valid CRC-32, key format/hash, geometry, format version 4-5 and default compression id; filesystem metadata and lazy file data are parsed read-only.</source>
+            <translation>Nod superbloc UBIFS cu CRC-32 valid, format/hash de cheie, geometrie, versiune de format 4-5 și id de compresie implicit; metadatele sistemului de fișiere și datele de fișier leneșe sunt analizate doar în citire.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock, inode, dentry and data nodes are parsed read-only; the journal is not replayed, orphan/deleted nodes are not exposed, and encrypted or authenticated content is not verified.</source>
+            <translation>Superblocul, inodurile, intrările de director și nodurile de date UBIFS sunt analizate doar în citire; jurnalul nu este redat, nodurile orfane/șterse nu sunt expuse, iar conținutul criptat sau autentificat nu este verificat.</translation>
+        </message>
+        <message>
+            <source>UBIFS symlink at %1</source>
+            <translation>Legătură simbolică UBIFS la %1</translation>
+        </message>
+        <message>
+            <source>UBIFS tree fanout %1 is invalid.</source>
+            <translation>Factorul de ramificare %1 al arborelui UBIFS este invalid.</translation>
+        </message>
+        <message>
+            <source>UBIFS uncompressed data node length does not match its declared size.</source>
+            <translation>Lungimea nodului de date necomprimat UBIFS nu corespunde dimensiunii declarate.</translation>
+        </message>
+        <message>
+            <source>UBIFS volumes are decoded into bounded read-only filesystem trees; other volume contents remain opaque metadata.</source>
+            <translation>Volumele UBIFS sunt decodate în arbori de sistem de fișiere mărginiți doar în citire; alte conținuturi de volum rămân metadată opacă.</translation>
+        </message>
+        <message>
+            <source>UBIFS zlib block decompressed to %1 bytes, expected %2.</source>
+            <translation>Blocul UBIFS zlib a fost decomprimat la %1 octeți, așteptat %2.</translation>
+        </message>
+        <message>
+            <source>UBIFS zlib block exceeds its declared uncompressed size.</source>
+            <translation>Blocul UBIFS zlib depășește dimensiunea necomprimată declarată.</translation>
+        </message>
+        <message>
+            <source>UBIFS zlib block has unexpected trailing data.</source>
+            <translation>Blocul UBIFS zlib are date suplimentare neașteptate la final.</translation>
+        </message>
+        <message>
+            <source>UBIFS zlib block is corrupt or truncated (code %1).</source>
+            <translation>Blocul UBIFS zlib este corupt sau trunchiat (cod %1).</translation>
+        </message>
+        <message>
+            <source>UBIFS zlib block is truncated.</source>
+            <translation>Blocul UBIFS zlib este trunchiat.</translation>
+        </message>
+        <message>
+            <source>UBIFS zlib decoder initialization failed.</source>
+            <translation>Inițializarea decodorului UBIFS zlib a eșuat.</translation>
+        </message>
+        <message>
+            <source>UBIFS zstd block decompressed to %1 bytes, expected %2.</source>
+            <translation>Blocul UBIFS zstd a fost decomprimat la %1 octeți, așteptat %2.</translation>
+        </message>
+        <message>
+            <source>UBIFS zstd block decompression failed: %1</source>
+            <translation>Decompresia blocului UBIFS zstd a eșuat: %1</translation>
+        </message>
     </context>
     <context>
         <name>InvestigationBundle</name>
@@ -19600,6 +19952,46 @@ Fișier: %5 %6</translation>
         <message>
             <source>expanding Android sparse image</source>
             <translation>expanding Android sparse imagine</translation>
+        </message>
+        <message>
+            <source>adding UBIFS entry</source>
+            <translation>adăugarea unei intrări UBIFS</translation>
+        </message>
+        <message>
+            <source>dot directory entry</source>
+            <translation>intrare de director punct</translation>
+        </message>
+        <message>
+            <source>empty or overlong UBIFS directory entry name</source>
+            <translation>nume de intrare de director UBIFS gol sau prea lung</translation>
+        </message>
+        <message>
+            <source>indexing UBIFS directory entries</source>
+            <translation>indexarea intrărilor de director UBIFS</translation>
+        </message>
+        <message>
+            <source>name is not valid UTF-8 text</source>
+            <translation>numele nu este text UTF-8 valid</translation>
+        </message>
+        <message>
+            <source>reading UBIFS directory entry</source>
+            <translation>citirea intrării de director UBIFS</translation>
+        </message>
+        <message>
+            <source>reading UBIFS inode node</source>
+            <translation>citirea nodului de inod UBIFS</translation>
+        </message>
+        <message>
+            <source>scanning UBI PEBs</source>
+            <translation>scanarea PEB-urilor UBI</translation>
+        </message>
+        <message>
+            <source>scanning UBIFS LEBs</source>
+            <translation>scanarea LEB-urilor UBIFS</translation>
+        </message>
+        <message>
+            <source>scanning UBIFS nodes</source>
+            <translation>scanarea nodurilor UBIFS</translation>
         </message>
     </context>
     <context>
@@ -30607,6 +30999,34 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>Load/entry addresses, OS version, security patch and cmdline are declared header metadata, not runtime facts.</source>
             <translation>Load/intrare addresses, OS versiune, securitate patch și cmdline sunt declarat antet metadate, nu runtime facts.</translation>
+        </message>
+        <message>
+            <source>Big-endian erase-counter/VID headers, header CRC-32 values, volume table records and LEB mappings are validated with overflow-safe bounds.</source>
+            <translation>Antetele big-endian de contor de ștergere/VID, valorile CRC-32 ale antetelor, înregistrările tabelei de volume și mapările LEB sunt validate cu limite sigure la depășire.</translation>
+        </message>
+        <message>
+            <source>Compression modes none, LZO1X, raw zlib/deflate and zstd are decoded with 4096-byte per-block bounds; encrypted content is not decrypted.</source>
+            <translation>Modurile de compresie none, LZO1X, zlib/deflate brut și zstd sunt decodate cu limite de 4096 octeți pe bloc; conținutul criptat nu este decriptat.</translation>
+        </message>
+        <message>
+            <source>Journal replay, orphan cleanup, LPT reconstruction and authentication/HMAC verification are not implemented; removed/orphan inodes are not exposed.</source>
+            <translation>Redarea jurnalului, curățarea inodurilor orfane, reconstrucția LPT și verificarea autentificării/HMAC nu sunt implementate; inodurile șterse/orfane nu sunt expuse.</translation>
+        </message>
+        <message>
+            <source>No flash writes, wear-leveling simulation, mounting or repair are implemented.</source>
+            <translation>Nu sunt implementate scrieri pe flash, simularea uzurii, montarea sau repararea.</translation>
+        </message>
+        <message>
+            <source>Read-only static metadata only; no flash writes, mounting or repair.</source>
+            <translation>Doar metadate statice în citire; fără scrieri pe flash, montare sau reparare.</translation>
+        </message>
+        <message>
+            <source>Repeated/cyclic UBIFS directory inode %1 was not descended again.</source>
+            <translation>Inodul de director UBIFS repetat/ciclic %1 nu a fost coborât din nou.</translation>
+        </message>
+        <message>
+            <source>Superblock, inode, dentry and data node CRC-32 values are checked; directory names are constrained and cycles are not descended twice.</source>
+            <translation>Valorile CRC-32 ale superblocului, inodului, intrării de director și nodului de date sunt verificate; numele de directoare sunt constrânse, iar ciclurile nu sunt coborâte de două ori.</translation>
         </message>
     </context>
     <context>

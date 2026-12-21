@@ -82,6 +82,16 @@ struct ParseContext {
 [[nodiscard]] bool parseCpio(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
 [[nodiscard]] bool parseExtFilesystem(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
 [[nodiscard]] bool parseUbi(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
+
+/// Logical LEB mapping used by the bounded UBIFS parser (offset relative to the view source).
+struct UbifsLebRange {
+    uint64_t offset = 0;
+    uint64_t length = 0;
+};
+
+[[nodiscard]] bool parseUbifs(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
+[[nodiscard]] bool parseUbifsLebSet(ParseContext &ctx, const SourceView &view, const QVector<UbifsLebRange> &ranges,
+                                    int parent, int depth, const ProbeHit &probe);
 [[nodiscard]] bool parseIntelIfd(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
 [[nodiscard]] bool parseCbfsContainer(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
 [[nodiscard]] bool parsePartitionTableContainer(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);

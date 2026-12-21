@@ -277,3 +277,18 @@ dm-verity/AVB state and ADB access are unverified. Binary/section entropy is a s
 observation (documented sample byte count) and never a standalone malware/encryption/exploitability
 conclusion. Content-hash reuse clones metadata for byte-identical payloads; provenance/path/node
 identity is preserved and no runtime equivalence is claimed.
+
+
+## 1.6.0-dev UBI/UBIFS read-only boundaries
+
+UBI/UBIFS are treated as untrusted on-flash structures: big-endian header/volume-table fields and
+kernel CRC-32 values are bounds-checked, PEB/LEB counts are capped, duplicate LEB mappings use
+explicit sequence-number selection, UBIFS node lengths/alignment are bounded by the declared LEB
+size and metadata/node budgets, and names containing separators/NUL/dot traversal are skipped.
+LZO1X decompression is implemented as a bounds-checked in-process decoder; zlib/zstd block
+decompression is limited to the declared 4096-byte block size with ratio/output caps and explicit
+failure on overrun, truncation or malformed streams. File data nodes are verified lazily when bytes
+are read; no journal replay, repair, mounting, flash writing, wear-leveling simulation, decryption
+or HMAC verification is performed. Extracted UBIFS content follows the same safe no-clobber,
+mode-0600, no-host-symlink/device rules as other embedded filesystems, and derived/UBI-mapped bytes
+never lose their source provenance.

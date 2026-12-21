@@ -901,22 +901,27 @@ bool probeCompressed(const ByteSource &source, uint64_t offset, uint64_t &length
 bool probeUbi(const ByteSource &source, uint64_t offset, uint64_t maxLength, uint64_t &length, QString &evidence,
               QVariantMap &details, const CancellationToken &token)
 {
+    (void)token;
     if (source.inRange(offset, 64)) {
         const Bytes h = source.read(offset, 64);
         if (std::memcmp(h.data(), "UBI#", 4) == 0) {
             const uint8_t version = h[4];
-            const uint32_t vidOff = loadU32(h.data() + 16, Endian::Little);
-            const uint32_t dataOff = loadU32(h.data() + 20, Endian::Little);
-            const uint32_t imageSeq = loadU32(h.data() + 24, Endian::Little);
-            const uint32_t storedCrc = loadU32(h.data() + 60, Endian::Little);
-            const uint32_t actualCrc = static_cast<uint32_t>(crc32Bytes(h.first(60)));
-            if (version == 1 && vidOff >= 64 && dataOff > vidOff && dataOff <= 16 * 1024 * 1024 && storedCrc == actualCrc) {
+            const uint32_t vidOff = readBe32(h.data() + 16);
+            const uint32_t dataOff = readBe32(h.data() + 20);
+            const uint32_t imageSeq = readBe32(h.data() + 24);
+            const uint64_t ec = (static_cast<uint64_t>(readBe32(h.data() + 8)) << 32) | readBe32(h.data() + 12);
+            const uint32_t storedCrc = readBe32(h.data() + 60);
+            // Linux UBI computes crc32 with initial value 0xffffffff and no final inversion.
+            const uint32_t actualCrc = static_cast<uint32_t>(crc32Bytes(h.first(60))) ^ 0xFFFFFFFFu;
+            if (version == 1 && vidOff >= 64 && dataOff >= vidOff + 64 && dataOff <= 16 * 1024 * 1024 && storedCrc == actualCrc) {
                 length = maxLength;
                 details.insert(QStringLiteral("kind"), QStringLiteral("erase-counter-header"));
+                details.insert(QStringLiteral("eraseCounter"), static_cast<double>(ec));
                 details.insert(QStringLiteral("imageSequence"), static_cast<int>(imageSeq));
                 details.insert(QStringLiteral("vidHeaderOffset"), static_cast<int>(vidOff));
                 details.insert(QStringLiteral("dataOffset"), static_cast<int>(dataOff));
-                evidence = trEmbedded("UBI erase-counter header with version 1, valid header CRC-32 and plausible VID/data offsets; volume extraction is bounded.");
+                details.insert(QStringLiteral("headerCrcValid"), true);
+                evidence = trEmbedded("UBI big-endian erase-counter header with version 1, valid header CRC-32 and plausible VID/data offsets; volumes are mapped read-only.");
                 return true;
             }
         }
@@ -927,22 +932,45 @@ bool probeUbi(const ByteSource &source, uint64_t offset, uint64_t maxLength, uin
 bool probeUbifs(const ByteSource &source, uint64_t offset, uint64_t maxLength, uint64_t &length, QString &evidence,
                 QVariantMap &details)
 {
-    if (!source.inRange(offset, 24))
+    if (!source.inRange(offset, 4096))
         return false;
-    const Bytes h = source.read(offset, 24);
+    const Bytes h = source.read(offset, 4096);
     if (loadU32(h.data(), Endian::Little) != 0x06101831u)
         return false;
-    const uint32_t storedCrc = loadU32(h.data() + 4, Endian::Little);
-    const uint32_t nodeLen = loadU32(h.data() + 16, Endian::Little);
-    const uint8_t nodeType = h[20];
-    if (nodeLen < 24 || nodeLen > 16ULL * 1024 * 1024 || nodeType > 32)
+    if (h[20] != 6 || loadU32(h.data() + 16, Endian::Little) != 4096)
         return false;
-    (void)storedCrc;
-    length = std::min<uint64_t>(maxLength, nodeLen);
-    details.insert(QStringLiteral("kind"), QStringLiteral("ubifs-node"));
-    details.insert(QStringLiteral("nodeType"), static_cast<int>(nodeType));
-    details.insert(QStringLiteral("nodeLength"), static_cast<int>(nodeLen));
-    evidence = trEmbedded("UBIFS node magic 0x06101831 with plausible node length/type; full UBIFS semantic extraction is not implemented.");
+    const uint32_t storedCrc = loadU32(h.data() + 4, Endian::Little);
+    const uint32_t actualCrc = static_cast<uint32_t>(crc32Bytes(Bytes(h.data() + 8, 4096 - 8))) ^ 0xFFFFFFFFu;
+    if (storedCrc != actualCrc)
+        return false;
+    const uint8_t keyHash = h[26];
+    const uint8_t keyFmt = h[27];
+    const uint32_t flags = loadU32(h.data() + 28, Endian::Little);
+    const uint32_t minIo = loadU32(h.data() + 32, Endian::Little);
+    const uint32_t lebSize = loadU32(h.data() + 36, Endian::Little);
+    const uint32_t lebCnt = loadU32(h.data() + 40, Endian::Little);
+    const uint32_t maxLebCnt = loadU32(h.data() + 44, Endian::Little);
+    const uint32_t fanout = loadU32(h.data() + 72, Endian::Little);
+    const uint32_t fmtVersion = loadU32(h.data() + 80, Endian::Little);
+    const uint16_t defaultCompr = loadU16(h.data() + 84, Endian::Little);
+    if (keyFmt != 0 || keyHash > 1 || minIo == 0 || minIo > lebSize || lebSize < 4096 || lebSize > 16u * 1024u * 1024u ||
+        (lebSize % 8) != 0 || lebCnt == 0 || lebCnt > 65536 || maxLebCnt < lebCnt || fanout < 3 || fanout > 64 ||
+        (fanout & (fanout - 1)) != 0 || fmtVersion < 4 || fmtVersion > 5 || defaultCompr > 3)
+        return false;
+    const uint64_t total = static_cast<uint64_t>(lebCnt) * static_cast<uint64_t>(lebSize);
+    length = std::min<uint64_t>(maxLength, total);
+    details.insert(QStringLiteral("kind"), QStringLiteral("ubifs-superblock"));
+    details.insert(QStringLiteral("keyHash"), keyHash == 0 ? QStringLiteral("r5") : QStringLiteral("test"));
+    details.insert(QStringLiteral("flags"), static_cast<int>(flags));
+    details.insert(QStringLiteral("minIoSize"), static_cast<int>(minIo));
+    details.insert(QStringLiteral("lebSize"), static_cast<int>(lebSize));
+    details.insert(QStringLiteral("lebCount"), static_cast<int>(lebCnt));
+    details.insert(QStringLiteral("formatVersion"), static_cast<int>(fmtVersion));
+    details.insert(QStringLiteral("defaultCompression"),
+                   defaultCompr == 0 ? QStringLiteral("none") : defaultCompr == 1 ? QStringLiteral("lzo")
+                                                            : defaultCompr == 2   ? QStringLiteral("zlib")
+                                                                                  : QStringLiteral("zstd"));
+    evidence = trEmbedded("UBIFS superblock node with valid CRC-32, key format/hash, geometry, format version 4-5 and default compression id; filesystem metadata and lazy file data are parsed read-only.");
     return true;
 }
 

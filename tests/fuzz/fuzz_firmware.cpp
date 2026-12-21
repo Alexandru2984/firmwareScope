@@ -48,8 +48,137 @@
 #include <cstdint>
 #include <algorithm>
 #include <cstdlib>
+#include <zlib.h>
 #include <new>
 #include <vector>
+
+namespace {
+
+void fuzzPutLe16(QByteArray &out, qsizetype off, quint16 v)
+{
+    out[off] = static_cast<char>(v & 0xFF);
+    out[off + 1] = static_cast<char>((v >> 8) & 0xFF);
+}
+
+void fuzzPutLe32(QByteArray &out, qsizetype off, quint32 v)
+{
+    for (int i = 0; i < 4; ++i)
+        out[off + i] = static_cast<char>((v >> (8 * i)) & 0xFF);
+}
+
+void fuzzPutLe64(QByteArray &out, qsizetype off, quint64 v)
+{
+    for (int i = 0; i < 8; ++i)
+        out[off + i] = static_cast<char>((v >> (8 * i)) & 0xFF);
+}
+
+quint32 fuzzRawCrc(const QByteArray &data)
+{
+    uLong crc = crc32(0L, Z_NULL, 0);
+    crc = crc32(crc, reinterpret_cast<const Bytef *>(data.constData()), static_cast<uInt>(data.size()));
+    return static_cast<quint32>(crc & 0xFFFFFFFFu) ^ 0xFFFFFFFFu;
+}
+
+QByteArray fuzzUbifsNode(quint8 type, quint64 sqnum, const QByteArray &payload)
+{
+    QByteArray node(24 + payload.size(), '\0');
+    fuzzPutLe32(node, 0, 0x06101831u);
+    fuzzPutLe64(node, 8, sqnum);
+    fuzzPutLe32(node, 16, static_cast<quint32>(node.size()));
+    node[20] = static_cast<char>(type);
+    std::memcpy(node.data() + 24, payload.constData(), static_cast<size_t>(payload.size()));
+    fuzzPutLe32(node, 4, fuzzRawCrc(node.mid(8)));
+    return node;
+}
+
+QByteArray fuzzUbifsInode(quint64 sqnum, quint32 inum, quint32 mode, quint64 size, quint32 nlink = 1)
+{
+    QByteArray p(136, '\0');
+    fuzzPutLe32(p, 0, inum);
+    fuzzPutLe32(p, 4, 0);
+    fuzzPutLe64(p, 16, 1);
+    fuzzPutLe64(p, 24, size);
+    fuzzPutLe32(p, 68, nlink);
+    fuzzPutLe32(p, 80, mode);
+    return fuzzUbifsNode(0, sqnum, p);
+}
+
+QByteArray fuzzUbifsDent(quint64 sqnum, quint32 parent, const char *name, quint64 target, quint8 itype)
+{
+    QByteArray p(32, '\0');
+    fuzzPutLe32(p, 0, parent);
+    fuzzPutLe32(p, 4, (2u << 29) | 0x1234u);
+    fuzzPutLe64(p, 16, target);
+    p[25] = static_cast<char>(itype);
+    const QByteArray n(name);
+    fuzzPutLe16(p, 26, static_cast<quint16>(n.size()));
+    p.append(n);
+    return fuzzUbifsNode(2, sqnum, p);
+}
+
+QByteArray fuzzUbifsData(quint64 sqnum, quint32 inum, quint32 declaredSize, quint16 compr, const QByteArray &payload)
+{
+    QByteArray p(24, '\0');
+    fuzzPutLe32(p, 0, inum);
+    fuzzPutLe32(p, 4, 1u << 29);
+    fuzzPutLe32(p, 16, declaredSize);
+    fuzzPutLe16(p, 20, compr);
+    fuzzPutLe16(p, 22, 0);
+    p.append(payload);
+    return fuzzUbifsNode(1, sqnum, p);
+}
+
+// Builds a bounded synthetic UBIFS image with valid CRCs from fuzz bytes so the fuzz
+// harness exercises deep inode/dentry/data parsing and bounded block decoders even when
+// arbitrary inputs fail the superblock CRC check.
+QByteArray fuzzUbifsImage(const uint8_t *data, size_t size)
+{
+    const quint32 lebSize = 4096;
+    const quint32 lebCount = 2;
+    QByteArray image(static_cast<qsizetype>(lebSize) * lebCount, '\0');
+    QByteArray sb(4072, '\0');
+    sb[2] = 0;
+    sb[3] = 0;
+    fuzzPutLe32(sb, 8, 2048);
+    fuzzPutLe32(sb, 12, lebSize);
+    fuzzPutLe32(sb, 16, lebCount);
+    fuzzPutLe32(sb, 20, 8);
+    fuzzPutLe64(sb, 24, 65536);
+    fuzzPutLe32(sb, 48, 8);
+    fuzzPutLe32(sb, 56, static_cast<quint32>(4 + (size > 2 ? (data[2] & 1u) : 0)));
+    fuzzPutLe16(sb, 60, static_cast<quint16>(size > 0 ? (data[0] & 3u) : 0));
+    fuzzPutLe32(sb, 80, 1);
+    const QByteArray sbNode = fuzzUbifsNode(6, 1, sb);
+    std::memcpy(image.data(), sbNode.constData(), static_cast<size_t>(sbNode.size()));
+
+    QByteArray leb1;
+    auto place = [&](const QByteArray &node) {
+        leb1.append(node);
+        const qsizetype pad = ((node.size() + 7) & ~qsizetype(7)) - node.size();
+        if (pad > 0)
+            leb1.append(QByteArray(pad, '\0'));
+    };
+    place(fuzzUbifsInode(2, 1, 0040755, 512, 3));
+    const size_t take = std::min<size_t>(size > 4 ? size - 4 : 0, 2600);
+    const QByteArray payload(reinterpret_cast<const char *>(data) + (size > 4 ? 4 : 0), static_cast<qsizetype>(take));
+    const quint16 compr = static_cast<quint16>(size > 0 ? (data[0] & 3u) : 0);
+    quint64 declared = static_cast<quint64>(payload.size());
+    if (compr != 0) {
+        const quint32 hi = size > 2 ? data[2] : 0;
+        const quint32 lo = size > 3 ? data[3] : 0;
+        declared = 1u + (((hi << 8) | lo) % 4096u);
+    }
+    place(fuzzUbifsInode(3, 2, 0100644, declared, 1));
+    if (!payload.isEmpty()) {
+        place(fuzzUbifsData(4, 2, static_cast<quint32>(declared), compr, payload));
+    }
+    place(fuzzUbifsDent(5, 1, "f", 2, 0));
+    if (leb1.size() <= static_cast<qsizetype>(lebSize))
+        std::memcpy(image.data() + lebSize, leb1.constData(), static_cast<size_t>(leb1.size()));
+    return image;
+}
+
+} // namespace
 
 // libFuzzer entry point. The harness treats input strictly as untrusted bytes:
 // no parsed string is executed, no files are written and all recursion, node,
@@ -296,6 +425,24 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                 for (const fs::EmbeddedNode &node : embedded.nodes) {
                     if (node.content && node.content->size <= 256)
                         (void)fs::readEmbeddedNodeAll(node, nullptr, token, 256);
+                }
+            }
+            // Synthetic UBIFS image with valid CRCs so mutated fuzz bytes reach inode/dentry/data
+            // parsing and bounded LZO/zlib/zstd block decoding instead of stopping at header CRC.
+            {
+                const QByteArray ubifsImage = fuzzUbifsImage(data, size);
+                auto ubifsSource = std::make_shared<fs::VectorByteSource>(ubifsImage, "fuzz-ubifs");
+                fs::EmbeddedProbeOptions ubifsOptions = embeddedOptions;
+                ubifsOptions.limits.maxNodes = 64;
+                ubifsOptions.limits.maxFiles = 32;
+                ubifsOptions.limits.maxFileExtractBytes = 4096;
+                ubifsOptions.limits.maxReadBytes = 8192;
+                ubifsOptions.limits.maxHashBytes = 4096;
+                ubifsOptions.limits.maxCpuTimeMs = 40;
+                const fs::EmbeddedImageResult ubifsResult = fs::analyzeEmbeddedImage(ubifsSource, ubifsOptions, token);
+                for (const fs::EmbeddedNode &node : ubifsResult.nodes) {
+                    if (node.content && node.content->size <= 4096)
+                        (void)fs::readEmbeddedNodeAll(node, nullptr, token, 4096);
                 }
             }
             // 1.1.0 embedded research: bounded device-tree semantics, IFD/CBFS/partition

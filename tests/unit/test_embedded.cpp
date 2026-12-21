@@ -6,9 +6,11 @@
 #include "core/Hash.h"
 #include "formats/EmbeddedFirmware.h"
 #include "formats/EmbeddedInternal.h"
+#include "formats/EmbeddedResearch.h"
 #include "security/SecurityInventory.h"
 
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -62,6 +64,18 @@ void putLe32(QByteArray &out, qsizetype offset, quint32 v)
         out[offset + i] = static_cast<char>((v >> (8 * i)) & 0xFF);
 }
 
+void putLe16(QByteArray &out, qsizetype offset, quint16 v)
+{
+    out[offset] = static_cast<char>(v & 0xFF);
+    out[offset + 1] = static_cast<char>((v >> 8) & 0xFF);
+}
+
+void putLe64(QByteArray &out, qsizetype offset, quint64 v)
+{
+    for (int i = 0; i < 8; ++i)
+        out[offset + i] = static_cast<char>((v >> (8 * i)) & 0xFF);
+}
+
 void appendLe32(QByteArray &out, quint32 v)
 {
     for (int i = 0; i < 4; ++i)
@@ -71,6 +85,12 @@ void appendLe32(QByteArray &out, quint32 v)
 quint32 crcOf(const QByteArray &data)
 {
     return static_cast<quint32>(::crc32(0L, reinterpret_cast<const Bytef *>(data.constData()), static_cast<uInt>(data.size())));
+}
+
+// UBI/UBIFS use the kernel CRC-32 convention: initial value 0xffffffff and no final inversion.
+quint32 rawCrcOf(const QByteArray &data)
+{
+    return crcOf(data) ^ 0xFFFFFFFFu;
 }
 
 qsizetype align4(qsizetype v)
@@ -345,18 +365,18 @@ QByteArray makeUbiPeb(quint32 volId, quint32 lnum, quint8 volType, const QByteAr
     peb[4] = 1;
     const quint32 vidOff = 64;
     const quint32 dataOff = 128;
-    putLe32(peb, 16, vidOff);
-    putLe32(peb, 20, dataOff);
-    putLe32(peb, 24, 0);
-    putLe32(peb, 60, crcOf(peb.left(60)));
+    putBe32(peb, 16, vidOff);
+    putBe32(peb, 20, dataOff);
+    putBe32(peb, 24, 0);
+    putBe32(peb, 60, rawCrcOf(peb.left(60)));
     QByteArray vid(64, '\0');
     std::memcpy(vid.data(), "UBI!", 4);
     vid[4] = 1;
     vid[5] = static_cast<char>(volType);
-    putLe32(vid, 8, layout ? 0x7FFFFFFFu : volId);
-    putLe32(vid, 12, lnum);
-    putLe32(vid, 20, static_cast<quint32>(data.size()));
-    putLe32(vid, 60, crcOf(vid.left(60)));
+    putBe32(vid, 8, layout ? 0x7FFFEFFFu : volId);
+    putBe32(vid, 12, lnum);
+    putBe32(vid, 20, static_cast<quint32>(data.size()));
+    putBe32(vid, 60, rawCrcOf(vid.left(60)));
     std::memcpy(peb.data() + vidOff, vid.constData(), 64);
     std::memcpy(peb.data() + dataOff, data.constData(), static_cast<size_t>(data.size()));
     return peb;
@@ -365,14 +385,15 @@ QByteArray makeUbiPeb(quint32 volId, quint32 lnum, quint8 volType, const QByteAr
 QByteArray makeUbiLayoutRecord(const QString &name)
 {
     QByteArray rec(172, '\0');
-    putLe32(rec, 0, 1); // reserved PEBs
-    putLe32(rec, 8, 0); // data pad
-    rec[12] = 3; // static volume
+    putBe32(rec, 0, 1); // reserved PEBs
+    putBe32(rec, 4, 1); // alignment
+    putBe32(rec, 8, 0); // data pad
+    rec[12] = 1; // dynamic volume
     const QByteArray n = name.toUtf8().left(127);
-    rec[14] = static_cast<char>(n.size() & 0xFF);
-    rec[15] = static_cast<char>((n.size() >> 8) & 0xFF);
+    rec[14] = static_cast<char>((n.size() >> 8) & 0xFF);
+    rec[15] = static_cast<char>(n.size() & 0xFF);
     std::memcpy(rec.data() + 16, n.constData(), static_cast<size_t>(n.size()));
-    putLe32(rec, 168, crcOf(rec.left(168)));
+    putBe32(rec, 168, rawCrcOf(rec.left(168)));
     return rec;
 }
 
@@ -382,7 +403,246 @@ QByteArray makeUbi()
     QByteArray image;
     image += makeUbiPeb(0, 0, 1, makeUbiLayoutRecord(QStringLiteral("rootfs")), pebSize, true);
     QByteArray data(64, 'X');
-    image += makeUbiPeb(0, 0, 3, data, pebSize, false);
+    image += makeUbiPeb(0, 0, 1, data, pebSize, false);
+    return image;
+}
+
+enum UbifsFixtureFlags : int {
+    UbifsClean = 0,
+    UbifsUnsafeNamesAndCycle = 1 << 0,
+    UbifsCorruptInodeCrc = 1 << 1,
+    UbifsCorruptDataCrc = 1 << 2,
+    UbifsUnsupportedCompression = 1 << 3,
+    UbifsBadSuperblockCrc = 1 << 4,
+    UbifsBadLzoPayload = 1 << 5,
+    UbifsZlibBomb = 1 << 6,
+};
+
+QByteArray ubifsPackNode(quint8 type, quint64 sqnum, const QByteArray &payloadAfterHeader)
+{
+    QByteArray node(24 + payloadAfterHeader.size(), '\0');
+    putLe32(node, 0, 0x06101831u);
+    putLe64(node, 8, sqnum);
+    putLe32(node, 16, static_cast<quint32>(node.size()));
+    node[20] = static_cast<char>(type);
+    node[21] = 0;
+    std::memcpy(node.data() + 24, payloadAfterHeader.constData(), static_cast<size_t>(payloadAfterHeader.size()));
+    putLe32(node, 4, rawCrcOf(node.mid(8)));
+    return node;
+}
+
+QByteArray ubifsSuperblockNode(quint32 lebSize, quint32 lebCount)
+{
+    QByteArray payload(4096 - 24, '\0');
+    payload[2] = 0; // key hash R5
+    payload[3] = 0; // simple key format
+    putLe32(payload, 4, 0); // flags
+    putLe32(payload, 8, 2048); // min I/O
+    putLe32(payload, 12, lebSize);
+    putLe32(payload, 16, lebCount);
+    putLe32(payload, 20, 64); // max LEB count
+    putLe64(payload, 24, 4ULL * 1024 * 1024); // max BUD bytes
+    putLe32(payload, 32, 2); // log LEBs
+    putLe32(payload, 36, 2); // LPT LEBs
+    putLe32(payload, 40, 1); // orphan LEBs
+    putLe32(payload, 44, 1); // journal heads
+    putLe32(payload, 48, 8); // fanout
+    putLe32(payload, 52, 16); // lsave count
+    putLe32(payload, 56, 4); // format version
+    putLe16(payload, 60, 1); // default compression LZO
+    putLe32(payload, 64, 0); // rp uid
+    putLe32(payload, 68, 0); // rp gid
+    putLe64(payload, 72, 0); // rp size
+    putLe32(payload, 80, 1); // time granularity
+    for (int i = 0; i < 16; ++i)
+        payload[84 + i] = static_cast<char>(0x10 + i); // deterministic UUID
+    putLe32(payload, 100, 0); // ro compat version
+    const QByteArray node = ubifsPackNode(6, 1, payload);
+    REQUIRE(node.size() == 4096);
+    return node;
+}
+
+QByteArray ubifsInodeNode(quint64 sqnum, quint32 inum, quint32 mode, quint64 size, quint32 uid, quint32 gid,
+                          quint32 nlink, quint64 mtime, const QByteArray &inlineData = {})
+{
+    QByteArray payload(136, '\0');
+    putLe32(payload, 0, inum);
+    putLe32(payload, 4, 0); // inode key type
+    putLe64(payload, 16, 1); // creation sqnum
+    putLe64(payload, 24, size);
+    putLe64(payload, 48, mtime);
+    putLe32(payload, 68, nlink);
+    putLe32(payload, 72, uid);
+    putLe32(payload, 76, gid);
+    putLe32(payload, 80, mode);
+    putLe32(payload, 84, 0); // inode flags
+    putLe32(payload, 88, static_cast<quint32>(inlineData.size()));
+    payload[108] = 0;
+    payload[109] = 0; // no compression metadata
+    payload.append(inlineData);
+    return ubifsPackNode(0, sqnum, payload);
+}
+
+QByteArray ubifsDentNode(quint64 sqnum, quint32 parent, const QByteArray &name, quint64 target, quint8 itype)
+{
+    QByteArray payload(32, '\0');
+    putLe32(payload, 0, parent);
+    putLe32(payload, 4, (2u << 29) | 0x1234u); // dentry key type + synthetic hash
+    putLe64(payload, 16, target);
+    payload[24] = 0;
+    payload[25] = static_cast<char>(itype);
+    putLe16(payload, 26, static_cast<quint16>(name.size()));
+    putLe32(payload, 28, 0);
+    payload.append(name);
+    return ubifsPackNode(2, sqnum, payload);
+}
+
+QByteArray ubifsDataNode(quint64 sqnum, quint32 inum, quint32 blockIndex, quint32 declaredSize, quint16 compr,
+                         const QByteArray &payloadBytes)
+{
+    QByteArray payload(24, '\0');
+    putLe32(payload, 0, inum);
+    putLe32(payload, 4, (1u << 29) | (blockIndex & 0x1FFFFFFFu));
+    putLe32(payload, 16, declaredSize);
+    putLe16(payload, 20, compr);
+    putLe16(payload, 22, 0);
+    payload.append(payloadBytes);
+    return ubifsPackNode(1, sqnum, payload);
+}
+
+QByteArray rawDeflate(const QByteArray &input)
+{
+    z_stream zs{};
+    REQUIRE(deflateInit2(&zs, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY) == Z_OK);
+    QByteArray out(static_cast<qsizetype>(deflateBound(&zs, static_cast<uLong>(input.size()))) + 16, '\0');
+    zs.next_in = const_cast<Bytef *>(reinterpret_cast<const Bytef *>(input.constData()));
+    zs.avail_in = static_cast<uInt>(input.size());
+    zs.next_out = reinterpret_cast<Bytef *>(out.data());
+    zs.avail_out = static_cast<uInt>(out.size());
+    const int rc = deflate(&zs, Z_FINISH);
+    REQUIRE(rc == Z_STREAM_END);
+    out.truncate(static_cast<qsizetype>(zs.total_out));
+    deflateEnd(&zs);
+    return out;
+}
+
+QByteArray makeUbifsImage(int flags = UbifsClean)
+{
+    const quint32 lebSize = 16384;
+    const quint32 lebCount = 4;
+    QByteArray image(static_cast<qsizetype>(lebSize) * lebCount, '\0');
+    auto place = [&](int leb, qsizetype &offs, const QByteArray &node) -> qsizetype {
+        const qsizetype abs = static_cast<qsizetype>(leb) * lebSize + offs;
+        REQUIRE(abs + node.size() <= static_cast<qsizetype>(lebSize) * (leb + 1));
+        std::memcpy(image.data() + abs, node.constData(), static_cast<size_t>(node.size()));
+        offs += (node.size() + 7) & ~qsizetype(7);
+        return abs;
+    };
+    qsizetype metaOff = 0;
+    const qsizetype superOffset = place(0, metaOff, ubifsSuperblockNode(lebSize, lebCount));
+    QByteArray metaNodes;
+    qsizetype inode3Rel = -1;
+    auto addMeta = [&](const QByteArray &node) -> qsizetype {
+        const qsizetype rel = metaNodes.size();
+        metaNodes.append(node);
+        metaNodes.append(QByteArray(static_cast<qsizetype>(((node.size() + 7) & ~qsizetype(7)) - node.size()), '\0'));
+        return rel;
+    };
+    addMeta(ubifsInodeNode(2, 1, 0040755, 512, 0, 0, 4, 1700000000));
+    addMeta(ubifsInodeNode(3, 2, 0040750, 512, 1000, 1001, 2, 1700000010));
+    inode3Rel = addMeta(ubifsInodeNode(4, 3, 0100644, 12, 1000, 1000, 2, 1700000020));
+    addMeta(ubifsInodeNode(5, 4, 0120777, 9, 1000, 1000, 1, 1700000030, QByteArrayLiteral("hello.txt")));
+    QByteArray devBytes(4, '\0');
+    putLe32(devBytes, 0, (3u & 0xFFu) | (1u << 8)); // major 1, minor 3 new encoding
+    addMeta(ubifsInodeNode(6, 5, 0020600, 4, 0, 0, 1, 1700000040, devBytes));
+    addMeta(ubifsInodeNode(7, 6, 0100644, 4096, 1000, 1000, 1, 1700000050));
+    addMeta(ubifsInodeNode(8, 7, 0100644, 904, 1000, 1000, 1, 1700000060));
+    addMeta(ubifsInodeNode(9, 8, 0100644, 3000, 1000, 1000, 1, 1700000070));
+    addMeta(ubifsInodeNode(10, 9, 0100644, 5, 1000, 1000, 1, 1700000080));
+    const qsizetype metaAbsBase = static_cast<qsizetype>(lebSize);
+    std::memcpy(image.data() + metaAbsBase, metaNodes.constData(), static_cast<size_t>(metaNodes.size()));
+    if (flags & UbifsCorruptInodeCrc) {
+        const qsizetype abs = static_cast<qsizetype>(lebSize) + inode3Rel;
+        image[abs + 4] = static_cast<char>(static_cast<unsigned char>(image[abs + 4]) ^ 0x5Au);
+    }
+
+    // LEB 2: directory entries.
+    qsizetype dentOff = 0;
+    auto putDent = [&](quint64 sqnum, quint32 parent, const QByteArray &name, quint64 target, quint8 itype) {
+        place(2, dentOff, ubifsDentNode(sqnum, parent, name, target, itype));
+    };
+    putDent(20, 1, QByteArrayLiteral("dev"), 5, 4);
+    putDent(21, 1, QByteArrayLiteral("file.txt"), 3, 0);
+    putDent(22, 1, QByteArrayLiteral("link"), 4, 2);
+    putDent(23, 1, QByteArrayLiteral("sub"), 2, 1);
+    putDent(24, 1, QByteArrayLiteral("z-hardlink"), 3, 0);
+    putDent(25, 2, QByteArrayLiteral("nested.txt"), 9, 0);
+    putDent(26, 2, QByteArrayLiteral("zlib.bin"), 6, 0);
+    putDent(27, 2, QByteArrayLiteral("lzo.bin"), 7, 0);
+    putDent(28, 2, QByteArrayLiteral("zstd.bin"), 8, 0);
+    if (flags & UbifsUnsafeNamesAndCycle) {
+        putDent(29, 1, QByteArrayLiteral("../escape"), 9, 0);
+        putDent(30, 2, QByteArrayLiteral("loop"), 1, 1);
+    }
+
+    // LEB 3: data nodes.
+    qsizetype dataOff = 0;
+    place(3, dataOff, ubifsDataNode(40, 3, 0, 12, 0, QByteArrayLiteral("hello ubifs\n")));
+    const QByteArray zlibStored = (flags & UbifsZlibBomb) ? rawDeflate(QByteArray(65536, 'A'))
+                                                          : rawDeflate(QByteArray(4096, 'Z'));
+    const qsizetype zlibNode = place(3, dataOff, ubifsDataNode(41, 6, 0, 4096, 2, zlibStored));
+    QByteArray lzoPayload = QByteArray::fromHex("125820000000690000110000");
+    if (flags & UbifsBadLzoPayload) {
+        // Keep a valid node CRC but corrupt the compressed stream itself.
+        lzoPayload[2] = static_cast<char>(0xFF);
+    }
+    const QByteArray lzoNode = ubifsDataNode(42, 7, 0, 904, 1, lzoPayload);
+    const qsizetype lzoNodeAbs = place(3, dataOff, lzoNode);
+    if (flags & UbifsBadLzoPayload) {
+        const qsizetype abs = lzoNodeAbs;
+        putLe32(image, abs + 4, rawCrcOf(image.mid(abs + 8, lzoNode.size() - 8)));
+    }
+    QByteArray zstdInput(3000, 'Q');
+    QByteArray zstdCompressed(static_cast<qsizetype>(ZSTD_compressBound(static_cast<size_t>(zstdInput.size()))), '\0');
+    const size_t zstdSize = ZSTD_compress(zstdCompressed.data(), static_cast<size_t>(zstdCompressed.size()),
+                                          zstdInput.constData(), static_cast<size_t>(zstdInput.size()), 1);
+    REQUIRE(!ZSTD_isError(zstdSize));
+    zstdCompressed.truncate(static_cast<qsizetype>(zstdSize));
+    place(3, dataOff, ubifsDataNode(43, 8, 0, 3000, 3, zstdCompressed));
+    place(3, dataOff, ubifsDataNode(44, 9, 0, 5, 0, QByteArrayLiteral("nest\n")));
+    if (flags & UbifsCorruptDataCrc) {
+        const qsizetype abs = zlibNode;
+        image[abs + 4] = static_cast<char>(static_cast<unsigned char>(image[abs + 4]) ^ 0x11u);
+    }
+    if (flags & UbifsUnsupportedCompression) {
+        // Rebuild the zlib node with unsupported compression id 7.
+        const QByteArray bad = ubifsDataNode(41, 6, 0, 4096, 7, rawDeflate(QByteArray(4096, 'Z')));
+        std::memcpy(image.data() + zlibNode, bad.constData(), static_cast<size_t>(bad.size()));
+    }
+    if (flags & UbifsBadSuperblockCrc)
+        image[superOffset + 4] = static_cast<char>(static_cast<unsigned char>(image[superOffset + 4]) ^ 0x77u);
+    return image;
+}
+
+QByteArray wrapUbifsInUbi(const QByteArray &ubifs, quint32 lebSize = 16384)
+{
+    const quint32 pebSize = 32 * 1024;
+    const quint32 pebCount = static_cast<quint32>(ubifs.size()) / lebSize;
+    QByteArray layout(172, '\0');
+    putBe32(layout, 0, pebCount);
+    putBe32(layout, 4, 1);
+    putBe32(layout, 8, 0);
+    layout[12] = 1; // dynamic
+    const QByteArray volName = QByteArrayLiteral("rootfs");
+    layout[14] = 0;
+    layout[15] = static_cast<char>(volName.size());
+    std::memcpy(layout.data() + 16, volName.constData(), static_cast<size_t>(volName.size()));
+    putBe32(layout, 168, rawCrcOf(layout.left(168)));
+    QByteArray image;
+    image += makeUbiPeb(0, 0, 1, layout, pebSize, true);
+    image += makeUbiPeb(0, 1, 1, layout, pebSize, true);
+    for (quint32 l = 0; l < pebCount; ++l)
+        image += makeUbiPeb(0, l, 1, ubifs.mid(static_cast<qsizetype>(l * lebSize), lebSize), pebSize, false);
     return image;
 }
 
@@ -717,7 +977,7 @@ TEST_CASE("compressed wrappers decode bounded nested archives and report unsuppo
     REQUIRE(br.warnings.join(QLatin1Char(' ')).contains(QStringLiteral("decoder"), Qt::CaseInsensitive));
 }
 
-TEST_CASE("UBI container validates erase-counter/VID headers and reports volumes without extracting", "[embedded][ubi]")
+TEST_CASE("UBI container validates erase-counter/VID headers and reports opaque volumes explicitly", "[embedded][ubi]")
 {
     const QByteArray img = makeUbi();
     auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(img));
@@ -747,6 +1007,297 @@ TEST_CASE("UBI container validates erase-counter/VID headers and reports volumes
             warnedNoExtraction = true;
     }
     REQUIRE(warnedNoExtraction);
+}
+
+TEST_CASE("UBIFS standalone parses inode, dentry and data nodes with bounded lazy reads", "[embedded][ubifs][embedded-format]")
+{
+    const QByteArray img = makeUbifsImage();
+    auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(img));
+    REQUIRE(r.ok);
+    REQUIRE(r.formatKey == QStringLiteral("filesystem.ubifs"));
+    REQUIRE(r.warnings.isEmpty());
+    REQUIRE_FALSE(r.truncated);
+    REQUIRE(r.filesystemCount == 1);
+    const EmbeddedNode *fs = nullptr;
+    for (const EmbeddedNode &n : r.nodes) {
+        if (n.formatId == QStringLiteral("filesystem.ubifs") && n.kind == EmbeddedNodeKind::Filesystem) {
+            fs = &n;
+            break;
+        }
+    }
+    REQUIRE(fs != nullptr);
+    REQUIRE(fs->attributes.value(QStringLiteral("ubifsLebSize")).toInt() == 16384);
+    REQUIRE(fs->attributes.value(QStringLiteral("ubifsLebCount")).toInt() == 4);
+    REQUIRE(fs->attributes.value(QStringLiteral("ubifsDefaultCompression")).toString() == QStringLiteral("lzo"));
+
+    const EmbeddedNode *file = findPath(r, QStringLiteral("file.txt"));
+    REQUIRE(file != nullptr);
+    REQUIRE(file->kind == EmbeddedNodeKind::File);
+    REQUIRE(file->size == 12);
+    REQUIRE(file->mode == 0100644);
+    REQUIRE(file->uid == 1000);
+    REQUIRE(file->gid == 1000);
+    REQUIRE(file->mtime == 1700000020);
+    QString err;
+    REQUIRE(readEmbeddedNodeAll(*file, &err, CancellationToken{}, 1024 * 1024) == QByteArrayLiteral("hello ubifs\n"));
+    REQUIRE(err.isEmpty());
+
+    const EmbeddedNode *hard = findPath(r, QStringLiteral("z-hardlink"));
+    REQUIRE(hard != nullptr);
+    REQUIRE(hard->kind == EmbeddedNodeKind::Hardlink);
+    REQUIRE(hard->linkTarget == QStringLiteral("file.txt"));
+
+    const EmbeddedNode *link = findPath(r, QStringLiteral("link"));
+    REQUIRE(link != nullptr);
+    REQUIRE(link->kind == EmbeddedNodeKind::Symlink);
+    REQUIRE(link->linkTarget == QStringLiteral("hello.txt"));
+
+    const EmbeddedNode *dev = findPath(r, QStringLiteral("dev"));
+    REQUIRE(dev != nullptr);
+    REQUIRE(dev->kind == EmbeddedNodeKind::CharDevice);
+    REQUIRE(dev->attributes.value(QStringLiteral("deviceMajor")).toInt() == 1);
+    REQUIRE(dev->attributes.value(QStringLiteral("deviceMinor")).toInt() == 3);
+
+    const EmbeddedNode *nested = findPath(r, QStringLiteral("sub/nested.txt"));
+    REQUIRE(nested != nullptr);
+    REQUIRE(readEmbeddedNodeAll(*nested, &err, CancellationToken{}, 1024 * 1024) == QByteArrayLiteral("nest\n"));
+
+    const EmbeddedNode *zlibFile = findPath(r, QStringLiteral("sub/zlib.bin"));
+    REQUIRE(zlibFile != nullptr);
+    REQUIRE(readEmbeddedNodeAll(*zlibFile, &err, CancellationToken{}, 1024 * 1024) == QByteArray(4096, 'Z'));
+    const EmbeddedNode *lzoFile = findPath(r, QStringLiteral("sub/lzo.bin"));
+    REQUIRE(lzoFile != nullptr);
+    REQUIRE(readEmbeddedNodeAll(*lzoFile, &err, CancellationToken{}, 1024 * 1024) == QByteArray(904, 'X'));
+    const EmbeddedNode *zstdFile = findPath(r, QStringLiteral("sub/zstd.bin"));
+    REQUIRE(zstdFile != nullptr);
+    REQUIRE(readEmbeddedNodeAll(*zstdFile, &err, CancellationToken{}, 1024 * 1024) == QByteArray(3000, 'Q'));
+    // Lazy reads remain bounded.
+    REQUIRE(readEmbeddedNode(*file, 0, 4096, &err, CancellationToken{}, 1024).isEmpty());
+    REQUIRE((err.contains(QStringLiteral("outside"), Qt::CaseInsensitive) || !err.isEmpty()));
+
+    // Support matrix reports the bounded UBIFS semantics explicitly.
+    bool foundUbifs = false;
+    for (const FormatSupportEntry &e : embeddedResearchSupportMatrix()) {
+        if (e.formatKey == QStringLiteral("filesystem.ubifs")) {
+            foundUbifs = true;
+            REQUIRE(e.detection == QStringLiteral("confirmed"));
+            REQUIRE(e.extraction == QStringLiteral("safe-lazy"));
+            REQUIRE_FALSE(e.limitations.isEmpty());
+        }
+    }
+    REQUIRE(foundUbifs);
+}
+
+TEST_CASE("UBI maps big-endian volume tables into bounded UBIFS filesystems", "[embedded][ubi][ubifs][embedded-format]")
+{
+    const QByteArray ubifs = makeUbifsImage();
+    const QByteArray ubi = wrapUbifsInUbi(ubifs);
+    auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(ubi));
+    REQUIRE(r.ok);
+    REQUIRE(r.formatKey == QStringLiteral("flash.ubi"));
+    REQUIRE_FALSE(r.truncated);
+    REQUIRE(r.warnings.isEmpty());
+    REQUIRE(r.filesystemCount == 2);
+    bool foundVolume = false;
+    for (const EmbeddedNode &n : r.nodes) {
+        if (n.formatId == QStringLiteral("flash.ubi-volume")) {
+            foundVolume = true;
+            REQUIRE(n.name == QStringLiteral("rootfs"));
+            REQUIRE(n.attributes.value(QStringLiteral("volumeId")).toInt() == 0);
+            REQUIRE(n.attributes.value(QStringLiteral("volumeType")).toString() == QStringLiteral("dynamic"));
+            REQUIRE(n.attributes.value(QStringLiteral("lebCount")).toInt() == 4);
+        }
+    }
+    REQUIRE(foundVolume);
+    const EmbeddedNode *file = findPath(r, QStringLiteral("file.txt"));
+    REQUIRE(file != nullptr);
+    QString err;
+    REQUIRE(readEmbeddedNodeAll(*file, &err, CancellationToken{}, 1024 * 1024) == QByteArrayLiteral("hello ubifs\n"));
+    const EmbeddedNode *lzoFile = findPath(r, QStringLiteral("sub/lzo.bin"));
+    REQUIRE(lzoFile != nullptr);
+    REQUIRE(readEmbeddedNodeAll(*lzoFile, &err, CancellationToken{}, 1024 * 1024) == QByteArray(904, 'X'));
+
+    bool foundUbiMatrix = false;
+    for (const FormatSupportEntry &e : embeddedResearchSupportMatrix()) {
+        if (e.formatKey == QStringLiteral("flash.ubi")) {
+            foundUbiMatrix = true;
+            REQUIRE(e.extraction == QStringLiteral("supports-regions"));
+        }
+    }
+    REQUIRE(foundUbiMatrix);
+
+    // Safe extraction materializes regular files/directories only; symlinks and devices are metadata.
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    EmbeddedExtractionOptions opts;
+    opts.rootName = QStringLiteral("out");
+    const EmbeddedExtractionResult ex = extractEmbeddedFilesystem(r, temp.path(), QStringLiteral("out.ubi"), opts);
+    REQUIRE(ex.ok);
+    REQUIRE(ex.filesWritten >= 5);
+    REQUIRE(ex.skippedSymlinks >= 1);
+    REQUIRE(ex.skippedSpecial >= 1);
+    QByteArray extractedHello;
+    QDirIterator it(ex.destination, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QString path = it.next();
+        const QFileInfo fi(path);
+        REQUIRE(!fi.fileName().contains(QStringLiteral("..")));
+        if (fi.fileName() == QStringLiteral("file.txt"))
+            extractedHello = readAll(path);
+    }
+    REQUIRE(extractedHello == QByteArrayLiteral("hello ubifs\n"));
+}
+
+TEST_CASE("UBIFS malformed metadata, unsafe names and cycles are contained", "[embedded][ubifs][security]")
+{
+    SECTION("unsafe names and directory cycles are skipped")
+    {
+        auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(makeUbifsImage(UbifsUnsafeNamesAndCycle)));
+        REQUIRE(r.ok);
+        REQUIRE(r.formatKey == QStringLiteral("filesystem.ubifs"));
+        REQUIRE(findPath(r, QStringLiteral("file.txt")) != nullptr);
+        for (const EmbeddedNode &n : r.nodes) {
+            REQUIRE_FALSE(n.path.contains(QStringLiteral("..")));
+            REQUIRE_FALSE(n.path.contains(QStringLiteral("escape")));
+        }
+        const EmbeddedNode *loop = findPath(r, QStringLiteral("sub/loop"));
+        REQUIRE(loop != nullptr);
+        REQUIRE(loop->kind == EmbeddedNodeKind::Directory);
+        const EmbeddedNode *fs = nullptr;
+        for (const EmbeddedNode &n : r.nodes)
+            if (n.formatId == QStringLiteral("filesystem.ubifs") && n.kind == EmbeddedNodeKind::Filesystem)
+                fs = &n;
+        REQUIRE(fs != nullptr);
+        REQUIRE(fs->attributes.value(QStringLiteral("ubifsSkippedEntries")).toInt() >= 1);
+        REQUIRE(fs->warnings.join(QLatin1Char(' ')).contains(QStringLiteral("skipped"), Qt::CaseInsensitive));
+        REQUIRE(loop->warnings.join(QLatin1Char(' ')).contains(QStringLiteral("cyclic"), Qt::CaseInsensitive));
+    }
+    SECTION("corrupt inode CRC is skipped with warnings")
+    {
+        auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(makeUbifsImage(UbifsCorruptInodeCrc)));
+        REQUIRE(r.ok);
+        REQUIRE(r.formatKey == QStringLiteral("filesystem.ubifs"));
+        REQUIRE(findPath(r, QStringLiteral("file.txt")) == nullptr);
+        REQUIRE(findPath(r, QStringLiteral("z-hardlink")) == nullptr);
+        REQUIRE(findPath(r, QStringLiteral("sub/zlib.bin")) != nullptr);
+        const EmbeddedNode *fs = nullptr;
+        for (const EmbeddedNode &n : r.nodes)
+            if (n.formatId == QStringLiteral("filesystem.ubifs") && n.kind == EmbeddedNodeKind::Filesystem)
+                fs = &n;
+        REQUIRE(fs != nullptr);
+        REQUIRE(fs->attributes.value(QStringLiteral("ubifsCrcFailures")).toInt() >= 1);
+        REQUIRE(fs->warnings.join(QLatin1Char(' ')).contains(QStringLiteral("CRC-32"), Qt::CaseSensitive));
+    }
+    SECTION("corrupt data node CRC fails lazy reads")
+    {
+        auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(makeUbifsImage(UbifsCorruptDataCrc)));
+        REQUIRE(r.ok);
+        const EmbeddedNode *zlibFile = findPath(r, QStringLiteral("sub/zlib.bin"));
+        REQUIRE(zlibFile != nullptr);
+        QString err;
+        REQUIRE(readEmbeddedNodeAll(*zlibFile, &err, CancellationToken{}, 1024 * 1024).isEmpty());
+        REQUIRE(err.contains(QStringLiteral("CRC-32")));
+        REQUIRE(zlibFile->warnings.join(QLatin1Char(' ')).contains(QStringLiteral("CRC-32")));
+    }
+    SECTION("unsupported compression is reported without decoding")
+    {
+        auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(makeUbifsImage(UbifsUnsupportedCompression)));
+        REQUIRE(r.ok);
+        REQUIRE(r.formatKey == QStringLiteral("filesystem.ubifs"));
+        bool sawUnsupported = false;
+        for (const EmbeddedNode &n : r.nodes) {
+            if (n.formatId != QStringLiteral("filesystem.ubifs"))
+                continue;
+            for (const QString &w : n.warnings)
+                if (w.contains(QStringLiteral("unsupported compression"), Qt::CaseInsensitive))
+                    sawUnsupported = true;
+        }
+        REQUIRE(sawUnsupported);
+        const EmbeddedNode *zlibFile = findPath(r, QStringLiteral("sub/zlib.bin"));
+        REQUIRE(zlibFile != nullptr);
+        QString err;
+        REQUIRE(readEmbeddedNodeAll(*zlibFile, &err, CancellationToken{}, 1024 * 1024).isEmpty());
+        REQUIRE(err.contains(QStringLiteral("unsupported compression")));
+    }
+    SECTION("corrupt LZO payload fails lazily without lookbehind access")
+    {
+        auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(makeUbifsImage(UbifsBadLzoPayload)));
+        REQUIRE(r.ok);
+        const EmbeddedNode *lzoFile = findPath(r, QStringLiteral("sub/lzo.bin"));
+        REQUIRE(lzoFile != nullptr);
+        QString err;
+        REQUIRE(readEmbeddedNodeAll(*lzoFile, &err, CancellationToken{}, 1024 * 1024).isEmpty());
+        REQUIRE(err.contains(QStringLiteral("LZO")));
+    }
+    SECTION("zlib expansion beyond declared size is refused")
+    {
+        auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(makeUbifsImage(UbifsZlibBomb)));
+        REQUIRE(r.ok);
+        const EmbeddedNode *zlibFile = findPath(r, QStringLiteral("sub/zlib.bin"));
+        REQUIRE(zlibFile != nullptr);
+        QString err;
+        REQUIRE(readEmbeddedNodeAll(*zlibFile, &err, CancellationToken{}, 1024 * 1024).isEmpty());
+        REQUIRE(err.contains(QStringLiteral("declared uncompressed size")));
+    }
+    SECTION("bad superblock CRC prevents UBIFS classification")
+    {
+        auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(makeUbifsImage(UbifsBadSuperblockCrc)));
+        REQUIRE(r.ok);
+        REQUIRE(r.formatKey != QStringLiteral("filesystem.ubifs"));
+        REQUIRE(r.filesystemCount == 0);
+    }
+}
+
+TEST_CASE("UBI header corruption and truncation are reported explicitly", "[embedded][ubi][ubifs][security]")
+{
+    SECTION("magic-only and bad-CRC UBI headers are not confirmed")
+    {
+        QByteArray fake(4096, '\0');
+        std::memcpy(fake.data(), "UBI#", 4);
+        fake[4] = 1;
+        auto raw = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(fake));
+        REQUIRE(raw.ok);
+        REQUIRE(raw.formatKey == QStringLiteral("container.raw"));
+
+        const QByteArray ubi = wrapUbifsInUbi(makeUbifsImage());
+        QByteArray bad = ubi;
+        bad[60] = static_cast<char>(static_cast<unsigned char>(bad[60]) ^ 0x01u);
+        auto res = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(bad));
+        REQUIRE(res.ok);
+        // Offset zero is no longer confirmed; a bounded scan may still report later valid blocks.
+        REQUIRE(res.formatKey == QStringLiteral("container.raw"));
+    }
+    SECTION("corrupt VID header drops the mapping and truncated volume bytes are bounded")
+    {
+        const QByteArray ubi = wrapUbifsInUbi(makeUbifsImage());
+        QByteArray vidBad = ubi;
+        const qsizetype firstVolumePeb = 2 * 32 * 1024;
+        vidBad[firstVolumePeb + 64 + 60] = static_cast<char>(static_cast<unsigned char>(vidBad[firstVolumePeb + 64 + 60]) ^ 0x20u);
+        auto dropped = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(vidBad));
+        REQUIRE(dropped.ok);
+        REQUIRE(dropped.formatKey == QStringLiteral("flash.ubi"));
+        REQUIRE(dropped.filesystemCount == 1); // volume only; LEB 0 is not mapped when its VID CRC is corrupt
+        REQUIRE_FALSE(dropped.warnings.isEmpty());
+
+        QByteArray truncated = ubi;
+        truncated.truncate(4 * 32 * 1024); // layout + 2 volume PEBs only
+        auto tr = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(truncated));
+        REQUIRE(tr.ok);
+        REQUIRE(tr.formatKey == QStringLiteral("flash.ubi"));
+        REQUIRE(tr.truncated);
+        REQUIRE_FALSE(tr.warnings.isEmpty());
+    }
+    SECTION("truncated standalone UBIFS sets explicit truncation")
+    {
+        QByteArray img = makeUbifsImage();
+        img.truncate(2 * 16384);
+        auto r = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(img));
+        REQUIRE(r.ok);
+        REQUIRE(r.formatKey == QStringLiteral("filesystem.ubifs"));
+        REQUIRE(r.truncated);
+        REQUIRE_FALSE(r.warnings.isEmpty());
+        REQUIRE(findPath(r, QStringLiteral("file.txt")) == nullptr);
+    }
 }
 
 TEST_CASE("ELF metadata extraction reports sections, needed libraries and symbols", "[embedded][elf]")

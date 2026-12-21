@@ -554,8 +554,10 @@ bool parseEmbeddedView(ParseContext &ctx, const SourceView &view, int parent, in
         return handleTrailing(parseCpio(ctx, view, parent, depth, hit));
     if (hit.format == EmbeddedFormat::ExtFilesystem)
         return handleTrailing(parseExtFilesystem(ctx, view, parent, depth, hit));
-    if (hit.format == EmbeddedFormat::Ubi || hit.format == EmbeddedFormat::Ubifs)
+    if (hit.format == EmbeddedFormat::Ubi)
         return handleTrailing(parseUbi(ctx, view, parent, depth, hit));
+    if (hit.format == EmbeddedFormat::Ubifs)
+        return handleTrailing(parseUbifs(ctx, view, parent, depth, hit));
     if (hit.format == EmbeddedFormat::IntelFlashDescriptor)
         return handleTrailing(parseIntelIfd(ctx, view, parent, depth, hit));
     if (hit.format == EmbeddedFormat::Cbfs)
@@ -1594,200 +1596,321 @@ bool parsePartitionTableContainer(ParseContext &ctx, const SourceView &view, int
 
 bool parseUbi(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe)
 {
-    if (probe.format == EmbeddedFormat::Ubifs) {
-        const int idx = addContentNode(ctx, parent, EmbeddedNodeKind::Filesystem, trEmbedded("UBIFS node"), QStringLiteral("ubifs"),
-                                       probe.id, probe.evidence, view.provenance, view, 0, std::min<uint64_t>(view.source->size(), probe.length > 0 ? probe.length : view.source->size()));
-        if (idx >= 0) {
-            EmbeddedNode &n = ctx.result->nodes[static_cast<size_t>(idx)];
-            for (auto it = probe.details.constBegin(); it != probe.details.constEnd(); ++it)
-                n.attributes.insert(it.key(), it.value());
-            n.warnings.append(trEmbedded("UBIFS semantic directory/file extraction is not implemented; header/node metadata is reported as bounded structural evidence."));
-        }
-        ctx.warn(trEmbedded("UBIFS structure at %1 recognized, but full UBIFS extraction is not supported; no file contents are decoded.")
-                     .arg(formatOffset(originalOffsetFor(view, 0))));
-        return true;
-    }
-    // UBI container: determine PEB size by trying common candidates and validating EC headers at multiples.
-    const uint64_t size = view.source->size();
-    const uint64_t candidatesPeb[] = {128ULL * 1024, 256ULL * 1024, 512ULL * 1024, 1024ULL * 1024, 2048ULL * 1024, 4096ULL * 1024};
+    const ByteSource &src = *view.source;
+    const uint64_t size = src.size();
+    constexpr uint32_t kLayoutVolId = 0x7FFFEFFFu;
+    constexpr uint32_t kLegacyLayoutVolId = 0x7FFFFFFFu;
+
+    auto rawCrc = [](const uint8_t *data, size_t len) -> uint32_t {
+        uLong crc = crc32(0L, Z_NULL, 0);
+        crc = crc32(crc, data, static_cast<uInt>(len));
+        return static_cast<uint32_t>(crc & 0xFFFFFFFFu) ^ 0xFFFFFFFFu;
+    };
+    auto readBe64 = [](const uint8_t *p) -> uint64_t {
+        return (static_cast<uint64_t>(readBe32(p)) << 32) | static_cast<uint64_t>(readBe32(p + 4));
+    };
+    struct EcHeader {
+        uint8_t version = 0;
+        uint64_t ec = 0;
+        uint32_t vidOff = 0;
+        uint32_t dataOff = 0;
+        uint32_t imageSeq = 0;
+        bool valid = false;
+    };
+    auto parseEc = [&](uint64_t peb, uint64_t pebLimit) -> EcHeader {
+        EcHeader out;
+        if (!src.inRange(peb, 64))
+            return out;
+        const Bytes h = src.read(peb, 64);
+        if (std::memcmp(h.data(), "UBI#", 4) != 0)
+            return out;
+        out.version = h[4];
+        out.ec = readBe64(h.data() + 8);
+        out.vidOff = readBe32(h.data() + 16);
+        out.dataOff = readBe32(h.data() + 20);
+        out.imageSeq = readBe32(h.data() + 24);
+        const uint32_t storedCrc = readBe32(h.data() + 60);
+        const uint32_t actualCrc = rawCrc(h.data(), 60);
+        if (out.version != 1 || storedCrc != actualCrc || out.vidOff < 64 || out.dataOff < out.vidOff + 64 ||
+            static_cast<uint64_t>(out.dataOff) > pebLimit)
+            return out;
+        out.valid = true;
+        return out;
+    };
+
+    // Infer eraseblock size from consecutive structurally valid EC headers. Larger candidates
+    // are tested first and ties retain the larger size so a single-PEB image is not misclassified.
+    const uint64_t candidates[] = {4096ULL * 1024, 2048ULL * 1024, 1024ULL * 1024, 512ULL * 1024, 256ULL * 1024,
+                                   128ULL * 1024, 64ULL * 1024, 32ULL * 1024, 16ULL * 1024, 8ULL * 1024};
     uint64_t pebSize = 0;
     int bestCount = 0;
-    for (uint64_t cand : candidatesPeb) {
+    for (uint64_t cand : candidates) {
         if (cand > size)
             continue;
-        int validCount = 0;
-        for (uint64_t off = 0; off + 64 <= size && validCount < 16; off += cand) {
-            ProbeHit h = probeFormatAt(*view.source, off, *ctx.limits, *ctx.token, false);
-            if (h.valid && h.format == EmbeddedFormat::Ubi)
-                ++validCount;
-            else
+        int count = 0;
+        for (uint64_t off = 0; off + 64 <= size && count < 4096; off += cand) {
+            ctx.token->throwIfCancelled();
+            if (!parseEc(off, cand).valid)
                 break;
+            ++count;
         }
-        if (validCount > bestCount) {
-            bestCount = validCount;
+        if (count > bestCount) {
+            bestCount = count;
             pebSize = cand;
         }
     }
     if (pebSize == 0) {
-        // Single EC header: search for next UBI# structurally to infer PEB size.
-        for (uint64_t off = 512; off < std::min<uint64_t>(size, 8ULL * 1024 * 1024); off += 512) {
-            if (!view.source->inRange(off, 4))
-                break;
-            const Bytes m = view.source->read(off, 4);
-            if (std::memcmp(m.data(), "UBI#", 4) == 0) {
-                ProbeHit next = probeFormatAt(*view.source, off, *ctx.limits, *ctx.token, false);
-                if (next.valid && next.format == EmbeddedFormat::Ubi) {
-                    pebSize = off;
-                    break;
-                }
-            }
-        }
+        const int idx = addContentNode(ctx, parent, EmbeddedNodeKind::Container, trEmbedded("UBI container"), QStringLiteral("ubi"),
+                                       probe.id, probe.evidence, view.provenance, view, 0, size);
+        if (idx < 0)
+            return false;
+        ctx.result->nodes[static_cast<size_t>(idx)].attributes.insert(QStringLiteral("pebSize"), QStringLiteral("unknown"));
+        ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("UBI eraseblock size could not be derived safely from bounded headers."));
+        return true;
     }
+
     const int idx = addContentNode(ctx, parent, EmbeddedNodeKind::Container, trEmbedded("UBI container"), QStringLiteral("ubi"),
                                    probe.id, probe.evidence, view.provenance, view, 0, size);
     if (idx < 0)
         return false;
+    EmbeddedNode &root = ctx.result->nodes[static_cast<size_t>(idx)];
+    root.attributes.insert(QStringLiteral("pebSize"), QString::number(pebSize));
+    root.attributes.insert(QStringLiteral("pebCount"), static_cast<int>(size / pebSize));
 
-    ctx.result->nodes[static_cast<size_t>(idx)].attributes.insert(QStringLiteral("pebSize"), pebSize == 0 ? QStringLiteral("unknown") : QString::number(pebSize));
-    ctx.result->nodes[static_cast<size_t>(idx)].attributes.insert(QStringLiteral("pebCount"), pebSize == 0 ? 0 : static_cast<int>(size / pebSize));
-    if (pebSize == 0) {
-        ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("UBI eraseblock size could not be derived safely from bounded headers."));
-        return true;
-    }
-    struct VolumeInfo {
-        int volId = -1;
-        QString name;
-        uint8_t type = 0;
-        uint64_t reservedPebs = 0;
-        uint64_t dataPad = 0;
-        QVector<uint64_t> lebOffsets;
-        QVector<uint64_t> lebDataSizes;
+    struct LebMap {
+        uint64_t peb = 0;
+        uint32_t dataOff = 0;
+        uint32_t dataSize = 0;
+        uint8_t volType = 0;
+        uint8_t copyFlag = 0;
+        uint64_t sqnum = 0;
     };
-    QHash<int, VolumeInfo> volumes;
-    QVector<QPair<uint64_t, QVector<VolumeInfo>>> layoutVolumes;
+    struct VtblRecord {
+        bool valid = false;
+        uint32_t id = 0;
+        uint32_t reservedPebs = 0;
+        uint32_t alignment = 0;
+        uint32_t dataPad = 0;
+        uint8_t volType = 0;
+        uint8_t updMarker = 0;
+        uint16_t nameLen = 0;
+        uint8_t flags = 0;
+        QString name;
+    };
+    struct Volume {
+        uint32_t id = 0;
+        QString name;
+        uint8_t volType = 0;
+        uint32_t reservedPebs = 0;
+        uint32_t alignment = 0;
+        uint32_t dataPad = 0;
+        uint8_t flags = 0;
+        uint8_t updMarker = 0;
+        uint64_t recordOffset = kInvalidOffset;
+        bool hasLayout = false;
+    };
+
+    auto parseVtbl = [&](uint64_t dataAbs, uint32_t tableLen, QVector<VtblRecord> &out) {
+        if (tableLen < 172)
+            return;
+        const uint32_t maxRecords = std::min<uint32_t>(128, tableLen / 172);
+        for (uint32_t ri = 0; ri < maxRecords; ++ri) {
+            const uint64_t ro = static_cast<uint64_t>(ri) * 172;
+            if (!src.inRange(dataAbs + ro, 172))
+                break;
+            const QByteArray rec = toQByteArray(src.read(dataAbs + ro, 172));
+            const auto *rp = reinterpret_cast<const uint8_t *>(rec.constData());
+            const uint32_t storedCrc = readBe32(rp + 168);
+            if (storedCrc != rawCrc(rp, 168))
+                continue;
+            VtblRecord r;
+            r.id = ri;
+            r.reservedPebs = readBe32(rp);
+            r.alignment = readBe32(rp + 4);
+            r.dataPad = readBe32(rp + 8);
+            r.volType = rp[12];
+            r.updMarker = rp[13];
+            r.nameLen = static_cast<uint16_t>((uint16_t(rp[14]) << 8) | uint16_t(rp[15]));
+            r.flags = rp[144];
+            if (r.nameLen > 127)
+                continue;
+            if (r.nameLen > 0)
+                r.name = QString::fromUtf8(reinterpret_cast<const char *>(rp + 16), r.nameLen).left(127);
+            if (r.reservedPebs == 0 && r.nameLen == 0 && r.volType == 0)
+                continue;
+            if (r.alignment == 0 || r.dataPad > pebSize || r.reservedPebs > (1u << 20))
+                continue;
+            r.valid = true;
+            out.append(r);
+        }
+    };
+
+    QHash<uint32_t, QHash<uint32_t, LebMap>> mappedLebs;
+    QVector<VtblRecord> layoutRecords;
+    uint64_t layoutRecordPeb = 0;
     for (uint64_t peb = 0; peb + pebSize <= size; peb += pebSize) {
-        if (!ctx.checkCancelAndBudget(trEmbedded("scanning UBI PEB")))
+        if (!ctx.checkCancelAndBudget(trEmbedded("scanning UBI PEBs")))
             break;
-        const ProbeHit ec = probeFormatAt(*view.source, peb, *ctx.limits, *ctx.token, false);
-        if (!ec.valid || ec.format != EmbeddedFormat::Ubi)
+        const EcHeader ec = parseEc(peb, pebSize);
+        if (!ec.valid)
             continue;
-        const uint32_t vidOff = loadU32(view.source->read(peb, 64).data() + 16, Endian::Little);
-        const uint32_t dataOff = loadU32(view.source->read(peb, 64).data() + 20, Endian::Little);
-        if (vidOff < 64 || dataOff <= vidOff || dataOff >= pebSize || !view.source->inRange(peb + vidOff, 64))
+        if (!src.inRange(peb + ec.vidOff, 64))
             continue;
-        const Bytes vid = view.source->read(peb + vidOff, 64);
+        const Bytes vid = src.read(peb + ec.vidOff, 64);
         if (std::memcmp(vid.data(), "UBI!", 4) != 0 || vid[4] != 1)
             continue;
         const uint8_t volType = vid[5];
-        const uint32_t volId = loadU32(vid.data() + 8, Endian::Little);
-        const uint32_t lnum = loadU32(vid.data() + 12, Endian::Little);
-        const uint32_t dataSize = loadU32(vid.data() + 20, Endian::Little);
-        const uint32_t storedCrc = loadU32(vid.data() + 60, Endian::Little);
-        const uint32_t actualCrc = static_cast<uint32_t>(crc32(0L, vid.data(), 60) & 0xFFFFFFFFu);
-        if (storedCrc != actualCrc || dataOff + dataSize > pebSize)
+        const uint8_t copyFlag = vid[6];
+        const uint32_t volId = readBe32(vid.data() + 8);
+        const uint32_t lnum = readBe32(vid.data() + 12);
+        const uint32_t dataSize = readBe32(vid.data() + 20);
+        const uint64_t sqnum = readBe64(vid.data() + 40);
+        const uint32_t storedVidCrc = readBe32(vid.data() + 60);
+        if (storedVidCrc != rawCrc(vid.data(), 60))
             continue;
-        if (volId == 0x7FFFFFFFu) { // layout volume
-            const uint64_t dataAbs = peb + dataOff;
-            if (!view.source->inRange(dataAbs, dataSize) || dataSize < 172)
+        if (dataSize > pebSize - ec.dataOff)
+            continue;
+        if (volId == kLayoutVolId || volId == kLegacyLayoutVolId) {
+            const uint64_t dataAbs = peb + ec.dataOff;
+            const uint32_t available = static_cast<uint32_t>(pebSize - ec.dataOff);
+            const uint32_t tableLen = std::min<uint32_t>(dataSize > 0 ? dataSize : available, available);
+            if (!src.inRange(dataAbs, tableLen))
                 continue;
-            QVector<VolumeInfo> records;
-            for (uint32_t ro = 0; ro + 172 <= dataSize && records.size() < 128; ro += 172) {
-                const Bytes rec = view.source->read(dataAbs + ro, 172);
-                const uint32_t rcrc = loadU32(rec.data() + 168, Endian::Little);
-                const uint32_t rActual = static_cast<uint32_t>(crc32(0L, rec.data(), 168) & 0xFFFFFFFFu);
-                if (rcrc != rActual)
-                    continue;
-                const uint32_t nameLen = loadU16(rec.data() + 14, Endian::Little);
-                if (nameLen == 0 || nameLen > 127)
-                    continue;
-                VolumeInfo v;
-                v.reservedPebs = loadU32(rec.data(), Endian::Little);
-                v.dataPad = loadU32(rec.data() + 8, Endian::Little);
-                v.type = rec[12];
-                v.name = QString::fromUtf8(reinterpret_cast<const char *>(rec.data() + 16), static_cast<qsizetype>(nameLen)).left(127);
-                const int rid = static_cast<int>(records.size());
-                (void)rid;
-                v.volId = -1; // assigned after layout order
-                records.append(v);
+            QVector<VtblRecord> parsed;
+            parseVtbl(dataAbs, tableLen, parsed);
+            if (!parsed.isEmpty() && (layoutRecords.isEmpty() || parsed.size() > layoutRecords.size())) {
+                layoutRecords = parsed;
+                layoutRecordPeb = peb;
             }
-            // Volume IDs are record indices.
-            for (int vi = 0; vi < records.size(); ++vi)
-                records[vi].volId = vi;
-            if (!records.isEmpty())
-                layoutVolumes.append({peb, records});
             continue;
         }
-        VolumeInfo &v = volumes[static_cast<int>(volId)];
-        v.volId = static_cast<int>(volId);
-        v.type = volType;
-        if (v.lebOffsets.size() < 1024) {
-            while (v.lebOffsets.size() <= static_cast<int>(lnum) && v.lebOffsets.size() < 1024) {
-                v.lebOffsets.append(kInvalidOffset);
-                v.lebDataSizes.append(0);
-            }
-            if (lnum < v.lebOffsets.size()) {
-                v.lebOffsets[static_cast<int>(lnum)] = peb + dataOff;
-                v.lebDataSizes[static_cast<int>(lnum)] = dataSize;
-            }
-        }
-    }
-    if (!layoutVolumes.isEmpty()) {
-        const auto &records = layoutVolumes.first().second;
-        for (const VolumeInfo &rec : records) {
-            const int vid = rec.volId;
-            auto it = volumes.find(vid);
-            VolumeInfo merged = rec;
-            if (it != volumes.end()) {
-                merged.lebOffsets = it->lebOffsets;
-                merged.lebDataSizes = it->lebDataSizes;
-            }
-            if (merged.name.isEmpty())
-                merged.name = trEmbedded("UBI volume %1").arg(vid);
-            const int vnode = ctx.addNode(idx, EmbeddedNodeKind::Filesystem, merged.name, QStringLiteral("volume%1").arg(vid),
-                                          QStringLiteral("flash.ubi-volume"), trEmbedded("UBI volume record (id %1)").arg(vid),
-                                          trEmbedded("UBI volume table record at PEB %1").arg(layoutVolumes.first().first / pebSize),
-                                          layoutVolumes.first().first, merged.lebOffsets.size() * pebSize);
-            if (vnode < 0)
-                continue;
-            EmbeddedNode &vn = ctx.result->nodes[static_cast<size_t>(vnode)];
-            vn.attributes.insert(QStringLiteral("volumeId"), vid);
-            vn.attributes.insert(QStringLiteral("reservedPebs"), static_cast<double>(merged.reservedPebs));
-            vn.attributes.insert(QStringLiteral("dataPad"), static_cast<double>(merged.dataPad));
-            vn.attributes.insert(QStringLiteral("volumeType"), merged.type == 3 ? QStringLiteral("static") : (merged.type == 2 ? QStringLiteral("dynamic") : QString::number(merged.type)));
-            vn.attributes.insert(QStringLiteral("lebCount"), merged.lebOffsets.size());
-            if (vid == 0x7FFFFFFF || rec.volId == 0x7FFFFFFF)
-                continue;
-            // If the volume's first LEB begins with a recognized nested structure (e.g. UBIFS), record it.
-            if (!merged.lebOffsets.isEmpty() && merged.lebOffsets.front() != kInvalidOffset && merged.lebDataSizes.front() >= 24) {
-                const uint64_t doff = merged.lebOffsets.front();
-                ProbeHit inner = probeFormatAt(*view.source, doff, *ctx.limits, *ctx.token, false);
-                if (inner.valid) {
-                    const SourceView lv = sliceView(view, doff, merged.lebDataSizes.front(), trEmbedded("UBI volume %1 first LEB").arg(vid));
-                    if (!parseEmbeddedView(ctx, lv, vnode, depth + 1)) {
-                        // raw fallback already created
-                    }
-                } else {
-                    vn.warnings.append(trEmbedded("UBI volume content is not decoded; UBI/UBIFS reconstruction and file extraction are not implemented for this volume."));
-                    ctx.warn(trEmbedded("UBI volume '%1' (id %2) detected; full volume/UBIFS file extraction is not implemented.").arg(merged.name).arg(vid));
-                }
-            }
-        }
-    } else {
-        ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("No valid UBI layout volume records were found; volume names/table are unavailable."));
-    }
-    for (const VolumeInfo &v : volumes) {
-        if (layoutVolumes.isEmpty() || v.volId == 0x7FFFFFFF)
+        if (lnum >= (1u << 20))
             continue;
-        if (v.name.isEmpty()) {
-            const int vnode = ctx.addNode(idx, EmbeddedNodeKind::Filesystem, trEmbedded("UBI volume %1").arg(v.volId),
-                                          QStringLiteral("volume%1").arg(v.volId), QStringLiteral("flash.ubi-volume"),
-                                          trEmbedded("UBI volume data without layout record"), trEmbedded("UBI VID headers"), 0,
-                                          v.lebOffsets.size() * pebSize);
-            if (vnode >= 0)
-                ctx.result->nodes[static_cast<size_t>(vnode)].warnings.append(trEmbedded("UBI layout volume name is unavailable; extraction is not implemented."));
+        LebMap m;
+        m.peb = peb;
+        m.dataOff = ec.dataOff;
+        m.dataSize = dataSize;
+        m.volType = volType;
+        m.copyFlag = copyFlag;
+        m.sqnum = sqnum;
+        auto volIt = mappedLebs.find(volId);
+        if (volIt == mappedLebs.end()) {
+            QHash<uint32_t, LebMap> maps;
+            maps.insert(lnum, m);
+            mappedLebs.insert(volId, maps);
+        } else {
+            auto existing = volIt->find(lnum);
+            if (existing == volIt->end() || m.sqnum >= existing->sqnum)
+                volIt->insert(lnum, m);
         }
     }
-    (void)depth;
+    if (layoutRecords.isEmpty())
+        root.warnings.append(trEmbedded("No valid UBI layout volume records were found; volume names/table are unavailable."));
+
+    QMap<uint32_t, Volume> volumes;
+    for (const VtblRecord &r : layoutRecords) {
+        Volume v;
+        v.id = r.id;
+        v.name = r.name.isEmpty() ? trEmbedded("UBI volume %1").arg(r.id) : r.name;
+        v.volType = r.volType;
+        v.reservedPebs = r.reservedPebs;
+        v.alignment = r.alignment;
+        v.dataPad = r.dataPad;
+        v.flags = r.flags;
+        v.updMarker = r.updMarker;
+        v.recordOffset = layoutRecordPeb;
+        v.hasLayout = true;
+        volumes.insert(v.id, v);
+    }
+    for (auto it = mappedLebs.constBegin(); it != mappedLebs.constEnd(); ++it) {
+        if (volumes.contains(it.key()))
+            continue;
+        Volume v;
+        v.id = it.key();
+        v.name = trEmbedded("UBI volume %1").arg(it.key());
+        volumes.insert(v.id, v);
+    }
+
+    for (auto vit = volumes.begin(); vit != volumes.end(); ++vit) {
+        const Volume &v = vit.value();
+        const auto mapsIt = mappedLebs.constFind(v.id);
+        const QHash<uint32_t, LebMap> maps = mapsIt == mappedLebs.constEnd() ? QHash<uint32_t, LebMap>() : mapsIt.value();
+        uint32_t maxLnum = 0;
+        bool anyLeb = false;
+        for (auto mit = maps.constBegin(); mit != maps.constEnd(); ++mit) {
+            if (!anyLeb || mit.key() > maxLnum)
+                maxLnum = mit.key();
+            anyLeb = true;
+        }
+        const int vnode = ctx.addNode(idx, EmbeddedNodeKind::Filesystem, v.name, QStringLiteral("volume%1").arg(v.id),
+                                      QStringLiteral("flash.ubi-volume"),
+                                      trEmbedded("UBI volume record (id %1)").arg(v.id), trEmbedded("UBI volume table record"),
+                                      v.recordOffset == kInvalidOffset ? 0 : v.recordOffset,
+                                      anyLeb ? (static_cast<uint64_t>(maxLnum) + 1) * pebSize : 0);
+        if (vnode < 0)
+            continue;
+        auto vnRef = [&]() -> EmbeddedNode & { return ctx.result->nodes[static_cast<size_t>(vnode)]; };
+        vnRef().attributes.insert(QStringLiteral("volumeId"), static_cast<int>(v.id));
+        vnRef().attributes.insert(QStringLiteral("reservedPebs"), static_cast<double>(v.reservedPebs));
+        vnRef().attributes.insert(QStringLiteral("alignment"), static_cast<double>(v.alignment));
+        vnRef().attributes.insert(QStringLiteral("dataPad"), static_cast<double>(v.dataPad));
+        vnRef().attributes.insert(QStringLiteral("volumeType"),
+                                  (v.volType == 1 || v.volType == 3) ? QStringLiteral("dynamic")
+                                                                     : ((v.volType == 2 || v.volType == 4) ? QStringLiteral("static") : QString::number(v.volType)));
+        vnRef().attributes.insert(QStringLiteral("volumeFlags"), static_cast<int>(v.flags));
+        vnRef().attributes.insert(QStringLiteral("updateMarker"), v.updMarker != 0);
+        vnRef().attributes.insert(QStringLiteral("lebCount"), static_cast<int>(maps.size()));
+        if (!v.hasLayout)
+            vnRef().warnings.append(trEmbedded("UBI volume data has no valid layout table record; its name and geometry are unavailable."));
+        if (v.updMarker != 0)
+            vnRef().warnings.append(trEmbedded("UBI volume update marker is set; the volume may be only partially written."));
+        if (maps.isEmpty()) {
+            vnRef().warnings.append(trEmbedded("UBI volume has no mapped logical eraseblocks; no content was decoded."));
+            continue;
+        }
+        if (maxLnum >= (1u << 16)) {
+            vnRef().warnings.append(trEmbedded("UBI volume logical eraseblock numbers exceed parser bounds; content was not decoded."));
+            continue;
+        }
+        QVector<UbifsLebRange> ranges(static_cast<qsizetype>(maxLnum) + 1);
+        const bool staticVolume = v.volType == 2 || v.volType == 4;
+        for (auto mit = maps.constBegin(); mit != maps.constEnd(); ++mit) {
+            const uint32_t lnum = mit.key();
+            const LebMap &m = mit.value();
+            uint64_t avail = pebSize > m.dataOff ? pebSize - m.dataOff : 0;
+            if (avail > v.dataPad)
+                avail -= v.dataPad;
+            else
+                avail = 0;
+            if (staticVolume || m.volType == 2 || m.volType == 4) {
+                if (m.dataSize > 0)
+                    avail = std::min<uint64_t>(avail, m.dataSize);
+            }
+            const uint64_t dataAbs = m.peb + m.dataOff;
+            if (avail > 0 && dataAbs <= src.size() && avail <= src.size() - dataAbs)
+                ranges[static_cast<qsizetype>(lnum)] = UbifsLebRange{dataAbs, avail};
+        }
+        bool handled = false;
+        if (!ranges.isEmpty() && ranges[0].length >= 4096 && ranges[0].offset < src.size()) {
+            const ProbeHit inner = probeFormatAt(src, ranges[0].offset, *ctx.limits, *ctx.token, false);
+            if (inner.valid && inner.format == EmbeddedFormat::Ubifs) {
+                if (parseUbifsLebSet(ctx, view, ranges, vnode, depth + 1, inner))
+                    handled = true;
+            } else if (inner.valid) {
+                const SourceView lv = sliceView(view, ranges[0].offset,
+                                                std::min<uint64_t>(ranges[0].length, 128ULL * 1024 * 1024),
+                                                trEmbedded("UBI volume %1 first LEB").arg(v.id));
+                parseEmbeddedView(ctx, lv, vnode, depth + 1);
+                handled = true;
+            }
+        }
+        if (!handled) {
+            vnRef().warnings.append(trEmbedded("UBI volume content is not decoded; no validated UBIFS superblock or supported nested filesystem was found at logical eraseblock 0."));
+            ctx.warn(trEmbedded("UBI volume '%1' (id %2) detected; no validated UBIFS superblock or supported nested filesystem was found, so the volume remains opaque metadata.")
+                         .arg(v.name)
+                         .arg(v.id));
+        }
+    }
     return true;
 }
 

@@ -40,6 +40,19 @@ reference was left unchanged (no reset/rebase/force-push). No
   `FSI-UEFI-001` + `FSI-SEM-*` rules; expanded tests/fuzz hooks/CLI acceptance/screenshots; Romanian
   catalog 10,045 complete messages (machine-assisted; native review pending); English docs updated.
 
+### Continuation: read-only UBI/UBIFS filesystem intelligence
+
+- Fixed UBI to parse the on-flash big-endian EC/VID/volume-table format with kernel CRC-32
+  conventions, bounded PEB-size discovery, sqnum-selected LEB mappings and volume table validation.
+- Added `src/formats/Ubifs.cpp`: bounded read-only UBIFS superblock/inode/dentry/data parsing,
+  metadata/data CRC-32 verification, hardlinks/symlinks/device descriptors, unsafe-name/cycle
+  containment, and lazy per-block decompression for none, a pure bounds-checked LZO1X decoder,
+  raw zlib/deflate and zstd with strict 4096-byte/output limits; integrated with embedded parsing,
+  Linux analysis, safe extraction, research support matrix and CLI acceptance.
+- Added unit tests for UBI/UBIFS clean/malformed/truncated/cycle/CRC/compression/bomb/header
+  corruption cases, synthetic CLI acceptance fixtures, real mtd-utils local validation and 105 new
+  Romanian catalog messages (now 10,270 complete, native review pending).
+
 ### Continuation: Android boot/sparse intelligence, FSI-BOOT rules, entropy and dedupe
 
 - Added bounded Android boot image (v0-v4) and Android sparse image format detection, structured

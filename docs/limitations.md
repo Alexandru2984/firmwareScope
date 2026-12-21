@@ -41,9 +41,14 @@
   warnings. Temporary snapshots/Ghidra payloads use project-local owned scratch and are cleaned on
   success/failure/cancellation/timeout; abrupt crashes may leave marked directories until later
   stale recovery. UEFI TE is not headless-Ghidra-imported; existing 1.5 unsupported embedded
-  formats and parser limits remain.
+  formats and parser limits remain. UBI/UBIFS safe extraction materializes only regular files and
+  directories (symlinks/devices remain metadata/sidecar entries); UBIFS journal replay, orphan
+  cleanup, LPT reconstruction, encrypted content decryption and HMAC/authentication verification
+  are not implemented, and unsupported compression declarations fail explicitly. PEB-size
+  discovery is limited to bounded common power-of-two candidates; images with unusual geometry or
+  truncated/missing LEB mappings remain metadata-only/warned.
 - **Preserved external gates:** real Ghidra/Java 25 acceptance, ASUS revision 303 artifact,
-  unavailable differential tools/vendor compilers, native Romanian linguistic review (10,165
+  unavailable differential tools/vendor compilers, native Romanian linguistic review (10,270
   machine-assisted messages), physical desktop/accessibility/HiDPI acceptance, project license,
   production signing and public distribution remain open.
 
@@ -58,9 +63,10 @@
   is performed. Findings, patterns and SBOM matches are bounded static evidence only; absence of
   findings does not establish that a firmware image is secure or compliant.
 - **Format coverage:** TAR, ZIP, Intel HEX and Motorola S-record are not parsed/decoded (explicit
-  warning when recognized); BZip2/LZ4 are recognized but not decoded; UBI/UBIFS, ext journal/inline
+  warning when recognized); BZip2/LZ4 are recognized but not decoded; ext journal/inline
   encryption, unsupported SquashFS compressors, non-512-byte GPT and other existing parser limits
-  remain documented in `docs/firmware-intelligence.md`/embedded support matrix. Parsing is bounded
+  remain documented in `docs/firmware-intelligence.md`/embedded support matrix (1.6 adds bounded
+  read-only UBI/UBIFS parsing; UBIFS journal replay/orphans/encryption remain unsupported). Parsing is bounded
   by nodes/depth/files/entries/decompression/ratio/binary/text/timeout budgets; truncated/partial
   snapshots carry warnings and limitations. Files inside embedded filesystems are classified and
   analyzed lazily but nested archives/containers stored within a filesystem file are not recursively

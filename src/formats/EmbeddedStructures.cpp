@@ -194,7 +194,17 @@ QVector<FormatSupportEntry> embeddedResearchSupportMatrix()
                      QStringLiteral("safe-lazy"), {trEs("Checksum mismatches are reported without forbidding inspection.")}));
     out.append(entry(QStringLiteral("flash.ubi"), trEs("UBI container"),
                      QStringLiteral("confirmed"), QStringLiteral("full"), QStringLiteral("partial"),
-                     QStringLiteral("read-only-slice"), {trEs("UBIFS node inspection is summary-only; no flash writes or mounting.")}));
+                     QStringLiteral("supports-regions"),
+                     {trEs("Big-endian erase-counter/VID headers, header CRC-32 values, volume table records and LEB mappings are validated with overflow-safe bounds."),
+                      trEs("UBIFS volumes are decoded into bounded read-only filesystem trees; other volume contents remain opaque metadata."),
+                      trEs("No flash writes, wear-leveling simulation, mounting or repair are implemented.")}));
+    out.append(entry(QStringLiteral("filesystem.ubifs"), trEs("UBIFS filesystem"),
+                     QStringLiteral("confirmed"), QStringLiteral("full"), QStringLiteral("filesystem"),
+                     QStringLiteral("safe-lazy"),
+                     {trEs("Superblock, inode, dentry and data node CRC-32 values are checked; directory names are constrained and cycles are not descended twice."),
+                      trEs("Compression modes none, LZO1X, raw zlib/deflate and zstd are decoded with 4096-byte per-block bounds; encrypted content is not decrypted."),
+                      trEs("Journal replay, orphan cleanup, LPT reconstruction and authentication/HMAC verification are not implemented; removed/orphan inodes are not exposed."),
+                      trEs("Read-only static metadata only; no flash writes, mounting or repair.")}));
     out.append(entry(QStringLiteral("compressed.bzip2"), trEs("BZip2 stream"),
                      QStringLiteral("probable"), QStringLiteral("signature"), QStringLiteral("unsupported"),
                      QStringLiteral("read-only-slice"), {trEs("No bounded BZip2 decoder is linked; bytes are preserved as opaque evidence.")}));

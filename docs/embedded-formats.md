@@ -6,9 +6,9 @@ FirmwareScope 0.6.0 adds an independent embedded-format subsystem under `src/for
 
 | Layer | Source | Responsibility |
 | --- | --- | --- |
-| Format probe | `src/formats/FormatProbe.cpp`, `EmbeddedInternal.h` | Bounded structural probes for TRX, U-Boot uImage, FIT/FDT, SquashFS 4, CramFS, CPIO newc/CRC, ext2/3/4, UBI, UBIFS node headers, gzip/XZ/LZMA-alone/Zstd/BZip2/LZ4 signatures and UEFI/PE/TE/ELF/ACPI delegation. Decompression uses only linked bounded decoders (zlib, liblzma, libzstd). |
-| Embedded tree parser | `src/formats/EmbeddedParser.cpp` | Bounded container/partition/tree parsing, CRC/size/offset validation, compressed-wrapper decoding with ratio/byte/time/depth/node budgets, FIT image payload extraction, UBI layout-volume record parsing, lazy `EmbeddedContentReader` slices, and explicit malformed/unsupported/truncated warnings. |
-| Filesystem parsers | `src/formats/FilesystemParsers.cpp` | CPIO newc/CRC, CramFS, SquashFS 4 (zlib/XZ/lzma metadata/files) and ext2/3/4 (extent trees, indirect blocks, directories, fast symlinks) parsed read-only with lazy file content readers. |
+| Format probe | `src/formats/FormatProbe.cpp`, `EmbeddedInternal.h` | Bounded structural probes for TRX, U-Boot uImage, FIT/FDT, SquashFS 4, CramFS, CPIO newc/CRC, ext2/3/4, UBI big-endian headers, UBIFS superblock/node CRC validation, gzip/XZ/LZMA-alone/Zstd/BZip2/LZ4 signatures and UEFI/PE/TE/ELF/ACPI delegation. Decompression uses only linked bounded decoders (zlib, liblzma, libzstd). |
+| Embedded tree parser | `src/formats/EmbeddedParser.cpp` | Bounded container/partition/tree parsing, CRC/size/offset validation, compressed-wrapper decoding with ratio/byte/time/depth/node budgets, FIT image payload extraction, big-endian UBI volume-table/LEB mapping, UBIFS tree/data parsing (`src/formats/Ubifs.cpp`), lazy `EmbeddedContentReader` slices, and explicit malformed/unsupported/truncated warnings. |
+| Filesystem parsers | `src/formats/FilesystemParsers.cpp`, `src/formats/Ubifs.cpp` | CPIO newc/CRC, CramFS, SquashFS 4 (zlib/XZ/lzma metadata/files), ext2/3/4 (extent trees, indirect blocks, directories, fast symlinks) and bounded UBIFS (superblock/inode/dentry/data nodes with CRC-32 checks and none/LZO1X/raw-deflate/zstd block decoding) parsed read-only with lazy file content readers. |
 | Safe extraction | `src/formats/EmbeddedExtract.cpp` | `openat`/`O_NOFOLLOW`/`O_EXCL` extraction into a newly created application-owned directory, with no-clobber publication, bounded file/entry/depth/byte counts, metadata-only symlinks/special files, verified hardlinks when representable, and a metadata sidecar. |
 | Embedded Linux analysis | `src/formats/EmbeddedAnalysis.cpp`, `src/executables/ElfMetadata.cpp` | Static file classification, ELF32/64 sections/DT_NEEDED/symbols/build ID/compiler comments, package manifests (`opkg`, `dpkg`, `apk`, `os-release`), configuration/startup/web text evidence, certificates, present-vs-referenced path separation and explicit limitations. |
 | Embedded provenance/SBOM | `src/component/ComponentInventory.cpp` (`analyzeEmbeddedComponents`, `compareComponentInventories`) | Evidence-linked component findings from embedded packages/ELF symbols/needed libraries/paths/text, conflict detection, cross-version observed deltas, SPDX 2.3/CycloneDX 1.5 exports with provenance properties. |
@@ -29,8 +29,8 @@ All parsers return bounded results and propagate cancellation. Node budget, dept
 | CramFS | Magic `0x28cd3d45`, `"Compressed ROMFS"`, size, file count, root inode | Little/big-endian inode tree, lazy compressed file blocks, symlink/device metadata | Block/data bounds enforced; corrupt entries warned/skipped |
 | CPIO newc / CRC | `070701`/`070702`, ASCII hex fields, NUL name, 4-byte `header+name` alignment, size bounds | Files/directories/symlinks/devices/hardlinks; trailer warning when absent; CRC-variant sum checked | Traversal/unsafe names skipped with warnings; archive stops at first invalid/truncated record |
 | ext2/3/4 | Superblock at +1024, `0xEF53`, geometry/descriptor size, `blocksCount` bounds | Inode modes, extent/indirect block maps, directories, fast symlinks, lazy file reads | Journal replay, ext encryption, inline data and bigalloc contents are not decoded; warning when detected |
-| UBI | EC header magic/version/VID+data offsets, CRC-32; VID header magic/version/volume/lnum/data size/CRC; layout-volume 172-byte VTBL records with CRC | PEB size discovery, volume records, first-LEB probing, UBIFS node recognition | Full UBI/UBIFS file reconstruction/extraction is not implemented; reported as explicit warning |
-| UBIFS node | Little-endian magic `0x06101831`, node length/type bounds | Header/node metadata reported as bounded structural evidence | No UBIFS semantic extraction |
+| UBI | Big-endian EC header magic/version/VID+data offsets, kernel CRC-32; big-endian VID header magic/version/volume/lnum/data size/sqnum/CRC; layout-volume 172-byte VTBL records with CRC | PEB size discovery, duplicate LEB mapping selection by sqnum, volume table/mapping validation, UBIFS descent into bounded read-only filesystem trees, nested format fallback on first LEB | Non-UBIFS volumes remain opaque metadata; no flash writes, wear-leveling simulation, mounting or repair; staged updates report update markers |
+| UBIFS | Superblock node CRC-32/geometry/format version 4-5/key hash/format, inode/dentry/data node CRC-32 and bounds | Read-only inode/dentry tree with lazy file readers, inline symlink/device descriptors, hardlinks, none/LZO1X/raw-deflate/zstd 4096-byte block decoding, per-block output/ratio bounds | Journal replay, orphan cleanup, LPT reconstruction, encrypted content decryption and authentication/HMAC verification are not implemented; unsafe/cyclic names skipped; unsupported compression ids fail explicitly |
 | GZIP / XZ / LZMA-alone / Zstd | Magic + header flag checks; bounded decompression for gzip, XZ, LZMA-alone and zstd | Nested format parsed from decoded bytes with derived provenance | Ratio/output/input/time budgets; corrupt or over-limit streams remain raw evidence |
 | BZip2 / LZ4 | Structural signature/header check | Recognized but **not decoded** (no linked decoder) | Explicit unsupported warning; bytes preserved |
 | PE/TE/ELF/ACPI | Delegated to validated core detectors | Embedded tree entry plus existing UEFI/executable/ACPI analysis paths | PE/TE/ELF large files bounded by read limits |
@@ -84,7 +84,8 @@ firmwareScope component-diff old.bin new.bin --embedded --json
 - Open-source SquashFS/CramFS/ext2 fixtures (`tests/fixtures/embedded/`) include ELF executable/shared library, symlink, config, startup script and web files; all parse lazily with matching extracted hashes and no host symlink creation.
 - NETGEAR RAX40 V1.0.6.106_1.0.1 official image (local `/tmp/opencode`, untracked): detected as raw container with validated uImage at `0x49`, nested rootfs uImage at `0x91` (direct SquashFS with compression-field conflict warning) and LZMA kernel uImage; extracted bounded tree contains 4,602 nodes/3,738 files/2 filesystems and analyzes 277 executables, 304 shared libraries, 145 kernel modules, 467 packages and 10 certificates with 1 trailing-data warning; embedded component analysis links OpenSSL 1.0.2t-1 and zlib 1.2.11-2 from explicit opkg records without consumer-package conflicts.
 - OpenWrt 23.05.5 official x86-64 SquashFS rootfs (local `/tmp/opencode`, untracked): verified format/ELF/package/OS evidence: 1,402 nodes/1,069 files/1 filesystem, 46 executables, 48 shared libraries, 67 kernel modules, 152 package records, 8 certificates, 317 config/text findings and 1,024 bounded references (716 reference-only), BusyBox 1.36.1 and OpenWrt 23.05.5; bounded node/reference caps flagged truncated where applicable.
-- Synthetic tests cover TRX CRC valid/invalid, uImage multi-file/compressed/CRC mismatch/bomb limits, FIT/FDT tokens and nested extraction, CPIO newc/CRC/hardlinks/traversal, UBI headers/volumes, gzip/XZ/Zstd wrappers, malformed/base cases, cancellation and extraction no-clobber/symlink/bounds.
+- Synthetic tests cover TRX CRC valid/invalid, uImage multi-file/compressed/CRC mismatch/bomb limits, FIT/FDT tokens and nested extraction, CPIO newc/CRC/hardlinks/traversal, UBI big-endian headers/volumes, UBIFS superblock/inode/dentry/data/LZO/zlib/zstd/malformed traversal/cycle/truncation cases, gzip/XZ/Zstd wrappers, malformed/base cases, cancellation and extraction no-clobber/symlink/bounds.
+- Local real-format check (untracked `/tmp/opencode/ubi-real/root2.ubi` produced with system `mkfs.ubifs -m 2048 -e 129024 -c 32` and `ubinize -m 2048 -p 128KiB -s 512`): UBI detection, volume mapping and UBIFS LZO file extraction verified `hello.txt`, `etc/config.conf` and 5000-byte `bin/big.bin` SHA-256 values plus metadata-only symlink/device handling; no vendor input committed.
 
 
 ## 1.6.0-dev additions: Android boot/sparse and FSI-BOOT rules
@@ -102,3 +103,21 @@ firmwareScope component-diff old.bin new.bin --embedded --json
   SELinux, disabled dm-verity/vbmeta verification directives and debug/root authorization
   properties. They are confirmed static header-content findings with explicit limitations; they do
   not prove runtime property values, bootloader behavior or compromise.
+
+
+## 1.6.0-dev continuation: read-only UBI/UBIFS parsing
+
+- The UBI probe/parser now follows the on-flash big-endian header format and kernel CRC-32
+  convention (`~0` initial value, no final inversion), validates EC/VID/VTBL header CRCs with
+  bounds, maps LEBs by highest sequence number and descends into UBIFS volumes. Invalid VID/hdr
+  data no longer silently maps bytes.
+- `src/formats/Ubifs.cpp` validates superblock geometry/version/key fields, scans LEB node streams
+  with node CRC-32 validation for metadata nodes, resolves inode/dentry trees from root inode 1,
+  rejects traversal/unsafe names, prevents directory cycles and exposes lazy file readers with
+  per-4096-byte-block decompression limits for none, LZO1X (pure bounded decompressor),
+  raw zlib/deflate and zstd. Data-node CRC-32 values are verified when bytes are read; unsupported
+  compression/invalid declarations fail explicitly rather than returning fabricated content.
+- The support matrix reports `flash.ubi` (`supports-regions`) and `filesystem.ubifs`
+  (`safe-lazy`) semantics; `tests/unit/test_embedded.cpp` covers clean parsing, real lazy reads,
+  UBI wrapping/extraction, traversal names, cycles, CRC failures, unsupported compression,
+  truncation, bomb refusal and header corruption.

@@ -325,6 +325,144 @@ def make_android_sparse_fixture():
     out += struct.pack("<HHII", 0xCAC4, 0, 0, 16) + struct.pack("<I", crc)
     return bytes(out)
 
+
+def _ubifs_raw_crc(data):
+    return (zlib.crc32(data) & 0xFFFFFFFF) ^ 0xFFFFFFFF
+
+
+def _ubifs_node(node_type, sqnum, payload):
+    body = bytearray(struct.pack("<IIQI", 0x06101831, 0, sqnum, 24 + len(payload)) + bytes([node_type, 0, 0, 0]))
+    body += payload
+    struct.pack_into("<I", body, 4, _ubifs_raw_crc(bytes(body[8:])))
+    return bytes(body)
+
+
+def _ubifs_inode(sqnum, inum, mode, size, uid=1000, gid=1000, nlink=1, mtime=1700000000, inline=b""):
+    p = bytearray(136)
+    struct.pack_into("<II", p, 0, inum, 0)
+    struct.pack_into("<Q", p, 16, 1)
+    struct.pack_into("<Q", p, 24, size)
+    struct.pack_into("<Q", p, 48, mtime)
+    struct.pack_into("<I", p, 68, nlink)
+    struct.pack_into("<I", p, 72, uid)
+    struct.pack_into("<I", p, 76, gid)
+    struct.pack_into("<I", p, 80, mode)
+    struct.pack_into("<I", p, 88, len(inline))
+    p += inline
+    return _ubifs_node(0, sqnum, bytes(p))
+
+
+def _ubifs_dent(sqnum, parent, name, target, itype):
+    p = bytearray(32)
+    struct.pack_into("<II", p, 0, parent, (2 << 29) | 0x1234)
+    struct.pack_into("<Q", p, 16, target)
+    p[25] = itype
+    struct.pack_into("<H", p, 26, len(name))
+    p += name
+    return _ubifs_node(2, sqnum, bytes(p))
+
+
+def _ubifs_data(sqnum, inum, block_index, declared_size, compr, payload):
+    p = bytearray(24)
+    struct.pack_into("<II", p, 0, inum, (1 << 29) | block_index)
+    struct.pack_into("<I", p, 16, declared_size)
+    struct.pack_into("<HH", p, 20, compr, 0)
+    p += payload
+    return _ubifs_node(1, sqnum, bytes(p))
+
+
+def make_ubifs_fixture():
+    leb_size = 16384
+    leb_count = 4
+    image = bytearray(leb_size * leb_count)
+
+    def pack_nodes(leb, offsets_and_nodes):
+        off = 0
+        for nd in offsets_and_nodes:
+            abs_off = leb * leb_size + off
+            image[abs_off:abs_off + len(nd)] = nd
+            off += (len(nd) + 7) & ~7
+
+    sb = bytearray(4072)
+    sb[2] = 0
+    sb[3] = 0
+    struct.pack_into("<I", sb, 4, 0)
+    struct.pack_into("<I", sb, 8, 2048)
+    struct.pack_into("<I", sb, 12, leb_size)
+    struct.pack_into("<I", sb, 16, leb_count)
+    struct.pack_into("<I", sb, 20, 64)
+    struct.pack_into("<Q", sb, 24, 4 * 1024 * 1024)
+    for off, val in ((32, 2), (36, 2), (40, 1), (44, 1), (48, 8), (52, 16), (56, 4)):
+        struct.pack_into("<I", sb, off, val)
+    struct.pack_into("<H", sb, 60, 1)
+    struct.pack_into("<I", sb, 80, 1)
+    for i in range(16):
+        sb[84 + i] = 0x20 + i
+    pack_nodes(0, [_ubifs_node(6, 1, bytes(sb))])
+
+    hello = b"hello ubifs\n"
+    sshd = b"PermitRootLogin yes\n"
+    link_target = b"hello.txt"
+    pack_nodes(1, [
+        _ubifs_inode(2, 1, 0o040755, 512, uid=0, gid=0, nlink=4, mtime=1700000000),
+        _ubifs_inode(3, 2, 0o040750, 512, uid=0, gid=0, nlink=2, mtime=1700000010),
+        _ubifs_inode(4, 3, 0o100600, len(sshd), uid=0, gid=0, nlink=1, mtime=1700000020),
+        _ubifs_inode(5, 4, 0o100644, len(hello), uid=1000, gid=1000, nlink=1, mtime=1700000030),
+        _ubifs_inode(6, 5, 0o120777, len(link_target), uid=1000, gid=1000, nlink=1, mtime=1700000040, inline=link_target),
+    ])
+    pack_nodes(2, [
+        _ubifs_dent(20, 1, b"etc", 2, 1),
+        _ubifs_dent(21, 1, b"hello.txt", 4, 0),
+        _ubifs_dent(22, 1, b"link", 5, 2),
+        _ubifs_dent(23, 2, b"sshd_config", 3, 0),
+    ])
+    pack_nodes(3, [
+        _ubifs_data(40, 4, 0, len(hello), 0, hello),
+        _ubifs_data(41, 3, 0, len(sshd), 0, sshd),
+    ])
+    return bytes(image)
+
+
+def _ubi_peb(vol_id, lnum, vol_type, data, peb_size, is_layout=False):
+    peb = bytearray(peb_size)
+    peb[0:4] = b"UBI#"
+    peb[4] = 1
+    vid_off = 64
+    data_off = 128
+    struct.pack_into(">III", peb, 16, vid_off, data_off, 0)
+    struct.pack_into(">I", peb, 60, _ubifs_raw_crc(bytes(peb[:60])))
+    vid = bytearray(64)
+    vid[0:4] = b"UBI!"
+    vid[4] = 1
+    vid[5] = vol_type
+    struct.pack_into(">II", vid, 8, 0x7FFFEFFF if is_layout else vol_id, lnum)
+    struct.pack_into(">I", vid, 20, len(data))
+    struct.pack_into(">I", vid, 60, _ubifs_raw_crc(bytes(vid[:60])))
+    peb[vid_off:vid_off + 64] = vid
+    peb[data_off:data_off + len(data)] = data
+    return bytes(peb)
+
+
+def make_ubi_fixture():
+    ubifs = make_ubifs_fixture()
+    peb_size = 32768
+    leb_size = 16384
+    peb_count = len(ubifs) // leb_size
+    layout = bytearray(172)
+    struct.pack_into(">III", layout, 0, peb_count, 1, 0)
+    layout[12] = 1
+    name = b"rootfs"
+    struct.pack_into(">H", layout, 14, len(name))
+    layout[16:16 + len(name)] = name
+    struct.pack_into(">I", layout, 168, _ubifs_raw_crc(bytes(layout[:168])))
+    out = bytearray()
+    out += _ubi_peb(0, 0, 1, bytes(layout), peb_size, True)
+    out += _ubi_peb(0, 1, 1, bytes(layout), peb_size, True)
+    for lnum in range(peb_count):
+        out += _ubi_peb(0, lnum, 1, ubifs[lnum * leb_size:(lnum + 1) * leb_size], peb_size, False)
+    return bytes(out)
+
+
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data if isinstance(data, bytes) else data.encode())
@@ -697,6 +835,42 @@ def main():
         }
         rc, rules_android, _, _ = run_cli(binary, ["intel", "rules", "--json"])
         assert {"FSI-BOOT-001", "FSI-BOOT-002", "FSI-BOOT-003"}.issubset({r["ruleId"] for r in rules_android["rules"]})
+
+        # ---------------- 1.6.0 UBIFS/UBI read-only filesystem intelligence ----------------
+        ubifs_path = scratch.path("fixture.ubifs")
+        write(ubifs_path, make_ubifs_fixture())
+        ubi_path = scratch.path("fixture.ubi")
+        write(ubi_path, make_ubi_fixture())
+        rc, ubf, _, _ = run_cli(binary, ["formats", str(ubifs_path), "--json"])
+        assert ubf["ok"] is True and ubf["primary"]["id"] == "filesystem.ubifs"
+        rc, ubr, _, _ = run_cli(binary, ["embedded-research", str(ubifs_path), "--json"])
+        ubr_result = ubr["result"]
+        assert ubr["ok"] is True
+        ub_files = {a["path"]: a for a in ubr_result["artifacts"] if a["kind"] == "file"}
+        assert ub_files["hello.txt"]["size"] == 12 and len(ub_files["hello.txt"]["sha256"]) == 64
+        assert ub_files["etc/sshd_config"]["size"] == 20
+        assert any(e["formatKey"] == "filesystem.ubifs" and e["extraction"] == "safe-lazy"
+                   for e in ubr_result["supportMatrix"]["formats"])
+        assert any(a["path"] == "link" and a["kind"] == "symlink" for a in ubr_result["artifacts"])
+        rc, ubi, _, _ = run_cli(binary, ["embedded-research", str(ubi_path), "--json"])
+        ubi_result = ubi["result"]
+        assert ubi["ok"] is True and ubi_result["formatKey"] == "flash.ubi"
+        assert any(e["formatKey"] == "flash.ubi" and e["extraction"] == "supports-regions"
+                   for e in ubi_result["supportMatrix"]["formats"])
+        ubi_files = {a["path"]: a for a in ubi_result["artifacts"] if a["kind"] == "file"}
+        assert ubi_files["hello.txt"]["sha256"] == ub_files["hello.txt"]["sha256"]
+        rc, uba, _, _ = run_cli(binary, ["intel", "analyze", str(ubi_path), "--workspace", str(ws), "--json"])
+        assert uba["ok"] is True
+        uba_rules = {f["ruleId"] for f in uba["analysis"]["findings"]}
+        assert "FSI-CFG-001" in uba_rules, uba_rules
+        assert any(a_.get("formatId") == "filesystem.ubifs" for a_ in uba["analysis"]["artifacts"])
+        assert any(c_.get("path", "").endswith("sshd_config") for c_ in uba["analysis"]["inventory"])
+        evidence["steps"]["ubifsFormats"] = {
+            "standalonePrimary": ubf["primary"]["id"],
+            "ubiArtifacts": len(ubi_result["artifacts"]),
+            "files": sorted(ubi_files),
+            "findings": sorted(r for r in uba_rules if r.startswith("FSI-")),
+        }
 
         # Unsupported input is reported gracefully; output limits/failed config are explicit errors.
         zip_path = scratch.path("looks-like.zip")
