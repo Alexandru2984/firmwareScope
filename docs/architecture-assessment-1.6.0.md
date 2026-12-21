@@ -2,7 +2,10 @@
 
 ## Baseline audited
 
-- Repository branch `development/1.4.0` at verified 1.5.0-dev checkpoint/code (`30a0890`/`9f6d35e`);
+- Audited baseline: verified 1.5.0-dev checkpoint/code (`30a0890`/`9f6d35e`), preserved on
+  `development/1.5.0`; 1.6.0 work is tracked on dedicated `development/1.6.0` created from that
+  baseline without history rewrite; the previously pushed `development/1.4.0` reference remains
+  unchanged;
   immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`), `development/1.3.0`
   (`f4dfb36`) and finalized 1.4.0-dev (`5401c2e`) preserved.
 - Audit found existing immutable snapshot ingestion, deterministic analytical snapshots/comparisons,

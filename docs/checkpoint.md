@@ -1,9 +1,11 @@
 # FirmwareScope Milestone Checkpoints
 
-## 1.6.0-dev working checkpoint (existing development/1.4.0 branch)
+## 1.6.0-dev working checkpoint (dedicated development/1.6.0 branch)
 
-- Branch/checkpoint: 1.6.0-dev work is on existing `development/1.4.0` after finalized 1.5.0-dev
-  (`30a0890` code, `9f6d35e` evidence), which builds on `5401c2e`/`development/1.3.0` (`f4dfb36`);
+- Branch/checkpoint: 1.6.0-dev work is on dedicated `development/1.6.0` created from the validated
+  `development/1.5.0` baseline (`9f6d35e`, code `30a0890`), which builds on
+  `5401c2e`/`development/1.3.0` (`f4dfb36`); `development/1.5.0` preserves the 1.5.0 baseline and
+  the previously pushed `development/1.4.0` reference was left unchanged (no rewrite/force-push);
   immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`) and `development/1.3.0`
   preserved. Version/display `1.6.0-dev`; no 1.6.0 tag, license, signing, publication or main
   promotion.

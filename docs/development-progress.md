@@ -1,8 +1,10 @@
 # Development Progress — FirmwareScope 1.6.0-dev
 
-Working increment on the existing `development/1.4.0` branch after finalized 1.5.0-dev checkpoints
-(`30a0890`/`9f6d35e`), preserving immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0`
-(`cf546be`), `development/1.3.0` (`f4dfb36`) and all prior behavior. Version/display `1.6.0-dev`;
+Working increment on the dedicated `development/1.6.0` branch created from the validated
+`development/1.5.0` baseline after finalized 1.5.0-dev checkpoints (`30a0890`/`9f6d35e`),
+preserving immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`),
+`development/1.3.0` (`f4dfb36`) and all prior behavior; `development/1.5.0` preserves the 1.5.0
+baseline and previously pushed `development/1.4.0` was left unchanged. Version/display `1.6.0-dev`;
 no 1.6.0 tag, publication, signing or `main` promotion.
 
 ## Implemented in the 1.6.0-dev increment
@@ -44,7 +46,7 @@ no 1.6.0 tag, publication, signing or `main` promotion.
   graph/forensics/Ghidra states/0 scratch leftovers; reproducible archive A/B byte-identical
   **11,143,929 B** SHA-256 `6bbce6054b00aba2b7e67610e43d304b0b8a15e5e718a2fbc7d9c82b8382f155`;
   packaged smoke/intelligence acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup.
-- GitHub Actions CI run `50891181076` on `development/1.4.0` head `7bfbfc2`: all 6 jobs success
+- GitHub Actions CI run `50891181076` on implementation head `7bfbfc2` (reachable on `development/1.6.0`): all 6 jobs success
   (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`);
   `.artifacts/1.6.0-dev/ci-run-50891181076.json`.
 

@@ -2,9 +2,12 @@
 
 ## [1.6.0-dev] — 2026-12-21
 
-Development increment on the existing `development/1.4.0` branch after the finalized 1.5.0-dev
-code/evidence checkpoints (`30a0890`/`9f6d35e`), preserving immutable `main`/`1.0.0-rc.3` (`11e605b`),
-`development/1.2.0` (`cf546be`), `development/1.3.0` (`f4dfb36`) and all 1.5.0 functionality. No
+Development increment organized on the dedicated `development/1.6.0` branch from the validated
+`development/1.5.0` baseline after the finalized 1.5.0-dev code/evidence checkpoints
+(`30a0890`/`9f6d35e`), preserving immutable `main`/`1.0.0-rc.3` (`11e605b`),
+`development/1.2.0` (`cf546be`), `development/1.3.0` (`f4dfb36`) and all 1.5.0 functionality.
+`development/1.5.0` preserves the 1.5.0 baseline; the originally pushed `development/1.4.0`
+reference was left unchanged (no reset/rebase/force-push). No
 1.6.0 tag, license, production signing, publication or `main` promotion occurred.
 
 - **UEFI/BIOS intelligence:** `UefiIntelligence` adds structured bounded firmware volumes, FFS
