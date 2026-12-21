@@ -174,3 +174,14 @@ Version/display metadata is `1.4.0-dev`. Build/test commands are unchanged:
 Romanian catalog is now **8,909 complete messages, 0 unfinished** (machine-assisted, native review pending).
 Temporary qualification tooling defaults to disk-backed project-local `.artifacts/scratch` with
 automatic marker-verified cleanup; `--keep-temp` / `FIRMWARESCOPE_KEEP_TEMP=1` retains debug scratch.
+
+### 1.5.0-dev build/package notes
+
+Version/display metadata is `1.5.0-dev` (CMake `FIRMWARESCOPE_DISPLAY_VERSION`, `src/core/Version.h`,
+packaging scripts and packaged smoke checks). Build/test commands are unchanged:
+`cmake --preset debug && cmake --build --preset debug`, `QT_QPA_PLATFORM=offscreen ctest --preset debug`.
+No new dependency or system package is required; intelligence code uses existing Qt6 Core/Gui/Sql/
+Network/Qml/Quick, OpenSSL, liblzma, zlib, zstd and Capstone. Intelligence workspaces/caches default
+to project-local `.artifacts/firmwarescope-intelligence` and owned temporary snapshots to
+`<workspace>/.artifacts/scratch/intel-*` on disk-backing storage. Romanian catalog extended to
+9,470 complete messages, 0 unfinished (machine-assisted; native review pending).

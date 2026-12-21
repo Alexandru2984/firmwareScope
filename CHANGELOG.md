@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.5.0-dev] — 2026-12-21
+
+Development increment on the existing `development/1.4.0` branch after the finalized 1.4.0-dev
+checkpoint (`5401c2e`), preserving immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0`
+(`cf546be`), `development/1.3.0` (`f4dfb36`) and all stable 1.4.0 functionality. No 1.5.0 tag,
+license, production signing, publication or `main` promotion occurred.
+
+- **Modular intelligence architecture:** `src/intelligence/` adds `IntelligenceTypes`,
+  `FirmwareIngestion`, `BinaryIntelligence`, `SecurityAnalysis`, `FirmwareComparison`,
+  `IntelligenceStore`, `IntelligenceReport` and `FirmwareIntelligenceService` with explicit
+  interfaces, deterministic snapshots, progress/cancellation/timeout handling, resource budgets,
+  structured evidence and project-local disk-backed owned scratch cleanup/stale recovery.
+- **Secure ingestion and analysis:** immutable `FileByteSource` snapshot overload with configurable
+  project-local snapshot directory, maximum input size and cancellation during copy; reusable
+  bounded recursive embedded/filesystem/container inspection expanded with optional UEFI structural
+  trees, components, certificates and executable sections; unsupported formats (including TAR/ZIP/
+  Intel HEX/S-record) reported honestly; no extraction/execution during analysis.
+- **Binary intelligence:** architecture-aware records with section/segment hashes, imports/exports,
+  needed libraries, build-id/compiler metadata, magic/embedded string candidates and hardening
+  indicators (ELF NX/PIE/RELRO/canary/FORTIFY/RPATH/W^X; PE NX/ASLR/CFG/HIGH_ENTROPY_VA/W^X).
+- **Security intelligence:** built-in offline rules (`FSI-CRED-001..003`, `FSI-KEY-001`,
+  `FSI-CFG-001..004`, `FSI-PERM-001..002`, `FSI-CRYPTO-001`, `FSI-ADV-001`, `FSI-HARDEN-001..002`)
+  with stable IDs, severity/confidence explanations, redacted credential/key evidence, structured
+  evidence references and explicit limitations; bounded explicit custom rule pack
+  (`firmwarescope.intel.rule-pack.v1`) and offline advisory dataset correlation without fabricated
+  CVEs/exploitability.
+- **Components/SBOM and differential analysis:** component inventory with uncertainty and conflict
+  preservation, validated SPDX 2.3/CycloneDX 1.5 export; deterministic comparison of normalized
+  filesystem inventory, binaries/hardening, components, configuration metadata, certificates,
+  startup services and introduced/carried-over/resolved findings with uncertainty and non-regression
+  limitations.
+- **Persistence/cache/reports/UI/CLI:** SQLite intelligence workspace schema v1 with digest-verified
+  analyses/comparisons and content-addressed cache identity (tool/engine/rules/config/dataset
+  hashes); JSON/HTML reports separating deterministic `analytical` data + `analyticalDigest` from
+  volatile execution metadata; native `IntelligencePage.qml` + `IntelligenceController.cpp`
+  (Dashboard, Explorer & safe previews, Findings, Comparison, Jobs & Reports) integrated into Main
+  navigation; `firmwareScope intel analyze|report|findings|compare|sbom|preview|list|show|comparisons|show-comparison|rules`
+  CLI; unit/CLI/E2E/fuzz coverage; Romanian catalog extended to 9,470 complete messages, 0 unfinished
+  (machine-assisted; native review pending); English documentation updated.
+
 ## [1.4.0-dev] — 2026-12-21
 
 Development milestone on `development/1.4.0` created from verified `development/1.3.0` (`f4dfb36`, code

@@ -1,6 +1,57 @@
 # Known Limitations and Non-Goals
 
-## 1.4.0-dev limitations (current development line)
+## 1.5.0-dev limitations (current development increment)
+
+- **Scope/status:** `1.5.0-dev` is an unreleased development increment on the existing
+  `development/1.4.0` branch after the finalized 1.4.0 checkpoint (`5401c2e`). `main`/`1.0.0-rc.3`,
+  `development/1.2.0` and `development/1.3.0` are preserved. No final release, license selection,
+  production signing, publication, tag or main promotion occurred.
+- **Static-only analysis:** no firmware, script, rule-pack content or extracted file is executed,
+  mounted, loaded into the kernel, flashed or booted by the intelligence pipeline; no network access
+  is performed. Findings, patterns and SBOM matches are bounded static evidence only; absence of
+  findings does not establish that a firmware image is secure or compliant.
+- **Format coverage:** TAR, ZIP, Intel HEX and Motorola S-record are not parsed/decoded (explicit
+  warning when recognized); BZip2/LZ4 are recognized but not decoded; UBI/UBIFS, ext journal/inline
+  encryption, unsupported SquashFS compressors, non-512-byte GPT and other existing parser limits
+  remain documented in `docs/firmware-intelligence.md`/embedded support matrix. Parsing is bounded
+  by nodes/depth/files/entries/decompression/ratio/binary/text/timeout budgets; truncated/partial
+  snapshots carry warnings and limitations.
+- **Binary/security truth:** hardening indicators derive from header/segment/section flags and
+  available symbols; stripped/static binaries keep some indicators unknown; runtime loader/kernel
+  enforcement and exploitability are not verified. Pattern/config/import matches (credentials,
+  private keys, SSH/FTP/telnet, startup scripts, legacy crypto, permissions) are heuristics/static
+  observations with false positives and false negatives; matched values/private-key bodies are
+  redacted but presence does not prove validity, active use or compromise. Certificate metadata
+  parsing is structural only; signatures/trust chains/revocation are not verified.
+- **Vulnerability data:** no NVD/OSV/CISA feed is bundled, downloaded or updated. Optional offline
+  dataset correlation uses owner-supplied `firmwarescope.advisory-db.v1` exact/prefix version string
+  matching only, requires observed component/version evidence, and never fabricates CVE/CVSS/
+  exploitability/affected-product claims; matches are potential or confirmed version matches with
+  unverified applicability. SBOM exporters use structural repository self-validation, not official
+  external schema certification, and leave unknown versions/dependencies unresolved.
+- **Comparison/report reproducibility:** comparisons operate on deterministic snapshots; missing or
+  truncated hashes are reported as uncertain modified entries rather than assumed equal; line-level
+  config diffs and semantic/behavioral equivalence are not inferred; introduced findings are newly
+  observed static findings under the same rules/config, not proof of exploitability or security
+  regression. Analytical data/digest is deterministic for same input/version/config/rules/datasets;
+  host path/timestamps/cache flag are volatile execution metadata separated in JSON/HTML reports
+  and SBOM timestamps follow existing `SOURCE_DATE_EPOCH`/current-time behavior.
+- **Custom rules/limits/workspace:** custom rule packs are explicit owner-supplied local JSON files
+  (≤1 MiB, ≤64 rules, regex validation and bounded scanning); regex performance/quality is the
+  pack author's responsibility and patterns may still produce false positives/negatives. Analysis
+  has default input (512 MiB), binary (32/64 MiB), text (512 KiB/16 MiB), node (30k), findings
+  (2,000) and 120 s cooperative timeout budgets; very large or hostile inputs may time out or be
+  partially inspected with explicit errors/warnings. Stale recovery only handles marked `intel-*`
+  directories older than one hour whose recorded PID/start-ticks/boot-ID identity is inactive;
+  abrupt crashes may leave a recent directory until a later qualifying run recovers it, and media
+  loss/permission failures are reported rather than hidden.
+- **Preserved external gates:** real upstream EDK II build prerequisites (local verified tree/
+  BaseTools/nasm/iasl), local IA32/AArch64/RISC-V compilers/emulators/trusted firmware, real Ghidra
+  Java 25 (host Java 17), ASUS revision 303 artifact, unavailable differential tools, native
+  Romanian linguistic review (9,470 machine-assisted messages), physical desktop/accessibility/HiDPI
+  acceptance, project license, production signing and public distribution remain open.
+
+## 1.4.0-dev limitations (previous development line)
 
 - **Milestone status:** `1.4.0-dev` on `development/1.4.0` created from verified `development/1.3.0`
   (`f4dfb36`); immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` and `development/1.3.0`

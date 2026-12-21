@@ -197,3 +197,26 @@ All parsers accept `CancellationToken`, check offsets/sizes with overflow-safe a
   Development validation uses project-local `.v` workspace + short single-use socket dir.
 - `tools/fs_scratch.py` and tooling integration: owned disk-backed project-local scratch lifecycle
   with marker/token/PID+start-ticks+boot-ID recovery, retention, failure reporting and tests.
+
+## 1.5.0-dev additions — modular firmware intelligence pipeline
+
+- `src/intelligence/IntelligenceTypes.{h,cpp}`: deterministic snapshot/evidence/finding/binary/
+  comparison models and JSON serialization, normalized firmware paths, stable finding IDs and
+  analytical digesting.
+- `FirmwareIngestion.{h,cpp}`: unified read-only ingestion over immutable project-local snapshots:
+  format detection/probing, entropy summary, bounded recursive embedded filesystem/container
+  inspection, optional UEFI structural tree expansion, merged component inventory and security audit.
+- `BinaryIntelligence.{h,cpp}`: architecture-aware ELF/PE/TE records (sections/segments/hashes,
+  symbols, dependencies, build-id/compiler metadata, magic/embedded strings and hardening indicators).
+- `SecurityAnalysis.{h,cpp}`: offline static rule engine with built-in rules, bounded custom JSON
+  rule-pack loader/validator, evidence redaction, offline advisory correlation and stable IDs.
+- `FirmwareComparison.{h,cpp}`: deterministic snapshot differential analysis over files, binaries,
+  components, configs, certificates, startup services and finding sets.
+- `IntelligenceStore.{h,cpp}`: SQLite schema v1 analysis/comparison history with digest verification
+  and schema-version refusal; `FirmwareIntelligenceService.{h,cpp}`: cache identity, timeout/linked
+  cancellation, owned `intel-*` project-local scratch lifecycle/stale recovery and safe previews.
+- `IntelligenceReport.{h,cpp}`: deterministic analytical JSON/escaped HTML plus SBOM export.
+- `IntelligenceCli.{h,cpp}`, `AppController` intelligence properties/invokables implemented in
+  `IntelligenceController.cpp`, `qml/pages/IntelligencePage.qml` and Main navigation integration.
+- `FileByteSource::open(path, snapshotDirectory, token, maxBytes)` overload preserves existing
+  callers while enabling project-local disk-backed snapshots, input-size caps and cancellation.

@@ -1,3 +1,30 @@
+# Development Progress — FirmwareScope 1.5.0-dev
+
+Working increment on the existing `development/1.4.0` branch after finalized 1.4.0 checkpoint
+`5401c2e` (which built on verified `development/1.3.0`/`f4dfb36`); immutable
+`main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`) and `development/1.3.0` preserved.
+Version/display: `1.5.0-dev`; no tag/publication/main promotion.
+
+## Implemented in the 1.5.0-dev increment
+
+- Modular `src/intelligence/` evidence-driven static intelligence pipeline: immutable project-local
+  disk-backed snapshot ingestion, format/entropy/recursive embedded + optional UEFI structural
+  inspection, component inventory/advisory correlation, binary intelligence/hardening indicators,
+  extensible static security rules, deterministic comparison, JSON/HTML reports, validated SPDX/
+  CycloneDX SBOM, SQLite schema-v1 history/cache with digest verification and safe owned scratch
+  lifecycle/stale recovery.
+- Native QML Firmware Intelligence workspace (Dashboard, Explorer & safe previews, Findings filters/
+  evidence detail, Comparison, Jobs & Reports), async progress/cancel, `firmwareScope intel ...`
+  CLI and Main navigation/screenshot integration.
+- Unit/CLI end-to-end/GUI/fuzz tests added; existing 1.4.0 functionality preserved.
+- English documentation updated (`docs/firmware-intelligence.md`, qualification/checkpoint/limits/
+  security/testing/building/cli/architecture/user-guide/performance); Romanian catalog extended to
+  9,470 complete messages, 0 unfinished (machine-assisted; native review pending).
+- Local verification: Debug/Release CTest 193 passed + 1 skipped of 194; Catch2 175 cases / 12,390
+  assertions; ASan+UBSan 190 passed + 1 skipped of 191; Qt 6.4.2 GUI 22/22; 128 screenshots with 0
+  QML warnings; CLI acceptance ok; 10 s fuzz 0 findings; reproducible archive byte-identical A/B;
+  packaged smoke/intelligence acceptance ok; project-local scratch 0 B after cleanup.
+
 # Development Progress — FirmwareScope 1.4.0-dev
 
 Branch: `development/1.4.0` (created from verified `development/1.3.0` at `f4dfb36`; immutable

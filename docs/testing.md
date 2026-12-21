@@ -327,3 +327,28 @@ Actual results verified locally at this checkpoint (final source after POSIX-spa
   `architecture` and `matrix` pages.
 - `tests/fuzz/fuzz_firmware.cpp` includes development validators; fuzz performance investigation runs
   are recorded separately in qualification evidence.
+
+## 1.5.0-dev test additions
+
+- `tests/unit/test_intelligence.cpp` (Catch2 `[intelligence]`): path normalization/stable IDs;
+  CPIO ingestion + format/entropy/components/certificates; all built-in security rules and secret/
+  key redaction; component/offline advisory findings without fabricated CVEs; validated SPDX 2.3/
+  CycloneDX 1.5 export; deterministic snapshots, content-addressed cache hit and dataset-change cache
+  miss; JSON/HTML report separation, fixed-timestamp determinism and HTML escaping; SQLite history
+  search/load and future-schema/tamper refusal; binary/hardening inspection on built ELF fixtures;
+  custom rule pack validation/rejection/redaction/escaping; malformed/unsupported/ZIP-hint inputs;
+  node/input-size limits; pre-cancelled/progress-cancelled/timeout cases with scratch cleanup;
+  preview and SHA mismatch refusal; differential comparison of files/binaries/components/configs/
+  findings (introduced/carried/resolved) and persisted comparison retrieval; UEFI FV tree expansion
+  (files, modules, PE section binaries, components).
+- `tools/run_intelligence_acceptance.py` (CTest `integration:intelligence_acceptance`): real CLI
+  end-to-end synthetic baseline/target CPIO fixture acceptance covering analyze/cache/report no-
+  clobber/findings/SBOM/preview/compare/history/rules/unsupported/ZIP-limit/usage errors/scratch
+  cleanup through owned `fs_scratch` lifecycle.
+- `tests/qt/tst_gui.cpp` `intelligenceWorkflow`: native QML Firmware Intelligence page load with 0
+  warnings, async analyze/cancel controls, dashboard, preview, finding filters, comparison, export
+  of JSON/HTML reports and SPDX/CycloneDX SBOMs, history selection and owned scratch cleanup.
+- `tests/fuzz/fuzz_firmware.cpp`: adds pure boundary fuzzing for firmware-path normalization, stable
+  finding IDs and bounded custom rule-pack JSON parsing (no file writes/execution).
+- `tests/qt/tst_gui.cpp` page navigation includes `intelligence`; screenshot views include
+  `intelligence`. All existing 1.4.0 unit/integration/GUI/QEMU tests remain unchanged.

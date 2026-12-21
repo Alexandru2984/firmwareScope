@@ -211,3 +211,31 @@ Validation/architecture mismatches and unavailable platforms are refused before 
 dirs are single-use owned and removed after runs. Owned scratch cleanup verifies marker/token/path and
 never deletes unmarked, retained or concurrently active workspaces; stale recovery uses process identity
 verification (PID + start ticks + boot ID), not PID existence alone, and reports failures.
+
+## 1.5.0-dev firmware intelligence boundaries
+
+- Intelligence ingestion uses an immutable `FileByteSource` snapshot created in an owned,
+  project-local disk-backed `intel-*` scratch directory (no symlink following for the input path;
+  regular files only); the scratch directory is removed on success/failure/cancellation/timeout and
+  cleanup failures are reported. Safe stale recovery only touches marked `intel-*` directories older
+  than one hour whose recorded PID/start-ticks/boot-ID identity is no longer active; active
+  concurrent runs, unmarked and unrelated directories are never removed.
+- No firmware/script/binary extracted content is executed, mounted, flashed or loaded; no shell or
+  external tool is invoked by the intelligence pipeline. Resource budgets cover input size,
+  recursion/nodes/files/entries, decompression size/ratio, binary count/size, text scanning,
+  findings/rules and a 120 s cooperative timeout (reported distinctly from user cancellation).
+- Custom rule packs are explicit owner-supplied regular local files ≤1 MiB/64 rules; regexes are
+  length-limited/compiled, backreferences/simple nested quantifiers rejected, matching is line/byte/
+  match-count bounded, and matched text is redacted in evidence. Credential values and private-key
+  bodies never enter finding evidence.
+- Offline advisory correlation never downloads data or fabricates CVE/CVSS/exploitability claims;
+  only owner-supplied dataset matches against observed explicit component versions are reported as
+  potential/confirmed version matches with unverified applicability.
+- Reports escape all untrusted strings in HTML (no scripts/external resources), separate volatile
+  execution metadata from deterministic analytical content/digest, use atomic no-clobber export
+  writers unless overwrite is explicitly requested, and never claim absence of findings proves
+  security. SQLite intelligence entries are digest-verified; corrupted/tampered entries are rejected
+  and recomputed; unknown/newer schemas are refused without modification.
+- Previews re-open the source image, require matching SHA-256 and embed node-analysis cleanliness,
+  and return bounded in-memory text/hex output only; changed content is refused. Virtual/QEMU
+  evidence remains a separate explicit workflow; imported untrusted firmware is not booted.

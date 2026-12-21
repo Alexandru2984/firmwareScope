@@ -1071,6 +1071,12 @@ private:
 AppController::AppController(QObject *parent)
     : QObject(parent)
 {
+    intelWorkspace_ = defaultIntelligenceWorkspace();
+    intelInfo_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("idle")},
+                             {QStringLiteral("progress"), 0},
+                             {QStringLiteral("message"), QString()},
+                             {QStringLiteral("error"), QString()}};
+    intelPreview_ = QVariantMap{{QStringLiteral("state"), QStringLiteral("idle")}};
     jobs_ = std::make_unique<JobManager>(nullptr);
     connect(jobs_.get(), &JobManager::jobsChanged, this, &AppController::jobsChanged);
     connect(jobs_.get(), &JobManager::busyChanged, this, [this](int count) {
@@ -3447,6 +3453,8 @@ void AppController::setCurrentPage(const QString &page)
         if (ImageDocument *doc = activeDocument(); doc && doc->researchState_ == QStringLiteral("idle"))
             runEmbeddedResearch();
     }
+    if (page == QStringLiteral("intelligence"))
+        intelRefreshHistory();
     if (page == QStringLiteral("ghidra")) {
         refreshGhidraBatchModels();
         refreshGhidraProjects();

@@ -54,6 +54,7 @@ int main(int argc, char **argv)
         QStringLiteral("graph"),
         QStringLiteral("dossier"),
         QStringLiteral("dev"),
+        QStringLiteral("intel"),
         QStringLiteral("lab"),
         QStringLiteral("interop"),
         QStringLiteral("observation"),

@@ -69,3 +69,22 @@ matrices. `dev validation-matrix plan|run|show|list|compare` manage isolated val
 `dev validation-profile create` accepts `--architecture` and `--platform`. Unsupported/unavailable items
 are explicit states, never success; run returns non-zero for failed/partial/cancelled matrices. Spec JSON
 is bounded (512 KiB, 1–64 items, concurrency 1–4); unknown options exit 64.
+
+## 1.5.0-dev firmware intelligence commands
+
+`firmwareScope intel analyze <image> [--workspace DIR] [--component-db FILE] [--advisory-db FILE]
+[--rules FILE] [--format json|html] [--output FILE [--force]] [--sbom spdx|cyclonedx --sbom-output
+FILE [--force]] [--max-nodes N] [--max-depth N] [--max-findings N] [--max-input-bytes N]
+[--timeout-ms N] [--enable-rule ID]... [--disable-rule ID]... [--no-entropy] [--no-binary]
+[--no-heuristics] [--json]` ingests a regular non-symlink image into a project-local workspace,
+prints text or a JSON envelope containing deterministic analytical snapshot/cache metadata, or
+writes JSON/HTML reports and validated SBOMs atomically with no clobber unless `--force`.
+
+`intel report|findings|sbom|preview (<image>|<sha256>|<cache-key>)` operate on a fresh/cached
+analysis or stored history. `intel compare <baseline> <target>` analyzes/caches both and persists a
+deterministic comparison; `intel list|show|comparisons|show-comparison|rules` inspect history,
+persisted comparisons and built-in/custom rule metadata. Exit codes remain 0/2/3/4/5/64/130
+(ok/input/analysis/compare/export/usage/cancelled). Bounded option validation rejects malformed
+integers/options; unsupported/partial formats are reported as structured warnings/status, not
+simulated successes. All temporary snapshot directories are project-local owned `intel-*` dirs
+cleaned automatically.

@@ -130,6 +130,7 @@ add_executable(firmware_tests
     unit/test_research.cpp
     unit/test_binary_research.cpp
     unit/test_development.cpp
+    unit/test_intelligence.cpp
     unit/test_lab.cpp
     integration/test_workflows.cpp
 )
@@ -168,6 +169,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
         ${CMAKE_SOURCE_DIR}/src/app/ForensicsController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/DevelopmentController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/DevelopmentMatrixController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/IntelligenceController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/WorkspaceController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
@@ -201,6 +203,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
         ${CMAKE_SOURCE_DIR}/src/app/ForensicsController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/DevelopmentController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/DevelopmentMatrixController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/IntelligenceController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/WorkspaceController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
@@ -304,6 +307,10 @@ if(Python3_Interpreter_FOUND)
                              TIMEOUT 300 SKIP_RETURN_CODE 77
                              LABELS "development;qemu")
     endif()
+    add_test(NAME integration:intelligence_acceptance
+             COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/run_intelligence_acceptance.py"
+                     "$<TARGET_FILE:firmwareScope>")
+    set_tests_properties(integration:intelligence_acceptance PROPERTIES TIMEOUT 180)
     add_test(NAME integration:real_ghidra_acceptance
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_real_ghidra_acceptance.py"
                      "$<TARGET_FILE:firmware_tests>")

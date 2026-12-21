@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/Cancellation.h"
 #include <QByteArray>
 #include <QString>
 
@@ -83,6 +84,11 @@ public:
 class FileByteSource final : public ByteSource {
 public:
     static std::shared_ptr<FileByteSource> open(const QString &path);
+    /// Extended ingestion overload: optional destination directory for the private unlinked snapshot
+    /// (empty = system temp directory), cancellation during snapshot copy and an optional maximum input
+    /// size (0 = no additional limit beyond addressable/mappable size). The source path is never modified.
+    static std::shared_ptr<FileByteSource> open(const QString &path, const QString &snapshotDirectory,
+                                                const CancellationToken &token, uint64_t maxBytes = 0);
     ~FileByteSource() override;
     FileByteSource(const FileByteSource &) = delete;
     FileByteSource &operator=(const FileByteSource &) = delete;

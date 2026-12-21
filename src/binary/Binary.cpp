@@ -115,6 +115,13 @@ FileByteSource::~FileByteSource()
 
 std::shared_ptr<FileByteSource> FileByteSource::open(const QString &path)
 {
+    return open(path, QString(), CancellationToken{}, 0);
+}
+
+std::shared_ptr<FileByteSource> FileByteSource::open(const QString &path, const QString &snapshotDirectory,
+                                                     const CancellationToken &token, uint64_t maxBytes)
+{
+    token.throwIfCancelled();
     const QByteArray encoded = QFile::encodeName(path);
     // O_NOFOLLOW rejects symlinks atomically; O_NONBLOCK avoids blocking on FIFOs before fstat.
     const int srcFd = ::open(encoded.constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
@@ -144,6 +151,10 @@ std::shared_ptr<FileByteSource> FileByteSource::open(const QString &path)
         ::close(srcFd);
         throw BinaryError("file is too large to map", 0);
     }
+    if (maxBytes > 0 && size > maxBytes) {
+        ::close(srcFd);
+        throw BinaryError("input file exceeds the configured maximum size", 0);
+    }
     if (size == 0) {
         ::close(srcFd);
         auto source = std::shared_ptr<FileByteSource>(new FileByteSource(path, 0, nullptr));
@@ -158,8 +169,24 @@ std::shared_ptr<FileByteSource> FileByteSource::open(const QString &path)
     // Copy into an unlinked private snapshot file. A mapped snapshot is immutable with respect
     // to source mutation/truncation/rename/replacement and stays clean page-cache backed so
     // releaseRange can still evict pages. Retry if the source metadata changes mid-copy.
+    QString snapDir = snapshotDirectory.trimmed();
+    if (!snapDir.isEmpty()) {
+        const QFileInfo dirInfo(snapDir);
+        if (!dirInfo.exists() || !dirInfo.isDir() || dirInfo.isSymLink()) {
+            ::close(srcFd);
+            throw BinaryError("snapshot directory is missing, not a directory or is a symbolic link", 0);
+        }
+    } else {
+        snapDir = QDir::tempPath();
+    }
     int snapshotFd = -1;
     for (int attempt = 0; attempt < 3; ++attempt) {
+        if (token.cancelled()) {
+            ::close(srcFd);
+            if (snapshotFd >= 0)
+                ::close(snapshotFd);
+            throw Cancelled();
+        }
         struct stat before {};
         if (::fstat(srcFd, &before) != 0) {
             const int saved = errno;
@@ -174,7 +201,7 @@ std::shared_ptr<FileByteSource> FileByteSource::open(const QString &path)
             ::close(srcFd);
             throw BinaryError("input file changed or was truncated while creating immutable evidence snapshot", 0);
         }
-        QString tmpl = QDir(QDir::tempPath()).absoluteFilePath(QStringLiteral("firmwarescope-snapshot-XXXXXX"));
+        QString tmpl = QDir(snapDir).absoluteFilePath(QStringLiteral("firmwarescope-snapshot-XXXXXX"));
         QByteArray tmplEncoded = QFile::encodeName(tmpl);
         snapshotFd = ::mkstemp(tmplEncoded.data());
         if (snapshotFd < 0) {
@@ -190,6 +217,11 @@ std::shared_ptr<FileByteSource> FileByteSource::open(const QString &path)
         uint64_t copied = 0;
         std::vector<uint8_t> buffer(256 * 1024);
         while (copied < size) {
+            if ((copied & ((1ULL << 20) - 1)) == 0 && token.cancelled()) {
+                ::close(snapshotFd);
+                ::close(srcFd);
+                throw Cancelled();
+            }
             const size_t chunk = static_cast<size_t>(std::min<uint64_t>(buffer.size(), size - copied));
             const ssize_t got = ::pread(srcFd, buffer.data(), chunk, static_cast<off_t>(copied));
             if (got < 0) {
@@ -216,6 +248,11 @@ std::shared_ptr<FileByteSource> FileByteSource::open(const QString &path)
             if (!copyOk)
                 break;
             copied += static_cast<uint64_t>(got);
+        }
+        if (token.cancelled()) {
+            ::close(snapshotFd);
+            ::close(srcFd);
+            throw Cancelled();
         }
         struct stat after {};
         const bool sourceStatOk = ::fstat(srcFd, &after) == 0;

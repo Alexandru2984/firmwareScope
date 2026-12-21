@@ -144,3 +144,21 @@ artifacts, and plan/run isolated validation matrices over completed builds and c
 platforms. Comparative Evidence compares static artifact metadata/provenance or virtual validation
 observations with explicit non-equivalence limitations; unsupported/unavailable combinations are never
 successful results. Existing Development Studio and Virtual Firmware Lab remain available and linked.
+
+## 1.5.0-dev Firmware Intelligence workspace
+
+Open **Firmware Intelligence** (`FI`) in navigation. Set or keep the project-local disk-backed
+workspace, choose/enter a firmware image path and select **Analyze** (or **Choose image…**). Heavy
+analysis runs asynchronously with progress and Cancel; successful runs show identity/hash/format/
+architecture/entropy/structures, findings summary, binary hardening cards, components/advisories
+and warnings/limitations on the **Firmware Dashboard**.
+
+Use **Explorer & Previews** to filter the artifact tree/inventory, select a node and request a
+bounded read-only Preview (text or hex; SHA-256 verified; never executed). Use **Security Findings**
+to filter by severity/confidence/category/text and inspect each finding's stable ID, rule, severity/
+confidence explanations, remediation, limitations and structured evidence offsets/hashes. Use
+**Firmware Comparison** to select baseline/target stored analyses or paths/keys and compare files,
+binaries, components, configs, certificates, startup scripts and introduced/carried/resolved
+findings. Use **Analysis Jobs & Reports** to inspect status/scan configuration and export JSON/HTML
+reports or validated SPDX/CycloneDX SBOMs (overwrite defaults off). Reports are static evidence only:
+no findings does not prove security; verify hardening/runtime/certificate/advisory limitations shown.

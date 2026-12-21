@@ -135,3 +135,10 @@ virtual platform availability/missing prerequisites, recorded build matrices and
 It explains static-vs-verified distinctions, unsupported/unavailable matrix cells, cache hits vs new
 executions and virtual-observation limits with citation requirements; no commands, package installation,
 firmware modification or execution authority is added. Missing evidence produces explicit abstention.
+
+## 1.5.0-dev assistant compatibility
+
+The optional local-only assistant contexts from 1.0–1.4 (including `development`, `research`,
+`binary`, `architecture`, `laboratory` and forensics scopes) are preserved unchanged. Firmware
+Intelligence findings/reports are exported as explicit static evidence with limitations and do not
+grant the assistant any execution, installation, modification or non-loopback network capability.

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(FirmwareScope VERSION 1.3.0 LANGUAGES CXX)
-set(FIRMWARESCOPE_DISPLAY_VERSION "1.4.0-dev" CACHE STRING "Development milestone / display/package version")
+set(FIRMWARESCOPE_DISPLAY_VERSION "1.5.0-dev" CACHE STRING "Development milestone / display/package version")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -115,6 +115,14 @@ add_library(firmware_core STATIC
     src/knowledge/Knowledge.cpp
     src/extraction/Extraction.cpp
     src/projects/ProjectStore.cpp
+    src/intelligence/IntelligenceTypes.cpp
+    src/intelligence/BinaryIntelligence.cpp
+    src/intelligence/SecurityAnalysis.cpp
+    src/intelligence/FirmwareIngestion.cpp
+    src/intelligence/FirmwareComparison.cpp
+    src/intelligence/IntelligenceStore.cpp
+    src/intelligence/IntelligenceReport.cpp
+    src/intelligence/FirmwareIntelligenceService.cpp
     src/reporting/Reporting.cpp
     src/reporting/InvestigationBundle.cpp
     src/ai/Ai.cpp
@@ -204,7 +212,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lab/uefi/lab_observer.c")
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/cli/Cli.cpp")
-    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp src/cli/LabCli.cpp src/cli/ForensicsCli.cpp src/cli/DevelopmentCli.cpp)
+    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp src/cli/LabCli.cpp src/cli/ForensicsCli.cpp src/cli/DevelopmentCli.cpp src/cli/IntelligenceCli.cpp)
     target_link_libraries(firmware_cli PUBLIC firmware_core)
     target_compile_options(firmware_cli PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 endif()
@@ -218,6 +226,7 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
         src/app/ForensicsController.cpp
         src/app/DevelopmentController.cpp
         src/app/DevelopmentMatrixController.cpp
+        src/app/IntelligenceController.cpp
         src/app/WorkspaceController.cpp
         src/app/ImageDocument.cpp
         src/app/Models.cpp

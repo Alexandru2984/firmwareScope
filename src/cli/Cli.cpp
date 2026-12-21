@@ -2,6 +2,7 @@
 #include "cli/ResearchCli.h"
 #include "cli/LabCli.h"
 #include "cli/DevelopmentCli.h"
+#include "cli/IntelligenceCli.h"
 #include "cli/ForensicsCli.h"
 #include "forensics/InteropExchange.h"
 #include "forensics/EvidenceIntegrity.h"
@@ -217,6 +218,9 @@ Commands:
   report <image> --format html|json|csv|pdf|txt --output FILE [--force]
                  [--min N] [--window-size N] [--max-nodes N]
       Generate a report containing actual analysis results, provenance and limitations.
+  intel analyze|report|findings|compare|sbom|preview|list|show|comparisons|rules ...
+      Offline firmware intelligence: bounded ingestion, recursive inspection, binary hardening,
+      security findings, availability/digest-verified cache, reports, SPDX/CycloneDX SBOM and comparison.
   acpi <image> [--iasl PATH] [--no-iasl] [--json]
       Discover ACPI tables and run optional ACPICA iasl disassembly/namespace analysis.
   security <image> [--json]
@@ -2873,7 +2877,7 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "binary-features", "binary-similar", "binary-search", "binary-exact", "binary-deps", "advisory-match", "sbom-compare", "binary-eval", "supply-chain-eval", "dev", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "binary-features", "binary-similar", "binary-search", "binary-exact", "binary-deps", "advisory-match", "sbom-compare", "binary-eval", "supply-chain-eval", "dev", "intel", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
@@ -2882,6 +2886,8 @@ int runCli(int argc, char **argv)
         return runLabCli(command, args);
     if (command == "dev")
         return runDevelopmentCli(args);
+    if (command == "intel")
+        return runIntelligenceCli(args);
     if (command == "interop" || command == "observation" || command == "platform" || command == "impact" ||
         command == "case" || command == "campaign" || command == "evidence" || command == "workspace" || command == "search")
         return runForensicsCli(command, args);

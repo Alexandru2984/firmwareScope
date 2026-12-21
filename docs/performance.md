@@ -350,3 +350,17 @@ Single-run wall-clock/RSS measurements with `/usr/bin/time -f '%e s %M KB'` on s
 - **Storage schema:** Development store schema v3 additive migration verified by unit tests
   (v1→v3 rollback/failure and v2→v3 preservation of rows plus matrix CRUD); matrix operations are
   bounded (1–64 items, concurrency 1–4, explicit truncation/caps metadata).
+
+## 1.5.0-dev intelligence resource and temporary storage notes
+
+- Intelligence analysis is bounded by explicit budgets (default input 512 MiB, 30k nodes/depth 12,
+  15k files, 20k filesystem entries, 96/384 MiB single/total decompressed bytes, ratio 512, 256
+  binary records, 32/64 MiB binary inspect, 512 KiB/16 MiB text scan, 2,000 findings, 64 per-rule
+  matches, 120 s cooperative timeout). Actual measurements from the qualification runs are recorded
+  in `docs/qualification-1.5.0-dev.md` and `.artifacts/1.5.0-dev/`.
+- Input snapshots are written by `FileByteSource` into an owned project-local disk-backed directory
+  `<workspace>/.artifacts/scratch/intel-*`; the file is unlinked before analysis and the directory is
+  removed on success/failure/cancellation/timeout (measured before/after in qualification). SQLite
+  analysis snapshots/cache live in `<workspace>/.firmwareScope/intelligence.sqlite` (metadata/
+  analytical JSON only, no raw firmware bytes); content-addressed keys include input/tool/parser/
+  rule/config/dataset hashes and entries are digest-verified on load.

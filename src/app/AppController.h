@@ -22,6 +22,7 @@
 #include "ghidra/Ghidra.h"
 #include "lab/LabVirtualMachine.h"
 #include "projects/ProjectStore.h"
+#include "intelligence/FirmwareIntelligenceService.h"
 
 #include <QJsonObject>
 #include <QObject>
@@ -649,6 +650,17 @@ class AppController : public QObject {
     QVariantMap devSelectedBuildMatrix_;
     QVariantMap devSelectedValidationMatrix_;
     QVariantMap devMatrixComparison_;
+    QString intelWorkspace_;
+    QVariantMap intelInfo_;
+    QVariantList intelAnalyses_;
+    QVariantList intelComparisons_;
+    QVariantMap intelSelected_;
+    QVariantMap intelComparison_;
+    QVariantMap intelPreview_;
+    FirmwareAnalysisResult intelSelectedResult_;
+    bool intelHasSelected_ = false;
+    int intelGeneration_ = 0;
+    int intelPreviewGeneration_ = 0;
     QString devWorkspace_;
     QVariantMap devInfo_;
     QVariantList devTemplates_;
@@ -685,6 +697,13 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantMap devSelectedBuildMatrix READ devSelectedBuildMatrix NOTIFY devMatrixChanged)
     Q_PROPERTY(QVariantMap devSelectedValidationMatrix READ devSelectedValidationMatrix NOTIFY devMatrixChanged)
     Q_PROPERTY(QVariantMap devMatrixComparison READ devMatrixComparison NOTIFY devMatrixChanged)
+    Q_PROPERTY(QString intelWorkspace READ intelWorkspace WRITE setIntelWorkspace NOTIFY intelChanged)
+    Q_PROPERTY(QVariantMap intelInfo READ intelInfo NOTIFY intelChanged)
+    Q_PROPERTY(QVariantList intelAnalyses READ intelAnalyses NOTIFY intelHistoryChanged)
+    Q_PROPERTY(QVariantList intelComparisons READ intelComparisons NOTIFY intelHistoryChanged)
+    Q_PROPERTY(QVariantMap intelSelected READ intelSelected NOTIFY intelSelectedChanged)
+    Q_PROPERTY(QVariantMap intelComparison READ intelComparison NOTIFY intelComparisonChanged)
+    Q_PROPERTY(QVariantMap intelPreview READ intelPreview NOTIFY intelPreviewChanged)
     Q_PROPERTY(QVariantMap devInfo READ devInfo NOTIFY devChanged)
     Q_PROPERTY(QString devWorkspace READ devWorkspace NOTIFY devChanged)
     Q_PROPERTY(QVariantList devTemplates READ devTemplates NOTIFY devTemplatesChanged)
@@ -998,6 +1017,25 @@ public:
     QVariantMap devSelectedBuildMatrix() const { return devSelectedBuildMatrix_; }
     QVariantMap devSelectedValidationMatrix() const { return devSelectedValidationMatrix_; }
     QVariantMap devMatrixComparison() const { return devMatrixComparison_; }
+    QString intelWorkspace() const { return intelWorkspace_; }
+    QVariantMap intelInfo() const { return intelInfo_; }
+    QVariantList intelAnalyses() const { return intelAnalyses_; }
+    QVariantList intelComparisons() const { return intelComparisons_; }
+    QVariantMap intelSelected() const { return intelSelected_; }
+    QVariantMap intelComparison() const { return intelComparison_; }
+    QVariantMap intelPreview() const { return intelPreview_; }
+    void setIntelWorkspace(const QString &dir);
+    Q_INVOKABLE void intelRefreshHistory();
+    Q_INVOKABLE void intelAnalyze(const QString &path);
+    Q_INVOKABLE void intelChooseFirmware();
+    Q_INVOKABLE void intelCancel();
+    Q_INVOKABLE void intelSelectAnalysis(const QString &keyOrSha);
+    Q_INVOKABLE void intelCompare(const QString &baseline, const QString &target);
+    Q_INVOKABLE void intelPreviewNode(int nodeIndex);
+    Q_INVOKABLE void intelExportReport(const QString &format, const QString &path, bool overwrite);
+    Q_INVOKABLE void intelExportSbom(const QString &format, const QString &path, bool overwrite);
+    Q_INVOKABLE QVariantList intelFilterFindings(const QString &severity, const QString &confidence,
+                                                 const QString &category, const QString &query) const;
     QVariantMap devInfo() const { return devInfo_; }
     QString devWorkspace() const { return devWorkspace_; }
     QVariantList devTemplates() const { return devTemplates_; }
@@ -1482,6 +1520,11 @@ signals:
     void researchGraphChanged();
     void researchGraphSelectionChanged();
     void researchDossierChanged();
+    void intelChanged();
+    void intelHistoryChanged();
+    void intelSelectedChanged();
+    void intelComparisonChanged();
+    void intelPreviewChanged();
     void devChanged();
     void devArchitectureChanged();
     void devMatrixChanged();

@@ -47,6 +47,7 @@ ApplicationWindow {
         { id: "strings", label: qsTr("Strings"), code: "ST" },
         { id: "security", label: qsTr("Security Review"), code: "SR" },
         { id: "securityinventory", label: qsTr("Security Inventory"), code: "SI" },
+        { id: "intelligence", label: qsTr("Firmware Intelligence"), code: "FI" },
         { id: "components", label: qsTr("Components & SBOM"), code: "CB" },
         { id: "research", label: qsTr("Research Corpus"), code: "RS" },
         { id: "binary", label: qsTr("Binary Research"), code: "BI" },
@@ -102,6 +103,7 @@ ApplicationWindow {
         case "strings": return "pages/StringsPage.qml"
         case "security": return "pages/SecurityPage.qml"
         case "securityinventory": return "pages/SecurityInventoryPage.qml"
+        case "intelligence": return "pages/IntelligencePage.qml"
         case "components": return "pages/ComponentsPage.qml"
         case "research": return "pages/ResearchPage.qml"
         case "binary": return "pages/BinaryPage.qml"

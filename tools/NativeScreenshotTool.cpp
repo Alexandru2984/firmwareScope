@@ -148,7 +148,7 @@ int main(int argc, char **argv)
                                   QStringLiteral("binary"), QStringLiteral("binary-functions"), QStringLiteral("binary-evolution"), QStringLiteral("binary-dependencies"),
                                   QStringLiteral("development"), QStringLiteral("development-source"), QStringLiteral("development-packages"),
                                   QStringLiteral("development-modules"), QStringLiteral("development-build"),
-                                  QStringLiteral("architecture"), QStringLiteral("matrix"), QStringLiteral("matrix-validation"), QStringLiteral("matrix-compare")};
+                                  QStringLiteral("architecture"), QStringLiteral("matrix"), QStringLiteral("matrix-validation"), QStringLiteral("matrix-compare"), QStringLiteral("intelligence")};
     if (viewArgs.isEmpty() || viewArgs.contains(QStringLiteral("all")))
         viewArgs = allViews;
     if (scale > 0.0 && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
@@ -331,6 +331,7 @@ int main(int argc, char **argv)
     QJsonArray captures;
     QStringList allWarnings;
     int failed = 0;
+    bool intelPopulated = false;
     for (const QString &viewport : viewportArgs) {
         const QStringList wh = viewport.toLower().split(QLatin1Char('x'));
         if (wh.size() != 2)
@@ -380,6 +381,8 @@ int main(int argc, char **argv)
                 page = QStringLiteral("development");
             else if (view == QStringLiteral("architecture"))
                 page = QStringLiteral("architecture");
+            else if (view == QStringLiteral("intelligence"))
+                page = QStringLiteral("intelligence");
             else if (view.startsWith(QStringLiteral("matrix")))
                 page = QStringLiteral("matrix");
             int desiredImage = 0;
@@ -406,6 +409,20 @@ int main(int argc, char **argv)
                 controller.setResearchBinaryTab(3);
             controller.setCurrentPage(page);
             pump(180);
+            if (view == QStringLiteral("intelligence")) {
+                if (!intelPopulated) {
+                    const QString intelWs = QDir(outputDir).filePath(QStringLiteral(".intel-screenshot-workspace"));
+                    controller.setIntelWorkspace(intelWs);
+                    controller.intelAnalyze(QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR "/embedded/fixture.sqfs"));
+                    waitFor([&]() {
+                        return controller.intelInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") &&
+                               !controller.intelSelected().isEmpty();
+                    },
+                            20000);
+                    intelPopulated = true;
+                }
+                pump(160);
+            }
             if (view == QStringLiteral("architecture")) {
                 controller.devRefreshArchitecture({});
                 waitFor([&]() { return controller.devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") && !controller.devArchitectureCapabilities().isEmpty(); }, 15000);

@@ -33,6 +33,8 @@
 #include "research/FunctionCompare.h"
 #include "research/SbomEvolution.h"
 #include "workspace/WorkspaceTools.h"
+#include "intelligence/IntelligenceTypes.h"
+#include "intelligence/SecurityAnalysis.h"
 
 #include <QCoreApplication>
 #include <QByteArray>
@@ -65,6 +67,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     try {
         const QByteArray bytes(reinterpret_cast<const char *>(data), static_cast<qsizetype>(size));
+        // 1.5.0 firmware intelligence pure parsers: untrusted path normalization, stable identifiers
+        // and explicit offline rule-pack JSON validation (no files are read, written or executed).
+        (void)fs::normalizeFirmwarePath(QString::fromUtf8(bytes.left(1024)));
+        (void)fs::stableIntelFindingId(QStringLiteral("FSI-FUZZ"), QString::fromUtf8(bytes.left(512)));
+        {
+            const fs::SecurityRulePack rulePack = fs::parseSecurityRulePackJson(bytes.left(16 * 1024));
+            (void)rulePack.ok;
+            (void)rulePack.error;
+        }
         // Laboratory parsers are pure bounded metadata readers; fuzz QMP lines, serial traces
         // (with hostile guest text) and variable-store/NVRAM records without writing or executing.
         (void)fs::parseLabQmpLine(bytes.left(2048), 0, QStringLiteral("2026-12-19T00:00:00Z"));
