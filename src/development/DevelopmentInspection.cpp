@@ -89,7 +89,7 @@ bool hasInternalStoreComponent(const QString &relative)
 {
     const QStringList parts = relative.split(QLatin1Char('/'), Qt::SkipEmptyParts);
     for (const QString &part : parts) {
-        if (part == QStringLiteral(".firmwareScope") || part == QStringLiteral(".fsv"))
+        if (part == QStringLiteral(".firmwareScope") || part == QStringLiteral(".fsv") || part == QStringLiteral(".v"))
             return true;
     }
     return false;

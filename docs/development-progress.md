@@ -1,3 +1,41 @@
+# Development Progress — FirmwareScope 1.4.0-dev
+
+Branch: `development/1.4.0` (created from verified `development/1.3.0` at `f4dfb36`; immutable
+`main`/`1.0.0-rc.3` at `11e605b`, `development/1.2.0` at `cf546be`, `development/1.3.0` preserved).
+Version/display: `1.4.0-dev`.
+
+## Implemented in the 1.4.0-dev working increment
+
+- Capability-driven architecture registry for X64/IA32/AArch64/RISC-V separating static format support,
+  artifact validation, compiler availability, build-backend support/readiness, emulator/firmware
+  availability, virtual platform readiness and recorded actual build/runtime verification.
+- Virtual platform registry with matching trusted firmware/missing-prerequisite reporting and isolation
+  metadata; x86-64 Q35/trusted system OVMF locally available, other architectures explicit unavailable.
+- EDK II readiness diagnostics and controlled upstream `registered_edk2_tree` backend integration with
+  fixed structured invocation/staging/manifest; real upstream build acceptance pending locally (no
+  verified EDK II tree/BaseTools/nasm/iasl); freestanding X64 backend preserved without silent substitution.
+- Build manifest v2 additive fields, architecture-qualified profiles, validation architecture/platform
+  preflight and short single-use QMP socket handling for deep workspaces.
+- Development schema v3 additive migration and persistent bounded build/validation matrices with
+  ready/unavailable/unsupported planning, concurrency 1–4, cancellation/failure isolation, labelled safe
+  cache provenance and cross-architecture static/validation comparison.
+- Metadata-only corpus/case integration for matrices; native Architecture Explorer/Toolchain Manager,
+  Build Matrix/Comparative Validation QML workspaces, Lab architecture summary and `architecture`
+  assistant scope; CLI `dev arch|platform|matrix|validation-matrix` commands.
+- Project-local disk-backed owned temporary workspace lifecycle (`tools/fs_scratch.py`) with markers,
+  PID+start-ticks+boot-ID active/stale classification, automatic cleanup/failure reporting, retention,
+  acceptance/repro/QEMU/GUI/endurance/fault tooling integration and 12 regression tests.
+- Romanian localization catalog extended to **8,909 complete messages, 0 unfinished** (machine-assisted;
+  native review pending).
+
+## External/owner gates still open
+
+Real upstream EDK II project build acceptance (local verified tree/BaseTools/nasm/iasl unavailable),
+local IA32/AArch64/RISC-V cross-compilers/emulators/trusted firmware, Ghidra Java 25, ASUS 303,
+differential tools, native Romanian linguistic review, physical desktop/accessibility/HiDPI acceptance,
+project license, production signing and public distribution. Evidence:
+`docs/multi-architecture-laboratory.md`, `docs/qualification-1.4.0-dev.md`, `docs/checkpoint.md`.
+
 # Development Progress — FirmwareScope 1.3.0-dev
 
 Branch: `development/1.3.0` (created from verified `development/1.2.0` at `cf546be`; immutable

@@ -216,6 +216,16 @@ Item {
                         color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("ARCHITECTURE-QUALIFIED VIRTUAL PLATFORMS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    Column {
+                        Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 2
+                        Repeater {
+                            model: app.devVirtualPlatforms || []
+                            Text { width: parent.width; text: (modelData.architecture || "") + " · " + (modelData.id || "") + " · " + (modelData.validationState || "") + ((modelData.missingPrerequisites || []).length > 0 ? " · missing: " + page.clip((modelData.missingPrerequisites || []).join("; "), 90) : ""); color: modelData.runnable ? app.theme.accent : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                        }
+                        Text { visible: (app.devVirtualPlatforms || []).length === 0; text: qsTr("Open Architecture Explorer to probe local emulator, trusted firmware and availability. Only architectures with verified platform prerequisites are runnable."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap; width: parent.width }
+                    }
+                    Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
                     Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("TRUSTED OVMF CATALOG"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     ListView {
                         Layout.fillWidth: true

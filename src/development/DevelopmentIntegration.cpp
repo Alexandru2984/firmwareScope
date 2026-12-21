@@ -2,6 +2,7 @@
 
 #include "development/DevelopmentBuild.h"
 #include "development/DevelopmentValidation.h"
+#include "development/DevelopmentMatrix.h"
 #include "lab/LabCommon.h"
 
 #include <QDateTime>
@@ -425,6 +426,73 @@ bool buildDevelopmentArtifactInspection(const QString &workspaceRoot, const Deve
     return true;
 }
 
+bool indexDevelopmentBuildMatrixInCorpus(CorpusIndex &corpus, DevelopmentStore &store, const QString &matrixId, QString *error)
+{
+    if (!corpus.isOpen() || !store.isOpen()) {
+        if (error)
+            *error = trDev("Research corpus and development store must be open for build matrix indexing.");
+        return false;
+    }
+    DevelopmentBuildMatrix matrix;
+    if (!loadDevelopmentBuildMatrix(store, matrixId, matrix, error))
+        return false;
+    const QJsonObject mo = developmentBuildMatrixToJson(matrix);
+    const QByteArray bytes = QJsonDocument(mo).toJson(QJsonDocument::Compact);
+    CorpusLabRecord rec;
+    rec.id = QStringLiteral("dev:bmat:") + labSafeName(matrix.id, 64);
+    rec.kind = QStringLiteral("development_build_matrix");
+    rec.title = trDev("Development build matrix %1 (%2 items)").arg(matrix.name.left(100), QString::number(matrix.items.size()));
+    rec.sha256 = labSha256Bytes(bytes);
+    rec.artifactKind = QStringLiteral("development_build_matrix");
+    rec.schema = matrix.schema;
+    rec.createdAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+    rec.metadata = QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.dev.build-matrix-corpus.v1")},
+                               {QStringLiteral("matrixId"), matrix.id},
+                               {QStringLiteral("name"), matrix.name.left(200)},
+                               {QStringLiteral("projectId"), matrix.projectId},
+                               {QStringLiteral("state"), matrix.state},
+                               {QStringLiteral("summary"), matrix.summary},
+                               {QStringLiteral("itemCount"), static_cast<int>(matrix.items.size())},
+                               {QStringLiteral("items"), [&]() { QJsonArray arr; for (const auto &i : matrix.items) if (arr.size() < 64) arr.append(developmentBuildMatrixItemToJson(i)); return arr; }()},
+                               {QStringLiteral("matrixSha256"), rec.sha256},
+                               {QStringLiteral("limitation"), trDev("Metadata-only build matrix records reference original artifacts by hash; no source trees, artifact bytes or external toolchain installations are copied into the corpus.")}};
+    return addLab(corpus, rec, error);
+}
+
+bool indexDevelopmentValidationMatrixInCorpus(CorpusIndex &corpus, DevelopmentStore &store, const QString &matrixId, QString *error)
+{
+    if (!corpus.isOpen() || !store.isOpen()) {
+        if (error)
+            *error = trDev("Research corpus and development store must be open for validation matrix indexing.");
+        return false;
+    }
+    DevelopmentValidationMatrix matrix;
+    if (!loadDevelopmentValidationMatrix(store, matrixId, matrix, error))
+        return false;
+    const QJsonObject mo = developmentValidationMatrixToJson(matrix);
+    const QByteArray bytes = QJsonDocument(mo).toJson(QJsonDocument::Compact);
+    CorpusLabRecord rec;
+    rec.id = QStringLiteral("dev:vmat:") + labSafeName(matrix.id, 64);
+    rec.kind = QStringLiteral("development_validation_matrix");
+    rec.title = trDev("Development validation matrix %1 (%2 items)").arg(matrix.name.left(100), QString::number(matrix.items.size()));
+    rec.sha256 = labSha256Bytes(bytes);
+    rec.artifactKind = QStringLiteral("development_validation_matrix");
+    rec.schema = matrix.schema;
+    rec.createdAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+    rec.metadata = QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.dev.validation-matrix-corpus.v1")},
+                               {QStringLiteral("matrixId"), matrix.id},
+                               {QStringLiteral("name"), matrix.name.left(200)},
+                               {QStringLiteral("projectId"), matrix.projectId},
+                               {QStringLiteral("buildMatrixId"), matrix.buildMatrixId},
+                               {QStringLiteral("state"), matrix.state},
+                               {QStringLiteral("summary"), matrix.summary},
+                               {QStringLiteral("itemCount"), static_cast<int>(matrix.items.size())},
+                               {QStringLiteral("items"), [&]() { QJsonArray arr; for (const auto &i : matrix.items) if (arr.size() < 64) arr.append(developmentValidationMatrixItemToJson(i)); return arr; }()},
+                               {QStringLiteral("matrixSha256"), rec.sha256},
+                               {QStringLiteral("limitation"), trDev("Metadata-only validation matrix records reference bounded virtual observations by validation id; raw serial logs and firmware/artifact bytes are not copied into the corpus.")}};
+    return addLab(corpus, rec, error);
+}
+
 QJsonObject buildDevelopmentWorkspaceReport(DevelopmentStore &store, const DevelopmentProjectManifest &manifest,
                                             const DevelopmentSourceInspection &inspection, QString *error)
 {
@@ -504,8 +572,15 @@ QJsonObject buildDevelopmentWorkspaceReport(DevelopmentStore &store, const Devel
     report.insert(QStringLiteral("project"), developmentProjectManifestToJson(manifest));
     report.insert(QStringLiteral("workspaceTrust"), developmentTrustClassDescription(inspection.trustClass));
     report.insert(QStringLiteral("sourceInspection"), sourceInfo);
+    QJsonArray bmArr, vmArr;
+    for (const DevelopmentBuildMatrixRecord &bm : store.listBuildMatrices(32))
+        bmArr.append(parseJson(bm.matrixJson));
+    for (const DevelopmentValidationMatrixRecord &vm : store.listValidationMatrices(32))
+        vmArr.append(parseJson(vm.matrixJson));
     report.insert(QStringLiteral("store"), QJsonObject{{QStringLiteral("schemaVersion"), store.schemaVersion()},
                                                        {QStringLiteral("buildProfiles"), profileArr},
+                                                       {QStringLiteral("buildMatrices"), bmArr},
+                                                       {QStringLiteral("validationMatrices"), vmArr},
                                                        {QStringLiteral("toolchains"), toolArr},
                                                        {QStringLiteral("builds"), buildArr},
                                                        {QStringLiteral("validations"), valArr},

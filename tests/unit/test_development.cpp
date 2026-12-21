@@ -2,7 +2,9 @@
 
 #include "core/Cancellation.h"
 #include "development/DevelopmentBuild.h"
+#include "development/DevelopmentCapabilities.h"
 #include "development/DevelopmentInspection.h"
+#include "development/DevelopmentMatrix.h"
 #include "development/DevelopmentIntegration.h"
 #include "development/DevelopmentStore.h"
 #include "development/DevelopmentTemplates.h"
@@ -418,7 +420,7 @@ TEST_CASE("development store schema migrations preserve rows, roll back failures
     {
         DevelopmentStore store;
         REQUIRE(store.createNew(newPath, &err));
-        REQUIRE(store.schemaVersion() == 2);
+        REQUIRE(store.schemaVersion() == 3);
         DevelopmentWorkspaceRecord ws;
         ws.id = QStringLiteral("ws1");
         ws.projectName = QStringLiteral("WS One");
@@ -556,6 +558,7 @@ TEST_CASE("source editor file APIs enforce UTF-8, atomic saves, external-change 
     REQUIRE_FALSE(writeDevelopmentSourceFile(ws, QStringLiteral("../outside.txt"), QByteArrayLiteral("bad"), DevelopmentFileWriteOptions{true, {}, false}).ok);
     REQUIRE_FALSE(writeDevelopmentSourceFile(ws, QStringLiteral(".firmwareScope/evil.txt"), QByteArrayLiteral("bad"), DevelopmentFileWriteOptions{true, {}, false}).ok);
     REQUIRE_FALSE(writeDevelopmentSourceFile(ws, QStringLiteral(".fsv/bridges/evil.efi"), QByteArrayLiteral("bad"), DevelopmentFileWriteOptions{true, {}, false}).ok);
+    REQUIRE_FALSE(writeDevelopmentSourceFile(ws, QStringLiteral(".v/experiments/evil.efi"), QByteArrayLiteral("bad"), DevelopmentFileWriteOptions{true, {}, false}).ok);
     REQUIRE_FALSE(writeDevelopmentSourceFile(ws, sourcePath, QByteArray::fromHex("fffe"), DevelopmentFileWriteOptions{false, {}, false}).ok);
     const QString linkRel = QStringLiteral("Application/MinimalConsole/link.c");
     REQUIRE(QFile::link(ws + QLatin1Char('/') + sourcePath, ws + QLatin1Char('/') + linkRel));
@@ -1050,4 +1053,282 @@ TEST_CASE("development records integrate with metadata-only corpus and persisten
     storeForIndex.close();
     store.close();
     corpus.close();
+}
+
+TEST_CASE("architecture registry separates static capability, toolchains, platforms and recorded verification", "[development][architecture][capabilities]")
+{
+    const DevelopmentArchitectureCatalog catalog = inspectDevelopmentArchitectures({}, CancellationToken{});
+    REQUIRE(catalog.ok);
+    REQUIRE(catalog.architectures.size() == 4);
+    REQUIRE(catalog.platforms.size() == 4);
+    QSet<QString> ids;
+    for (const DevelopmentArchitectureCapability &a : catalog.architectures) {
+        ids.insert(a.architecture);
+        REQUIRE(a.artifactValidationSupported);
+        REQUIRE(!a.executableFormats.isEmpty());
+        REQUIRE(!a.staticAnalysisSupport.isEmpty());
+        REQUIRE(a.recordedCompletedBuilds == 0);
+        REQUIRE(a.recordedPassedValidations == 0);
+        REQUIRE_FALSE(a.actualBuildVerified);
+        REQUIRE_FALSE(a.actualRuntimeVerified);
+        const QJsonObject j = a.toJson();
+        REQUIRE(j.value(QStringLiteral("schema")).toString() == QStringLiteral("firmwarescope.dev.architecture-capability.v1"));
+        REQUIRE(j.contains(QStringLiteral("compilerAvailable")));
+        REQUIRE(j.contains(QStringLiteral("buildBackendStates")));
+        REQUIRE(j.contains(QStringLiteral("emulatorAvailable")));
+        REQUIRE(j.contains(QStringLiteral("platformState")));
+    }
+    REQUIRE(ids == QSet<QString>({QStringLiteral("X64"), QStringLiteral("IA32"), QStringLiteral("AARCH64"), QStringLiteral("RISCV64")}));
+    // Backend/architecture compatibility is explicit and never inferred from a generic executable inspector.
+    REQUIRE(developmentBackendSupportsArchitecture(QStringLiteral("trusted_local_freestanding_uefi"), QStringLiteral("X64")));
+    QString comboErr;
+    REQUIRE_FALSE(developmentBackendSupportsArchitecture(QStringLiteral("trusted_local_freestanding_uefi"), QStringLiteral("AARCH64"), &comboErr));
+    REQUIRE(comboErr.contains(QStringLiteral("X64"), Qt::CaseInsensitive));
+    REQUIRE(developmentBackendSupportsArchitecture(QStringLiteral("registered_edk2_tree"), QStringLiteral("AARCH64")));
+    REQUIRE(developmentBackendSupportsArchitecture(QStringLiteral("registered_edk2_tree"), QStringLiteral("RISCV64")));
+    REQUIRE_FALSE(developmentBackendSupportsArchitecture(QStringLiteral("registered_edk2_tree"), QStringLiteral("MIPS")));
+    for (const DevelopmentVirtualPlatformCapability &p : catalog.platforms) {
+        const QJsonObject j = p.toJson();
+        REQUIRE(j.value(QStringLiteral("schema")).toString() == QStringLiteral("firmwarescope.dev.virtual-platform.v1"));
+        REQUIRE(j.contains(QStringLiteral("isolationCapabilities")));
+        REQUIRE(j.contains(QStringLiteral("missingPrerequisites")));
+        if (p.runnable) {
+            REQUIRE(p.emulatorAvailable);
+            REQUIRE(p.trustedFirmwareAvailable);
+            REQUIRE(!p.firmwareCodeSha256.isEmpty());
+            REQUIRE(!p.firmwareVarsSha256.isEmpty());
+        } else {
+            REQUIRE(!p.missingPrerequisites.isEmpty());
+        }
+    }
+    const DevelopmentEdk2Readiness missing = inspectDevelopmentEdk2Readiness(QString(), CancellationToken{});
+    REQUIRE_FALSE(missing.sourceFound);
+    REQUIRE(missing.state == QStringLiteral("source_unavailable"));
+    REQUIRE_FALSE(missing.verifiedBuild);
+    REQUIRE(!missing.missingPrerequisites.isEmpty());
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const DevelopmentEdk2Readiness emptyDir = inspectDevelopmentEdk2Readiness(temp.path(), CancellationToken{});
+    REQUIRE(emptyDir.sourceFound);
+    REQUIRE_FALSE(emptyDir.sourceValid);
+    REQUIRE(emptyDir.state == QStringLiteral("invalid_source"));
+    REQUIRE_FALSE(emptyDir.verifiedBuild);
+
+    // Architecture-qualified build/validation profiles: structurally valid upstream profile remains
+    // honest unavailable through build preflight when no verified EDK II installation exists.
+    const LocalToolchainReady local = inspectLocalTools();
+    if (local.inspection.tools.isEmpty()) {
+        WARN("No local development tools discovered; optional upstream backend preflight test skipped.");
+        return;
+    }
+    DevelopmentStore store;
+    DevelopmentWorkspaceContext ctx;
+    QString ws, err;
+    REQUIRE(createProjectWorkspace(store, temp.path(), QStringLiteral("archproj"), QStringLiteral("minimal_console"), ws, ctx, &err));
+    DevelopmentToolchainRegisterOptions topts;
+    topts.id = QStringLiteral("local");
+    topts.name = QStringLiteral("Local capability toolchain");
+    REQUIRE(registerDevelopmentToolchain(store, topts, nullptr, &err, CancellationToken{}));
+    DevelopmentBuildProfile freeA64;
+    freeA64.id = QStringLiteral("free-a64");
+    freeA64.name = QStringLiteral("Unsupported freestanding AArch64");
+    freeA64.projectId = QStringLiteral("archproj");
+    freeA64.toolchainId = QStringLiteral("local");
+    freeA64.architecture = QStringLiteral("AARCH64");
+    freeA64.backend = QStringLiteral("trusted_local_freestanding_uefi");
+    REQUIRE_FALSE(validateDevelopmentBuildProfile(freeA64, &err));
+    DevelopmentBuildProfile upA64;
+    upA64.id = QStringLiteral("upstream-a64");
+    upA64.name = QStringLiteral("Upstream AArch64 structured profile");
+    upA64.projectId = QStringLiteral("archproj");
+    upA64.toolchainId = QStringLiteral("local");
+    upA64.architecture = QStringLiteral("AARCH64");
+    upA64.backend = QStringLiteral("registered_edk2_tree");
+    REQUIRE(saveDevelopmentBuildProfile(store, upA64, false, &err));
+    store.close();
+    REQUIRE(authorizeDevelopmentWorkspaceBuild(ws, true, QStringLiteral("Owner authorizes benign architecture capability integration build"), &err));
+    const DevelopmentBuildResult upstream = runDevelopmentBuild(ws, QStringLiteral("upstream-a64"), CancellationToken{});
+    REQUIRE_FALSE(upstream.ok);
+    REQUIRE(upstream.state == QStringLiteral("failed"));
+    REQUIRE(std::any_of(upstream.diagnostics.cbegin(), upstream.diagnostics.cend(), [](const DescriptorDiagnostic &d) {
+        return d.code == QStringLiteral("preflight_edk2_unavailable") && d.category == QStringLiteral("preflight");
+    }));
+    REQUIRE(upstream.artifacts.isEmpty());
+    REQUIRE(upstream.manifest.value(QStringLiteral("architecture")).toString() == QStringLiteral("AARCH64"));
+    REQUIRE(upstream.manifest.value(QStringLiteral("backend")).toString() == QStringLiteral("registered_edk2_tree"));
+    REQUIRE(upstream.manifest.value(QStringLiteral("edk2Readiness")).toObject().value(QStringLiteral("verifiedBuild")).toBool(true) == false);
+
+    // Validation profile may be configured for other architectures, but real execution preflight
+    // refuses the missing platform before any QEMU process can start.
+    DevelopmentValidationProfile a64Val;
+    a64Val.id = QStringLiteral("a64-console");
+    a64Val.name = QStringLiteral("AArch64 console validation profile");
+    a64Val.projectId = QStringLiteral("archproj");
+    a64Val.architecture = QStringLiteral("AARCH64");
+    a64Val.platformId = QStringLiteral("aarch64_virt_qemu_efi");
+    a64Val.expectedMarkers = {QStringLiteral("FSDEV:DONE:0")};
+    a64Val.completionMarker = QStringLiteral("FSDEV:DONE:0");
+    REQUIRE(validateDevelopmentValidationProfile(a64Val, &err));
+    REQUIRE(store.open(developmentStorePath(ws), &err));
+    REQUIRE(saveDevelopmentValidationProfile(store, a64Val, false, &err));
+    DevelopmentBuildProfile x64;
+    x64.id = QStringLiteral("debug-x64");
+    x64.name = QStringLiteral("X64 debug profile");
+    x64.projectId = QStringLiteral("archproj");
+    x64.toolchainId = QStringLiteral("local");
+    x64.architecture = QStringLiteral("X64");
+    x64.backend = QStringLiteral("trusted_local_freestanding_uefi");
+    REQUIRE(saveDevelopmentBuildProfile(store, x64, false, &err));
+    store.close();
+
+    // Build matrix planning classifies upstream-unavailable and unsupported requests honestly.
+    const QVector<QJsonObject> reqs = {
+        QJsonObject{{QStringLiteral("id"), QStringLiteral("x64-debug")}, {QStringLiteral("architecture"), QStringLiteral("X64")}, {QStringLiteral("backend"), QStringLiteral("trusted_local_freestanding_uefi")}, {QStringLiteral("profileId"), QStringLiteral("debug-x64")}},
+        QJsonObject{{QStringLiteral("id"), QStringLiteral("a64-upstream")}, {QStringLiteral("architecture"), QStringLiteral("AARCH64")}, {QStringLiteral("backend"), QStringLiteral("registered_edk2_tree")}, {QStringLiteral("profileId"), QStringLiteral("upstream-a64")}},
+        QJsonObject{{QStringLiteral("id"), QStringLiteral("unsupported-mismatch")}, {QStringLiteral("architecture"), QStringLiteral("AARCH64")}, {QStringLiteral("backend"), QStringLiteral("trusted_local_freestanding_uefi")}, {QStringLiteral("profileId"), QStringLiteral("debug-x64")}}};
+    const DevelopmentBuildMatrix planned = planDevelopmentBuildMatrix(ws, QStringLiteral("Capability plan"), reqs, QStringLiteral("v1"), 2, true, CancellationToken{}, &err);
+    REQUIRE(planned.id.startsWith(QStringLiteral("bmat-")));
+    REQUIRE(planned.items.size() == 3);
+    REQUIRE(planned.items.at(1).state == QStringLiteral("unavailable"));
+    REQUIRE(planned.items.at(2).state == QStringLiteral("unsupported"));
+    REQUIRE(planned.items.at(0).state == (inspectLocalTools().ready ? QStringLiteral("ready") : QStringLiteral("unavailable")));
+    REQUIRE(planned.summary.value(QStringLiteral("completed")).toInt() == 0);
+
+    if (local.ready) {
+        const DevelopmentBuildMatrix run1 = runDevelopmentBuildMatrix(ws, planned.id, true, 2, CancellationToken{}, {}, &err);
+        REQUIRE(run1.items.at(0).state == QStringLiteral("completed"));
+        REQUIRE_FALSE(run1.items.at(0).cacheHit);
+        REQUIRE(run1.items.at(1).state == QStringLiteral("unavailable"));
+        REQUIRE(run1.items.at(2).state == QStringLiteral("unsupported"));
+        REQUIRE(run1.state == QStringLiteral("completed_with_unavailable"));
+        REQUIRE(run1.items.at(0).buildId.size() > 0);
+        REQUIRE(run1.items.at(0).artifactSha256.size() == 64);
+        const DevelopmentBuildMatrix run2 = runDevelopmentBuildMatrix(ws, planned.id, true, 2, CancellationToken{}, {}, &err);
+        INFO(err.toStdString());
+        REQUIRE(run2.items.at(0).state == QStringLiteral("completed"));
+        REQUIRE(run2.items.at(0).cacheHit);
+        REQUIRE(run2.items.at(0).cacheSourceBuildId == run1.items.at(0).buildId);
+        REQUIRE(run2.items.at(0).artifactSha256 == run1.items.at(0).artifactSha256);
+        REQUIRE(run2.summary.value(QStringLiteral("cacheHits")).toInt() == 1);
+        REQUIRE(run2.summary.value(QStringLiteral("newExecutions")).toInt() == 0);
+        DevelopmentStore verify;
+        REQUIRE(verify.open(developmentStorePath(ws), &err));
+        DevelopmentBuildMatrix loaded;
+        REQUIRE(loadDevelopmentBuildMatrix(verify, planned.id, loaded, &err));
+        REQUIRE(loaded.items.at(0).cacheHit);
+        const QJsonObject bcmp = compareDevelopmentBuildMatrix(verify, loaded, &err);
+        REQUIRE(bcmp.value(QStringLiteral("ok")).toBool());
+        REQUIRE(bcmp.value(QStringLiteral("completedItems")).toInt() == 1);
+        REQUIRE(bcmp.value(QStringLiteral("rows")).toArray().size() == 3);
+        REQUIRE(bcmp.value(QStringLiteral("conclusion")).toString().contains(QStringLiteral("no semantic equivalence"), Qt::CaseInsensitive));
+        // Validation matrix: X64 build with compatible platform is ready; mismatched AArch64 profile
+        // for an X64 build is unsupported and never marked validated.
+        DevelopmentValidationProfile x64Val;
+        x64Val.id = QStringLiteral("x64-console");
+        x64Val.name = QStringLiteral("X64 console validation");
+        x64Val.projectId = QStringLiteral("archproj");
+        x64Val.architecture = QStringLiteral("X64");
+        x64Val.platformId = QStringLiteral("x86_64_q35_ovmf");
+        x64Val.expectedMarkers = {QStringLiteral("FSDEV:DONE:0")};
+        x64Val.completionMarker = QStringLiteral("FSDEV:DONE:0");
+        REQUIRE(saveDevelopmentValidationProfile(verify, x64Val, false, &err));
+        const QString buildId = run1.items.at(0).buildId;
+        const QVector<QJsonObject> vreqs = {
+            QJsonObject{{QStringLiteral("id"), QStringLiteral("v-x64")}, {QStringLiteral("buildId"), buildId}, {QStringLiteral("platformId"), QStringLiteral("x86_64_q35_ovmf")}, {QStringLiteral("validationProfileId"), QStringLiteral("x64-console")}},
+            QJsonObject{{QStringLiteral("id"), QStringLiteral("v-a64")}, {QStringLiteral("buildId"), buildId}, {QStringLiteral("platformId"), QStringLiteral("aarch64_virt_qemu_efi")}, {QStringLiteral("validationProfileId"), QStringLiteral("a64-console")}}};
+        const DevelopmentValidationMatrix vplan = planDevelopmentValidationMatrix(ws, QStringLiteral("Capability validation plan"), vreqs, planned.id, 2, CancellationToken{}, &err);
+        REQUIRE(vplan.items.size() == 2);
+        REQUIRE(vplan.items.at(1).state == QStringLiteral("unsupported"));
+        const bool platformReady = vplan.items.at(0).state == QStringLiteral("ready");
+        REQUIRE(vplan.summary.value(QStringLiteral("passed")).toInt() == 0);
+        const DevelopmentValidationMatrix vrun = runDevelopmentValidationMatrix(ws, vplan.id, 2, CancellationToken{}, {}, &err);
+        if (platformReady) {
+            REQUIRE(vrun.items.at(0).state == QStringLiteral("completed"));
+            REQUIRE(vrun.items.at(0).validationState == QStringLiteral("passed"));
+            REQUIRE(vrun.items.at(0).validationId.size() > 0);
+        }
+        REQUIRE(vrun.items.at(1).state == QStringLiteral("unsupported"));
+        REQUIRE(vrun.items.at(1).validationState.isEmpty());
+        const QJsonObject vcmp = compareDevelopmentValidationMatrix(verify, vrun, &err);
+        REQUIRE(vcmp.value(QStringLiteral("ok")).toBool());
+        REQUIRE(vcmp.value(QStringLiteral("rows")).toArray().size() == 2);
+        // Pre-cancelled matrix execution classifies ready items cancelled and never runs them.
+        const DevelopmentBuildMatrix cancelPlan = planDevelopmentBuildMatrix(ws, QStringLiteral("Cancelled matrix"), {reqs.at(0)}, QStringLiteral("v1"), 2, false, CancellationToken{}, &err);
+        CancellationToken cancelledToken;
+        cancelledToken.cancel();
+        const DevelopmentBuildMatrix cancelledRun = runDevelopmentBuildMatrix(ws, cancelPlan.id, false, 2, cancelledToken, {}, &err);
+        REQUIRE(cancelledRun.state == QStringLiteral("cancelled"));
+        REQUIRE(cancelledRun.items.at(0).state == QStringLiteral("cancelled"));
+        REQUIRE(cancelledRun.items.at(0).buildId.isEmpty());
+        REQUIRE(cancelledRun.summary.value(QStringLiteral("completed")).toInt() == 0);
+        verify.close();
+    } else {
+        WARN("Local trusted freestanding compiler absent; matrix execution/cache/validation integration skipped in reduced environment.");
+        DevelopmentStore verify;
+        REQUIRE(verify.open(developmentStorePath(ws), &err));
+        DevelopmentValidationMatrix vplan = planDevelopmentValidationMatrix(ws, QStringLiteral("No-build validation plan"),
+                                                                            {QJsonObject{{QStringLiteral("id"), QStringLiteral("v-missing")}, {QStringLiteral("buildId"), QStringLiteral("missing-build")}, {QStringLiteral("platformId"), QStringLiteral("x86_64_q35_ovmf")}, {QStringLiteral("validationProfileId"), QStringLiteral("a64-console")}}},
+                                                                            {}, 1, CancellationToken{}, &err);
+        REQUIRE(vplan.items.size() == 1);
+        REQUIRE(vplan.items.at(0).state == QStringLiteral("unavailable"));
+        REQUIRE(vplan.summary.value(QStringLiteral("passed")).toInt() == 0);
+        verify.close();
+    }
+}
+
+TEST_CASE("development store schema v3 migrates v2 matrices additively and rolls back failures", "[development][store][migration][matrix]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const QString path = temp.filePath(QStringLiteral("v2-matrix.sqlite"));
+    QString err;
+    {
+        DevelopmentStore seed;
+        REQUIRE(seed.createNew(path, &err));
+        DevelopmentWorkspaceRecord ws;
+        ws.id = QStringLiteral("ws-matrix");
+        ws.projectName = QStringLiteral("Matrix Project");
+        ws.sourceRoot = temp.path();
+        ws.architecture = QStringLiteral("X64");
+        ws.manifestJson = QStringLiteral("{}");
+        REQUIRE(seed.upsertWorkspace(ws, &err));
+        seed.close();
+    }
+    const QString seedConn = QStringLiteral("fsdev_v2_seed_") + QUuid::createUuid().toString(QUuid::Id128);
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), seedConn);
+        db.setDatabaseName(path);
+        REQUIRE(db.open());
+        QSqlQuery q(db);
+        REQUIRE(q.exec(QStringLiteral("DROP TABLE development_build_matrices")));
+        REQUIRE(q.exec(QStringLiteral("DROP TABLE development_validation_matrices")));
+        REQUIRE(q.exec(QStringLiteral("PRAGMA user_version = 2")));
+        db.close();
+    }
+    QSqlDatabase::removeDatabase(seedConn);
+    {
+        DevelopmentStore migrated;
+        REQUIRE(migrated.open(path, &err));
+        REQUIRE(migrated.schemaVersion() == 3);
+        DevelopmentWorkspaceRecord ws;
+        REQUIRE(migrated.workspace(QStringLiteral("ws-matrix"), ws, &err));
+        REQUIRE(ws.projectName == QStringLiteral("Matrix Project"));
+        DevelopmentBuildMatrixRecord rec;
+        rec.id = QStringLiteral("bmat-legacy");
+        rec.projectId = QStringLiteral("ws-matrix");
+        rec.name = QStringLiteral("Migrated matrix");
+        rec.state = QStringLiteral("planned");
+        rec.matrixJson = QStringLiteral("{}");
+        REQUIRE(migrated.upsertBuildMatrix(rec, &err));
+        REQUIRE(migrated.listBuildMatrices(10, &err).size() == 1);
+        DevelopmentValidationMatrixRecord vrec;
+        vrec.id = QStringLiteral("vmat-legacy");
+        vrec.projectId = QStringLiteral("ws-matrix");
+        vrec.name = QStringLiteral("Migrated validation matrix");
+        vrec.state = QStringLiteral("planned");
+        vrec.matrixJson = QStringLiteral("{}");
+        REQUIRE(migrated.upsertValidationMatrix(vrec, &err));
+        REQUIRE(migrated.listValidationMatrices(10, &err).size() == 1);
+        migrated.close();
+    }
 }

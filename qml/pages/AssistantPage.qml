@@ -28,7 +28,8 @@ Item {
         { scope: "binary", label: qsTr("Binary research evidence") },
         { scope: "laboratory", label: qsTr("Laboratory observations") },
         { scope: "investigation", label: qsTr("Investigation case evidence") },
-        { scope: "development", label: qsTr("Development Studio evidence") }
+        { scope: "development", label: qsTr("Development Studio evidence") },
+        { scope: "architecture", label: qsTr("Architecture & build matrix evidence") }
     ]
 
     PageHeader {

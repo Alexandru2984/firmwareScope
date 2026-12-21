@@ -50,7 +50,7 @@ behavior from virtual observations.
 | `src/development/DevelopmentToolchain.{h,cpp}` | Explicit local directory or PATH discovery, required tool probing, optional local EDK II tree inspection (git state/BaseTools/wrapper/packages), explicit registration, hash/version/tree revalidation, tamper detection, backend readiness |
 | `src/development/DevelopmentWorkspace.{h,cpp}` | Store initialization/opening, workspace synchronization, source revision capture, explicit authorization workflow, trust enforcement |
 | `src/development/DevelopmentBuild.{h,cpp}` | Structured profile validation (unknown fields/arbitrary commands/injected compile commands rejected), staged freestanding PE/COFF build using allowlisted `x86_64-w64-mingw32-gcc`/`ld` through `runChildProcess` without a shell, progress/cancel/timeout/preflight diagnostics, compiler/linker diagnostic parsing with locations, deterministic relative paths and `--no-insert-timestamp`, PE inspection, exact source-to-artifact manifest/map evidence, build history and comparison |
-| `src/development/DevelopmentValidation.{h,cpp}` | Structured validation profile save/load/preferences (unknown fields rejected), trusted system OVMF/QEMU preflight, exact-hash bridge artifact/manifest in a short `.fsv` workspace, real isolated `runLabExperiment`, marker/image/text/completion assertions, `sourceChangedSinceBuild`, history, tamper refusal, validation comparison |
+| `src/development/DevelopmentValidation.{h,cpp}` | Structured validation profile save/load/preferences (unknown fields rejected), trusted system OVMF/QEMU preflight, exact-hash bridge artifact/manifest in a short `.v` workspace, real isolated `runLabExperiment`, marker/image/text/completion assertions, `sourceChangedSinceBuild`, history, tamper refusal, validation comparison |
 | `src/development/DevelopmentIntegration.{h,cpp}` | Metadata-only corpus indexing (`development_project`, `development_source_revision`, `development_build`, `development_artifact`, `development_source_to_artifact`, `development_validation`, `development_comparison`), stored build/validation comparisons, static artifact inspection report, workspace JSON/Markdown report |
 | `src/ai/DevelopmentAssistantContext.{h,cpp}` | Pure bounded metadata-only Development Studio evidence sections for the optional local assistant, including untrusted source-buffer boundaries, parsed-descriptor limits, build/inspection provenance, validation limits and abstention when no workspace is loaded |
 | `src/cli/DevelopmentCli.{h,cpp}` | `firmwareScope dev ...` headless CLI with JSON output and documented exit codes |
@@ -73,10 +73,10 @@ Application/<Module>/<Module>.inf
 Application/<Module>/<Module>.c
 .firmwareScope/development.sqlite        # opened/initialized by workspace open
 .firmwareScope/builds/<buildId>/...      # staged logs, artifacts, linker map, manifest
-.fsv/...                                 # internal validation bridge + isolated experiment workspace
+.v/...                                 # internal validation bridge + isolated experiment workspace
 ```
 
-Source inspection ignores `.firmwareScope`, `.fsv`, `.git`, build/cache/vendor hidden
+Source inspection ignores `.firmwareScope`, `.v`, `.git`, build/cache/vendor hidden
 directories and symlinks. Editor writes refuse paths inside internal stores, traversal,
 absolute paths, symlink components, non-UTF-8 content, binary NULs, files over 2 MiB, read-only
 files and stale writes when the on-disk file changed externally. Saves are atomic with
@@ -179,7 +179,7 @@ Validation requires a completed registered development build, a verified owner-a
 workspace, trusted system OVMF code/vars and QEMU with QMP/TCG/sandbox capabilities. It copies
 the exact registered artifact bytes into an internal bridge artifact/manifest verified against
 the recorded hash (never modifying the original artifact), then runs the existing isolated
-laboratory experiment in a short internal `.fsv` workspace to avoid Unix socket path limits.
+laboratory experiment in a short internal `.v` workspace to avoid Unix socket path limits.
 No guest network, host filesystem sharing, USB/physical passthrough, host EFI variables or raw
 devices are used. Results record assertions (serial markers, serial contains, completion marker,
 application-start, image/PE metadata), observed markers, runtime/OVMF/QEMU metadata, missing

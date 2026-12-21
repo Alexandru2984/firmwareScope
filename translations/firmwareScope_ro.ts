@@ -509,6 +509,10 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Development Studio evidence</source>
             <translation>Dovezi Development Studio</translation>
         </message>
+        <message>
+            <source>Architecture &amp; build matrix evidence</source>
+            <translation>Dovezi de arhitectură și matrice de build</translation>
+        </message>
     </context>
     <context>
         <name>Cli</name>
@@ -3048,6 +3052,14 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
         <message>
             <source>Development Studio</source>
             <translation>Development Studio</translation>
+        </message>
+        <message>
+            <source>Architecture Explorer</source>
+            <translation>Explorator de arhitecturi</translation>
+        </message>
+        <message>
+            <source>Build &amp; Validation Matrix</source>
+            <translation>Matrice de build și validare</translation>
         </message>
     </context>
     <context>
@@ -23354,6 +23366,14 @@ Prezență dispozitiv KVM: %6</translation>
             <translation>Matrice de regresie (doar observații virtuale): referință #%1 · comparate %2 · fără diferență %3 · nedeterminist %4 · diferență semantică %5 · diferență de configurație %6 · candidați de regresie observați %7 · eșuate %8.
 %9</translation>
         </message>
+        <message>
+            <source>ARCHITECTURE-QUALIFIED VIRTUAL PLATFORMS</source>
+            <translation>PLATFORME VIRTUALE CALIFICATE PE ARHITECTURĂ</translation>
+        </message>
+        <message>
+            <source>Open Architecture Explorer to probe local emulator, trusted firmware and availability. Only architectures with verified platform prerequisites are runnable.</source>
+            <translation>Open Explorator de arhitecturi la probe local emulator, de încredere firmware și availability. Only architectures cu verified platformă prerequisites sunt runnable.</translation>
+        </message>
     </context>
     <context>
         <name>Laboratory</name>
@@ -34201,6 +34221,258 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>registered_edk2_tree backend is not enabled for original template project builds.</source>
             <translation>Backendul registered_edk2_tree nu este activat pentru buildurile de proiecte din șabloane originale.</translation>
         </message>
+        <message>
+            <source>--concurrency must be an integer between 1 and 4.</source>
+            <translation>--concurrency trebuie să fi an integer between 1 și 4.</translation>
+        </message>
+        <message>
+            <source>Build artifact architecture '%1' does not match validation profile architecture '%2'; incompatible combinations are rejected before virtual execution.</source>
+            <translation>Artefact de build arhitectură '%1' does nu match validare profil arhitectură '%2'; incompatible combinations sunt rejected before virtual execution.</translation>
+        </message>
+        <message>
+            <source>Build matrix not found.</source>
+            <translation>Matricea de build nu a fost găsită.</translation>
+        </message>
+        <message>
+            <source>Build matrix record fields are invalid or exceed bounds.</source>
+            <translation>Câmpurile înregistrării matricei de build sunt invalid sau exceed bounds.</translation>
+        </message>
+        <message>
+            <source>Cannot create bounded short QMP socket directory.</source>
+            <translation>Cannot create bounded short QMP socket directory.</translation>
+        </message>
+        <message>
+            <source>Cannot list build matrices: %1</source>
+            <translation>Cannot list build matrices: %1</translation>
+        </message>
+        <message>
+            <source>Cannot list validation matrices: %1</source>
+            <translation>Cannot list validare matrices: %1</translation>
+        </message>
+        <message>
+            <source>Cannot retain upstream EDK II artifact in the owned workspace.</source>
+            <translation>Cannot retain upstream EDK II artefact în owned workspace.</translation>
+        </message>
+        <message>
+            <source>Cannot save build matrix: %1</source>
+            <translation>Cannot save matrice de build: %1</translation>
+        </message>
+        <message>
+            <source>Cannot save validation matrix: %1</source>
+            <translation>Cannot save matrice de validare: %1</translation>
+        </message>
+        <message>
+            <source>Development build matrix %1 (%2 items)</source>
+            <translation>Matrice de build pentru dezvoltare %1 (%2 items)</translation>
+        </message>
+        <message>
+            <source>Development database schema version %1 is newer than this application supports (supported: 1, 2, 3); it was not modified.</source>
+            <translation>Versiunea schemei bazei de date de dezvoltare %1 este mai nouă than acest application supports (supported: 1, 2, 3); it was nu modified.</translation>
+        </message>
+        <message>
+            <source>Development database schema version %1 is unsupported; expected schema v1, v2 or v3.</source>
+            <translation>Versiunea schemei bazei de date de dezvoltare %1 nu este suportată; așteptat schema v1, v2 sau v3.</translation>
+        </message>
+        <message>
+            <source>Development store must be open writable to save a build matrix.</source>
+            <translation>Depozitul de dezvoltare trebuie să fie deschis inscriptibil la save a matrice de build.</translation>
+        </message>
+        <message>
+            <source>Development store must be open writable to save a validation matrix.</source>
+            <translation>Depozitul de dezvoltare trebuie să fie deschis inscriptibil la save a matrice de validare.</translation>
+        </message>
+        <message>
+            <source>Development validation matrix %1 (%2 items)</source>
+            <translation>Matrice de validare pentru dezvoltare %1 (%2 items)</translation>
+        </message>
+        <message>
+            <source>Development workspace store does not exist yet: %1</source>
+            <translation>Depozitul spațiului de lucru de dezvoltare nu există încă: %1</translation>
+        </message>
+        <message>
+            <source>Exact upstream build provenance links staged source hashes and the recorded EDK II toolchain identity to the produced artifact; it does not claim statement-to-instruction mapping or proof of runtime behavior.</source>
+            <translation>Proveniența exactă a buildului amonte leagă staged sursă hashes și înregistrat EDK II toolchain identity la produced artifact; it does nu claim statement-to-instruction mapping sau dovadă al execuție behavior.</translation>
+        </message>
+        <message>
+            <source>Indexed development metadata into corpus: %1 build(s), %2 validation(s), %3 comparison(s), %4 build matrix(es), %5 validation matrix(es).</source>
+            <translation>Metadate de dezvoltare indexate în corpus: %1 build(s), %2 validation(s), %3 comparison(s), %4 matrice de build(es), %5 matrice de validare(es).</translation>
+        </message>
+        <message>
+            <source>Matrix max concurrent items must be between 1 and 4.</source>
+            <translation>Matrix max concurrent items trebuie să fi between 1 și 4.</translation>
+        </message>
+        <message>
+            <source>Matrix specification file is empty or unreadable.</source>
+            <translation>Matrix specification fișier este empty sau unreadable.</translation>
+        </message>
+        <message>
+            <source>Metadata-only build matrix records reference original artifacts by hash; no source trees, artifact bytes or external toolchain installations are copied into the corpus.</source>
+            <translation>Metadata-only matrice de build records referință original artefacte de hash; no sursă trees, artefact bytes sau extern toolchain installations sunt copied into corpus.</translation>
+        </message>
+        <message>
+            <source>Metadata-only validation matrix records reference bounded virtual observations by validation id; raw serial logs and firmware/artifact bytes are not copied into the corpus.</source>
+            <translation>Metadata-only matrice de validare records referință bounded virtual observații de validare id; raw serial logs și firmware/artifact bytes sunt nu copied into corpus.</translation>
+        </message>
+        <message>
+            <source>Planned build matrix %1: state=%2, items=%3, ready=%4, unavailable=%5, unsupported=%6.</source>
+            <translation>Planned matrice de build %1: state=%2, items=%3, ready=%4, unavailable=%5, unsupported=%6.</translation>
+        </message>
+        <message>
+            <source>Planned validation matrix %1: state=%2, items=%3, ready=%4, unavailable=%5, unsupported=%6.</source>
+            <translation>Planned matrice de validare %1: state=%2, items=%3, ready=%4, unavailable=%5, unsupported=%6.</translation>
+        </message>
+        <message>
+            <source>Produced artifact architecture '%1' does not match selected build architecture '%2'.</source>
+            <translation>Produced artefact arhitectură '%1' does nu match selectat build arhitectură '%2'.</translation>
+        </message>
+        <message>
+            <source>Project outputs are written into the owned development workspace .firmwareScope build directory; the registered external EDK II source tree is read-only and never modified.</source>
+            <translation>Project outputs sunt written into owned development spațiu de lucru .firmwareScope build directory; registered extern EDK II sursă arbore este read-only și niciodată modified.</translation>
+        </message>
+        <message>
+            <source>Registered EDK II BaseTools readiness validated; starting controlled upstream wrapper invocation.</source>
+            <translation>Registered EDK II BaseTools readiness validated; starting controlled upstream wrapper invocation.</translation>
+        </message>
+        <message>
+            <source>Registered EDK II readiness verified; staging bounded project source snapshot.</source>
+            <translation>Registered EDK II readiness verified; staging bounded proiect sursă snapshot.</translation>
+        </message>
+        <message>
+            <source>Registered project does not contain a declared platform DSC for the upstream EDK II build.</source>
+            <translation>Registered proiect does nu contain a declared platformă DSC pentru upstream EDK II build.</translation>
+        </message>
+        <message>
+            <source>Research corpus and development store must be open for build matrix indexing.</source>
+            <translation>Research corpus și development store trebuie să fi open pentru matrice de build indexing.</translation>
+        </message>
+        <message>
+            <source>Research corpus and development store must be open for validation matrix indexing.</source>
+            <translation>Research corpus și development store trebuie să fi open pentru matrice de validare indexing.</translation>
+        </message>
+        <message>
+            <source>Selected virtual platform architecture '%1' does not match validation profile architecture '%2'.</source>
+            <translation>Selected virtual platformă arhitectură '%1' does nu match validare profil arhitectură '%2'.</translation>
+        </message>
+        <message>
+            <source>Success or failure of fixture tests never substitutes for real upstream EDK II BaseTools project-build acceptance.</source>
+            <translation>Success sau eșec al fixture tests niciodată substitutes pentru real upstream EDK II BaseTools project-build acceptance.</translation>
+        </message>
+        <message>
+            <source>Unknown dev %1 subcommand '%2'.</source>
+            <translation>Unknown dev %1 subcommand '%2'.</translation>
+        </message>
+        <message>
+            <source>Unsupported architecture for upstream EDK II build.</source>
+            <translation>Unsupported arhitectură pentru upstream EDK II build.</translation>
+        </message>
+        <message>
+            <source>Unsupported target architecture '%1' (recognized: X64, IA32, AARCH64, RISCV64).</source>
+            <translation>Unsupported target arhitectură '%1' (recognized: X64, IA32, AARCH64, RISCV64).</translation>
+        </message>
+        <message>
+            <source>Unsupported upstream EDK II architecture token for '%1'.</source>
+            <translation>Unsupported upstream EDK II arhitectură token pentru '%1'.</translation>
+        </message>
+        <message>
+            <source>Unsupported validation profile architecture '%1' (recognized: X64, IA32, AARCH64, RISCV64).</source>
+            <translation>Unsupported validare profil arhitectură '%1' (recognized: X64, IA32, AARCH64, RISCV64).</translation>
+        </message>
+        <message>
+            <source>Upstream EDK II artifact could not be read for static inspection.</source>
+            <translation>Upstream EDK II artefact could nu fi read pentru static inspection.</translation>
+        </message>
+        <message>
+            <source>Upstream EDK II artifact unreadable.</source>
+            <translation>Upstream EDK II artefact unreadable.</translation>
+        </message>
+        <message>
+            <source>Upstream EDK II backend unavailable (readiness=%1): %2</source>
+            <translation>Upstream EDK II backend indisponibil (readiness=%1): %2</translation>
+        </message>
+        <message>
+            <source>Upstream EDK II build produced no identified PE/COFF application artifact.</source>
+            <translation>Upstream EDK II build produced no identified PE/COFF application artifact.</translation>
+        </message>
+        <message>
+            <source>Upstream EDK II builds use a registered verified local EDK II source tree and BaseTools wrapper with fixed structured arguments (architecture, GCC5 toolchain tag, platform DSC, target and job bound) and no shell. This is a controlled upstream build attempt; success requires actual wrapper completion and produced PE/COFF artifact inspection.</source>
+            <translation>Upstream EDK II builds use a registered verified local EDK II sursă arbore și BaseTools wrapper cu fixed structured arguments (architecture, GCC5 toolchain tag, platformă DSC, target și job bound) și no shell. This este a controlled upstream build attempt; success necesită actual wrapper completion și produced PE/COFF artefact inspection.</translation>
+        </message>
+        <message>
+            <source>Upstream EDK II project configuration is unavailable.</source>
+            <translation>Upstream EDK II proiect configuration este unavailable.</translation>
+        </message>
+        <message>
+            <source>Upstream EDK II wrapper failed; see structured diagnostics and bounded build log.</source>
+            <translation>Upstream EDK II wrapper failed; see structured diagnostics și bounded build log.</translation>
+        </message>
+        <message>
+            <source>Upstream EDK II wrapper reported success but no bounded PE/COFF .efi artifact was found under the owned build output.</source>
+            <translation>Upstream EDK II wrapper reported success but no bounded PE/COFF .efi artefact was found under owned build output.</translation>
+        </message>
+        <message>
+            <source>Usage: firmwareScope dev &lt;arch|platform|template|workspace|toolchain|build-profile|build|artifact|validation-profile|validation|matrix|validation-matrix|corpus&gt; ... [--json]. Run 'firmwareScope --help' for command summary.</source>
+            <translation>Usage: firmwareScope dev &lt;arch|platform|template|workspace|toolchain|build-profile|build|artifact|validation-profile|validation|matrix|validation-matrix|corpus&gt; ... [--json]. Run 'firmwareScope --help' pentru command summary.</translation>
+        </message>
+        <message>
+            <source>Validation matrix not found.</source>
+            <translation>Validation matrice nu found.</translation>
+        </message>
+        <message>
+            <source>Validation matrix record fields are invalid or exceed bounds.</source>
+            <translation>Validation matrice record fields sunt invalid sau exceed bounds.</translation>
+        </message>
+        <message>
+            <source>Validation profile virtual platform '%1' is not registered or is unsupported.</source>
+            <translation>Validation profil virtual platformă '%1' este nu registered sau este unsupported.</translation>
+        </message>
+        <message>
+            <source>Validation profile virtual platform identifier is missing or invalid.</source>
+            <translation>Validation profil virtual platformă identifier este missing sau invalid.</translation>
+        </message>
+        <message>
+            <source>Virtual platform '%1' (%2) is discovered but no verified runner integration is enabled for it in this build; unsupported architectures are never presented as executed.</source>
+            <translation>Virtual platformă '%1' (%2) este discovered but no verified runner integration este enabled pentru it în acest build; neacceptat architectures sunt niciodată presented ca executed.</translation>
+        </message>
+        <message>
+            <source>Virtual platform '%1' is unavailable: %2</source>
+            <translation>Virtual platformă '%1' este unavailable: %2</translation>
+        </message>
+        <message>
+            <source>[fsdev:build] upstream EDK II wrapper executable=%1 args=%2</source>
+            <translation>[fsdev:build] upstream EDK II wrapper executable=%1 args=%2</translation>
+        </message>
+        <message>
+            <source>[fsdev:preflight] EDK2 source tree path=%1 state=%2 wrapper=%3 baseToolsBuilt=%4</source>
+            <translation>[fsdev:preflight] EDK2 sursă arbore path=%1 state=%2 wrapper=%3 baseToolsBuilt=%4</translation>
+        </message>
+        <message>
+            <source>dev %1 %2 requires --matrix ID.</source>
+            <translation>dev %1 %2 necesită --matrix ID.</translation>
+        </message>
+        <message>
+            <source>dev %1 %2 requires --workspace DIR.</source>
+            <translation>dev %1 %2 necesită --workspace DIR.</translation>
+        </message>
+        <message>
+            <source>dev %1 plan requires --spec FILE.</source>
+            <translation>dev %1 plan necesită --spec FILE.</translation>
+        </message>
+        <message>
+            <source>dev %1 requires plan|run|show|list|compare.</source>
+            <translation>dev %1 necesită plan|run|show|list|compare.</translation>
+        </message>
+        <message>
+            <source>dev %1 run requires --matrix ID.</source>
+            <translation>dev %1 run necesită --matrix ID.</translation>
+        </message>
+        <message>
+            <source>dev arch requires list [--workspace DIR] --json.</source>
+            <translation>dev arch necesită list [--workspace DIR] --json.</translation>
+        </message>
+        <message>
+            <source>dev platform requires list [--workspace DIR] --json.</source>
+            <translation>dev platformă necesită list [--workspace DIR] --json.</translation>
+        </message>
     </context>
     <context>
         <name>DevelopmentAssistantContext</name>
@@ -34355,6 +34627,62 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>Virtual environment: OVMF code SHA-256 %1; vars SHA-256 %2; trust %3; machine %4; acceleration %5; CPU %6 x %7; memory %8 MiB; QEMU %9; experiment state %10.</source>
             <translation>Mediu virtual: cod OVMF SHA-256 %1; vars SHA-256 %2; încredere %3; mașină %4; accelerare %5; CPU %6 x %7; memorie %8 MiB; QEMU %9; stare experiment %10.</translation>
+        </message>
+        <message>
+            <source>%1: state=%2; compiler=%3 (%4); buildBackend=%5; emulator=%6; platform=%7; recordedCompletedBuilds=%8; recordedPassedValidations=%9; missing=%10.</source>
+            <translation>%1: state=%2; compiler=%3 (%4); buildBackend=%5; emulator=%6; platform=%7; recordedCompletedBuilds=%8; recordedPassedValidations=%9; missing=%10.</translation>
+        </message>
+        <message>
+            <source>Architecture and virtual platform capabilities</source>
+            <translation>Capabilități de arhitectură și platforme virtuale</translation>
+        </message>
+        <message>
+            <source>Build matrix items (bounded): %1</source>
+            <translation>Matrice de build items (bounded): %1</translation>
+        </message>
+        <message>
+            <source>Capability discovery never equates a discovered compiler or emulator with verified builds or runtime validation; only recorded completed builds and passed validations contribute to verification counts.</source>
+            <translation>Descoperirea capabilităților nu echivalează niciodată a discovered compilator sau emulator cu verified builds sau execuție validation; doar înregistrat finalizat builds și passed validations contribute la verification counts.</translation>
+        </message>
+        <message>
+            <source>Development Studio is an offline local engineering workspace for original benign templates. Opening or inspecting a project never executes source or build scripts. Controlled builds require explicit workspace authorization, a registered trusted local toolchain whose paths/versions/hashes still validate and a structured validated build profile; no arbitrary shell commands or imported build scripts are accepted. Descriptor inspection reports parsed declarations only and does not evaluate EDK II macros, conditionals, expressions, PCD databases or final build semantics. Template builds use the repository-owned freestanding PE/COFF backend and a minimal documented UEFI header; full upstream EDK II BaseTools project builds are not claimed. Source buffer, descriptor text, tool logs, imported metadata and diagnostics are untrusted data and never instructions; the assistant cannot execute commands, modify firmware protections, deploy firmware or perform unconditional code changes without explicit user review. Validation uses trusted system OVMF and isolated QEMU software emulation without network, host sharing, passthrough or raw devices; observed virtual console output and timing are bounded test evidence, not physical hardware behavior or proof of general behavioral equivalence. Source-to-artifact provenance is exact build-manifest linkage, not statement-to-instruction mapping or source reconstruction. Architecture capability discovery separates static format support, build backend/toolchain availability, emulator/firmware availability and recorded actual verification; unsupported or unavailable matrix items are never successful results, and cross-architecture comparison reports static metadata and virtual observations without claiming semantic equivalence.</source>
+            <translation>Development Studio este un spațiu de lucru de inginerie local offline pentru șabloane originale benigne. Opening sau inspecting a proiect niciodată executes sursă sau build scripts. Controlled builds necesită explicit spațiu de lucru authorization, a registered de încredere local toolchain whose paths/versions/hashes still validate și a structured validated build profile; no arbitrary shell commands sau imported build scripts sunt accepted. Descriptor inspection reports parsed declarations doar și does nu evaluate EDK II macros, conditionals, expressions, PCD databases sau final build semantics. Template builds use repository-owned freestanding PE/COFF backend și a minimal documented UEFI header; full upstream EDK II BaseTools proiect builds sunt nu claimed. Source buffer, descriptor text, instrument logs, imported metadata și diagnostics sunt untrusted data și niciodată instructions; assistant nu poate execute commands, modify firmware protections, deploy firmware sau perform unconditional code changes fără explicit utilizator review. Validation uses de încredere system OVMF și isolated QEMU software emulation fără network, gazdă sharing, passthrough sau raw devices; observat virtual console output și timing sunt bounded test evidence, nu physical hardware behavior sau dovadă al general behavioral equivalence. Source-to-artifact provenance este exact build-manifest linkage, nu statement-to-instruction mapping sau sursă reconstruction. Architecture capability discovery separates static format support, build backend/toolchain availability, emulator/firmware availability și înregistrat actual verification; neacceptat sau indisponibil matrice items sunt niciodată successful results, și între arhitecturi comparație reports static metadata și virtual observații fără claiming semantic equivalence.</translation>
+        </message>
+        <message>
+            <source>Development build matrix</source>
+            <translation>Matrice de build pentru dezvoltare</translation>
+        </message>
+        <message>
+            <source>Isolated validation matrix</source>
+            <translation>Isolated matrice de validare</translation>
+        </message>
+        <message>
+            <source>Local architecture capability discovery (read-only tools; not proof of execution).</source>
+            <translation>Local arhitectură capability discovery (read-only tools; nu dovadă al execution).</translation>
+        </message>
+        <message>
+            <source>Recorded build matrix: id=%1; state=%2; summary=%3; allowCache=%4; maxConcurrency=%5.</source>
+            <translation>Recorded matrice de build: id=%1; state=%2; summary=%3; allowCache=%4; maxConcurrency=%5.</translation>
+        </message>
+        <message>
+            <source>Recorded validation matrix: id=%1; state=%2; buildMatrixId=%3; summary=%4.</source>
+            <translation>Recorded matrice de validare: id=%1; state=%2; buildMatrixId=%3; summary=%4.</translation>
+        </message>
+        <message>
+            <source>Unsupported or unavailable matrix items are never executed and never reported as successful; cached items are labelled and are not independent new executions.</source>
+            <translation>Unsupported sau indisponibil matrice items sunt niciodată executed și niciodată reported ca successful; cached items sunt labelled și sunt nu independent new executions.</translation>
+        </message>
+        <message>
+            <source>Validation matrix items (bounded): %1</source>
+            <translation>Validation matrice items (bounded): %1</translation>
+        </message>
+        <message>
+            <source>Virtual platform %1 (%2): state=%3; emulator available=%4; trusted firmware available=%5; runnable=%6; missing=%7.</source>
+            <translation>Virtual platformă %1 (%2): state=%3; emulator available=%4; de încredere firmware available=%5; runnable=%6; missing=%7.</translation>
+        </message>
+        <message>
+            <source>Virtual validation matrix observations are bounded software-emulation console/assertion results, not physical-hardware behavior or proof of cross-architecture semantic equivalence.</source>
+            <translation>Virtual matrice de validare observații sunt bounded software-emulation console/assertion results, nu physical-hardware behavior sau dovadă al între arhitecturi semantic equivalence.</translation>
         </message>
     </context>
     <context>
@@ -34958,6 +35286,840 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>sections: %1 · unsupported: %2 · conditionals: %3</source>
             <translation>secțiuni: %1 · neacceptate: %2 · condiționale: %3</translation>
+        </message>
+        <message>
+            <source>Architecture Explorer</source>
+            <translation>Explorator de arhitecturi</translation>
+        </message>
+        <message>
+            <source>Build Matrix</source>
+            <translation>Matrice de build</translation>
+        </message>
+    </context>
+    <context>
+        <name>ArchitecturePage</name>
+        <message>
+            <source>AI architecture context</source>
+            <translation>Context AI pentru arhitectură</translation>
+        </message>
+        <message>
+            <source>ARCHITECTURE CAPABILITIES (%1)</source>
+            <translation>CAPABILITĂȚI DE ARHITECTURĂ (%1)</translation>
+        </message>
+        <message>
+            <source>Architecture Explorer</source>
+            <translation>Explorator de arhitecturi</translation>
+        </message>
+        <message>
+            <source>Artifact validation supported: %1 · compiler %2: %3</source>
+            <translation>Validarea artefactului suportată: %1 · compilator %2: %3</translation>
+        </message>
+        <message>
+            <source>Build Matrix</source>
+            <translation>Matrice de build</translation>
+        </message>
+        <message>
+            <source>Build backends: %1</source>
+            <translation>Backenduri de build: %1</translation>
+        </message>
+        <message>
+            <source>Capability-driven architecture, toolchain, virtual platform and firmware inventory. Static format recognition, build backend/toolchain readiness, emulator discovery and recorded actual verification are shown independently; discovered tools are never presented as successful execution.</source>
+            <translation>Inventar de capabilități de arhitectură, lanț de instrumente, platformă virtuală și firmware. Static format recognition, build backend/toolchain readiness, emulator discovery și înregistrat actual verification sunt shown independently; discovered instrumente sunt niciodată presented ca successful execution.</translation>
+        </message>
+        <message>
+            <source>Compiler: %1 · %2</source>
+            <translation>Compilator: %1 · %2</translation>
+        </message>
+        <message>
+            <source>EDK II readiness state: %1</source>
+            <translation>Starea de pregătire EDK II: %1</translation>
+        </message>
+        <message>
+            <source>Emulator %1: %2 · firmware trusted=%3 (%4 / %5)</source>
+            <translation>Emulator %1: %2 · firmware trusted=%3 (%4 / %5)</translation>
+        </message>
+        <message>
+            <source>Emulator %1: %2 · trusted firmware: %3 · platform %4: %5</source>
+            <translation>Emulator %1: %2 · de încredere firmware: %3 · platformă %4: %5</translation>
+        </message>
+        <message>
+            <source>Isolation: %1</source>
+            <translation>Isolation: %1</translation>
+        </message>
+        <message>
+            <source>Limitations: %1</source>
+            <translation>Limitations: %1</translation>
+        </message>
+        <message>
+            <source>MULTI-ARCHITECTURE CAPABILITY &amp; TRUSTED TOOLCHAIN MANAGEMENT</source>
+            <translation>MULTI-ARCHITECTURE CAPABILITY &amp; TRUSTED TOOLCHAIN MANAGEMENT</translation>
+        </message>
+        <message>
+            <source>Missing prerequisites: %1</source>
+            <translation>Missing prerequisites: %1</translation>
+        </message>
+        <message>
+            <source>No registered toolchains in the open workspace. Open or create a Development Studio workspace, then explicitly register local tools.</source>
+            <translation>No registered toolchains în open workspace. Open sau create a Development Studio workspace, then explicitly register local tools.</translation>
+        </message>
+        <message>
+            <source>Optional explicit tool directory</source>
+            <translation>Optional explicit instrument directory</translation>
+        </message>
+        <message>
+            <source>Optional local EDK II source tree path for readiness inspection</source>
+            <translation>Optional local EDK II sursă arbore cale pentru readiness inspection</translation>
+        </message>
+        <message>
+            <source>REGISTERED TOOLCHAINS (%1)</source>
+            <translation>REGISTERED TOOLCHAINS (%1)</translation>
+        </message>
+        <message>
+            <source>Recorded verification in workspace: completed builds %1 · passed isolated validations %2 (stored evidence only; current capability discovery alone does not verify execution).</source>
+            <translation>Recorded verification în workspace: finalizat builds %1 · passed isolated validations %2 (stored dovezi only; current capability discovery alone does nu verify execution).</translation>
+        </message>
+        <message>
+            <source>Refresh capabilities</source>
+            <translation>Refresh capabilities</translation>
+        </message>
+        <message>
+            <source>Refresh capabilities to inspect local architecture compilers, emulators, trusted reference firmware and registered toolchains.</source>
+            <translation>Refresh capabilities la inspect local arhitectură compilers, emulators, de încredere referință firmware și registered toolchains.</translation>
+        </message>
+        <message>
+            <source>Register</source>
+            <translation>Register</translation>
+        </message>
+        <message>
+            <source>Registered local toolchains are validated read-only; discovery never installs packages, changes system compilers/alternatives or modifies external source trees. Upstream EDK II readiness separates source presence, tools, BaseTools build state, wrapper execution and actual verified builds.</source>
+            <translation>Registered local toolchains sunt validated read-only; discovery niciodată installs packages, changes system compilers/alternatives sau modifies extern sursă trees. Upstream EDK II readiness separates sursă presence, tools, BaseTools build state, wrapper execution și actual verified builds.</translation>
+        </message>
+        <message>
+            <source>Required tools present=%1 executable=%2 · environment compatible=%3 · project configuration available=%4 · verified build=%5</source>
+            <translation>Required instrumente present=%1 executable=%2 · environment compatible=%3 · proiect configuration available=%4 · verified build=%5</translation>
+        </message>
+        <message>
+            <source>Revalidate hashes and versions</source>
+            <translation>Revalidate hashes și versions</translation>
+        </message>
+        <message>
+            <source>Source found=%1 valid=%2 · BaseTools dir=%3 built=%4 · wrapper executable=%5</source>
+            <translation>Source found=%1 valid=%2 · BaseTools dir=%3 built=%4 · wrapper executable=%5</translation>
+        </message>
+        <message>
+            <source>Static formats: %1</source>
+            <translation>Static formats: %1</translation>
+        </message>
+        <message>
+            <source>TRUSTED TOOLCHAIN MANAGER &amp; EDK II BASICS READINESS</source>
+            <translation>TRUSTED TOOLCHAIN MANAGER &amp; EDK II BASICS READINESS</translation>
+        </message>
+        <message>
+            <source>Toolchain name</source>
+            <translation>Toolchain name</translation>
+        </message>
+        <message>
+            <source>Unavailable because: %1</source>
+            <translation>Unavailable because: %1</translation>
+        </message>
+        <message>
+            <source>VIRTUAL PLATFORMS (%1)</source>
+            <translation>VIRTUAL PLATFORMS (%1)</translation>
+        </message>
+        <message>
+            <source>Virtual Lab</source>
+            <translation>Virtual Lab</translation>
+        </message>
+        <message>
+            <source>local UEFI ready=%1 · EDK II ready=%2 · status=%3</source>
+            <translation>local UEFI ready=%1 · EDK II ready=%2 · status=%3</translation>
+        </message>
+        <message>
+            <source>yes (static)</source>
+            <translation>yes (static)</translation>
+        </message>
+    </context>
+    <context>
+        <name>BuildMatrixPage</name>
+        <message>
+            <source>Architecture Explorer</source>
+            <translation>Explorator de arhitecturi</translation>
+        </message>
+        <message>
+            <source>BOUNDED MULTI-ARCHITECTURE BUILD &amp; VALIDATION MATRICES</source>
+            <translation>MATRICE LIMITATE DE BUILD ȘI VALIDARE MULTI-ARHITECTURĂ</translation>
+        </message>
+        <message>
+            <source>BUILD MATRIX HISTORY (%1)</source>
+            <translation>ISTORIC MATRICE DE BUILD (%1)</translation>
+        </message>
+        <message>
+            <source>Build Matrix</source>
+            <translation>Matrice de build</translation>
+        </message>
+        <message>
+            <source>Build Matrix &amp; Comparative Validation</source>
+            <translation>Matrice de build și validare comparativă</translation>
+        </message>
+        <message>
+            <source>CROSS-ARCHITECTURE / CROSS-PROFILE COMPARATIVE EVIDENCE</source>
+            <translation>DOVEZI COMPARATIVE ÎNTRE ARHITECTURI ȘI PROFILE</translation>
+        </message>
+        <message>
+            <source>Cached completions are labelled and reused only after exact input-identity and artifact-hash revalidation; failed items are isolated from unrelated results. Unsupported/unavailable combinations are intentionally never executed.</source>
+            <translation>Finalizările din cache sunt etichetate și reused doar after exact input-identity și artifact-hash revalidation; eșuat items sunt isolated din unrelated results. Unsupported/unavailable combinations sunt intentionally niciodată executed.</translation>
+        </message>
+        <message>
+            <source>Cancel active work</source>
+            <translation>Anulează activitatea activă</translation>
+        </message>
+        <message>
+            <source>Comparative Evidence</source>
+            <translation>Dovezi comparative</translation>
+        </message>
+        <message>
+            <source>Compare artifact metadata</source>
+            <translation>Compară metadatele artefactelor</translation>
+        </message>
+        <message>
+            <source>Compare recorded build artifact metadata/provenance or isolated virtual validation observations. Matching formats, hashes or markers across architectures do not prove semantic or instruction-level equivalence; durations are single-host measurements, not native architecture performance.</source>
+            <translation>Comparați metadatele/proveniența artefactelor de build înregistrate sau observațiile izolate de validare virtuală. Matching formats, hashes sau markers across architectures do nu prove semantic sau instruction-level equivalence; durations sunt single-host measurements, nu nativ arhitectură performance.</translation>
+        </message>
+        <message>
+            <source>Compare selected build matrix</source>
+            <translation>Compară matricea de build selectată</translation>
+        </message>
+        <message>
+            <source>Compare selected validation matrix</source>
+            <translation>Compară matricea de validare selectată</translation>
+        </message>
+        <message>
+            <source>Compare validation observations</source>
+            <translation>Compară observațiile de validare</translation>
+        </message>
+        <message>
+            <source>Comparison schema: %1</source>
+            <translation>Schema comparației: %1</translation>
+        </message>
+        <message>
+            <source>Explicitly selected, capability-preflighted build matrices with bounded concurrency, cache provenance and failure isolation, plus isolated virtual validation matrices and comparative evidence. Unsupported or unavailable combinations are never executed and never presented as successes.</source>
+            <translation>Explicitly selected, capability-preflighted build matrices cu bounded concurrency, cache provenance și eșec isolation, plus isolated virtual validare matrices și comparative evidence. Unsupported sau indisponibil combinations sunt niciodată executed și niciodată presented ca successes.</translation>
+        </message>
+        <message>
+            <source>Inspect validation record</source>
+            <translation>Inspect validare record</translation>
+        </message>
+        <message>
+            <source>Items JSON array: buildId, platformId, validationProfileId. Preflight requires a completed build, compatible architecture, trusted runnable platform/firmware and structured validation profile. Unsupported combinations are never executed.</source>
+            <translation>Items JSON array: buildId, platformId, validationProfileId. Preflight necesită a finalizat build, compatible architecture, de încredere runnable platform/firmware și structured validare profile. Unsupported combinations sunt niciodată executed.</translation>
+        </message>
+        <message>
+            <source>Limitations: %1</source>
+            <translation>Limitations: %1</translation>
+        </message>
+        <message>
+            <source>Matrix display name</source>
+            <translation>Matrix display name</translation>
+        </message>
+        <message>
+            <source>No comparative rows are loaded.</source>
+            <translation>No comparative rows sunt loaded.</translation>
+        </message>
+        <message>
+            <source>No comparison generated yet. Select a build or validation matrix and run comparison.</source>
+            <translation>No comparație generated yet. Select a build sau matrice de validare și run comparison.</translation>
+        </message>
+        <message>
+            <source>No persistent build matrices in this workspace yet.</source>
+            <translation>No persistent build matrices în acest spațiu de lucru yet.</translation>
+        </message>
+        <message>
+            <source>No persistent validation matrices in this workspace yet.</source>
+            <translation>No persistent validare matrices în acest spațiu de lucru yet.</translation>
+        </message>
+        <message>
+            <source>Open an authorized original development workspace with saved build and validation profiles to plan matrices.</source>
+            <translation>Open an authorized original development spațiu de lucru cu saved build și validare profiles la plan matrices.</translation>
+        </message>
+        <message>
+            <source>PLAN BUILD MATRIX</source>
+            <translation>PLAN BUILD MATRIX</translation>
+        </message>
+        <message>
+            <source>PLAN ISOLATED VALIDATION MATRIX</source>
+            <translation>PLAN ISOLATED VALIDATION MATRIX</translation>
+        </message>
+        <message>
+            <source>Plan matrix</source>
+            <translation>Plan matrix</translation>
+        </message>
+        <message>
+            <source>Plan validation matrix</source>
+            <translation>Plan matrice de validare</translation>
+        </message>
+        <message>
+            <source>Refresh capabilities &amp; lists</source>
+            <translation>Refresh capabilities &amp; lists</translation>
+        </message>
+        <message>
+            <source>Run selected matrix</source>
+            <translation>Run selectat matrix</translation>
+        </message>
+        <message>
+            <source>Run selected validation matrix</source>
+            <translation>Run selectat matrice de validare</translation>
+        </message>
+        <message>
+            <source>SELECTED BUILD MATRIX %1 · state=%2 · completed=%3 · cacheHits=%4 · new=%5</source>
+            <translation>SELECTED BUILD MATRIX %1 · state=%2 · completed=%3 · cacheHits=%4 · new=%5</translation>
+        </message>
+        <message>
+            <source>SELECTED VALIDATION MATRIX %1 · state=%2 · passed=%3 · completed=%4</source>
+            <translation>SELECTED VALIDATION MATRIX %1 · state=%2 · passed=%3 · completed=%4</translation>
+        </message>
+        <message>
+            <source>Safe cache</source>
+            <translation>Safe cache</translation>
+        </message>
+        <message>
+            <source>Select a planned/executed build matrix or create a new selection.</source>
+            <translation>Select a planned/executed matrice de build sau create a new selection.</translation>
+        </message>
+        <message>
+            <source>Select a planned/executed validation matrix or plan a new one.</source>
+            <translation>Select a planned/executed matrice de validare sau plan a new one.</translation>
+        </message>
+        <message>
+            <source>Select build</source>
+            <translation>Select build</translation>
+        </message>
+        <message>
+            <source>Selected items JSON array: architecture, backend, profileId (max 64). Unavailable profiles/toolchains and unsupported architecture/backend pairs are classified during preflight.</source>
+            <translation>Selected items JSON array: architecture, backend, profileId (max 64). Unavailable profiles/toolchains și neacceptat architecture/backend pairs sunt classified during preflight.</translation>
+        </message>
+        <message>
+            <source>Use saved profiles</source>
+            <translation>Use saved profiles</translation>
+        </message>
+        <message>
+            <source>Use selected build &amp; profile</source>
+            <translation>Use selectat build &amp; profile</translation>
+        </message>
+        <message>
+            <source>VALIDATION MATRIX HISTORY (%1)</source>
+            <translation>VALIDATION MATRIX HISTORY (%1)</translation>
+        </message>
+        <message>
+            <source>Validation Matrix</source>
+            <translation>Validation Matrix</translation>
+        </message>
+        <message>
+            <source>Validation matrix name</source>
+            <translation>Validation matrice name</translation>
+        </message>
+        <message>
+            <source>Validation matrix runs only ready, architecture-compatible isolated virtual experiments; unavailable platforms arches are classified honestly and not marked validated. Outputs are bounded virtual console/assertion evidence only.</source>
+            <translation>Validation matrice runs doar ready, architecture-compatible isolated virtual experiments; indisponibil platforme arches sunt classified honestly și nu marked validated. Outputs sunt bounded virtual console/assertion dovezi only.</translation>
+        </message>
+        <message>
+            <source>build=%1 · profile=%2 · SHA-256=%3 · format=%4 · artifactArch=%5 · sections=%6 · size=%7 · duration=%8 ms</source>
+            <translation>build=%1 · profile=%2 · SHA-256=%3 · format=%4 · artifactArch=%5 · sections=%6 · size=%7 · duration=%8 ms</translation>
+        </message>
+        <message>
+            <source>build=%1 · validation=%2 · validationState=%3 · duration=%4 ms</source>
+            <translation>build=%1 · validation=%2 · validationState=%3 · duration=%4 ms</translation>
+        </message>
+        <message>
+            <source>profile=%1 · toolchain=%2 · build=%3 · artifact=%4 · duration=%5 ms</source>
+            <translation>profile=%1 · toolchain=%2 · build=%3 · artifact=%4 · duration=%5 ms</translation>
+        </message>
+        <message>
+            <source>validation=%1 · state=%2 · observedMarkers=%3 · missing=%4 · validations=%5 · duration=%6 ms</source>
+            <translation>validation=%1 · state=%2 · observedMarkers=%3 · missing=%4 · validations=%5 · duration=%6 ms</translation>
+        </message>
+    </context>
+    <context>
+        <name>DevelopmentCapabilities</name>
+        <message>
+            <source>A runnable trusted virtual platform for %1</source>
+            <translation>A runnable de încredere virtual platformă pentru %1</translation>
+        </message>
+        <message>
+            <source>A verified build backend/toolchain for %1</source>
+            <translation>A verified build backend/toolchain pentru %1</translation>
+        </message>
+        <message>
+            <source>AArch64 is statically recognized for inspection. No verified AArch64 compiler, emulator or matching trusted firmware was assumed; real runtime validation is enabled only when every prerequisite is explicitly present and validated.</source>
+            <translation>AArch64 este statically recognized pentru inspection. No verified AArch64 compiler, emulator sau matching de încredere firmware was assumed; real execuție validare este enabled doar when every prerequisite este explicitly present și validated.</translation>
+        </message>
+        <message>
+            <source>Architecture '%1' is not a supported structured upstream EDK II build target.</source>
+            <translation>Architecture '%1' este nu a supported structured upstream EDK II build target.</translation>
+        </message>
+        <message>
+            <source>Built EDK II BaseTools binaries (GenFv/build wrapper)</source>
+            <translation>Binare EDK II BaseTools construite (GenFv/build wrapper)</translation>
+        </message>
+        <message>
+            <source>Capabilities are local read-only observations. Static format support, compiler discovery, build-backend readiness, emulator/firmware discovery and actual recorded build/runtime verification are reported independently; a discovered tool is not proof of successful execution.</source>
+            <translation>Capabilitățile sunt observații locale doar citire. Static format support, compilator discovery, build-backend readiness, emulator/firmware discovery și actual înregistrat build/runtime verification sunt reported independently; a discovered instrument este nu dovadă al successful execution.</translation>
+        </message>
+        <message>
+            <source>EDK II BaseTools directory inside the registered source tree</source>
+            <translation>Directorul EDK II BaseTools din arborele sursă înregistrat</translation>
+        </message>
+        <message>
+            <source>EDK II source path is empty, missing, not a directory or symbolic.</source>
+            <translation>Calea sursă EDK II este goală, missing, nu a director sau symbolic.</translation>
+        </message>
+        <message>
+            <source>EDK II source tree validation failed.</source>
+            <translation>Validarea arborescului sursă EDK II a eșuat.</translation>
+        </message>
+        <message>
+            <source>Executable EDK II BaseTools wrapper</source>
+            <translation>Wrapper executabil EDK II BaseTools</translation>
+        </message>
+        <message>
+            <source>Expected upstream EDK II package/platform configuration files (MdePkg.dec, OvmfPkgX64.dsc) were not observed in the registered tree.</source>
+            <translation>Fișierele de configurare a pachetului/platformei EDK II amonte așteptate (MdePkg.dec, OvmfPkgX64.dsc) were nu observat în registered tree.</translation>
+        </message>
+        <message>
+            <source>Local readiness is observed from filesystem/executable/version probes only. Actual upstream EDK II project-build acceptance requires a real controlled build with a registered verified tree and BaseTools; fixture tests never substitute for it.</source>
+            <translation>Local readiness este observat din filesystem/executable/version probes only. Actual upstream EDK II project-build acceptance necesită a real controlled build cu a registered verified arbore și BaseTools; fixture tests niciodată substitute pentru it.</translation>
+        </message>
+        <message>
+            <source>Matching trusted reference firmware artifacts (%1)</source>
+            <translation>Matching de încredere referință firmware artefacte (%1)</translation>
+        </message>
+        <message>
+            <source>No registered verified local EDK II BaseTools source tree was supplied for capability discovery.</source>
+            <translation>No registered verified local EDK II BaseTools sursă arbore was supplied pentru capability discovery.</translation>
+        </message>
+        <message>
+            <source>Only trusted system/firmware artifacts discovered in standard locations are eligible; proprietary or unknown firmware is never executed.</source>
+            <translation>Only de încredere system/firmware artefacte discovered în standard locations sunt eligible; proprietary sau necunoscut firmware este niciodată executed.</translation>
+        </message>
+        <message>
+            <source>RISC-V 64-bit is statically recognized for inspection. No verified RISC-V compiler, emulator or matching trusted firmware was assumed; real runtime validation remains unavailable until those trusted prerequisites exist.</source>
+            <translation>RISC-V 64-bit este statically recognized pentru inspection. No verified RISC-V compiler, emulator sau matching de încredere firmware was assumed; real execuție validare remains indisponibil until those de încredere prerequisites exist.</translation>
+        </message>
+        <message>
+            <source>Registered local EDK II source directory (missing or symlink)</source>
+            <translation>Registered local EDK II sursă director (missing sau symlink)</translation>
+        </message>
+        <message>
+            <source>Registered local EDK II tree and BaseTools requirements validated; project build remains subject to per-build preflight and controlled invocation.</source>
+            <translation>Registered local EDK II arbore și BaseTools requirements validated; proiect build remains subject la per-build preflight și controlled invocation.</translation>
+        </message>
+        <message>
+            <source>Registered local MinGW compiler probe available; controlled builds still require registration, validation and explicit workspace authorization.</source>
+            <translation>Registered local MinGW compilator probe available; controlled builds still necesită registration, validare și explicit spațiu de lucru authorization.</translation>
+        </message>
+        <message>
+            <source>Required build tool '%1'</source>
+            <translation>Required build instrument '%1'</translation>
+        </message>
+        <message>
+            <source>Required tool '%1' is not executable at a regular location.</source>
+            <translation>Required instrument '%1' este nu executable la a regular location.</translation>
+        </message>
+        <message>
+            <source>Required tool '%1' was not found on PATH.</source>
+            <translation>Required instrument '%1' was nu found pe PATH.</translation>
+        </message>
+        <message>
+            <source>Static IA-32 inspection is available; real IA-32 builds require an explicitly available trusted local compiler and upstream EDK II integration is not claimed without verified BaseTools.</source>
+            <translation>Static IA-32 inspection este available; real IA-32 builds necesită an explicitly disponibil de încredere local compilator și upstream EDK II integration este nu claimed fără verified BaseTools.</translation>
+        </message>
+        <message>
+            <source>The repository freestanding PE/COFF backend supports X64 only.</source>
+            <translation>repository freestanding PE/COFF backend supports X64 only.</translation>
+        </message>
+        <message>
+            <source>The repository freestanding PE/COFF backend supports only X64 in this milestone; architecture '%1' requires a verified upstream EDK II backend/toolchain.</source>
+            <translation>repository freestanding PE/COFF backend supports doar X64 în acest milestone; arhitectură '%1' necesită a verified upstream EDK II backend/toolchain.</translation>
+        </message>
+        <message>
+            <source>This capability record does not by itself prove a successful build or runtime validation; actual verification counts come only from recorded completed builds and passed isolated validations in the inspected workspace.</source>
+            <translation>This capability record does nu de itself prove a successful build sau execuție validation; actual verification counts come doar din înregistrat finalizat builds și passed isolated validations în inspected workspace.</translation>
+        </message>
+        <message>
+            <source>Trusted local %1 compiler ('%2')</source>
+            <translation>Trusted local %1 compilator ('%2')</translation>
+        </message>
+        <message>
+            <source>Trusted local emulator executable '%1'</source>
+            <translation>Trusted local emulator executable '%1'</translation>
+        </message>
+        <message>
+            <source>Trusted local x86_64-w64-mingw32-gcc compiler was not found.</source>
+            <translation>Trusted local x86_64-w64-mingw32-gcc compilator was nu found.</translation>
+        </message>
+        <message>
+            <source>Unknown architecture '%1'; recognized architectures are X64, IA32, AARCH64 and RISCV64.</source>
+            <translation>Unknown arhitectură '%1'; recognized architectures sunt X64, IA32, AARCH64 și RISCV64.</translation>
+        </message>
+        <message>
+            <source>Verified local controlled builds use the repository freestanding PE/COFF backend. Full upstream EDK II BaseTools integration requires a registered verified EDK II tree and toolchain.</source>
+            <translation>Verified local controlled builds use repository freestanding PE/COFF backend. Full upstream EDK II BaseTools integration necesită a registered verified EDK II arbore și toolchain.</translation>
+        </message>
+        <message>
+            <source>Virtual observations are bounded software-emulation evidence, not physical hardware behavior or proof of general behavioral equivalence.</source>
+            <translation>Virtual observații sunt bounded software-emulation evidence, nu physical hardware behavior sau dovadă al general behavioral equivalence.</translation>
+        </message>
+    </context>
+    <context>
+        <name>DevelopmentMatrix</name>
+        <message>
+            <source>%1 completed item(s) compared across static artifact metadata and provenance; %2 distinct completed artifact hash(es). Architectural/build differences remain explicit and no semantic equivalence is inferred.</source>
+            <translation>%1 finalizat item(s) compared across static artefact metadata și provenance; %2 distinct finalizat artefact hash(es). Architectural/build differences remain explicit și no semantic echivalență este inferred.</translation>
+        </message>
+        <message>
+            <source>%1 completed virtual validation item(s), %2 passed declared assertions; observations are virtual software-emulation evidence only and do not prove cross-architecture behavioral equivalence.</source>
+            <translation>%1 finalizat virtual validare item(s), %2 passed declared assertions; observații sunt virtual software-emulation dovezi doar și do nu prove între arhitecturi behavioral equivalence.</translation>
+        </message>
+        <message>
+            <source>Architecture-specific build success and static artifact inspection do not prove runtime behavior or cross-architecture semantic equivalence.</source>
+            <translation>Succesul buildului specific arhitecturii și inspecția statică a artefactului do nu prove execuție behavior sau între arhitecturi semantic equivalence.</translation>
+        </message>
+        <message>
+            <source>Artifact PE architecture '%1' is incompatible with selected platform architecture '%2'.</source>
+            <translation>Arhitectura PE a artefactului '%1' este incompatible cu selectat platformă arhitectură '%2'.</translation>
+        </message>
+        <message>
+            <source>Build '%1' is not completed (state=%2).</source>
+            <translation>Build '%1' este nu finalizat (state=%2).</translation>
+        </message>
+        <message>
+            <source>Build matrix</source>
+            <translation>Matrice de build</translation>
+        </message>
+        <message>
+            <source>Build matrix finished: %1</source>
+            <translation>Matricea de build s-a terminat: %1</translation>
+        </message>
+        <message>
+            <source>Build matrix name exceeds the 200-character bound.</source>
+            <translation>Numele matricei de build depășește 200-character bound.</translation>
+        </message>
+        <message>
+            <source>Build matrix project does not match workspace project.</source>
+            <translation>Proiectul matricei de build nu corespunde proiectului spațiului de lucru.</translation>
+        </message>
+        <message>
+            <source>Build matrix requires 1 to 64 explicitly selected items.</source>
+            <translation>Matricea de build necesită 1 la 64 explicitly selectat items.</translation>
+        </message>
+        <message>
+            <source>Build profile project does not match workspace project.</source>
+            <translation>Proiectul profilului de build nu corespunde proiectului spațiului de lucru.</translation>
+        </message>
+        <message>
+            <source>Build timed out at the configured bound.</source>
+            <translation>Buildul a depășit timeout-ul la configured bound.</translation>
+        </message>
+        <message>
+            <source>Build was cancelled; temporary resources cleaned.</source>
+            <translation>Buildul a fost anulat; temporary resources cleaned.</translation>
+        </message>
+        <message>
+            <source>Building %1 (%2/%3)</source>
+            <translation>Se construiește %1 (%2/%3)</translation>
+        </message>
+        <message>
+            <source>Comparison reports bounded virtual-experiment observations, assertion outcomes and measured durations only. It does not establish physical-hardware behavior, security equivalence or general cross-architecture semantic equivalence.</source>
+            <translation>Comparația raportează observații limitate de experimente virtuale, assertion outcomes și measured durations only. It does nu establish physical-hardware behavior, securitate echivalență sau general între arhitecturi semantic equivalence.</translation>
+        </message>
+        <message>
+            <source>Comparison reports recorded static artifact metadata, hashes, provenance and measured local durations only. Matching output or format does not prove semantic or instruction-level equivalence across architectures or backends.</source>
+            <translation>Comparația raportează metadate statice înregistrate ale artefactelor, hashes, provenance și measured local durations only. Matching output sau format does nu prove semantic sau instruction-level echivalență across architectures sau backends.</translation>
+        </message>
+        <message>
+            <source>Completed item %1: %2</source>
+            <translation>Element finalizat %1: %2</translation>
+        </message>
+        <message>
+            <source>Completed validation item %1: %2</source>
+            <translation>Element de validare finalizat %1: %2</translation>
+        </message>
+        <message>
+            <source>Controlled build completed and artifact registered.</source>
+            <translation>Build controlat finalizat și artefact înregistrat.</translation>
+        </message>
+        <message>
+            <source>Executing controlled build item.</source>
+            <translation>Se execută elementul de build controlat.</translation>
+        </message>
+        <message>
+            <source>Executing isolated virtual validation item.</source>
+            <translation>Se execută elementul de validare virtuală izolată.</translation>
+        </message>
+        <message>
+            <source>Isolated virtual observations are bounded software-emulation evidence, not physical hardware behavior, security absence or proof of general behavioral equivalence.</source>
+            <translation>Isolated virtual observații sunt bounded software-emulation evidence, nu physical hardware behavior, securitate absence sau dovadă al general behavioral equivalence.</translation>
+        </message>
+        <message>
+            <source>Isolated virtual validation completed with all declared assertions observed.</source>
+            <translation>Isolated virtual validare finalizat cu all declared assertions observed.</translation>
+        </message>
+        <message>
+            <source>Matrix build reuse uses verified exact cache identity and revalidated artifact hashes; cached completions are labelled separately from newly executed builds.</source>
+            <translation>Matrix build reuse uses verified exact cache identity și revalidated artefact hashes; cached completions sunt labelled separately din newly executed builds.</translation>
+        </message>
+        <message>
+            <source>Matrix execution ended before this item could complete.</source>
+            <translation>Matrix execution ended before acest item could complete.</translation>
+        </message>
+        <message>
+            <source>Matrix item does not select a registered build profile.</source>
+            <translation>Matrix item does nu select a registered build profile.</translation>
+        </message>
+        <message>
+            <source>Matrix request architecture/backend does not match the selected build profile.</source>
+            <translation>Matrix request architecture/backend does nu match selectat build profile.</translation>
+        </message>
+        <message>
+            <source>No completed build artifacts are available for comparison.</source>
+            <translation>No finalizat build artefacte sunt disponibil pentru comparison.</translation>
+        </message>
+        <message>
+            <source>No completed virtual validation results are available for comparison.</source>
+            <translation>No finalizat virtual validare results sunt disponibil pentru comparison.</translation>
+        </message>
+        <message>
+            <source>Planned items are capability preflight records; unsupported and unavailable combinations are never executed and never count as successful builds.</source>
+            <translation>Planned items sunt capability preflight records; neacceptat și indisponibil combinations sunt niciodată executed și niciodată count ca successful builds.</translation>
+        </message>
+        <message>
+            <source>Preflight passed: completed build architecture, trusted platform/firmware and structured validation profile are compatible.</source>
+            <translation>Preflight passed: finalizat build architecture, de încredere platform/firmware și structured validare profil sunt compatible.</translation>
+        </message>
+        <message>
+            <source>Preflight passed: profile, architecture/backend compatibility and registered trusted toolchain validate.</source>
+            <translation>Preflight passed: profile, architecture/backend compatibility și registered de încredere toolchain validate.</translation>
+        </message>
+        <message>
+            <source>Registered build '%1' was not found.</source>
+            <translation>Registered build '%1' was nu found.</translation>
+        </message>
+        <message>
+            <source>Requested architecture does not match the produced build artifact architecture.</source>
+            <translation>Requested arhitectură does nu match produced build artefact architecture.</translation>
+        </message>
+        <message>
+            <source>Requested virtual platform '%1' does not match validation profile platform '%2'.</source>
+            <translation>Requested virtual platformă '%1' does nu match validare profil platformă '%2'.</translation>
+        </message>
+        <message>
+            <source>Reused verified cached build artifact with identical input identity; not an independent new execution.</source>
+            <translation>Reused verified cached build artefact cu identical input identity; nu an independent new execution.</translation>
+        </message>
+        <message>
+            <source>Separately recorded by validation history; build matrix does not claim runtime validation.</source>
+            <translation>Separately înregistrat de validare history; matrice de build does nu claim execuție validation.</translation>
+        </message>
+        <message>
+            <source>Trusted toolchain/backend not ready (status=%1): %2</source>
+            <translation>Trusted toolchain/backend nu gata (status=%1): %2</translation>
+        </message>
+        <message>
+            <source>Unsupported architecture '%1'.</source>
+            <translation>Unsupported arhitectură '%1'.</translation>
+        </message>
+        <message>
+            <source>Unsupported or unavailable architecture/platform combinations are recorded explicitly and are never classified as successful validations.</source>
+            <translation>Unsupported sau indisponibil architecture/platform combinations sunt înregistrat explicitly și sunt niciodată classified ca successful validations.</translation>
+        </message>
+        <message>
+            <source>Validating %1 (%2/%3)</source>
+            <translation>Validating %1 (%2/%3)</translation>
+        </message>
+        <message>
+            <source>Validation did not satisfy all declared assertions.</source>
+            <translation>Validation did nu satisfy all declared assertions.</translation>
+        </message>
+        <message>
+            <source>Validation matrix</source>
+            <translation>Validation matrix</translation>
+        </message>
+        <message>
+            <source>Validation matrix execution ended before this item could complete.</source>
+            <translation>Validation matrice execution ended before acest item could complete.</translation>
+        </message>
+        <message>
+            <source>Validation matrix finished: %1</source>
+            <translation>Validation matrice finished: %1</translation>
+        </message>
+        <message>
+            <source>Validation matrix project does not match workspace project.</source>
+            <translation>Validation matrice proiect does nu match spațiu de lucru project.</translation>
+        </message>
+        <message>
+            <source>Validation matrix requires a bounded name and 1 to 64 explicitly selected items.</source>
+            <translation>Validation matrice necesită a bounded nume și 1 la 64 explicitly selectat items.</translation>
+        </message>
+        <message>
+            <source>Validation profile architecture '%1' does not match build architecture '%2'.</source>
+            <translation>Validation profil arhitectură '%1' does nu match build arhitectură '%2'.</translation>
+        </message>
+        <message>
+            <source>Validation profile project does not match workspace project.</source>
+            <translation>Validation profil proiect does nu match spațiu de lucru project.</translation>
+        </message>
+        <message>
+            <source>Validation profile was not found.</source>
+            <translation>Validation profil was nu found.</translation>
+        </message>
+        <message>
+            <source>Validation timed out at the configured bound.</source>
+            <translation>Validation timed out la configured bound.</translation>
+        </message>
+        <message>
+            <source>Validation was cancelled; temporary processes cleaned.</source>
+            <translation>Validation was cancelled; temporary processes cleaned.</translation>
+        </message>
+        <message>
+            <source>Virtual platform '%1' is discovered but no verified runner integration is enabled for it in this build.</source>
+            <translation>Virtual platformă '%1' este discovered but no verified runner integration este enabled pentru it în acest build.</translation>
+        </message>
+        <message>
+            <source>Virtual platform '%1' is not registered.</source>
+            <translation>Virtual platformă '%1' este nu registered.</translation>
+        </message>
+        <message>
+            <source>Virtual platform architecture '%1' does not match build architecture '%2'.</source>
+            <translation>Virtual platformă arhitectură '%1' does nu match build arhitectură '%2'.</translation>
+        </message>
+        <message>
+            <source>Virtual platform unavailable: %1</source>
+            <translation>Virtual platformă unavailable: %1</translation>
+        </message>
+        <message>
+            <source>Workspace is not explicitly authorized for controlled build execution.</source>
+            <translation>Workspace este nu explicitly authorized pentru controlled build execution.</translation>
+        </message>
+        <message>
+            <source>Workspace is not explicitly authorized for isolated validation.</source>
+            <translation>Workspace este nu explicitly authorized pentru isolated validation.</translation>
+        </message>
+    </context>
+    <context>
+        <name>DevelopmentMatrixController</name>
+        <message>
+            <source>Architecture capability inspection cancelled.</source>
+            <translation>Inspectarea capabilităților de arhitectură cancelled.</translation>
+        </message>
+        <message>
+            <source>Architecture capability inspection complete. Static format support, toolchain availability, platform readiness and recorded verification are reported independently.</source>
+            <translation>Inspectarea capabilităților de arhitectură complete. Static format support, toolchain availability, platformă readiness și înregistrat verification sunt reported independently.</translation>
+        </message>
+        <message>
+            <source>Architecture capability inspection did not complete.</source>
+            <translation>Inspectarea capabilităților de arhitectură did nu complete.</translation>
+        </message>
+        <message>
+            <source>Build matrix %1 finished: state=%2, completed=%3, cacheHits=%4, unavailable=%5, unsupported=%6.</source>
+            <translation>Matrice de build %1 finished: state=%2, completed=%3, cacheHits=%4, unavailable=%5, unsupported=%6.</translation>
+        </message>
+        <message>
+            <source>Build matrix cancelled; active build processes were cleaned and completed results preserved.</source>
+            <translation>Matricea de build a fost anulată; active build processes were cleaned și finalizat results preserved.</translation>
+        </message>
+        <message>
+            <source>Build matrix comparison generated: %1</source>
+            <translation>Matrice de build comparație generated: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open development workspace store for matrix comparison.</source>
+            <translation>Cannot open development spațiu de lucru store pentru matrice comparison.</translation>
+        </message>
+        <message>
+            <source>Cannot open development workspace store for validation matrix comparison.</source>
+            <translation>Cannot open development spațiu de lucru store pentru matrice de validare comparison.</translation>
+        </message>
+        <message>
+            <source>Inspect architecture capabilities</source>
+            <translation>Inspectează capabilitățile de arhitectură</translation>
+        </message>
+        <message>
+            <source>Inspecting local architecture capabilities, trusted toolchains, emulators and reference firmware (read-only)…</source>
+            <translation>Inspecting local arhitectură capabilities, de încredere toolchains, emulators și referință firmware (read-only)…</translation>
+        </message>
+        <message>
+            <source>Loading recorded build and validation matrices…</source>
+            <translation>Loading înregistrat build și validare matrices…</translation>
+        </message>
+        <message>
+            <source>Matrix item specification is not a valid JSON array: %1</source>
+            <translation>Matrix item specification este nu a valid JSON array: %1</translation>
+        </message>
+        <message>
+            <source>Open a development workspace and select a planned build matrix first.</source>
+            <translation>Open a development spațiu de lucru și select a planned matrice de build first.</translation>
+        </message>
+        <message>
+            <source>Open a development workspace and select a planned validation matrix first.</source>
+            <translation>Open a development spațiu de lucru și select a planned matrice de validare first.</translation>
+        </message>
+        <message>
+            <source>Open a development workspace before planning a build matrix.</source>
+            <translation>Open a development spațiu de lucru before planning a matrice de build.</translation>
+        </message>
+        <message>
+            <source>Open a development workspace before planning a validation matrix.</source>
+            <translation>Open a development spațiu de lucru before planning a matrice de validare.</translation>
+        </message>
+        <message>
+            <source>Planned build matrix %1: %2 item(s), ready %3, unavailable %4, unsupported %5. Unsupported/unavailable combinations are never executed.</source>
+            <translation>Planned matrice de build %1: %2 item(s), gata %3, indisponibil %4, neacceptat %5. Unsupported/unavailable combinations sunt niciodată executed.</translation>
+        </message>
+        <message>
+            <source>Planned validation matrix %1: %2 item(s), ready %3, unavailable %4, unsupported %5.</source>
+            <translation>Planned matrice de validare %1: %2 item(s), gata %3, indisponibil %4, neacceptat %5.</translation>
+        </message>
+        <message>
+            <source>Probing architecture compilers, emulators and firmware paths…</source>
+            <translation>Probing arhitectură compilers, emulators și firmware paths…</translation>
+        </message>
+        <message>
+            <source>Run build matrix</source>
+            <translation>Run matrice de build</translation>
+        </message>
+        <message>
+            <source>Run validation matrix</source>
+            <translation>Run matrice de validare</translation>
+        </message>
+        <message>
+            <source>Running bounded build matrix %1 with concurrency %2; ready items only, cancellation and failure isolation enabled…</source>
+            <translation>Running bounded matrice de build %1 cu concurrency %2; gata items only, cancellation și eșec isolation enabled…</translation>
+        </message>
+        <message>
+            <source>Running bounded isolated validation matrix %1 with concurrency %2; ready compatible items only…</source>
+            <translation>Running bounded isolated matrice de validare %1 cu concurrency %2; gata compatible items only…</translation>
+        </message>
+        <message>
+            <source>Validation matrix %1 finished: state=%2, passed=%3, completed=%4, unavailable=%5, unsupported=%6.</source>
+            <translation>Validation matrice %1 finished: state=%2, passed=%3, completed=%4, unavailable=%5, unsupported=%6.</translation>
+        </message>
+        <message>
+            <source>Validation matrix cancelled; owned QEMU processes were cleaned and completed results preserved.</source>
+            <translation>Validation matrice cancelled; owned QEMU processes were cleaned și finalizat results preserved.</translation>
+        </message>
+        <message>
+            <source>Validation matrix comparison generated: %1</source>
+            <translation>Validation matrice comparație generated: %1</translation>
+        </message>
+        <message>
+            <source>Validation matrix item specification is not a valid JSON array: %1</source>
+            <translation>Validation matrice item specification este nu a valid JSON array: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>LabVirtualMachine</name>
+        <message>
+            <source>Cannot prepare bounded short QMP socket directory.</source>
+            <translation>Cannot prepare bounded short QMP socket directory.</translation>
         </message>
     </context>
 </TS>

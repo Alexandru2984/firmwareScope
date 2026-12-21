@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extracted/installed package smoke test for FirmwareScope 1.3.0-dev.
+"""Extracted/installed package smoke test for FirmwareScope 1.4.0-dev.
 
 Runs the packaged executable (not build-tree only) through version/doctor, synthetic demo,
 inspect, global search, corpus template, workspace health/backup/verify/restore and optional
@@ -8,13 +8,13 @@ or external-tool operations. Skips/fails on missing binary; never claims physica
 interaction from offscreen launch.
 """
 import argparse
+from fs_scratch import ScratchManager, add_keep_temp_argument
 import json
 import os
 import pathlib
 import shutil
 import subprocess
 import sys
-import tempfile
 
 
 def run(binary, args, expect=0, timeout=90):
@@ -29,20 +29,22 @@ def main():
     ap.add_argument("binary", help="path to extracted/installed firmwareScope executable")
     ap.add_argument("--output", default="/tmp/opencode/packaged-app-smoke.json")
     ap.add_argument("--no-gui", action="store_true")
+    add_keep_temp_argument(ap)
     args = ap.parse_args()
     binary = str(pathlib.Path(args.binary).resolve())
     if not pathlib.Path(binary).is_file():
         raise SystemExit(f"packaged binary not found: {binary}")
-    base = pathlib.Path("/tmp/opencode") if pathlib.Path("/tmp/opencode").exists() else None
-    ws = pathlib.Path(tempfile.mkdtemp(prefix="fs-pkg-smoke-", dir=str(base) if base else None))
-    report = {"schema": "firmwarescope.packaged-smoke.v1", "binary": binary, "steps": {}}
+    scratch = ScratchManager("packaged-smoke", keep=args.keep_temp)
+    ws = scratch.run_root
+    report = {"schema": "firmwarescope.packaged-smoke.v1", "binary": binary, "steps": {},
+              "scratchLifecycle": {"policy": "owned-project-local-auto-cleanup", "retainedForDebug": scratch.keep, "runRoot": str(scratch.run_root)}}
     try:
         v = run(binary, ["--version"]).stdout.strip()
-        assert v == "FirmwareScope 1.3.0-dev", v
+        assert v == "FirmwareScope 1.4.0-dev", v
         report["steps"]["version"] = v
         doc = json.loads(run(binary, ["doctor", "--json"]).stdout)
         assert doc["ok"] is True and doc["projectSchemaVersion"] == 4
-        assert doc["applicationVersion"] == "1.3.0-dev" and doc["parserVersion"] == "1.3.0-dev"
+        assert doc["applicationVersion"] == "1.4.0-dev" and doc["parserVersion"] == "1.4.0-dev"
         assert doc["forensics"]["exchangeContractVersion"] == 1 and doc["forensics"]["corpusSchemaVersion"] == 4
         report["steps"]["doctor"] = {"ok": True, "applicationVersion": doc["applicationVersion"], "projectSchemaVersion": doc["projectSchemaVersion"]}
 
@@ -73,12 +75,12 @@ def main():
                                               "--project-name", "Packaged Smoke Development Project", "--json"]).stdout)
         assert dev_created["ok"] is True and dev_created["buildAuthorized"] is False
         dev_opened = json.loads(run(binary, ["dev", "workspace", "open", "--workspace", str(dev_ws), "--json"]).stdout)
-        assert dev_opened["ok"] is True and dev_opened["storeSchemaVersion"] == 2
+        assert dev_opened["ok"] is True and dev_opened["storeSchemaVersion"] == 3
         assert dev_opened["parsedMetadataOnly"] is True and dev_opened["buildAuthorized"] is False
         dev_preview = json.loads(run(binary, ["dev", "template", "preview", "--template", "minimal_console",
                                               "--project-id", "pkg-preview", "--project-name", "Preview", "--json"]).stdout)
         assert dev_preview["ok"] is True and dev_preview["buildExecutionEnabled"] is False
-        report["steps"]["developmentStudio"] = {"templates": dev_templates["count"], "storeSchemaVersion": 2,
+        report["steps"]["developmentStudio"] = {"templates": dev_templates["count"], "storeSchemaVersion": 3,
                                                  "parsedMetadataOnly": True, "buildAuthorized": False}
 
         backup_dir = ws / "backup"
@@ -123,7 +125,7 @@ def main():
         print(json.dumps(report, indent=2))
         return 0
     finally:
-        shutil.rmtree(ws, ignore_errors=True)
+        scratch.cleanup()
 
 
 if __name__ == "__main__":

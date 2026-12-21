@@ -640,6 +640,15 @@ class AppController : public QObject {
     Q_PROPERTY(int researchBinaryTab READ researchBinaryTab WRITE setResearchBinaryTab NOTIFY researchAnalysisChanged)
 
     // 1.3.0 Development Studio state.
+    QVariantMap devArchCatalog_;
+    QVariantList devArchitectures_;
+    QVariantList devVirtualPlatforms_;
+    QVariantMap devEdk2Readiness_;
+    QVariantList devBuildMatrices_;
+    QVariantList devValidationMatrices_;
+    QVariantMap devSelectedBuildMatrix_;
+    QVariantMap devSelectedValidationMatrix_;
+    QVariantMap devMatrixComparison_;
     QString devWorkspace_;
     QVariantMap devInfo_;
     QVariantList devTemplates_;
@@ -667,6 +676,15 @@ class AppController : public QObject {
     QVariantMap devSearchInfo_;
     // Virtual UEFI laboratory workspace state.
     // 1.3.0 Development Studio workspace state.
+    Q_PROPERTY(QVariantMap devArchCatalog READ devArchCatalog NOTIFY devArchitectureChanged)
+    Q_PROPERTY(QVariantList devArchitectures READ devArchitectures NOTIFY devArchitectureChanged)
+    Q_PROPERTY(QVariantList devVirtualPlatforms READ devVirtualPlatforms NOTIFY devArchitectureChanged)
+    Q_PROPERTY(QVariantMap devEdk2Readiness READ devEdk2Readiness NOTIFY devArchitectureChanged)
+    Q_PROPERTY(QVariantList devBuildMatrices READ devBuildMatrices NOTIFY devMatrixChanged)
+    Q_PROPERTY(QVariantList devValidationMatrices READ devValidationMatrices NOTIFY devMatrixChanged)
+    Q_PROPERTY(QVariantMap devSelectedBuildMatrix READ devSelectedBuildMatrix NOTIFY devMatrixChanged)
+    Q_PROPERTY(QVariantMap devSelectedValidationMatrix READ devSelectedValidationMatrix NOTIFY devMatrixChanged)
+    Q_PROPERTY(QVariantMap devMatrixComparison READ devMatrixComparison NOTIFY devMatrixChanged)
     Q_PROPERTY(QVariantMap devInfo READ devInfo NOTIFY devChanged)
     Q_PROPERTY(QString devWorkspace READ devWorkspace NOTIFY devChanged)
     Q_PROPERTY(QVariantList devTemplates READ devTemplates NOTIFY devTemplatesChanged)
@@ -970,6 +988,16 @@ public:
     int researchBinaryTab() const { return researchBinaryTab_; }
     void setResearchBinaryTab(int tab);
 
+    QVariantMap devArchCatalog() const { return devArchCatalog_; }
+    QVariantList devArchitectures() const { return devArchitectures_; }
+    QVariantList devArchitectureCapabilities() const { return devArchitectures_; }
+    QVariantList devVirtualPlatforms() const { return devVirtualPlatforms_; }
+    QVariantMap devEdk2Readiness() const { return devEdk2Readiness_; }
+    QVariantList devBuildMatrices() const { return devBuildMatrices_; }
+    QVariantList devValidationMatrices() const { return devValidationMatrices_; }
+    QVariantMap devSelectedBuildMatrix() const { return devSelectedBuildMatrix_; }
+    QVariantMap devSelectedValidationMatrix() const { return devSelectedValidationMatrix_; }
+    QVariantMap devMatrixComparison() const { return devMatrixComparison_; }
     QVariantMap devInfo() const { return devInfo_; }
     QString devWorkspace() const { return devWorkspace_; }
     QVariantList devTemplates() const { return devTemplates_; }
@@ -1100,6 +1128,17 @@ public:
     Q_INVOKABLE void devRecordEvidence(const QString &corpusDir, const QString &caseId, const QString &kind, const QString &title);
     Q_INVOKABLE void devExportReport(const QString &format, const QString &outputPath, bool overwrite);
     Q_INVOKABLE void devOpenArtifactInAnalyzer(const QString &buildId, const QString &artifactId);
+    Q_INVOKABLE void devRefreshArchitecture(const QString &edk2SourcePath = {});
+    Q_INVOKABLE void devPlanBuildMatrix(const QString &name, const QString &itemsJson, int concurrency, bool allowCache);
+    Q_INVOKABLE void devRunBuildMatrix(const QString &matrixId, int concurrency, bool allowCache);
+    Q_INVOKABLE void devSelectBuildMatrix(const QString &matrixId);
+    Q_INVOKABLE void devReadSelectedBuildMatrixSummary(const QString &matrixId);
+    Q_INVOKABLE void devPlanValidationMatrix(const QString &name, const QString &itemsJson, const QString &buildMatrixId, int concurrency);
+    Q_INVOKABLE void devRunValidationMatrix(const QString &matrixId, int concurrency);
+    Q_INVOKABLE void devSelectValidationMatrix(const QString &matrixId);
+    Q_INVOKABLE void devCompareBuildMatrix(const QString &matrixId);
+    Q_INVOKABLE void devCompareValidationMatrix(const QString &matrixId);
+    Q_INVOKABLE void devRecallArchitectureContext();
     QList<AiContextSection> buildDevelopmentAssistantSections(QString &scopeTitle, QString &error);
 
     // Persistent investigation workbench and comparative forensics.
@@ -1444,6 +1483,8 @@ signals:
     void researchGraphSelectionChanged();
     void researchDossierChanged();
     void devChanged();
+    void devArchitectureChanged();
+    void devMatrixChanged();
     void devSelectionChanged();
     void devSourceChanged();
     void devSearchChanged();

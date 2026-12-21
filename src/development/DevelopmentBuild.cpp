@@ -1,5 +1,7 @@
 #include "development/DevelopmentBuild.h"
 
+#include "development/DevelopmentCapabilities.h"
+
 #include "core/ProcessRunner.h"
 #include "core/Version.h"
 #include "development/DevelopmentToolchain.h"
@@ -12,6 +14,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -188,6 +191,397 @@ QVector<DescriptorDiagnostic> parseCompilerDiagnosticsImpl(const QString &logTex
 
 } // namespace
 
+DevelopmentBuildResult runDevelopmentUpstreamBuild(const DevelopmentWorkspaceContext &ctx, DevelopmentStore &store,
+                                                   const DevelopmentBuildProfile &profile, const QString &buildId,
+                                                   const QString &startedAt, QElapsedTimer &timer,
+                                                   DevelopmentBuildRecord record, DevelopmentBuildResult result,
+                                                   const std::function<void(const QString &, int)> &progress,
+                                                   const CancellationToken &token)
+{
+    result.backend = profile.backend;
+    result.limitations = {
+        trDev("Upstream EDK II builds use a registered verified local EDK II source tree and BaseTools wrapper with fixed structured arguments (architecture, GCC5 toolchain tag, platform DSC, target and job bound) and no shell. This is a controlled upstream build attempt; success requires actual wrapper completion and produced PE/COFF artifact inspection."),
+        trDev("Project outputs are written into the owned development workspace .firmwareScope build directory; the registered external EDK II source tree is read-only and never modified."),
+        trDev("Success or failure of fixture tests never substitutes for real upstream EDK II BaseTools project-build acceptance."),
+    };
+    const QString buildDir = ctx.workspaceRoot + QStringLiteral("/.firmwareScope/builds/") + buildId;
+    const QString stageDir = buildDir + QStringLiteral("/stage");
+    const QString stageProject = stageDir + QStringLiteral("/project");
+    const QString artifactsDir = buildDir + QStringLiteral("/artifacts");
+    result.manifestPath = buildDir + QStringLiteral("/build-manifest.json");
+    result.logPath = buildDir + QStringLiteral("/build.log");
+    QString logText;
+    bool logTruncated = false;
+    const auto appendLog = [&](const QString &line) {
+        if (logText.size() >= 4 * 1024 * 1024) {
+            logTruncated = true;
+            return;
+        }
+        logText += QString(line.left(8000));
+        if (!logText.endsWith(QLatin1Char('\n')))
+            logText += QLatin1Char('\n');
+        if (logText.size() > 4 * 1024 * 1024) {
+            logText = logText.left(4 * 1024 * 1024);
+            logTruncated = true;
+        }
+    };
+    QVector<DevelopmentBuildArtifactRecord> artifacts;
+    QVector<DescriptorDiagnostic> diagnostics;
+    QJsonObject toolchainJson;
+    QJsonObject toolchainValidation;
+    DevelopmentEdk2Readiness readiness;
+    QStringList warnings;
+    const QString moduleSafe = ctx.manifest.moduleName;
+    QString artifactPath, artifactSha;
+    QJsonObject artifactAnalysis, sourceToArtifact;
+    QString finalState = QStringLiteral("failed");
+    QString finalError;
+    const QString profileHash = developmentBuildProfileHash(profile);
+    auto addPreflight = [&](const QString &code, const QString &message) {
+        DescriptorDiagnostic d;
+        d.severity = QStringLiteral("error");
+        d.code = code.left(80);
+        d.category = QStringLiteral("preflight");
+        d.buildId = buildId;
+        d.message = message.left(900);
+        diagnostics.append(d);
+        appendLog(QStringLiteral("[fsdev:preflight] %1: %2").arg(code.left(80), message.left(500)));
+    };
+    auto buildManifest = [&]() {
+        QJsonArray sourceFiles, arts, diags;
+        for (const DevelopmentFileEntry &f : ctx.inspection.files)
+            sourceFiles.append(QJsonObject{{QStringLiteral("path"), f.path}, {QStringLiteral("kind"), f.kind}, {QStringLiteral("size"), static_cast<double>(f.size)}, {QStringLiteral("sha256"), f.sha256}});
+        for (const DevelopmentBuildArtifactRecord &a : artifacts)
+            arts.append(QJsonObject{{QStringLiteral("id"), a.id}, {QStringLiteral("kind"), a.kind}, {QStringLiteral("relativePath"), QDir(ctx.workspaceRoot).relativeFilePath(a.path).left(600)}, {QStringLiteral("sha256"), a.sha256}, {QStringLiteral("size"), static_cast<double>(a.size)}});
+        for (const DescriptorDiagnostic &d : diagnostics.mid(0, 512))
+            diags.append(descriptorDiagnosticToJson(d));
+        const QString s = finalState;
+        return QJsonObject{
+            {QStringLiteral("schema"), QString::fromLatin1(kDevelopmentBuildManifestSchema)},
+            {QStringLiteral("formatVersion"), 1},
+            {QStringLiteral("manifestVersion"), 2},
+            {QStringLiteral("architecture"), profile.architecture},
+            {QStringLiteral("backendIdentity"), QJsonObject{{QStringLiteral("backend"), profile.backend},
+                                                            {QStringLiteral("capabilityClass"), QStringLiteral("upstream_edk2_controlled")},
+                                                            {QStringLiteral("verifiedByActualBuild"), s == QStringLiteral("completed")},
+                                                            {QStringLiteral("wrapperPath"), readiness.wrapperPath.left(500)},
+                                                            {QStringLiteral("sourceTreeState"), toolchainJson.value(QStringLiteral("edk2Source")).toObject().value(QStringLiteral("sourceTreeState")).toString()},
+                                                            {QStringLiteral("sourceCommit"), toolchainJson.value(QStringLiteral("edk2Source")).toObject().value(QStringLiteral("commit")).toString()}}},
+            {QStringLiteral("reproducibilityConditions"), QJsonObject{{QStringLiteral("relativePaths"), true},
+                                                                      {QStringLiteral("reproducibleTimestampRequested"), profile.reproducibleTimestamp},
+                                                                      {QStringLiteral("reproducibleTimestampApplied"), profile.reproducibleTimestamp},
+                                                                      {QStringLiteral("LC_ALL"), QStringLiteral("C")},
+                                                                      {QStringLiteral("TZ"), QStringLiteral("UTC")},
+                                                                      {QStringLiteral("SOURCE_DATE_EPOCH"), profile.reproducibleTimestamp ? QStringLiteral("0") : QString()}}},
+            {QStringLiteral("buildId"), buildId},
+            {QStringLiteral("state"), s},
+            {QStringLiteral("ok"), s == QStringLiteral("completed")},
+            {QStringLiteral("primaryArtifactSha256"), artifactSha},
+            {QStringLiteral("summary"), trDev("Development build %1: state=%2, backend=%3, project=%4, sourceDigest=%5, artifacts=%6.")
+                                            .arg(buildId.left(80), s.left(24), profile.backend.left(80), ctx.manifest.projectId.left(80), ctx.inspection.sourceDigest.left(24))
+                                            .arg(artifacts.size())},
+            {QStringLiteral("error"), finalError.left(600)},
+            {QStringLiteral("projectId"), ctx.manifest.projectId},
+            {QStringLiteral("projectName"), ctx.manifest.projectName},
+            {QStringLiteral("templateId"), ctx.manifest.templateId},
+            {QStringLiteral("workspaceId"), ctx.manifest.workspaceId},
+            {QStringLiteral("revisionLabel"), ctx.manifest.revisionLabel},
+            {QStringLiteral("sourceRevisionId"), ctx.sourceRevisionId},
+            {QStringLiteral("backend"), profile.backend},
+            {QStringLiteral("startedAt"), startedAt},
+            {QStringLiteral("finishedAt"), buildNowUtc()},
+            {QStringLiteral("durationMs"), static_cast<double>(timer.elapsed())},
+            {QStringLiteral("profile"), developmentBuildProfileToJson(profile)},
+            {QStringLiteral("profileHash"), profileHash},
+            {QStringLiteral("toolchain"), toolchainJson},
+            {QStringLiteral("toolchainValidation"), toolchainValidation},
+            {QStringLiteral("edk2Readiness"), readiness.toJson()},
+            {QStringLiteral("sourceDigest"), ctx.inspection.sourceDigest},
+            {QStringLiteral("sourceFiles"), sourceFiles},
+            {QStringLiteral("environment"), QJsonObject{{QStringLiteral("platform"), QStringLiteral("linux")},
+                                                        {QStringLiteral("architecture"), profile.architecture},
+                                                        {QStringLiteral("target"), profile.target},
+                                                        {QStringLiteral("optimization"), profile.optimization},
+                                                        {QStringLiteral("LC_ALL"), QStringLiteral("C")},
+                                                        {QStringLiteral("TZ"), QStringLiteral("UTC")},
+                                                        {QStringLiteral("SOURCE_DATE_EPOCH"), profile.reproducibleTimestamp ? QStringLiteral("0") : QString()},
+                                                        {QStringLiteral("jobsBound"), profile.jobs},
+                                                        {QStringLiteral("timeoutMsBound"), profile.timeoutMs}}},
+            {QStringLiteral("artifacts"), arts},
+            {QStringLiteral("artifactAnalysis"), artifactAnalysis},
+            {QStringLiteral("sourceToArtifact"), sourceToArtifact},
+            {QStringLiteral("diagnostics"), diags},
+            {QStringLiteral("logTruncated"), logTruncated},
+            {QStringLiteral("warnings"), QJsonArray::fromStringList(warnings)},
+            {QStringLiteral("limitations"), QJsonArray::fromStringList(result.limitations)},
+            {QStringLiteral("parsedMetadataOnly"), true},
+        };
+    };
+    auto finish = [&](const QString &state, const QString &err) {
+        finalState = state;
+        finalError = err.left(600);
+        if (state != QStringLiteral("completed")) {
+            artifacts.clear();
+            artifactPath.clear();
+            artifactSha.clear();
+            if (QFileInfo::exists(artifactsDir))
+                QDir(artifactsDir).removeRecursively();
+        }
+        if (QFileInfo::exists(stageDir))
+            QDir(stageDir).removeRecursively();
+        appendLog(QStringLiteral("[fsdev:build] state=%1 durationMs=%2").arg(state).arg(timer.elapsed()));
+        record.state = state;
+        record.backend = profile.backend;
+        record.finishedAt = buildNowUtc();
+        record.durationMs = timer.elapsed();
+        record.profileHash = profileHash;
+        record.logExcerpt = logText.left(64 * 1024);
+        record.error = finalError;
+        result.manifest = buildManifest();
+        QJsonObject cacheIdentity{{QStringLiteral("projectId"), ctx.manifest.projectId},
+                                  {QStringLiteral("sourceDigest"), ctx.inspection.sourceDigest},
+                                  {QStringLiteral("architecture"), profile.architecture},
+                                  {QStringLiteral("backend"), profile.backend},
+                                  {QStringLiteral("profileHash"), profileHash},
+                                  {QStringLiteral("toolchainId"), profile.toolchainId}};
+        result.manifest.insert(QStringLiteral("cacheIdentity"), cacheIdentity);
+        result.manifest.insert(QStringLiteral("cacheKey"), labSha256Bytes(QJsonDocument(cacheIdentity).toJson(QJsonDocument::Compact)));
+        record.manifestJson = QString::fromUtf8(QJsonDocument(result.manifest).toJson(QJsonDocument::Compact));
+        if (QDir().mkpath(buildDir)) {
+            labWriteFileAtomic(result.logPath, logText.toUtf8(), true, false, nullptr);
+            labWriteFileAtomic(result.manifestPath, QJsonDocument(result.manifest).toJson(QJsonDocument::Indented), true, false, nullptr);
+        }
+        store.replaceBuildArtifacts(buildId, state == QStringLiteral("completed") ? artifacts : QVector<DevelopmentBuildArtifactRecord>{}, nullptr);
+        QString uerr;
+        if (!store.updateBuild(record, &uerr))
+            result.warnings.append(trDev("Could not update final build history: %1").arg(uerr.left(240)));
+        result.state = state;
+        result.error = finalError;
+        result.ok = state == QStringLiteral("completed");
+        result.record = record;
+        result.durationMs = timer.elapsed();
+        result.artifacts = artifacts;
+        result.diagnostics = diagnostics;
+        result.artifactAnalysis = artifactAnalysis;
+        result.sourceToArtifact = sourceToArtifact;
+        result.outputPath = artifactPath;
+        result.outputSha256 = artifactSha;
+        result.profile = profile;
+        result.toolchainValidation = toolchainValidation;
+        result.warnings += warnings;
+        result.record = record;
+        store.close();
+        if (progress)
+            progress(state == QStringLiteral("completed") ? trDev("Development build completed.") : finalError.left(200), state == QStringLiteral("completed") ? 100 : 0);
+    };
+
+    try {
+        DevelopmentToolchainRecord rec;
+        QString terr;
+        if (!store.toolchain(profile.toolchainId, rec, &terr)) {
+            addPreflight(QStringLiteral("preflight_toolchain_missing"), trDev("Registered toolchain '%1' was not found in this workspace store.").arg(profile.toolchainId.left(80)));
+            finish(QStringLiteral("failed"), trDev("Registered toolchain was not found."));
+            return result;
+        }
+        toolchainJson = lookupDevelopmentToolchainJson(rec);
+        toolchainValidation = validateDevelopmentToolchain(rec, profile.backend, &terr, token);
+        {
+            DevelopmentToolchainRecord refreshed = rec;
+            refreshed.validationJson = QString::fromUtf8(QJsonDocument(toolchainValidation).toJson(QJsonDocument::Compact));
+            refreshed.validatedAt = toolchainValidation.value(QStringLiteral("checkedAt")).toString();
+            store.upsertToolchain(refreshed, nullptr);
+        }
+        const QString edk2SourcePath = toolchainJson.value(QStringLiteral("edk2Source")).toObject().value(QStringLiteral("path")).toString();
+        readiness = inspectDevelopmentEdk2Readiness(edk2SourcePath, token);
+        if (!toolchainValidation.value(QStringLiteral("backendReady")).toBool(false) || readiness.state == QStringLiteral("source_unavailable") ||
+            readiness.state == QStringLiteral("invalid_source") || !readiness.baseToolsBuilt || !readiness.wrapperExecutable) {
+            QStringList missing = readiness.missingPrerequisites;
+            if (missing.isEmpty()) {
+                for (const QJsonValue &v : toolchainValidation.value(QStringLiteral("issues")).toArray())
+                    missing.append(v.toString());
+            }
+            const QString msg = trDev("Upstream EDK II backend unavailable (readiness=%1): %2")
+                                    .arg(readiness.state, missing.join(QStringLiteral("; ")).left(500));
+            addPreflight(QStringLiteral("preflight_edk2_unavailable"), msg);
+            appendLog(trDev("[fsdev:preflight] EDK2 source tree path=%1 state=%2 wrapper=%3 baseToolsBuilt=%4")
+                          .arg(edk2SourcePath.left(200), readiness.state.left(80), readiness.wrapperPath.left(200))
+                          .arg(readiness.baseToolsBuilt));
+            finish(QStringLiteral("failed"), msg);
+            return result;
+        }
+        if (progress)
+            progress(trDev("Registered EDK II readiness verified; staging bounded project source snapshot."), 10);
+        if (QDir().mkpath(stageProject) || QDir().mkpath(artifactsDir)) {
+            // mkpath existing returns false; ensure directories exist.
+        }
+        if (!QFileInfo(stageProject).isDir() || !QFileInfo(artifactsDir).isDir()) {
+            addPreflight(QStringLiteral("preflight_build_dir"), trDev("Cannot create bounded build staging/artifact directories."));
+            finish(QStringLiteral("failed"), trDev("Cannot create build staging directory."));
+            return result;
+        }
+        qint64 totalStaged = 0;
+        for (const DevelopmentFileEntry &f : ctx.inspection.files) {
+            if (token.cancelled()) {
+                finish(QStringLiteral("cancelled"), trDev("Development build was cancelled while staging sources."));
+                return result;
+            }
+            QByteArray bytes;
+            if (!labReadRegularFile(ctx.workspaceRoot + QLatin1Char('/') + f.path, 4 * 1024 * 1024, bytes)) {
+                addPreflight(QStringLiteral("preflight_source_read"), trDev("Cannot read project file '%1' during source staging.").arg(f.path.left(200)));
+                finish(QStringLiteral("failed"), trDev("Project source file could not be staged."));
+                return result;
+            }
+            totalStaged += bytes.size();
+            if (totalStaged > 64LL * 1024 * 1024 || labSha256Bytes(bytes) != f.sha256) {
+                addPreflight(QStringLiteral("preflight_source_changed"), trDev("Project source changed during preflight staging."));
+                finish(QStringLiteral("failed"), trDev("Project source changed during preflight staging."));
+                return result;
+            }
+            const QString dest = stageProject + QLatin1Char('/') + f.path;
+            if (!labPathInside(stageProject, dest) || !QDir().mkpath(QFileInfo(dest).absolutePath()) ||
+                !labWriteFileAtomic(dest, bytes, false, false, nullptr)) {
+                addPreflight(QStringLiteral("preflight_stage_path"), trDev("Unsafe staged source path '%1'.").arg(f.path.left(200)));
+                finish(QStringLiteral("failed"), trDev("Project source file could not be staged."));
+                return result;
+            }
+        }
+        const QString platformDsc = ctx.manifest.platformDsc;
+        if (platformDsc.isEmpty() || !QFileInfo::exists(stageProject + QLatin1Char('/') + platformDsc)) {
+            addPreflight(QStringLiteral("preflight_edk2_platform_missing"), trDev("Registered project does not contain a declared platform DSC for the upstream EDK II build."));
+            finish(QStringLiteral("failed"), trDev("Upstream EDK II project configuration is unavailable."));
+            return result;
+        }
+        const QString efiArch = developmentEdk2ArchitectureToken(profile.architecture);
+        if (efiArch.isEmpty()) {
+            addPreflight(QStringLiteral("preflight_edk2_architecture"), trDev("Unsupported upstream EDK II architecture token for '%1'.").arg(profile.architecture.left(32)));
+            finish(QStringLiteral("failed"), trDev("Unsupported architecture for upstream EDK II build."));
+            return result;
+        }
+        QStringList args{QStringLiteral("-a"), efiArch, QStringLiteral("-t"), QStringLiteral("GCC5"),
+                         QStringLiteral("-p"), QDir(stageProject).relativeFilePath(stageProject + QLatin1Char('/') + platformDsc),
+                         QStringLiteral("-b"), profile.target, QStringLiteral("-n"), QString::number(profile.jobs),
+                         QStringLiteral("-y"), QDir(stageProject).relativeFilePath(buildDir + QStringLiteral("/edk2-build-report.log"))};
+        QHash<QString, QString> env;
+        env.insert(QStringLiteral("WORKSPACE"), stageProject);
+        env.insert(QStringLiteral("PACKAGES_PATH"), stageProject);
+        env.insert(QStringLiteral("EDK_TOOLS_PATH"), edk2SourcePath + QStringLiteral("/BaseTools"));
+        env.insert(QStringLiteral("PYTHON_COMMAND"), QStringLiteral("python3"));
+        env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C"));
+        env.insert(QStringLiteral("TZ"), QStringLiteral("UTC"));
+        if (profile.reproducibleTimestamp)
+            env.insert(QStringLiteral("SOURCE_DATE_EPOCH"), QStringLiteral("0"));
+        appendLog(trDev("[fsdev:build] upstream EDK II wrapper executable=%1 args=%2").arg(readiness.wrapperPath.left(240), args.join(QLatin1Char(' ')).left(600)));
+        if (progress)
+            progress(trDev("Registered EDK II BaseTools readiness validated; starting controlled upstream wrapper invocation."), 20);
+        const ChildProcessResult r = runChildProcess(readiness.wrapperPath, args, stageProject, env, token, profile.timeoutMs);
+        if (!r.stdoutBytes.isEmpty())
+            appendLog(QString::fromUtf8(r.stdoutBytes));
+        if (!r.stderrBytes.isEmpty())
+            appendLog(QString::fromUtf8(r.stderrBytes));
+        appendLog(QStringLiteral("[fsdev:build] upstream wrapper started=%1 exit=%2 cancelled=%3 timedOut=%4 durationMs=%5")
+                      .arg(r.started)
+                      .arg(r.exitCode)
+                      .arg(r.cancelled)
+                      .arg(r.timedOut)
+                      .arg(r.durationMs));
+        const QVector<DescriptorDiagnostic> parsed = parseDevelopmentCompilerDiagnostics(logText, buildId, ctx.workspaceRoot, 512);
+        for (const DescriptorDiagnostic &d : parsed) {
+            if (diagnostics.size() < 512)
+                diagnostics.append(d);
+        }
+        if (r.cancelled || token.cancelled()) {
+            finish(QStringLiteral("cancelled"), trDev("Development build was cancelled and temporary processes/files were cleaned."));
+            return result;
+        }
+        if (r.timedOut || timer.elapsed() >= profile.timeoutMs) {
+            finish(QStringLiteral("timed_out"), trDev("Development build timed out at the configured bound."));
+            return result;
+        }
+        if (!r.started || !r.normalExit || r.exitCode != 0) {
+            finish(QStringLiteral("failed"), trDev("Upstream EDK II wrapper failed; see structured diagnostics and bounded build log."));
+            return result;
+        }
+        QString located;
+        QDirIterator it(stageProject, {QStringLiteral("*.efi")}, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
+        int visited = 0;
+        while (it.hasNext() && visited < 2048) {
+            const QString candidate = it.next();
+            ++visited;
+            const QFileInfo cfi(candidate);
+            if (cfi.size() >= 512 && cfi.size() <= 32LL * 1024 * 1024 && candidate.contains(QStringLiteral("/Build/"))) {
+                located = cfi.absoluteFilePath();
+                break;
+            }
+        }
+        if (located.isEmpty()) {
+            addPreflight(QStringLiteral("postbuild_edk2_artifact_missing"), trDev("Upstream EDK II wrapper reported success but no bounded PE/COFF .efi artifact was found under the owned build output."));
+            finish(QStringLiteral("failed"), trDev("Upstream EDK II build produced no identified PE/COFF application artifact."));
+            return result;
+        }
+        QByteArray artifactBytes;
+        if (!labReadRegularFile(located, 32 * 1024 * 1024, artifactBytes) || artifactBytes.size() < 512) {
+            addPreflight(QStringLiteral("postbuild_edk2_artifact_read"), trDev("Upstream EDK II artifact could not be read for static inspection."));
+            finish(QStringLiteral("failed"), trDev("Upstream EDK II artifact unreadable."));
+            return result;
+        }
+        artifactPath = artifactsDir + QLatin1Char('/') + moduleSafe + QStringLiteral(".efi");
+        if (!labWriteFileAtomic(artifactPath, artifactBytes, false, false, nullptr)) {
+            finish(QStringLiteral("failed"), trDev("Cannot retain upstream EDK II artifact in the owned workspace."));
+            return result;
+        }
+        artifactSha = labSha256Bytes(artifactBytes);
+        const ExecutableInfo pe = inspectExecutable(Bytes(reinterpret_cast<const uint8_t *>(artifactBytes.constData()), static_cast<size_t>(artifactBytes.size())), token);
+        if (!pe.valid) {
+            DescriptorDiagnostic d;
+            d.severity = QStringLiteral("error");
+            d.code = QStringLiteral("artifact_pe_invalid");
+            d.category = QStringLiteral("artifact");
+            d.buildId = buildId;
+            d.message = trDev("Static PE/COFF inspection did not validate the produced application image.").left(900);
+            diagnostics.append(d);
+            finish(QStringLiteral("failed"), trDev("Produced application artifact did not pass static PE inspection."));
+            return result;
+        }
+        const QString expectedKey = profile.architecture == QStringLiteral("X64") ? QStringLiteral("x64") : profile.architecture == QStringLiteral("IA32")  ? QStringLiteral("i386")
+                                                                                                        : profile.architecture == QStringLiteral("AARCH64") ? QStringLiteral("aarch64")
+                                                                                                                                                            : QStringLiteral("riscv64");
+        const QString actualKey = pe.arch.toLower();
+        const bool archMatch = actualKey == expectedKey || (expectedKey == QStringLiteral("i386") && actualKey == QStringLiteral("ia32")) || (expectedKey == QStringLiteral("riscv64") && actualKey.contains(QStringLiteral("risc")));
+        if (!archMatch) {
+            DescriptorDiagnostic d;
+            d.severity = QStringLiteral("error");
+            d.code = QStringLiteral("artifact_architecture_mismatch");
+            d.category = QStringLiteral("artifact");
+            d.buildId = buildId;
+            d.message = trDev("Produced artifact architecture '%1' does not match selected build architecture '%2'.").arg(pe.arch.left(40), profile.architecture.left(32));
+            diagnostics.append(d);
+            finish(QStringLiteral("failed"), d.message);
+            return result;
+        }
+        artifactAnalysis = peSummary(pe);
+        artifactAnalysis.insert(QStringLiteral("artifactSha256"), artifactSha);
+        artifactAnalysis.insert(QStringLiteral("artifactId"), moduleSafe + QStringLiteral(".efi"));
+        artifactAnalysis.insert(QStringLiteral("analysisSource"), QStringLiteral("existing_read_only_executable_inspector"));
+        DevelopmentBuildArtifactRecord appArt;
+        appArt.buildId = buildId;
+        appArt.id = moduleSafe + QStringLiteral(".efi");
+        appArt.kind = QStringLiteral("uefi_application");
+        appArt.path = artifactPath;
+        appArt.sha256 = artifactSha;
+        appArt.size = artifactBytes.size();
+        appArt.metadataJson = QString::fromUtf8(QJsonDocument(QJsonObject{{QStringLiteral("moduleName"), moduleSafe}, {QStringLiteral("buildId"), buildId}, {QStringLiteral("sourceDigest"), ctx.inspection.sourceDigest}, {QStringLiteral("profileHash"), profileHash}, {QStringLiteral("architecture"), profile.architecture}, {QStringLiteral("format"), pe.formatKey}, {QStringLiteral("evidenceClass"), QStringLiteral("upstream_edk2_controlled_build_and_static_pe_inspection")}}).toJson(QJsonDocument::Compact));
+        artifacts.append(appArt);
+        sourceToArtifact = QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.dev.source-to-artifact.v1")},
+                                       {QStringLiteral("links"), QJsonArray{QJsonObject{{QStringLiteral("moduleName"), moduleSafe}, {QStringLiteral("moduleInf"), ctx.manifest.moduleInf}, {QStringLiteral("declaredEntryPoint"), ctx.manifest.entryPoint}, {QStringLiteral("declaredModuleType"), ctx.manifest.moduleType}, {QStringLiteral("artifactId"), appArt.id}, {QStringLiteral("artifactSha256"), artifactSha}, {QStringLiteral("evidenceClass"), QStringLiteral("exact_upstream_build_manifest")}, {QStringLiteral("basis"), QStringLiteral("staged_source_hashes+registered_upstream_edk2_baseTools+wrapper_exit+artifact_hash")}, {QStringLiteral("statementLevelMappingClaimed"), false}}}},
+                                       {QStringLiteral("limitation"), trDev("Exact upstream build provenance links staged source hashes and the recorded EDK II toolchain identity to the produced artifact; it does not claim statement-to-instruction mapping or proof of runtime behavior.")}};
+        finish(QStringLiteral("completed"), QString());
+        return result;
+    } catch (const Cancelled &) {
+        finish(QStringLiteral("cancelled"), trDev("Development build was cancelled and temporary processes/files were cleaned."));
+        return result;
+    }
+}
+
 QJsonObject developmentBuildProfileToJson(const DevelopmentBuildProfile &p)
 {
     return QJsonObject{
@@ -218,7 +612,7 @@ DevelopmentBuildProfile developmentBuildProfileFromJson(const QJsonObject &o, QS
     p.id = o.value(QStringLiteral("id")).toString().trimmed().left(96);
     p.name = o.value(QStringLiteral("name")).toString().trimmed().left(200);
     p.projectId = o.value(QStringLiteral("projectId")).toString().trimmed().left(96);
-    p.architecture = o.value(QStringLiteral("architecture")).toString().trimmed().toUpper().left(32);
+    p.architecture = normalizedDevelopmentArchitecture(o.value(QStringLiteral("architecture")).toString()).left(32);
     p.backend = o.value(QStringLiteral("backend")).toString().trimmed().left(80);
     p.toolchainId = o.value(QStringLiteral("toolchainId")).toString().trimmed().left(96);
     p.target = o.value(QStringLiteral("target")).toString().trimmed().toUpper().left(16);
@@ -265,10 +659,13 @@ bool validateDevelopmentBuildProfile(const DevelopmentBuildProfile &p, QString *
         return fail(trDev("Unsupported build profile format version %1 (supported: 1).").arg(p.formatVersion));
     if (!safeProfileToken(p.id) || p.name.trimmed().isEmpty() || p.name.size() > 200 || !safeProfileToken(p.projectId))
         return fail(trDev("Build profile id, name or project identifier is missing or invalid."));
-    if (p.architecture != QStringLiteral("X64"))
-        return fail(trDev("Controlled local template builds support only the X64 architecture in this milestone; got '%1'.").arg(p.architecture.left(32)));
+    if (!isKnownDevelopmentArchitecture(p.architecture))
+        return fail(trDev("Unsupported target architecture '%1' (recognized: X64, IA32, AARCH64, RISCV64).").arg(p.architecture.left(32)));
     if (p.backend != QStringLiteral("trusted_local_freestanding_uefi") && p.backend != QStringLiteral("registered_edk2_tree"))
         return fail(trDev("Unsupported build backend '%1' (allowed: trusted_local_freestanding_uefi, registered_edk2_tree).").arg(p.backend.left(80)));
+    QString comboError;
+    if (!developmentBackendSupportsArchitecture(p.backend, p.architecture, &comboError))
+        return fail(comboError.left(600));
     if (!safeProfileToken(p.toolchainId))
         return fail(trDev("Build profile toolchain identifier is missing or invalid."));
     if (p.target != QStringLiteral("DEBUG") && p.target != QStringLiteral("RELEASE"))
@@ -497,6 +894,17 @@ DevelopmentBuildResult runDevelopmentBuild(const QString &workspaceDir, const QS
         return QJsonObject{
             {QStringLiteral("schema"), QString::fromLatin1(kDevelopmentBuildManifestSchema)},
             {QStringLiteral("formatVersion"), 1},
+            {QStringLiteral("manifestVersion"), 2},
+            {QStringLiteral("architecture"), profileLoaded ? profile.architecture : QString()},
+            {QStringLiteral("backendIdentity"), QJsonObject{{QStringLiteral("backend"), profileLoaded ? profile.backend : QString()},
+                                                            {QStringLiteral("capabilityClass"), profileLoaded ? (profile.backend == QStringLiteral("registered_edk2_tree") ? QStringLiteral("upstream_edk2_controlled") : QStringLiteral("freestanding_local_uefi")) : QString()},
+                                                            {QStringLiteral("verifiedByActualBuild"), state == QStringLiteral("completed")}}},
+            {QStringLiteral("reproducibilityConditions"), QJsonObject{{QStringLiteral("relativePaths"), true},
+                                                                      {QStringLiteral("reproducibleTimestampRequested"), profileLoaded ? profile.reproducibleTimestamp : false},
+                                                                      {QStringLiteral("reproducibleTimestampApplied"), reproducibleTimestampApplied},
+                                                                      {QStringLiteral("LC_ALL"), QStringLiteral("C")},
+                                                                      {QStringLiteral("TZ"), QStringLiteral("UTC")},
+                                                                      {QStringLiteral("SOURCE_DATE_EPOCH"), QStringLiteral("0")}}},
             {QStringLiteral("buildId"), result.buildId},
             {QStringLiteral("state"), state},
             {QStringLiteral("ok"), state == QStringLiteral("completed")},
@@ -571,6 +979,14 @@ DevelopmentBuildResult runDevelopmentBuild(const QString &workspaceDir, const QS
         record.logExcerpt = logText.left(64 * 1024);
         record.error = finalError;
         result.manifest = makeManifest();
+        QJsonObject cacheIdentity{{QStringLiteral("projectId"), ctx.manifest.projectId},
+                                  {QStringLiteral("sourceDigest"), ctx.inspection.sourceDigest},
+                                  {QStringLiteral("architecture"), profileLoaded ? profile.architecture : QString()},
+                                  {QStringLiteral("backend"), profileLoaded ? profile.backend : QString()},
+                                  {QStringLiteral("profileHash"), profileLoaded ? developmentBuildProfileHash(profile) : QString()},
+                                  {QStringLiteral("toolchainId"), profileLoaded ? profile.toolchainId : QString()}};
+        result.manifest.insert(QStringLiteral("cacheIdentity"), cacheIdentity);
+        result.manifest.insert(QStringLiteral("cacheKey"), labSha256Bytes(QJsonDocument(cacheIdentity).toJson(QJsonDocument::Compact)));
         record.manifestJson = QString::fromUtf8(QJsonDocument(result.manifest).toJson(QJsonDocument::Compact));
         if (QDir().mkpath(buildDir)) {
             labWriteFileAtomic(result.logPath, logText.toUtf8(), true, false, nullptr);
@@ -623,12 +1039,8 @@ DevelopmentBuildResult runDevelopmentBuild(const QString &workspaceDir, const QS
         finish(QStringLiteral("failed"), trDev("Workspace is not authorized for controlled builds."));
         return result;
     }
-    if (profile.backend == QStringLiteral("registered_edk2_tree")) {
-        addPreflightDiag(QStringLiteral("preflight_backend_not_enabled"),
-                         trDev("The registered_edk2_tree project build backend is recognized and validated for capability discovery but is not enabled for repository-owned original template workspaces in this milestone; use trusted_local_freestanding_uefi. Trusted registered EDK II OVMF builds remain available in the virtual laboratory when a verified tree is registered."));
-        finish(QStringLiteral("failed"), trDev("registered_edk2_tree backend is not enabled for original template project builds."));
-        return result;
-    }
+    if (profile.backend == QStringLiteral("registered_edk2_tree"))
+        return runDevelopmentUpstreamBuild(ctx, store, profile, result.buildId, startedAt, timer, record, result, progress, token);
     DevelopmentToolchainRecord toolchainRecord;
     QString terr;
     if (!store.toolchain(profile.toolchainId, toolchainRecord, &terr)) {

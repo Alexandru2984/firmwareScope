@@ -21,6 +21,10 @@ namespace fs {
                                                       const QString &validationId, QString *error = nullptr);
 [[nodiscard]] bool indexDevelopmentComparisonInCorpus(CorpusIndex &corpus, DevelopmentStore &store,
                                                       const QString &comparisonId, QString *error = nullptr);
+[[nodiscard]] bool indexDevelopmentBuildMatrixInCorpus(CorpusIndex &corpus, DevelopmentStore &store,
+                                                       const QString &matrixId, QString *error = nullptr);
+[[nodiscard]] bool indexDevelopmentValidationMatrixInCorpus(CorpusIndex &corpus, DevelopmentStore &store,
+                                                            const QString &matrixId, QString *error = nullptr);
 
 /// Computes and persists deterministic metadata-only build/validation comparison records.
 [[nodiscard]] bool storeDevelopmentBuildComparison(DevelopmentStore &store, const QString &leftBuildId,

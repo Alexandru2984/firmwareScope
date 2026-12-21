@@ -6,9 +6,12 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
-#include <QTemporaryDir>
+#include <QCryptographicHash>
+#include <QUuid>
+#include <unistd.h>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonDocument>
 #include <QSet>
 
 #include "app/AppController.h"
@@ -42,6 +45,174 @@ static void qmlMessageHandler(QtMsgType type, const QMessageLogContext &ctx, con
 }
 
 namespace {
+
+QString guiProcStartTicks(qint64 pid)
+{
+    QFile f(QStringLiteral("/proc/%1/stat").arg(pid));
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray text = f.readAll();
+    const qsizetype rp = text.lastIndexOf(')');
+    if (rp < 0)
+        return {};
+    const QList<QByteArray> fields = text.mid(rp + 1).trimmed().split(' ');
+    // fields[0] is field 3 (state); starttime is field 22 -> index 19.
+    return fields.size() > 19 ? QString::fromLatin1(fields.at(19)) : QString();
+}
+
+QString guiBootId()
+{
+    QFile f(QStringLiteral("/proc/sys/kernel/random/boot_id"));
+    return f.open(QIODevice::ReadOnly) ? QString::fromLatin1(f.readAll()).trimmed() : QString();
+}
+
+/// Owned disk-backed scratch workspace for GUI tests with marker, stale recovery using
+/// PID + /proc start ticks + boot ID (never PID existence alone), explicit retention and
+/// cleanup failure reporting. Never deletes unmarked or concurrent active directories.
+class GuiScratch {
+public:
+    explicit GuiScratch(const QString &campaign, bool keepOverride = false)
+        : campaign_(campaign), keep_(keepOverride)
+    {
+        const QString envKeep = qEnvironmentVariable("FIRMWARESCOPE_KEEP_TEMP").trimmed().toLower();
+        if (envKeep == QStringLiteral("1") || envKeep == QStringLiteral("true") || envKeep == QStringLiteral("yes") || envKeep == QStringLiteral("on"))
+            keep_ = true;
+        QString base = qEnvironmentVariable("FIRMWARESCOPE_SCRATCH_DIR").trimmed();
+        if (base.isEmpty()) {
+            const QString src = QStringLiteral(FIRMWARESCOPE_SOURCE_DIR);
+            base = QDir(src).absoluteFilePath(QStringLiteral(".artifacts/scratch"));
+        }
+        base_ = QDir(base).absolutePath();
+        QDir().mkpath(base_);
+        recoverStale();
+        const QString token = QUuid::createUuid().toString(QUuid::Id128);
+        token_ = token;
+        root_ = base_ + QLatin1Char('/') + campaign_ + QStringLiteral("-") + QString::number(QCoreApplication::applicationPid()) +
+                QStringLiteral("-") + token.left(8);
+        valid_ = QDir().mkpath(root_) && QFileInfo(root_).isDir() && !QFileInfo(root_).isSymLink();
+        if (!valid_) {
+            std::fprintf(stderr, "CLEANUP FAILURE: cannot create owned GUI scratch directory '%s'\n", root_.toUtf8().constData());
+            return;
+        }
+        marker_ = QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.scratch-owner.v1")},
+                              {QStringLiteral("campaign"), campaign_},
+                              {QStringLiteral("ownerPid"), static_cast<double>(QCoreApplication::applicationPid())},
+                              {QStringLiteral("ownerToken"), token_},
+                              {QStringLiteral("ownerStartTicks"), guiProcStartTicks(QCoreApplication::applicationPid())},
+                              {QStringLiteral("bootId"), guiBootId()},
+                              {QStringLiteral("retain"), keep_},
+                              {QStringLiteral("path"), QFileInfo(root_).absoluteFilePath()},
+                              {QStringLiteral("createdAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}};
+        QFile mf(markerPath());
+        if (!mf.open(QIODevice::WriteOnly | QIODevice::Truncate) || mf.write(QJsonDocument(marker_).toJson(QJsonDocument::Indented)) < 0) {
+            valid_ = false;
+            valid_ = false;
+            std::fprintf(stderr, "CLEANUP FAILURE: cannot write GUI scratch ownership marker '%s'\n", markerPath().toUtf8().constData());
+        }
+    }
+    ~GuiScratch()
+    {
+        if (!valid_)
+            return;
+        if (!cleanup())
+            std::fprintf(stderr, "CLEANUP FAILURE: GUI scratch workspace retained after failed cleanup: %s\n", root_.toUtf8().constData());
+    }
+    GuiScratch(const GuiScratch &) = delete;
+    GuiScratch &operator=(const GuiScratch &) = delete;
+
+    bool isValid() const { return valid_; }
+    QString path() const { return root_; }
+    QString filePath(const QString &rel) const { return QDir(root_).filePath(rel); }
+    QString markerPath() const { return root_ + QStringLiteral("/.firmwarescope-scratch-owner.json"); }
+
+    bool cleanup()
+    {
+        if (!valid_ || cleaned_)
+            return true;
+        if (keep_) {
+            if (!reportedKeep_) {
+                std::fprintf(stderr, "SCRATCH RETAINED (debug): %s\n", root_.toUtf8().constData());
+                reportedKeep_ = true;
+            }
+            return true;
+        }
+        QFile mf(markerPath());
+        if (QFileInfo(root_).isSymLink() || !QFileInfo(root_).isDir() || !mf.open(QIODevice::ReadOnly)) {
+            std::fprintf(stderr, "CLEANUP FAILURE: refusing unsafe GUI scratch cleanup: %s\n", root_.toUtf8().constData());
+            return false;
+        }
+        const QJsonObject m = QJsonDocument::fromJson(mf.readAll()).object();
+        mf.close();
+        if (m.value(QStringLiteral("schema")).toString() != QStringLiteral("firmwarescope.scratch-owner.v1") ||
+            m.value(QStringLiteral("ownerToken")).toString() != token_ ||
+            m.value(QStringLiteral("path")).toString() != QFileInfo(root_).absoluteFilePath()) {
+            std::fprintf(stderr, "CLEANUP FAILURE: GUI scratch ownership marker mismatch: %s\n", root_.toUtf8().constData());
+            return false;
+        }
+        if (!QDir(root_).removeRecursively() || QFileInfo::exists(root_)) {
+            std::fprintf(stderr, "CLEANUP FAILURE: could not remove owned GUI scratch directory: %s\n", root_.toUtf8().constData());
+            return false;
+        }
+        cleaned_ = true;
+        return true;
+    }
+
+private:
+    static bool markerActive(const QJsonObject &m)
+    {
+        const QString boot = m.value(QStringLiteral("bootId")).toString();
+        const QString currentBoot = guiBootId();
+        if (!boot.isEmpty() && !currentBoot.isEmpty() && boot != currentBoot)
+            return false;
+        if (boot.isEmpty() || currentBoot.isEmpty())
+            return true; // conservative unknown: never assume stale
+        const double pidValue = m.value(QStringLiteral("ownerPid")).toDouble(-1);
+        if (pidValue <= 0)
+            return true;
+        const QString live = guiProcStartTicks(static_cast<qint64>(pidValue));
+        if (live.isEmpty())
+            return false;
+        return live == m.value(QStringLiteral("ownerStartTicks")).toString();
+    }
+    void recoverStale()
+    {
+        QDir base(base_);
+        const QFileInfoList entries = base.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden | QDir::NoSymLinks);
+        for (const QFileInfo &fi : entries) {
+            if (fi.isSymLink() || !fi.isDir())
+                continue;
+            const QString mpath = fi.absoluteFilePath() + QStringLiteral("/.firmwarescope-scratch-owner.json");
+            QFile mf(mpath);
+            if (!mf.open(QIODevice::ReadOnly))
+                continue; // unowned, never delete
+            const QJsonObject m = QJsonDocument::fromJson(mf.readAll()).object();
+            mf.close();
+            const QString camp = m.value(QStringLiteral("campaign")).toString();
+            if (!camp.startsWith(QStringLiteral("gui-")))
+                continue; // not our GUI test campaign (e.g. Python acceptance scratch)
+            if (m.value(QStringLiteral("schema")).toString() != QStringLiteral("firmwarescope.scratch-owner.v1") ||
+                m.value(QStringLiteral("path")).toString() != fi.absoluteFilePath() ||
+                !fi.fileName().startsWith(camp + QStringLiteral("-")))
+                continue; // invalid/unrelated, never delete
+            if (m.value(QStringLiteral("retain")).toBool(false))
+                continue;
+            if (markerActive(m))
+                continue; // concurrent active GUI test run
+            if (!QDir(fi.absoluteFilePath()).removeRecursively() || QFileInfo::exists(fi.absoluteFilePath()))
+                std::fprintf(stderr, "CLEANUP FAILURE: cannot recover stale GUI scratch %s\n", fi.absoluteFilePath().toUtf8().constData());
+        }
+    }
+
+    QString campaign_;
+    QString base_;
+    QString token_;
+    QString root_;
+    QJsonObject marker_;
+    bool valid_ = false;
+    bool keep_ = false;
+    bool cleaned_ = false;
+    bool reportedKeep_ = false;
+};
 
 using namespace fs::test;
 
@@ -126,7 +297,7 @@ QByteArray guiDependencyFirmware()
 class GuiTests : public QObject {
     Q_OBJECT
 private:
-    std::unique_ptr<QTemporaryDir> temp_;
+    std::unique_ptr<GuiScratch> temp_;
     std::unique_ptr<AppController> app_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
 
@@ -155,7 +326,7 @@ private slots:
         QCoreApplication::setOrganizationName(QStringLiteral("FirmwareScopeTests"));
         QCoreApplication::setApplicationName(QStringLiteral("FirmwareScopeGuiTests"));
         QCoreApplication::setApplicationVersion(QString::fromLatin1(kAppVersion));
-        temp_ = std::make_unique<QTemporaryDir>();
+        temp_ = std::make_unique<GuiScratch>(QStringLiteral("gui-tests"));
         QVERIFY(temp_->isValid());
 
         qmlRegisterUncreatableType<AppController>("FirmwareScope", 1, 0, "AppController", QStringLiteral("C++"));
@@ -184,7 +355,7 @@ private slots:
     void qmlNavigatesEmptyPages()
     {
         const QStringList pages = {"overview", "explorer", "embedded", "layout", "hex", "compare", "executables", "disassembly", "acpi",
-                                   "graph", "entropy", "strings", "security", "securityinventory", "components", "knowledge", "reports", "ghidra", "assistant", "settings", "binary", "development", "laboratory", "investigation"};
+                                   "graph", "entropy", "strings", "security", "securityinventory", "components", "knowledge", "reports", "ghidra", "assistant", "settings", "binary", "development", "architecture", "matrix", "laboratory", "investigation"};
         for (const QString &p : pages) {
             gQmlWarnings.clear();
             app_->setCurrentPage(p);
@@ -1231,10 +1402,10 @@ private slots:
         QVERIFY(sfDoc->hexSource_ && sfDoc->hexSource_->size() > 0);
         checkQml("embedded node hex navigation");
 
-        // Safe extraction into a new directory under a temp parent.
-        QTemporaryDir extractParent;
-        QVERIFY(extractParent.isValid());
-        QVERIFY(app_->extractEmbeddedToPath(extractParent.path()));
+        // Safe extraction into a new directory under the owned test scratch parent.
+        const QString extractParentPath = temp_->filePath(QStringLiteral("embedded-extract-parent"));
+        QVERIFY(QDir().mkpath(extractParentPath));
+        QVERIFY(app_->extractEmbeddedToPath(extractParentPath));
         QVERIFY(waitUntil([&]() { return app_->embeddedExtractionInfo().contains(QStringLiteral("destination")) && !app_->busy(); }));
         const QVariantMap exInfo = app_->embeddedExtractionInfo();
         QVERIFY2(exInfo.value(QStringLiteral("ok")).toBool(), qPrintable(exInfo.value(QStringLiteral("error")).toString()));
@@ -2334,18 +2505,160 @@ private slots:
         checkQml("development workspace closed");
     }
 
+    void architectureAndMatrixWorkflow()
+    {
+        auto waitUntil = [](const std::function<bool()> &pred, int timeoutMs = 30000) {
+            QElapsedTimer timer;
+            timer.start();
+            while (!pred() && timer.elapsed() < timeoutMs)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            return pred();
+        };
+        app_->setCurrentPage(QStringLiteral("architecture"));
+        app_->devRefreshArchitecture(QString());
+        QVERIFY(waitUntil([&]() { return app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QCOMPARE(app_->devArchitectures().size(), 4);
+        QCOMPARE(app_->devVirtualPlatforms().size(), 4);
+        QVERIFY(app_->devEdk2Readiness().contains(QStringLiteral("state")));
+        bool sawAarch64 = false;
+        for (const QVariant &v : app_->devArchitectures()) {
+            const QVariantMap a = v.toMap();
+            if (a.value(QStringLiteral("architecture")).toString() == QStringLiteral("AARCH64")) {
+                sawAarch64 = true;
+                QVERIFY(a.value(QStringLiteral("buildBackendStates")).toMap().contains(QStringLiteral("registered_edk2_tree")));
+            }
+        }
+        QVERIFY(sawAarch64);
+        checkQml("architecture explorer populated");
+
+        app_->setCurrentPage(QStringLiteral("matrix"));
+        checkQml("build matrix page empty");
+        const QString ws = temp_->filePath(QStringLiteral("gui-arch-workspace"));
+        app_->devCreateProject(ws, QStringLiteral("minimal_console"), QStringLiteral("gui-arch"),
+                               QStringLiteral("GUI Architecture Project"), QStringLiteral("X64"));
+        QVERIFY(waitUntil([&]() {
+            return app_->devWorkspace() == QDir(ws).absolutePath() &&
+                   app_->devInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done");
+        },
+                          30000));
+        app_->devRefreshArchitecture(QString());
+        QVERIFY(waitUntil([&]() { return app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        app_->devRegisterToolchain(QStringLiteral("gui-arch-local"), QStringLiteral("GUI local toolchain"), QString(), QString());
+        QVERIFY(waitUntil([&]() {
+            return app_->devToolchains().size() >= 1 && app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running");
+        },
+                          30000));
+        app_->devSaveBuildProfile(QStringLiteral("arch-debug"), QStringLiteral("Architecture debug profile"), QStringLiteral("gui-arch-local"),
+                                  QStringLiteral("trusted_local_freestanding_uefi"), QStringLiteral("DEBUG"), QStringLiteral("-O0"), true, 120000, false);
+        QTRY_VERIFY(app_->devBuildProfiles().size() >= 1);
+        app_->devAuthorizeBuild(true, QStringLiteral("Owner authorizes benign original multi-architecture GUI build"));
+        QVERIFY(waitUntil([&]() {
+            return app_->devInfo().value(QStringLiteral("buildAuthorized")).toBool() &&
+                   app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running");
+        },
+                          30000));
+        const QString items = QStringLiteral("[{\"id\":\"x64-item\",\"architecture\":\"X64\",\"backend\":\"trusted_local_freestanding_uefi\",\"profileId\":\"arch-debug\"},{\"id\":\"a64-item\",\"architecture\":\"AARCH64\",\"backend\":\"trusted_local_freestanding_uefi\",\"profileId\":\"arch-debug\"}]");
+        app_->devPlanBuildMatrix(QStringLiteral("GUI architecture build matrix"), items, 1, true);
+        const QVariantMap planned = app_->devSelectedBuildMatrix();
+        const QString matrixId = planned.value(QStringLiteral("id")).toString();
+        QVERIFY(matrixId.startsWith(QStringLiteral("bmat-")));
+        const QVariantList plannedItems = planned.value(QStringLiteral("items")).toList();
+        QCOMPARE(plannedItems.size(), 2);
+        const QString x64State = plannedItems.at(0).toMap().value(QStringLiteral("state")).toString();
+        QVERIFY(x64State == QStringLiteral("ready") || x64State == QStringLiteral("unavailable"));
+        QCOMPARE(plannedItems.at(1).toMap().value(QStringLiteral("state")).toString(), QStringLiteral("unsupported"));
+        checkQml("build matrix planned");
+        QString buildId;
+        if (x64State == QStringLiteral("ready")) {
+            app_->devRunBuildMatrix(matrixId, 1, true);
+            QVERIFY(waitUntil([&]() {
+                return app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") &&
+                       app_->devSelectedBuildMatrix().value(QStringLiteral("id")).toString() == matrixId &&
+                       app_->devSelectedBuildMatrix().value(QStringLiteral("state")).toString() != QStringLiteral("planned");
+            },
+                              120000));
+            const QVariantMap afterRun = app_->devSelectedBuildMatrix();
+            QVERIFY(afterRun.value(QStringLiteral("state")).toString() == QStringLiteral("completed_with_unavailable"));
+            const QVariantMap firstItem = afterRun.value(QStringLiteral("items")).toList().at(0).toMap();
+            QCOMPARE(firstItem.value(QStringLiteral("state")).toString(), QStringLiteral("completed"));
+            QCOMPARE(firstItem.value(QStringLiteral("cacheHit")).toBool(), false);
+            buildId = firstItem.value(QStringLiteral("buildId")).toString();
+            QVERIFY(buildId.size() > 0);
+            app_->devRunBuildMatrix(matrixId, 1, true);
+            QVERIFY(waitUntil([&]() {
+                return app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") &&
+                       app_->devSelectedBuildMatrix().value(QStringLiteral("id")).toString() == matrixId &&
+                       app_->devSelectedBuildMatrix().value(QStringLiteral("items")).toList().value(0).toMap().value(QStringLiteral("cacheHit")).toBool();
+            },
+                              60000));
+            QCOMPARE(app_->devSelectedBuildMatrix().value(QStringLiteral("items")).toList().at(0).toMap().value(QStringLiteral("cacheSourceBuildId")).toString(), buildId);
+            app_->devCompareBuildMatrix(matrixId);
+            QCOMPARE(app_->devMatrixComparison().value(QStringLiteral("schema")).toString(), QStringLiteral("firmwarescope.dev.build-matrix-comparison.v1"));
+            QVERIFY(app_->devMatrixComparison().value(QStringLiteral("completedItems")).toInt() >= 1);
+            checkQml("build matrix executed and compared");
+        }
+        // Validation matrix planning always runs; real isolated execution occurs only when QEMU/OVMF are ready.
+        app_->devSaveValidationProfile(QStringLiteral("arch-val"), QStringLiteral("GUI architecture validation"), QStringLiteral("gui-arch"),
+                                       QStringLiteral("FSDEV:DONE:0"), QString(), QStringLiteral("FSDEV:DONE:0"), 25000);
+        QTRY_VERIFY(app_->devValidationProfiles().size() >= 1);
+        if (buildId.size() > 0) {
+            const QString vitems = QStringLiteral("[{\"id\":\"val-x64\",\"buildId\":\"%1\",\"platformId\":\"x86_64_q35_ovmf\",\"validationProfileId\":\"arch-val\"},{\"id\":\"val-a64\",\"buildId\":\"%1\",\"platformId\":\"aarch64_virt_qemu_efi\",\"validationProfileId\":\"arch-val\"}]").arg(buildId);
+            app_->devPlanValidationMatrix(QStringLiteral("GUI validation matrix"), vitems, matrixId, 1);
+            const QVariantMap vplan = app_->devSelectedValidationMatrix();
+            const QString vmatId = vplan.value(QStringLiteral("id")).toString();
+            QVERIFY(vmatId.startsWith(QStringLiteral("vmat-")));
+            QCOMPARE(vplan.value(QStringLiteral("items")).toList().size(), 2);
+            const QString vstate = vplan.value(QStringLiteral("items")).toList().at(0).toMap().value(QStringLiteral("state")).toString();
+            QVERIFY(vstate == QStringLiteral("ready") || vstate == QStringLiteral("unavailable"));
+            QCOMPARE(vplan.value(QStringLiteral("items")).toList().at(1).toMap().value(QStringLiteral("state")).toString(), QStringLiteral("unsupported"));
+            if (vstate == QStringLiteral("ready")) {
+                app_->devRunValidationMatrix(vmatId, 1);
+                QVERIFY(waitUntil([&]() {
+                    return app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") &&
+                           app_->devSelectedValidationMatrix().value(QStringLiteral("id")).toString() == vmatId;
+                },
+                                  120000));
+                const QVariantMap item0 = app_->devSelectedValidationMatrix().value(QStringLiteral("items")).toList().at(0).toMap();
+                QVERIFY2(item0.value(QStringLiteral("state")).toString() == QStringLiteral("completed"),
+                         qPrintable(QJsonDocument(QJsonObject::fromVariantMap(item0)).toJson(QJsonDocument::Compact).left(2400)));
+                QCOMPARE(item0.value(QStringLiteral("validationState")).toString(), QStringLiteral("passed"));
+                app_->devCompareValidationMatrix(vmatId);
+                QCOMPARE(app_->devMatrixComparison().value(QStringLiteral("schema")).toString(), QStringLiteral("firmwarescope.dev.validation-matrix-comparison.v1"));
+                QVERIFY(app_->devMatrixComparison().value(QStringLiteral("passedItems")).toInt() >= 1);
+                checkQml("validation matrix executed and compared");
+            }
+        }
+        app_->devRecallArchitectureContext();
+        QCOMPARE(app_->assistantContextInfo().value(QStringLiteral("scopeKey")).toString(), QStringLiteral("architecture"));
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+        checkQml("architecture assistant context");
+        app_->devCloseWorkspace();
+        QCOMPARE(app_->devWorkspace(), QString());
+        checkQml("architecture workspace closed");
+    }
+
     void cleanupTestCase()
     {
         engine_.reset();
         app_.reset();
-        temp_.reset();
+        if (temp_) {
+            const bool cleaned = temp_->cleanup();
+            temp_.reset();
+            QVERIFY2(cleaned, "owned GUI test scratch workspace cleanup failed (see stderr)");
+        }
         qInstallMessageHandler(nullptr);
     }
 };
 
 int main(int argc, char **argv)
 {
-    const QString root = QStringLiteral("/tmp/opencode/firmwarescope-gui-test-%1").arg(QCoreApplication::applicationPid());
+    GuiScratch runtimeScratch(QStringLiteral("gui-runtime"));
+    if (!runtimeScratch.isValid()) {
+        std::fprintf(stderr, "Cannot create owned GUI runtime scratch workspace.\n");
+        return 2;
+    }
+    const QString root = runtimeScratch.path();
     QDir().mkpath(root + QStringLiteral("/config"));
     QDir().mkpath(root + QStringLiteral("/data"));
     QDir().mkpath(root + QStringLiteral("/cache"));
@@ -2357,8 +2670,8 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("FirmwareScopeGuiTests"));
     GuiTests tests;
     const int result = QTest::qExec(&tests, argc, argv);
-    QDir(root).removeRecursively();
-    return result;
+    const bool cleaned = runtimeScratch.cleanup();
+    return result != 0 ? result : (cleaned ? 0 : 1);
 }
 
 #include "tst_gui.moc"

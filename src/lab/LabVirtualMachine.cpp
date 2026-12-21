@@ -21,6 +21,7 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QStandardPaths>
+#include <QScopeGuard>
 #include <QUuid>
 
 #include <algorithm>
@@ -1412,7 +1413,21 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
     const QString serialPath = workDir + QStringLiteral("/serial.log");
     const QString stdoutPath = workDir + QStringLiteral("/qemu-stdout.log");
     const QString stderrPath = workDir + QStringLiteral("/qemu-stderr.log");
-    const QString qmpPath = workDir + QStringLiteral("/qmp.sock");
+    QString qmpPath = options.qmpSocketPath.trimmed().isEmpty() ? (workDir + QStringLiteral("/qmp.sock")) : options.qmpSocketPath.trimmed();
+    QString shortQmpDir;
+    if (options.qmpSocketPath.trimmed().isEmpty() && qmpPath.toUtf8().size() > 100) {
+        // Unix-domain socket paths are bounded to ~107 bytes; deep owned workspaces use a
+        // tiny single-use short socket directory cleaned automatically after this run.
+        shortQmpDir = QDir::tempPath() + QStringLiteral("/fslq-") + r.experimentId;
+        QFileInfo sq(shortQmpDir);
+        if (sq.exists() || !QDir().mkpath(shortQmpDir) || QFileInfo(shortQmpDir).isSymLink())
+            return fail(QStringLiteral("failed"), trLab("Cannot prepare bounded short QMP socket directory."));
+        qmpPath = shortQmpDir + QStringLiteral("/q.sock");
+    }
+    const auto shortQmpGuard = qScopeGuard([shortQmpDir]() {
+        if (!shortQmpDir.isEmpty())
+            QDir(shortQmpDir).removeRecursively();
+    });
     const QString codeCopy = workDir + QStringLiteral("/firmware-code.fd");
     const QString varsCopy = workDir + QStringLiteral("/firmware-vars.fd");
     const QString espPath = workDir + QStringLiteral("/lab-esp.img");

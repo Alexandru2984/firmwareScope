@@ -51,6 +51,8 @@ ApplicationWindow {
         { id: "research", label: qsTr("Research Corpus"), code: "RS" },
         { id: "binary", label: qsTr("Binary Research"), code: "BI" },
         { id: "development", label: qsTr("Development Studio"), code: "DV" },
+        { id: "architecture", label: qsTr("Architecture Explorer"), code: "AR" },
+        { id: "matrix", label: qsTr("Build & Validation Matrix"), code: "BM" },
         { id: "laboratory", label: qsTr("Virtual Firmware Lab"), code: "VL" },
         { id: "investigation", label: qsTr("Investigation Workbench"), code: "IW" },
         { id: "knowledge", label: qsTr("Knowledge Explorer"), code: "KN" },
@@ -104,6 +106,8 @@ ApplicationWindow {
         case "research": return "pages/ResearchPage.qml"
         case "binary": return "pages/BinaryPage.qml"
         case "development": return "pages/DevelopmentPage.qml"
+        case "architecture": return "pages/ArchitecturePage.qml"
+        case "matrix": return "pages/BuildMatrixPage.qml"
         case "laboratory": return "pages/LabPage.qml"
         case "investigation": return "pages/InvestigationPage.qml"
         case "knowledge": return "pages/KnowledgePage.qml"

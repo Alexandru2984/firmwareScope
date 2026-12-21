@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 project(FirmwareScope VERSION 1.3.0 LANGUAGES CXX)
-set(FIRMWARESCOPE_DISPLAY_VERSION "1.3.0-dev" CACHE STRING "Development milestone / display/package version")
+set(FIRMWARESCOPE_DISPLAY_VERSION "1.4.0-dev" CACHE STRING "Development milestone / display/package version")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -152,6 +152,8 @@ add_library(firmware_core STATIC
     src/development/DevelopmentToolchain.cpp
     src/development/DevelopmentWorkspace.cpp
     src/development/DevelopmentBuild.cpp
+    src/development/DevelopmentCapabilities.cpp
+    src/development/DevelopmentMatrix.cpp
     src/development/DevelopmentValidation.cpp
     src/development/DevelopmentIntegration.cpp
     src/lab/LabTooling.cpp
@@ -215,6 +217,7 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
         src/app/LabController.cpp
         src/app/ForensicsController.cpp
         src/app/DevelopmentController.cpp
+        src/app/DevelopmentMatrixController.cpp
         src/app/WorkspaceController.cpp
         src/app/ImageDocument.cpp
         src/app/Models.cpp

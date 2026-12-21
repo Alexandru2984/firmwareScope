@@ -308,3 +308,22 @@ Actual results verified locally at this checkpoint (final source after POSIX-spa
 - 1.3.0-dev QML screenshot views include `development`, `development-source`,
   `development-packages`, `development-modules` and `development-build` using a synthetic
   original workspace (no vendor firmware).
+
+
+## 1.4.0-dev test additions
+
+- `tests/unit/test_development.cpp`: architecture capability registry separation/backend compatibility,
+  EDK II readiness unavailable diagnostics, upstream profile preflight failure manifest, build matrix
+  planning/execution/bounded cache/cancellation/comparison, validation matrix passed/unsupported
+  planning/execution/comparison, schema v2→v3 migration preserving rows.
+- `tests/unit/test_fs_scratch.py` (CTest `packaging:temp-lifecycle`): temporary workspace lifecycle
+  success/failure/timeout/SIGTERM cancellation, concurrent active isolation, stale recovery using
+  PID/start-ticks/boot-ID without PID-only assumptions, unowned/tampered protection, explicit
+  retention, cleanup failure reporting, CLI recovery and acceptance-script failure/retention cleanup.
+- `tests/qt/tst_gui.cpp`: `architectureAndMatrixWorkflow` covers Architecture Explorer capabilities,
+  toolchain manager registration/validation, build matrix plan/run/cache/comparison, validation matrix
+  plan/run/compare, architecture assistant context and workspace closure; GUI test/runtime scratch is
+  disk-backed project-local `GuiScratch` with marker cleanup/stale recovery; QML navigation includes
+  `architecture` and `matrix` pages.
+- `tests/fuzz/fuzz_firmware.cpp` includes development validators; fuzz performance investigation runs
+  are recorded separately in qualification evidence.

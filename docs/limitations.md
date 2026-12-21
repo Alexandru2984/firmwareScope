@@ -1,6 +1,43 @@
 # Known Limitations and Non-Goals
 
-## 1.3.0-dev limitations (current development line)
+## 1.4.0-dev limitations (current development line)
+
+- **Milestone status:** `1.4.0-dev` on `development/1.4.0` created from verified `development/1.3.0`
+  (`f4dfb36`); immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` and `development/1.3.0`
+  preserved. No final release, license, signing/publication or `main` promotion.
+- **Architecture/upstream EDK II truth:** static format inspection exists for X64/IA32/AArch64/RISC-V,
+  but locally available compilers/emulators/trusted firmware support only verified X64 freestanding
+  builds and x86-64 QEMU/OVMF validation. IA32/AArch64/RISC-V lack local cross-compilers, emulators
+  and matching trusted firmware and remain static-only; discovered tools never imply execution.
+  Upstream EDK II readiness/backend preflight is implemented, but real upstream EDK II BaseTools
+  project build acceptance is unavailable locally (no verified EDK II tree/`nasm`/`iasl`/built
+  BaseTools); no upstream build success is claimed and freestanding output is never substituted.
+- **Matrices/cache/comparison:** Build matrix cache reuse is labelled, requires exact project/source/
+  architecture/backend/profile/toolchain identity and current artifact hash revalidation, and is not
+  an independent reproduction; comparisons report static metadata/provenance or bounded virtual
+  observations and never prove semantic/instruction-level equivalence. Validation matrices execute
+  only ready compatible platforms; unsupported/unavailable cells are never success states. Matrix
+  concurrency is conservative 1–4; failure isolation is per-item.
+- **Virtual observations/timing/isolation:** QEMU/OVMF observations are bounded software-emulation
+  console/assertion evidence, not physical hardware, proprietary firmware behavior, security absence
+  or general equivalence; durations are single-host virtual measurements, not native architecture
+  performance. Internal `.v` state and tiny single-use short QMP socket directories are owned and
+  cleaned; long paths are supported via bounded short socket cleanup.
+- **Temporary workspace lifecycle:** owned scratch defaults to disk-backed project-local
+  `.artifacts/scratch`; cleanup failures are reported/raised rather than ignored; explicit retention
+  preserves debug workspaces; stale recovery checks marker/token, PID+start ticks, boot ID and
+  containment and never deletes unmarked, retained or active concurrent workspaces. Abrupt host crash
+  stale dirs are reclaimed only on a later recovery scan; no guarantee can exist for media loss or
+  external deletion of markers.
+- **Fuzzing/performance:** Fuzz runs use ASan/UBSan instrumentation; quarantine settings affect RSS
+  and throughput and are measured separately; no leak is inferred solely from high instrumented RSS.
+  Single-host campaigns are not multi-host or multi-day guarantees.
+- **External gates:** real Ghidra Java 25 (host Java 17), ASUS revision 303 artifact, unavailable
+  differential tools (`dtc`/`ifdtool`/`cbfstool`/`dumpimage`/`mkimage`), physical
+  desktop/accessibility/HiDPI acceptance, native Romanian review (machine-assisted catalog 8,909),
+  project license, production signing and public distribution remain open.
+
+## 1.3.0-dev limitations (previous development line)
 
 - **Milestone status:** `1.3.0-dev` on `development/1.3.0`, built from verified `1.2.0-dev`
   (`development/1.2.0` at `cf546be`) while preserving immutable `main`/`1.0.0-rc.3` (`11e605b`)
@@ -33,7 +70,7 @@
   passthrough, host EFI variable access or raw devices are used. Observed virtual console output,
   timing and assertion outcomes are bounded virtual test evidence, not physical hardware behavior,
   other firmware environments, complete behavioral equivalence or deployment authorization.
-  Validation bridge/internal files under `.fsv/` and workspace store files under `.firmwareScope/`
+  Validation bridge/internal files under `.v/` and workspace store files under `.firmwareScope/`
   are internal and refused by the source editor.
 - **Corpus/case/AI:** corpus indexing and case evidence attach metadata/hash/report references
   only (never source trees, artifact bytes or raw serial logs); case evidence requires deliberate

@@ -82,6 +82,10 @@ bool expectedSchemasForKind(const QString &kind, QStringList &schemas)
         schemas << QStringLiteral("firmwarescope.dev.validation-comparison.v1");
     else if (kind == QStringLiteral("development_artifact_inspection"))
         schemas << QStringLiteral("firmwarescope.dev.artifact-inspection.v1");
+    else if (kind == QStringLiteral("development_build_matrix"))
+        schemas << QStringLiteral("firmwarescope.dev.build-matrix.v1");
+    else if (kind == QStringLiteral("development_validation_matrix"))
+        schemas << QStringLiteral("firmwarescope.dev.validation-matrix.v1");
     else
         return false;
     return true;
@@ -141,7 +145,8 @@ QStringList supportedResearchEvidenceKinds()
             QStringLiteral("supply_chain_eval"), QStringLiteral("development_workspace"), QStringLiteral("development_source_revision"),
             QStringLiteral("development_build"), QStringLiteral("development_build_comparison"),
             QStringLiteral("development_validation"), QStringLiteral("development_validation_comparison"),
-            QStringLiteral("development_artifact_inspection")};
+            QStringLiteral("development_artifact_inspection"), QStringLiteral("development_build_matrix"),
+            QStringLiteral("development_validation_matrix")};
 }
 
 bool researchEvidenceKindExpectsSchema(const QString &kind, const QString &schema)

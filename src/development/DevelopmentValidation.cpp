@@ -1,5 +1,7 @@
 #include "development/DevelopmentValidation.h"
 
+#include "development/DevelopmentCapabilities.h"
+
 #include "core/ProcessRunner.h"
 #include "development/DevelopmentWorkspace.h"
 #include "lab/LabCommon.h"
@@ -16,6 +18,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QScopeGuard>
 #include <QRegularExpression>
 #include <QSet>
 #include <QUuid>
@@ -75,7 +78,7 @@ bool createBridgeArtifact(const QString &ctxRoot, const QString &buildId, const 
                           const QString &sourceArtifactPath, const QString &artifactSha, qint64 artifactSize,
                           const QJsonObject &buildManifest, QString &bridgePathOut, QString *error)
 {
-    const QString validationRoot = ctxRoot + QStringLiteral("/.fsv");
+    const QString validationRoot = ctxRoot + QStringLiteral("/.v");
     const QFileInfo vfi(validationRoot);
     if (vfi.exists() && (vfi.isSymLink() || !vfi.isDir())) {
         if (error)
@@ -202,6 +205,8 @@ QJsonObject developmentValidationProfileToJson(const DevelopmentValidationProfil
         {QStringLiteral("id"), p.id},
         {QStringLiteral("name"), p.name},
         {QStringLiteral("projectId"), p.projectId},
+        {QStringLiteral("architecture"), p.architecture},
+        {QStringLiteral("platformId"), p.platformId},
         {QStringLiteral("expectedMarkers"), stringsToArray(p.expectedMarkers)},
         {QStringLiteral("expectedSerialContains"), stringsToArray(p.expectedSerialContains)},
         {QStringLiteral("completionMarker"), p.completionMarker},
@@ -224,6 +229,10 @@ DevelopmentValidationProfile developmentValidationProfileFromJson(const QJsonObj
     p.id = o.value(QStringLiteral("id")).toString().trimmed().left(96);
     p.name = o.value(QStringLiteral("name")).toString().trimmed().left(200);
     p.projectId = o.value(QStringLiteral("projectId")).toString().trimmed().left(96);
+    p.architecture = normalizedDevelopmentArchitecture(o.value(QStringLiteral("architecture")).toString(QStringLiteral("X64"))).left(32);
+    p.platformId = o.value(QStringLiteral("platformId")).toString().trimmed().left(96);
+    if (p.platformId.isEmpty())
+        p.platformId = p.architecture == QStringLiteral("X64") ? QStringLiteral("x86_64_q35_ovmf") : QString();
     p.expectedMarkers = stringListFrom(o.value(QStringLiteral("expectedMarkers")), 16, 160);
     p.expectedSerialContains = stringListFrom(o.value(QStringLiteral("expectedSerialContains")), 16, 160);
     p.completionMarker = o.value(QStringLiteral("completionMarker")).toString().trimmed().left(160);
@@ -236,7 +245,8 @@ DevelopmentValidationProfile developmentValidationProfileFromJson(const QJsonObj
     p.memoryMiB = o.value(QStringLiteral("memoryMiB")).toInt(256);
     p.timeoutMs = o.value(QStringLiteral("timeoutMs")).toInt(20000);
     static const QSet<QString> allowed = {QStringLiteral("schema"), QStringLiteral("formatVersion"), QStringLiteral("id"), QStringLiteral("name"),
-                                          QStringLiteral("projectId"), QStringLiteral("expectedMarkers"), QStringLiteral("expectedSerialContains"),
+                                          QStringLiteral("projectId"), QStringLiteral("architecture"), QStringLiteral("platformId"),
+                                          QStringLiteral("expectedMarkers"), QStringLiteral("expectedSerialContains"),
                                           QStringLiteral("completionMarker"), QStringLiteral("ovmfCodePath"), QStringLiteral("ovmfVarsPath"),
                                           QStringLiteral("machine"), QStringLiteral("acceleration"), QStringLiteral("cpuModel"),
                                           QStringLiteral("cpuCount"), QStringLiteral("memoryMiB"), QStringLiteral("timeoutMs")};
@@ -270,6 +280,10 @@ bool validateDevelopmentValidationProfile(const DevelopmentValidationProfile &p,
         return fail(trDev("Unsupported validation profile format version %1 (supported: 1).").arg(p.formatVersion));
     if (!safeToken(p.id) || p.id.size() > 80 || p.name.trimmed().isEmpty() || p.name.size() > 200 || !safeToken(p.projectId))
         return fail(trDev("Validation profile id, name or project identifier is missing or invalid."));
+    if (!isKnownDevelopmentArchitecture(p.architecture))
+        return fail(trDev("Unsupported validation profile architecture '%1' (recognized: X64, IA32, AARCH64, RISCV64).").arg(p.architecture.left(32)));
+    if (!safeToken(p.platformId) || p.platformId.size() > 96)
+        return fail(trDev("Validation profile virtual platform identifier is missing or invalid."));
     if (p.expectedMarkers.isEmpty() || p.expectedMarkers.size() > 16)
         return fail(trDev("Validation profile requires 1 to 16 expected typed serial markers."));
     for (const QString &m : p.expectedMarkers) {
@@ -455,6 +469,26 @@ DevelopmentValidationResult runDevelopmentValidation(const QString &workspaceDir
         return finishError(QStringLiteral("error"), trDev("Validation profile '%1' could not be loaded: %2").arg(validationProfileId.left(80), verr.left(300)), QStringLiteral("preflight"), QStringLiteral("preflight_validation_profile_missing"));
     if (valProfile.projectId != ctx.manifest.projectId)
         return finishError(QStringLiteral("error"), trDev("Validation profile project '%1' does not match workspace project '%2'.").arg(valProfile.projectId.left(80), ctx.manifest.projectId.left(80)), QStringLiteral("preflight"), QStringLiteral("preflight_validation_profile_mismatch"));
+    {
+        const QString buildArch = buildManifest.value(QStringLiteral("architecture")).toString().isEmpty()
+                                      ? buildManifest.value(QStringLiteral("profile")).toObject().value(QStringLiteral("architecture")).toString(QStringLiteral("X64"))
+                                      : buildManifest.value(QStringLiteral("architecture")).toString();
+        if (normalizedDevelopmentArchitecture(buildArch) != valProfile.architecture) {
+            return finishError(QStringLiteral("error"), trDev("Build artifact architecture '%1' does not match validation profile architecture '%2'; incompatible combinations are rejected before virtual execution.").arg(normalizedDevelopmentArchitecture(buildArch), valProfile.architecture),
+                               QStringLiteral("preflight"), QStringLiteral("preflight_architecture_mismatch"));
+        }
+        const QVector<DevelopmentVirtualPlatformCapability> platforms = developmentVirtualPlatforms(ctx.workspaceRoot, token);
+        const DevelopmentVirtualPlatformCapability *platform = findDevelopmentVirtualPlatform(platforms, valProfile.platformId);
+        if (!platform)
+            return finishError(QStringLiteral("error"), trDev("Validation profile virtual platform '%1' is not registered or is unsupported.").arg(valProfile.platformId.left(80)), QStringLiteral("preflight"), QStringLiteral("preflight_platform_unknown"));
+        if (platform->architecture != valProfile.architecture)
+            return finishError(QStringLiteral("error"), trDev("Selected virtual platform architecture '%1' does not match validation profile architecture '%2'.").arg(platform->architecture, valProfile.architecture), QStringLiteral("preflight"), QStringLiteral("preflight_platform_architecture_mismatch"));
+        if (!platform->runnable) {
+            return finishError(QStringLiteral("error"), trDev("Virtual platform '%1' is unavailable: %2").arg(platform->id.left(80), platform->missingPrerequisites.join(QStringLiteral("; ")).left(400)), QStringLiteral("preflight"), QStringLiteral("preflight_platform_unavailable"));
+        }
+        if (platform->architecture != QStringLiteral("X64") || platform->id != QStringLiteral("x86_64_q35_ovmf"))
+            return finishError(QStringLiteral("error"), trDev("Virtual platform '%1' (%2) is discovered but no verified runner integration is enabled for it in this build; unsupported architectures are never presented as executed.").arg(platform->id.left(80), platform->architecture), QStringLiteral("preflight"), QStringLiteral("preflight_platform_runner_unsupported"));
+    }
 
     const LabOvmfCatalog ovmfCatalog = discoverLabOvmf({}, valProfile.ovmfCodePath, valProfile.ovmfVarsPath, false, {}, token);
     const LabOvmfEntry *codeEntry = nullptr;
@@ -480,7 +514,7 @@ DevelopmentValidationResult runDevelopmentValidation(const QString &workspaceDir
                               appArtifact->size, buildManifest, bridgePath, &verr))
         return finishError(QStringLiteral("error"), verr, QStringLiteral("preflight"), QStringLiteral("preflight_bridge"));
 
-    const QString validationWorkspace = ctx.workspaceRoot + QStringLiteral("/.fsv");
+    const QString validationWorkspace = ctx.workspaceRoot + QStringLiteral("/.v");
     LabExperimentProfile lab;
     lab.id = QStringLiteral("dev-val-") + buildId.left(60);
     lab.name = trDev("Development validation %1").arg(buildId.left(80)).left(160);
@@ -520,6 +554,14 @@ DevelopmentValidationResult runDevelopmentValidation(const QString &workspaceDir
     runOpts.allowExplicitUserFirmware = false;
     runOpts.startupTimeoutMs = 12000;
     runOpts.maxSerialLines = 8000;
+    // Unix QMP socket paths are limited to ~107 bytes; deep owned workspaces can exceed this.
+    // Use a tiny single-use short socket directory cleaned immediately after the run; bounded
+    // experiment logs/state remain in the project-local workspace.
+    const QString shortSocketDir = QDir::tempPath() + QStringLiteral("/fsv-") + QUuid::createUuid().toString(QUuid::Id128).left(10);
+    if (!QDir().mkpath(shortSocketDir) || QFileInfo(shortSocketDir).isSymLink() || !QFileInfo(shortSocketDir).isDir())
+        return finishError(QStringLiteral("error"), trDev("Cannot create bounded short QMP socket directory."), QStringLiteral("preflight"), QStringLiteral("preflight_validation_socket"));
+    const auto shortSocketGuard = qScopeGuard([shortSocketDir]() { QDir(shortSocketDir).removeRecursively(); });
+    runOpts.qmpSocketPath = shortSocketDir + QStringLiteral("/q.sock");
     if (QFileInfo(validationWorkspace).isSymLink())
         return finishError(QStringLiteral("error"), trDev("Validation workspace path is a symbolic link."), QStringLiteral("preflight"), QStringLiteral("preflight_workspace_link"));
     const LabExperimentResult exp = runLabExperiment(lab, runOpts, token, [&](const LabRunProgress &p) {
@@ -607,6 +649,8 @@ DevelopmentValidationResult runDevelopmentValidation(const QString &workspaceDir
     res.insert(QStringLiteral("executionState"), exp.state);
     res.insert(QStringLiteral("error"), exp.error.left(600));
     res.insert(QStringLiteral("projectId"), ctx.manifest.projectId);
+    res.insert(QStringLiteral("architecture"), valProfile.architecture);
+    res.insert(QStringLiteral("platformId"), valProfile.platformId);
     res.insert(QStringLiteral("buildId"), buildId);
     res.insert(QStringLiteral("validationProfileId"), valProfile.id);
     res.insert(QStringLiteral("validationProfileHash"), developmentValidationProfileHash(valProfile));

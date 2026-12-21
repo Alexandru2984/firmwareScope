@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real end-to-end CLI acceptance for the FirmwareScope 1.3.0 Development Studio.
+"""Real end-to-end CLI acceptance for the FirmwareScope Development Studio.
 
 Runs the actual headless CLI workflow against a generated original benign project, local
 registered tools, real controlled MinGW PE/COFF builds and (when present) real isolated
@@ -8,29 +8,33 @@ reports Skipped rather than Passed. Never uses vendor/proprietary firmware, flas
 devices, sudo, network access or arbitrary imported build scripts.
 """
 
+import argparse
 import json
 import os
 import pathlib
 import shutil
 import subprocess
 import sys
-import tempfile
 import traceback
+
+from fs_scratch import ScratchManager, env_keep_temp
 
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
 
-def find_bin():
-    if len(sys.argv) > 1 and sys.argv[1]:
-        return sys.argv[1]
+def find_bin(explicit=""):
+    if explicit:
+        return explicit
     env = os.environ.get("FIRMWARESCOPE_BIN")
     if env:
         return env
+    repo = pathlib.Path(__file__).resolve().parent.parent
     for candidate in ("build/debug/firmwareScope", "build/release/firmwareScope",
                       "build/work/firmwareScope", "build/ci-debug/firmwareScope"):
-        if pathlib.Path(candidate).exists():
-            return candidate
+        path = repo / candidate
+        if path.exists():
+            return str(path)
     return shutil.which("firmwareScope")
 
 
@@ -62,22 +66,29 @@ def run_cli(binary, args, expect_ok=True, timeout=180):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="FirmwareScope Development Studio CLI acceptance")
+    ap.add_argument("binary", nargs="?", default="")
+    ap.add_argument("--keep-temp", action="store_true", help="retain this run's owned scratch workspace for debugging")
+    ap.add_argument("--output", default="", help="optional persistent JSON evidence output path")
+    args = ap.parse_args()
     mingw_ok = shutil.which("x86_64-w64-mingw32-gcc") is not None and shutil.which("x86_64-w64-mingw32-ld") is not None
     if not mingw_ok:
         print("SKIP: x86_64-w64-mingw32-gcc/ld are not installed")
         return 77
-    binary = find_bin()
+    binary = find_bin(args.binary)
     if not binary or not pathlib.Path(binary).exists():
         print("SKIP: firmwareScope binary not found")
         return 77
-    base = pathlib.Path("/tmp/opencode") if pathlib.Path("/tmp/opencode").exists() else None
-    root = pathlib.Path(tempfile.mkdtemp(prefix="fsdev-accept-", dir=str(base) if base else None))
-    ws = root / "project"
-    corpus = root / "corpus"
+    scratch = ScratchManager("fsdev-acceptance", keep=args.keep_temp)
+    root = scratch.run_root
+    ws = scratch.path("project")
+    corpus = scratch.path("corpus")
     qemu_tools = (shutil.which("qemu-system-x86_64") is not None and
                   pathlib.Path("/usr/share/OVMF/OVMF_CODE_4M.fd").exists() and
                   pathlib.Path("/usr/share/OVMF/OVMF_VARS_4M.fd").exists())
-    report = {"schema": "firmwarescope.dev.real-acceptance.v1", "workspace": str(ws), "steps": {}}
+    report = {"schema": "firmwarescope.dev.real-acceptance.v1", "workspace": str(ws), "steps": {},
+              "scratchLifecycle": {"policy": "owned-project-local-auto-cleanup", "retainedForDebug": scratch.keep,
+                                   "runRoot": str(scratch.run_root), "base": str(scratch.base)}}
     try:
         rc, templates, _, _ = run_cli(binary, ["dev", "template", "list", "--json"])
         assert templates["ok"] is True and templates["count"] >= 6
@@ -104,7 +115,7 @@ def main():
         assert rc != 0 and dup["ok"] is False
         rc, opened, _, _ = run_cli(binary, ["dev", "workspace", "open", "--workspace", str(ws), "--json"])
         assert opened["ok"] is True and opened["projectId"] == "accept-project"
-        assert opened["buildAuthorized"] is False and opened["storeSchemaVersion"] == 2
+        assert opened["buildAuthorized"] is False and opened["storeSchemaVersion"] == 3
         assert opened["counts"]["sourceFiles"] >= 1 and opened["counts"]["packages"] >= 1
         assert opened["counts"]["modules"] >= 1 and opened["counts"]["platforms"] >= 1
         assert opened["parsedMetadataOnly"] is True
@@ -243,11 +254,116 @@ def main():
         else:
             report["steps"]["validation"] = {"skipped": True, "reason": "QEMU or system OVMF unavailable"}
 
+        # Architecture capability discovery and trusted toolchain readiness.
+        rc, arch, _, _ = run_cli(binary, ["dev", "arch", "list", "--workspace", str(ws), "--json"])
+        assert arch["ok"] is True and len(arch["architectures"]) == 4 and len(arch["platforms"]) == 4
+        assert {a["architecture"] for a in arch["architectures"]} == {"X64", "IA32", "AARCH64", "RISCV64"}
+        x64 = next(a for a in arch["architectures"] if a["architecture"] == "X64")
+        assert x64["buildBackendAvailable"] is True and "trusted_local_freestanding_uefi" in x64["buildBackendStates"]
+        rc, plats, _, _ = run_cli(binary, ["dev", "platform", "list", "--workspace", str(ws), "--json"])
+        assert plats["ok"] is True and len(plats["platforms"]) == 4
+        x64_platform = next(p for p in plats["platforms"] if p["id"] == "x86_64_q35_ovmf")
+        assert x64_platform["validationState"] == ("available" if qemu_tools else "unavailable")
+        rc, tools, _, _ = run_cli(binary, ["dev", "toolchain", "inspect", "--json"])
+        assert tools["ok"] is True and tools["edk2Readiness"]["verifiedBuild"] is False
+        assert tools["edk2Readiness"]["state"] in ("source_unavailable", "invalid_source")
+        report["steps"]["architecture"] = {"architectures": len(arch["architectures"]),
+                                           "platforms": len(arch["platforms"]),
+                                           "x64Platform": x64_platform["validationState"],
+                                           "edk2Readiness": tools["edk2Readiness"]["state"]}
+
+        # Build matrix planning/execution/cache/comparison over compatible + unavailable + unsupported.
+        a64_profile = {
+            "schema": "firmwarescope.dev.build-profile.v1", "formatVersion": 1, "id": "up-a64",
+            "name": "Upstream AArch64 structured profile", "projectId": "accept-project",
+            "architecture": "AARCH64", "backend": "registered_edk2_tree", "toolchainId": "local",
+            "target": "DEBUG", "optimization": "-O0", "reproducibleTimestamp": True,
+            "includeDebugInfo": False, "jobs": 1, "timeoutMs": 120000, "sourceRevision": "accept-v1",
+            "compileDefines": {}
+        }
+        a64_path = root / "profile-a64.json"
+        a64_path.write_text(json.dumps(a64_profile, indent=2))
+        rc, a64saved, _, _ = run_cli(binary, ["dev", "build-profile", "save", "--workspace", str(ws),
+                                              "--profile", str(a64_path), "--json"])
+        assert a64saved["ok"] is True
+        bmatrix_spec = {
+            "name": "Acceptance build matrix", "allowCache": True, "maxConcurrency": 2, "sourceRevision": "accept-v1",
+            "items": [
+                {"id": "x64-debug", "architecture": "X64", "backend": "trusted_local_freestanding_uefi", "profileId": "debug"},
+                {"id": "a64-upstream", "architecture": "AARCH64", "backend": "registered_edk2_tree", "profileId": "up-a64"},
+                {"id": "bad-combo", "architecture": "AARCH64", "backend": "trusted_local_freestanding_uefi", "profileId": "debug"},
+            ]
+        }
+        bmatrix_spec_path = root / "build-matrix-spec.json"
+        bmatrix_spec_path.write_text(json.dumps(bmatrix_spec, indent=2))
+        rc, bm_plan, _, _ = run_cli(binary, ["dev", "matrix", "plan", "--workspace", str(ws),
+                                             "--spec", str(bmatrix_spec_path), "--json"])
+        assert bm_plan["id"].startswith("bmat-") and len(bm_plan["items"]) == 3
+        assert bm_plan["items"][0]["state"] == "ready"
+        assert bm_plan["items"][1]["state"] == "unavailable"
+        assert bm_plan["items"][2]["state"] == "unsupported"
+        bm_id = bm_plan["id"]
+        rc, bm_run1, _, _ = run_cli(binary, ["dev", "matrix", "run", "--workspace", str(ws),
+                                             "--matrix", bm_id, "--concurrency", "2", "--json"])
+        assert bm_run1["ok"] is True and bm_run1["state"] == "completed_with_unavailable"
+        assert bm_run1["items"][0]["state"] == "completed" and bm_run1["items"][0]["cacheHit"] is False
+        assert bm_run1["items"][1]["state"] == "unavailable" and bm_run1["items"][2]["state"] == "unsupported"
+        first_matrix_build = bm_run1["items"][0]["buildId"]
+        assert bm_run1["items"][0]["artifactSha256"] == b1["outputSha256"]
+        rc, bm_run2, _, _ = run_cli(binary, ["dev", "matrix", "run", "--workspace", str(ws),
+                                             "--matrix", bm_id, "--cache", "--concurrency", "2", "--json"])
+        assert bm_run2["items"][0]["cacheHit"] is True
+        assert bm_run2["items"][0]["cacheSourceBuildId"] == first_matrix_build
+        assert bm_run2["summary"]["cacheHits"] == 1 and bm_run2["summary"]["newExecutions"] == 0
+        rc, bm_cmp, _, _ = run_cli(binary, ["dev", "matrix", "compare", "--workspace", str(ws),
+                                            "--matrix", bm_id, "--json"])
+        assert bm_cmp["ok"] is True and bm_cmp["completedItems"] == 1 and len(bm_cmp["rows"]) == 3
+        assert "no semantic equivalence" in bm_cmp["conclusion"].lower()
+        report["steps"]["buildMatrix"] = {"id": bm_id, "state": bm_run2["state"],
+                                          "cacheHit": True, "unavailable": 1, "unsupported": 1}
+
+        # Validation matrix: compatible X64 ready/passed; AArch64 item unsupported and never validated.
+        rc, a64val, _, _ = run_cli(binary, ["dev", "validation-profile", "create", "--workspace", str(ws),
+                                            "--id", "a64-console", "--name", "Acceptance AArch64 validation profile",
+                                            "--project-id", "accept-project", "--architecture", "AARCH64",
+                                            "--platform", "aarch64_virt_qemu_efi", "--marker", "FSDEV:DONE:0",
+                                            "--completion", "FSDEV:DONE:0", "--timeout-ms", "25000", "--json"])
+        assert a64val["ok"] is True
+        vmatrix_spec = {
+            "name": "Acceptance validation matrix", "maxConcurrency": 1, "buildMatrixId": bm_id,
+            "items": [
+                {"id": "v-x64", "buildId": build_id, "platformId": "x86_64_q35_ovmf", "validationProfileId": "console-pass"},
+                {"id": "v-a64", "buildId": build_id, "platformId": "aarch64_virt_qemu_efi", "validationProfileId": "a64-console"},
+            ]
+        }
+        vmatrix_spec_path = root / "validation-matrix-spec.json"
+        vmatrix_spec_path.write_text(json.dumps(vmatrix_spec, indent=2))
+        rc, vm_plan, _, _ = run_cli(binary, ["dev", "validation-matrix", "plan", "--workspace", str(ws),
+                                             "--spec", str(vmatrix_spec_path), "--json"])
+        assert vm_plan["id"].startswith("vmat-") and len(vm_plan["items"]) == 2
+        assert vm_plan["items"][0]["state"] == ("ready" if qemu_tools else "unavailable")
+        assert vm_plan["items"][1]["state"] == "unsupported"
+        vm_id = vm_plan["id"]
+        if qemu_tools:
+            rc, vm_run, _, _ = run_cli(binary, ["dev", "validation-matrix", "run", "--workspace", str(ws),
+                                                "--matrix", vm_id, "--concurrency", "1", "--json"], timeout=180)
+            assert vm_run["ok"] is True and vm_run["state"] == "completed_with_unavailable"
+            assert vm_run["items"][0]["state"] == "completed" and vm_run["items"][0]["validationState"] == "passed"
+            assert vm_run["items"][1]["state"] == "unsupported" and vm_run["items"][1]["validationState"] == ""
+            rc, vm_cmp, _, _ = run_cli(binary, ["dev", "validation-matrix", "compare", "--workspace", str(ws),
+                                                "--matrix", vm_id, "--json"])
+            assert vm_cmp["ok"] is True and vm_cmp["passedItems"] == 1 and "virtual software-emulation" in vm_cmp["conclusion"].lower()
+            report["steps"]["validationMatrix"] = {"id": vm_id, "state": vm_run["state"],
+                                                   "passed": 1, "unsupported": 1}
+        else:
+            report["steps"]["validationMatrix"] = {"id": vm_id, "planned": True, "qemuSkipped": True}
+
         rc, ccreate, _, _ = run_cli(binary, ["corpus", "create", str(corpus), "--json"])
         assert ccreate["ok"] is True
         rc, idx, _, _ = run_cli(binary, ["dev", "corpus", "index", "--workspace", str(ws),
                                          "--corpus", str(corpus), "--json"])
         assert idx["ok"] is True and idx["indexed"]["builds"] >= 3 and idx["indexed"]["projects"] == 1
+        assert idx["indexed"]["buildMatrices"] == 1 and idx["indexed"]["validationMatrices"] == 1
         report_json = root / "development-report.json"
         report_md = root / "development-report.md"
         rc, exp1, _, _ = run_cli(binary, ["dev", "workspace", "report", "--workspace", str(ws),
@@ -274,10 +390,17 @@ def main():
                                             "--evil-flag", "x", "--json"], expect_ok=False)
         assert rc == 64 and badopt["ok"] is False
         report["ok"] = True
+        report["scratchLifecycle"]["cleaned"] = not scratch.keep
+        if args.output:
+            out = pathlib.Path(args.output)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report, indent=2))
+        if scratch.keep:
+            print(f"SCRATCH RETAINED (debug): {scratch.run_root}", file=sys.stderr)
         return 0
     finally:
-        pass
+        scratch.cleanup()
 
 
 if __name__ == "__main__":

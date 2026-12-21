@@ -6,6 +6,7 @@ the host filesystem capacity, the active user workspace and databases are never 
 Insufficient-storage behavior is simulated with RLIMIT_FSIZE in child processes only.
 """
 import argparse
+from fs_scratch import ScratchManager, add_keep_temp_argument
 import hashlib
 import json
 import os
@@ -16,7 +17,6 @@ import signal
 import sqlite3
 import subprocess
 import sys
-import tempfile
 
 
 def sha256_file(path):
@@ -87,12 +87,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--binary", default="build/release/firmwareScope")
     ap.add_argument("--output", default="/tmp/opencode/fault-injection-qualification.json")
+    add_keep_temp_argument(ap)
     args = ap.parse_args()
     binary = str(pathlib.Path(args.binary).resolve())
     if not pathlib.Path(binary).is_file():
         raise SystemExit("firmwareScope binary not found")
-    base = pathlib.Path("/tmp/opencode") if pathlib.Path("/tmp/opencode").exists() else None
-    ws = pathlib.Path(tempfile.mkdtemp(prefix="fs-fault-", dir=str(base) if base else None))
+    scratch = ScratchManager("fault-injection", keep=args.keep_temp)
+    ws = scratch.workspace("workspace")
     env = os.environ.copy()
     for name, key in (("home", "HOME"), ("cfg", "XDG_CONFIG_HOME"), ("data", "XDG_DATA_HOME"), ("cache", "XDG_CACHE_HOME")):
         d = ws / name
@@ -103,6 +104,7 @@ def main():
         "schema": "firmwarescope.fault-injection-qualification.v1",
         "workspace": str(ws),
         "binary": binary,
+        "scratchLifecycle": {"policy": "owned-project-local-auto-cleanup", "retainedForDebug": scratch.keep, "runRoot": str(scratch.run_root)},
         "steps": {},
         "limitations": [
             "Storage exhaustion is simulated with child-process RLIMIT_FSIZE; no real filesystem was filled.",
@@ -299,7 +301,7 @@ def main():
         print(json.dumps({"ok": False, "error": str(exc), "output": str(out)}, indent=2))
         return 1
     finally:
-        shutil.rmtree(ws, ignore_errors=True)
+        report["scratchLifecycle"]["cleaned"] = scratch.cleanup()
 
 
 if __name__ == "__main__":

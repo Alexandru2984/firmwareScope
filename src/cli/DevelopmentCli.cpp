@@ -3,6 +3,8 @@
 #include "cli/Cli.h"
 #include "core/Version.h"
 #include "development/DevelopmentBuild.h"
+#include "development/DevelopmentCapabilities.h"
+#include "development/DevelopmentMatrix.h"
 #include "development/DevelopmentInspection.h"
 #include "development/DevelopmentIntegration.h"
 #include "development/DevelopmentStore.h"
@@ -111,6 +113,7 @@ const QSet<QString> &devValueOptions()
         QStringLiteral("project-id"),
         QStringLiteral("project-name"),
         QStringLiteral("architecture"),
+        QStringLiteral("platform"),
         QStringLiteral("description"),
         QStringLiteral("reason"),
         QStringLiteral("id"),
@@ -138,6 +141,9 @@ const QSet<QString> &devValueOptions()
         QStringLiteral("cpu"),
         QStringLiteral("memory-mib"),
         QStringLiteral("cpus"),
+        QStringLiteral("spec"),
+        QStringLiteral("matrix"),
+        QStringLiteral("concurrency"),
     };
     return s;
 }
@@ -145,8 +151,16 @@ const QSet<QString> &devValueOptions()
 const QSet<QString> &devFlagOptions()
 {
     static const QSet<QString> s = {QStringLiteral("json"), QStringLiteral("force"), QStringLiteral("replace"),
-                                    QStringLiteral("deauthorize"), QStringLiteral("manifest-only")};
+                                    QStringLiteral("deauthorize"), QStringLiteral("manifest-only"), QStringLiteral("cache")};
     return s;
+}
+
+QJsonObject loadMatrixSpec(const QString &path, QString *error)
+{
+    const QJsonObject o = parseJsonFile(path, 512 * 1024, error);
+    if (o.isEmpty() && error && error->isEmpty())
+        *error = trDev("Matrix specification file is empty or unreadable.");
+    return o;
 }
 
 bool parseArgs(const QStringList &args, ParsedDevCli &out, QString &error)
@@ -489,6 +503,7 @@ int runToolchain(const ParsedDevCli &cli)
         if (!inspection.ok)
             return fail(inspection.error, cli, kInput);
         QJsonObject out = inspection.toJson();
+        out.insert(QStringLiteral("edk2Readiness"), inspectDevelopmentEdk2Readiness(cli.last(QStringLiteral("edk2-source")), cliCancellationToken()).toJson());
         out.insert(QStringLiteral("tool"), toolObj());
         if (cli.json)
             outLine(pretty(out));
@@ -936,6 +951,13 @@ int runValidationProfile(const ParsedDevCli &cli)
             profile.id = cli.last(QStringLiteral("id"));
             profile.name = cli.last(QStringLiteral("name"));
             profile.projectId = cli.last(QStringLiteral("project-id"), ctx.manifest.projectId);
+            profile.architecture = normalizedDevelopmentArchitecture(cli.last(QStringLiteral("architecture"), QStringLiteral("X64")));
+            const QString defaultPlatform = profile.architecture == QStringLiteral("X64")       ? QStringLiteral("x86_64_q35_ovmf")
+                                            : profile.architecture == QStringLiteral("IA32")    ? QStringLiteral("ia32_q35_ovmf")
+                                            : profile.architecture == QStringLiteral("AARCH64") ? QStringLiteral("aarch64_virt_qemu_efi")
+                                            : profile.architecture == QStringLiteral("RISCV64") ? QStringLiteral("riscv64_virt_edk2")
+                                                                                                : QString();
+            profile.platformId = cli.last(QStringLiteral("platform"), defaultPlatform);
             for (const QString &m : cli.all(QStringLiteral("marker")))
                 if (!m.trimmed().isEmpty() && !profile.expectedMarkers.contains(m.trimmed()))
                     profile.expectedMarkers.append(m.trimmed());
@@ -1158,7 +1180,7 @@ int runCorpus(const ParsedDevCli &cli)
         store.close();
         return fail(err, cli, kInput);
     }
-    int builds = 0, validations = 0, comparisons = 0;
+    int builds = 0, validations = 0, comparisons = 0, buildMatrices = 0, validationMatrices = 0;
     bool ok = indexDevelopmentWorkspaceInCorpus(corpus, ctx, &err);
     if (ok) {
         for (const DevelopmentBuildRecord &b : store.listBuilds(200, &err)) {
@@ -1187,19 +1209,258 @@ int runCorpus(const ParsedDevCli &cli)
             ++comparisons;
         }
     }
+    if (ok) {
+        for (const DevelopmentBuildMatrixRecord &m : store.listBuildMatrices(100, &err)) {
+            if (!indexDevelopmentBuildMatrixInCorpus(corpus, store, m.id, &err)) {
+                ok = false;
+                break;
+            }
+            ++buildMatrices;
+        }
+    }
+    if (ok) {
+        for (const DevelopmentValidationMatrixRecord &m : store.listValidationMatrices(100, &err)) {
+            if (!indexDevelopmentValidationMatrixInCorpus(corpus, store, m.id, &err)) {
+                ok = false;
+                break;
+            }
+            ++validationMatrices;
+        }
+    }
     store.close();
     corpus.close();
     if (!ok)
         return fail(err, cli, kAnalysis);
-    QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-corpus-index.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("corpus"), QDir(corpusDir).absolutePath()}, {QStringLiteral("indexed"), QJsonObject{{QStringLiteral("projects"), 1}, {QStringLiteral("sourceRevisions"), 1}, {QStringLiteral("builds"), builds}, {QStringLiteral("validations"), validations}, {QStringLiteral("comparisons"), comparisons}}}, {QStringLiteral("note"), trDev("Metadata-only development records were added to existing lab_records kinds; no source trees or executable payloads were copied into the corpus.")}, {QStringLiteral("tool"), toolObj()}};
+    QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-corpus-index.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("corpus"), QDir(corpusDir).absolutePath()}, {QStringLiteral("indexed"), QJsonObject{{QStringLiteral("projects"), 1}, {QStringLiteral("sourceRevisions"), 1}, {QStringLiteral("builds"), builds}, {QStringLiteral("validations"), validations}, {QStringLiteral("comparisons"), comparisons}, {QStringLiteral("buildMatrices"), buildMatrices}, {QStringLiteral("validationMatrices"), validationMatrices}}}, {QStringLiteral("note"), trDev("Metadata-only development records were added to existing lab_records kinds; no source trees or executable payloads were copied into the corpus.")}, {QStringLiteral("tool"), toolObj()}};
     if (cli.json)
         outLine(pretty(out));
     else
-        outLine(trDev("Indexed development metadata into corpus: %1 build(s), %2 validation(s), %3 comparison(s).").arg(builds).arg(validations).arg(comparisons));
+        outLine(trDev("Indexed development metadata into corpus: %1 build(s), %2 validation(s), %3 comparison(s), %4 build matrix(es), %5 validation matrix(es).").arg(builds).arg(validations).arg(comparisons).arg(buildMatrices).arg(validationMatrices));
     return kOk;
 }
 
 } // namespace
+
+int runArch(const ParsedDevCli &cli)
+{
+    if (cli.positional.size() < 2 || (cli.positional.at(1) != QStringLiteral("list")))
+        return fail(trDev("dev arch requires list [--workspace DIR] --json."), cli, kUsage);
+    const QString workspace = cli.last(QStringLiteral("workspace"));
+    if (!workspace.isEmpty() && !QFileInfo::exists(developmentStorePath(workspace)))
+        return fail(trDev("Development workspace store does not exist yet: %1").arg(workspace.left(240)), cli, kInput);
+    const DevelopmentArchitectureCatalog catalog = inspectDevelopmentArchitectures(workspace, cliCancellationToken());
+    QJsonObject out = catalog.toJson();
+    out.insert(QStringLiteral("tool"), toolObj());
+    if (cli.json)
+        outLine(pretty(out));
+    else {
+        for (const auto &a : catalog.architectures)
+            outLine(QStringLiteral("%1 | state=%2 | compiler=%3 | buildBackend=%4 | platform=%5 | verifiedBuilds=%6 | verifiedValidations=%7")
+                        .arg(a.architecture, a.state, a.compilerAvailable ? QStringLiteral("available") : QStringLiteral("unavailable"),
+                             a.buildBackendAvailable ? QStringLiteral("available") : QStringLiteral("unavailable"),
+                             a.virtualPlatformAvailable ? QStringLiteral("available") : QStringLiteral("unavailable"))
+                        .arg(a.recordedCompletedBuilds)
+                        .arg(a.recordedPassedValidations));
+    }
+    return kOk;
+}
+
+int runPlatform(const ParsedDevCli &cli)
+{
+    if (cli.positional.size() < 2 || (cli.positional.at(1) != QStringLiteral("list")))
+        return fail(trDev("dev platform requires list [--workspace DIR] --json."), cli, kUsage);
+    const QString workspace = cli.last(QStringLiteral("workspace"));
+    const DevelopmentArchitectureCatalog catalog = inspectDevelopmentArchitectures(workspace, cliCancellationToken());
+    QJsonArray plats;
+    for (const auto &p : catalog.platforms)
+        plats.append(p.toJson());
+    QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-platform-list.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("platforms"), plats}, {QStringLiteral("tool"), toolObj()}};
+    if (cli.json)
+        outLine(pretty(out));
+    else {
+        for (const auto &p : catalog.platforms)
+            outLine(QStringLiteral("%1 | %2 | state=%3 | emulator=%4 | firmware=%5 | missing=%6")
+                        .arg(p.id, p.architecture, p.validationState, p.emulatorAvailable ? p.emulatorId : QStringLiteral("unavailable"),
+                             p.trustedFirmwareAvailable ? QStringLiteral("trusted") : QStringLiteral("unavailable"), p.missingPrerequisites.join(QStringLiteral(", ")).left(200)));
+    }
+    return kOk;
+}
+
+int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
+{
+    const QString groupName = validationGroup ? QStringLiteral("validation-matrix") : QStringLiteral("matrix");
+    if (cli.positional.size() < 2)
+        return fail(trDev("dev %1 requires plan|run|show|list|compare.").arg(groupName), cli, kUsage);
+    const QString sub = cli.positional.at(1);
+    const QString workspace = cli.last(QStringLiteral("workspace"));
+    if (workspace.isEmpty())
+        return fail(trDev("dev %1 %2 requires --workspace DIR.").arg(groupName, sub.left(30)), cli, kUsage);
+    if (sub == QStringLiteral("plan")) {
+        const QString specPath = cli.last(QStringLiteral("spec"));
+        if (specPath.isEmpty())
+            return fail(trDev("dev %1 plan requires --spec FILE.").arg(groupName), cli, kUsage);
+        QString err;
+        const QJsonObject spec = loadMatrixSpec(specPath, &err);
+        if (spec.isEmpty())
+            return fail(err, cli, kInput);
+        QVector<QJsonObject> items;
+        for (const QJsonValue &v : spec.value(QStringLiteral("items")).toArray()) {
+            if (items.size() >= 64)
+                break;
+            if (v.isObject())
+                items.append(v.toObject());
+        }
+        const QString name = spec.value(QStringLiteral("name")).toString();
+        int concurrency = spec.value(QStringLiteral("maxConcurrency")).toInt(cli.last(QStringLiteral("concurrency"), QStringLiteral("1")).toInt());
+        if (concurrency < 1 || concurrency > 4)
+            return fail(trDev("Matrix max concurrent items must be between 1 and 4."), cli, kUsage);
+        if (!validationGroup) {
+            const DevelopmentBuildMatrix matrix = planDevelopmentBuildMatrix(workspace, name, items, spec.value(QStringLiteral("sourceRevision")).toString(),
+                                                                             concurrency, cli.flag(QStringLiteral("cache")) || spec.value(QStringLiteral("allowCache")).toBool(false),
+                                                                             cliCancellationToken(), &err);
+            if (!err.isEmpty() && matrix.id.isEmpty())
+                return fail(err, cli, kInput);
+            QJsonObject out = developmentBuildMatrixToJson(matrix);
+            out.insert(QStringLiteral("tool"), toolObj());
+            if (cli.json)
+                outLine(pretty(out));
+            else
+                outLine(trDev("Planned build matrix %1: state=%2, items=%3, ready=%4, unavailable=%5, unsupported=%6.")
+                            .arg(matrix.id, matrix.state)
+                            .arg(matrix.items.size())
+                            .arg(matrix.summary.value(QStringLiteral("counts")).toObject().value(QStringLiteral("ready")).toInt())
+                            .arg(matrix.summary.value(QStringLiteral("counts")).toObject().value(QStringLiteral("unavailable")).toInt())
+                            .arg(matrix.summary.value(QStringLiteral("counts")).toObject().value(QStringLiteral("unsupported")).toInt()));
+            return kOk;
+        }
+        const DevelopmentValidationMatrix matrix = planDevelopmentValidationMatrix(workspace, name, items, spec.value(QStringLiteral("buildMatrixId")).toString(),
+                                                                                   concurrency, cliCancellationToken(), &err);
+        if (!err.isEmpty() && matrix.id.isEmpty())
+            return fail(err, cli, kInput);
+        QJsonObject out = developmentValidationMatrixToJson(matrix);
+        out.insert(QStringLiteral("tool"), toolObj());
+        if (cli.json)
+            outLine(pretty(out));
+        else
+            outLine(trDev("Planned validation matrix %1: state=%2, items=%3, ready=%4, unavailable=%5, unsupported=%6.")
+                        .arg(matrix.id, matrix.state)
+                        .arg(matrix.items.size())
+                        .arg(matrix.summary.value(QStringLiteral("counts")).toObject().value(QStringLiteral("ready")).toInt())
+                        .arg(matrix.summary.value(QStringLiteral("counts")).toObject().value(QStringLiteral("unavailable")).toInt())
+                        .arg(matrix.summary.value(QStringLiteral("counts")).toObject().value(QStringLiteral("unsupported")).toInt()));
+        return kOk;
+    }
+    if (sub == QStringLiteral("run")) {
+        const QString matrixId = cli.last(QStringLiteral("matrix"));
+        if (matrixId.isEmpty())
+            return fail(trDev("dev %1 run requires --matrix ID.").arg(groupName), cli, kUsage);
+        bool okInt = false;
+        int concurrency = cli.last(QStringLiteral("concurrency"), QStringLiteral("1")).toInt(&okInt);
+        if (!okInt || concurrency < 1 || concurrency > 4)
+            return fail(trDev("--concurrency must be an integer between 1 and 4."), cli, kUsage);
+        QString err;
+        if (!validationGroup) {
+            const DevelopmentBuildMatrix matrix = runDevelopmentBuildMatrix(workspace, matrixId, cli.flag(QStringLiteral("cache")), concurrency, cliCancellationToken(), {}, &err);
+            if (matrix.id.isEmpty())
+                return fail(err, cli, kInput);
+            QJsonObject out = developmentBuildMatrixToJson(matrix);
+            out.insert(QStringLiteral("tool"), toolObj());
+            outLine(pretty(out));
+            return matrix.state == QStringLiteral("cancelled")                                                                                              ? kCancelled
+                   : (matrix.state == QStringLiteral("failed") || matrix.state == QStringLiteral("timed_out") || matrix.state == QStringLiteral("partial")) ? kAnalysis
+                                                                                                                                                            : kOk;
+        }
+        const DevelopmentValidationMatrix matrix = runDevelopmentValidationMatrix(workspace, matrixId, concurrency, cliCancellationToken(), {}, &err);
+        if (matrix.id.isEmpty())
+            return fail(err, cli, kInput);
+        QJsonObject out = developmentValidationMatrixToJson(matrix);
+        out.insert(QStringLiteral("tool"), toolObj());
+        outLine(pretty(out));
+        return matrix.state == QStringLiteral("cancelled")                                                                                              ? kCancelled
+               : (matrix.state == QStringLiteral("failed") || matrix.state == QStringLiteral("timed_out") || matrix.state == QStringLiteral("partial")) ? kAnalysis
+                                                                                                                                                        : kOk;
+    }
+    DevelopmentStore store;
+    DevelopmentWorkspaceContext ctx;
+    if (!openDevelopmentWorkspace(workspace, store, &ctx, true, false, cliCancellationToken()))
+        return fail(ctx.error.isEmpty() ? trDev("Cannot open development workspace.") : ctx.error, cli, kInput);
+    QString err;
+    if (sub == QStringLiteral("list")) {
+        QJsonArray arr;
+        if (!validationGroup) {
+            for (const DevelopmentBuildMatrixRecord &r : store.listBuildMatrices(100, &err))
+                arr.append(QJsonObject{{QStringLiteral("id"), r.id}, {QStringLiteral("name"), r.name}, {QStringLiteral("state"), r.state}, {QStringLiteral("updatedAt"), r.updatedAt}});
+        } else {
+            for (const DevelopmentValidationMatrixRecord &r : store.listValidationMatrices(100, &err))
+                arr.append(QJsonObject{{QStringLiteral("id"), r.id}, {QStringLiteral("name"), r.name}, {QStringLiteral("state"), r.state}, {QStringLiteral("buildMatrixId"), r.buildMatrixId}, {QStringLiteral("updatedAt"), r.updatedAt}});
+        }
+        store.close();
+        QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-matrix-list.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("matrices"), arr}, {QStringLiteral("tool"), toolObj()}};
+        if (cli.json)
+            outLine(pretty(out));
+        else
+            for (const QJsonValue &v : arr)
+                outLine(QStringLiteral("%1 | %2 | %3").arg(v.toObject().value(QStringLiteral("id")).toString(), v.toObject().value(QStringLiteral("state")).toString(), v.toObject().value(QStringLiteral("name")).toString()));
+        return kOk;
+    }
+    const QString matrixId = cli.last(QStringLiteral("matrix"));
+    if (matrixId.isEmpty()) {
+        store.close();
+        return fail(trDev("dev %1 %2 requires --matrix ID.").arg(groupName, sub.left(30)), cli, kUsage);
+    }
+    if (!validationGroup) {
+        DevelopmentBuildMatrix matrix;
+        if (!loadDevelopmentBuildMatrix(store, matrixId, matrix, &err)) {
+            store.close();
+            return fail(err, cli, kInput);
+        }
+        if (sub == QStringLiteral("show")) {
+            store.close();
+            QJsonObject out = developmentBuildMatrixToJson(matrix);
+            out.insert(QStringLiteral("markdown"), renderDevelopmentBuildMatrixMarkdown(matrix));
+            out.insert(QStringLiteral("tool"), toolObj());
+            outLine(cli.json ? pretty(out) : renderDevelopmentBuildMatrixMarkdown(matrix));
+            return kOk;
+        }
+        if (sub == QStringLiteral("compare")) {
+            const QJsonObject cmp = compareDevelopmentBuildMatrix(store, matrix, &err);
+            store.close();
+            if (!err.isEmpty())
+                return fail(err, cli, kAnalysis);
+            QJsonObject out = cmp;
+            out.insert(QStringLiteral("tool"), toolObj());
+            outLine(cli.json ? pretty(out) : renderDevelopmentMatrixComparisonMarkdown(cmp));
+            return kOk;
+        }
+        store.close();
+        return fail(trDev("Unknown dev %1 subcommand '%2'.").arg(groupName, sub.left(30)), cli, kUsage);
+    }
+    DevelopmentValidationMatrix matrix;
+    if (!loadDevelopmentValidationMatrix(store, matrixId, matrix, &err)) {
+        store.close();
+        return fail(err, cli, kInput);
+    }
+    if (sub == QStringLiteral("show")) {
+        store.close();
+        QJsonObject out = developmentValidationMatrixToJson(matrix);
+        out.insert(QStringLiteral("markdown"), renderDevelopmentValidationMatrixMarkdown(matrix));
+        out.insert(QStringLiteral("tool"), toolObj());
+        outLine(cli.json ? pretty(out) : renderDevelopmentValidationMatrixMarkdown(matrix));
+        return kOk;
+    }
+    if (sub == QStringLiteral("compare")) {
+        const QJsonObject cmp = compareDevelopmentValidationMatrix(store, matrix, &err);
+        store.close();
+        if (!err.isEmpty())
+            return fail(err, cli, kAnalysis);
+        QJsonObject out = cmp;
+        out.insert(QStringLiteral("tool"), toolObj());
+        outLine(cli.json ? pretty(out) : renderDevelopmentMatrixComparisonMarkdown(cmp));
+        return kOk;
+    }
+    store.close();
+    return fail(trDev("Unknown dev %1 subcommand '%2'.").arg(groupName, sub.left(30)), cli, kUsage);
+}
 
 int runDevelopmentCli(const QStringList &args)
 {
@@ -1212,7 +1473,7 @@ int runDevelopmentCli(const QStringList &args)
     if (!parseArgs(args, cli, parseError))
         return fail(parseError, cli, kUsage);
     if (cli.positional.isEmpty())
-        return fail(trDev("Usage: firmwareScope dev <template|workspace|toolchain|build-profile|build|artifact|validation-profile|validation|corpus> ... [--json]. Run 'firmwareScope --help' for command summary."), cli, kUsage);
+        return fail(trDev("Usage: firmwareScope dev <arch|platform|template|workspace|toolchain|build-profile|build|artifact|validation-profile|validation|matrix|validation-matrix|corpus> ... [--json]. Run 'firmwareScope --help' for command summary."), cli, kUsage);
     const QString group = cli.positional.first();
     if (group == QStringLiteral("template"))
         return runTemplate(cli);
@@ -1232,6 +1493,14 @@ int runDevelopmentCli(const QStringList &args)
         return runValidation(cli);
     if (group == QStringLiteral("corpus"))
         return runCorpus(cli);
+    if (group == QStringLiteral("arch"))
+        return runArch(cli);
+    if (group == QStringLiteral("platform"))
+        return runPlatform(cli);
+    if (group == QStringLiteral("matrix"))
+        return runMatrixGroup(cli, false);
+    if (group == QStringLiteral("validation-matrix"))
+        return runMatrixGroup(cli, true);
     return fail(trDev("Unknown dev command group '%1'.").arg(group.left(40)), cli, kUsage);
 }
 

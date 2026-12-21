@@ -147,7 +147,8 @@ int main(int argc, char **argv)
                                   QStringLiteral("investigation"), QStringLiteral("reports"), QStringLiteral("settings"),
                                   QStringLiteral("binary"), QStringLiteral("binary-functions"), QStringLiteral("binary-evolution"), QStringLiteral("binary-dependencies"),
                                   QStringLiteral("development"), QStringLiteral("development-source"), QStringLiteral("development-packages"),
-                                  QStringLiteral("development-modules"), QStringLiteral("development-build")};
+                                  QStringLiteral("development-modules"), QStringLiteral("development-build"),
+                                  QStringLiteral("architecture"), QStringLiteral("matrix"), QStringLiteral("matrix-validation"), QStringLiteral("matrix-compare")};
     if (viewArgs.isEmpty() || viewArgs.contains(QStringLiteral("all")))
         viewArgs = allViews;
     if (scale > 0.0 && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
@@ -377,6 +378,10 @@ int main(int argc, char **argv)
                 page = QStringLiteral("binary");
             else if (view.startsWith(QStringLiteral("development")))
                 page = QStringLiteral("development");
+            else if (view == QStringLiteral("architecture"))
+                page = QStringLiteral("architecture");
+            else if (view.startsWith(QStringLiteral("matrix")))
+                page = QStringLiteral("matrix");
             int desiredImage = 0;
             if (view == QStringLiteral("acpi") || view == QStringLiteral("compare"))
                 desiredImage = acpiIndex;
@@ -401,6 +406,25 @@ int main(int argc, char **argv)
                 controller.setResearchBinaryTab(3);
             controller.setCurrentPage(page);
             pump(180);
+            if (view == QStringLiteral("architecture")) {
+                controller.devRefreshArchitecture({});
+                waitFor([&]() { return controller.devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") && !controller.devArchitectureCapabilities().isEmpty(); }, 15000);
+                pump(120);
+            }
+            if (view.startsWith(QStringLiteral("matrix"))) {
+                controller.devRefreshArchitecture({});
+                waitFor([&]() { return controller.devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 15000);
+                QObject *mtabs = window->findChild<QObject *>(QStringLiteral("matrixTabBar"));
+                if (mtabs) {
+                    if (view == QStringLiteral("matrix-validation"))
+                        mtabs->setProperty("currentIndex", 1);
+                    else if (view == QStringLiteral("matrix-compare"))
+                        mtabs->setProperty("currentIndex", 2);
+                    else
+                        mtabs->setProperty("currentIndex", 0);
+                }
+                pump(140);
+            }
             if (view.startsWith(QStringLiteral("development"))) {
                 QObject *devTabs = window->findChild<QObject *>(QStringLiteral("devTabBar"));
                 if (devTabs) {
@@ -470,6 +494,8 @@ int main(int argc, char **argv)
         {QStringLiteral("ghidraSyntheticRunCompleted"), ghidraRan},
         {QStringLiteral("binaryResearchPopulated"), binaryPopulated},
         {QStringLiteral("developmentPopulated"), developmentPopulated},
+        {QStringLiteral("architectureCapabilityCount"), controller.devArchitectureCapabilities().size()},
+        {QStringLiteral("virtualPlatformCount"), controller.devVirtualPlatforms().size()},
         {QStringLiteral("images"), controller.imageCount()},
         {QStringLiteral("captures"), captures},
         {QStringLiteral("failedCaptures"), failed},

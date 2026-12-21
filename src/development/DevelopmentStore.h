@@ -9,7 +9,7 @@
 
 namespace fs {
 
-inline constexpr int kDevelopmentStoreSchemaVersion = 2;
+inline constexpr int kDevelopmentStoreSchemaVersion = 3;
 
 struct DevelopmentWorkspaceRecord {
     QString id;
@@ -98,6 +98,27 @@ struct DevelopmentSourceRevisionRecord {
     QString fileManifestJson;
 };
 
+struct DevelopmentBuildMatrixRecord {
+    QString id;
+    QString projectId;
+    QString name;
+    QString state; // planned | completed | failed | cancelled | partial
+    QString matrixJson;
+    QString createdAt;
+    QString updatedAt;
+};
+
+struct DevelopmentValidationMatrixRecord {
+    QString id;
+    QString projectId;
+    QString buildMatrixId;
+    QString name;
+    QString state; // planned | completed | failed | cancelled | partial
+    QString matrixJson;
+    QString createdAt;
+    QString updatedAt;
+};
+
 [[nodiscard]] QString developmentStorePath(const QString &workspaceRoot);
 [[nodiscard]] bool createDevelopmentDatabaseV1(const QString &path, QString *error = nullptr);
 
@@ -156,6 +177,13 @@ public:
 
     bool insertSourceRevision(const DevelopmentSourceRevisionRecord &record, QString *error = nullptr);
     [[nodiscard]] QVector<DevelopmentSourceRevisionRecord> listSourceRevisions(int limit = 200, QString *error = nullptr) const;
+
+    bool upsertBuildMatrix(const DevelopmentBuildMatrixRecord &record, QString *error = nullptr);
+    [[nodiscard]] QVector<DevelopmentBuildMatrixRecord> listBuildMatrices(int limit = 100, QString *error = nullptr) const;
+    [[nodiscard]] bool buildMatrix(const QString &id, DevelopmentBuildMatrixRecord &out, QString *error = nullptr) const;
+    bool upsertValidationMatrix(const DevelopmentValidationMatrixRecord &record, QString *error = nullptr);
+    [[nodiscard]] QVector<DevelopmentValidationMatrixRecord> listValidationMatrices(int limit = 100, QString *error = nullptr) const;
+    [[nodiscard]] bool validationMatrix(const QString &id, DevelopmentValidationMatrixRecord &out, QString *error = nullptr) const;
 
 private:
     bool openInternal(const QString &path, bool readOnly, QString *error);

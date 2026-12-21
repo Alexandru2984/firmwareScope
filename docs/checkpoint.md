@@ -1,5 +1,51 @@
 # FirmwareScope Milestone Checkpoints
 
+## 1.4.0-dev working checkpoint (development/1.4.0)
+
+- Branch: `development/1.4.0` created from verified `development/1.3.0` (`f4dfb36`); immutable
+  `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`) and `development/1.3.0` preserved.
+  Version/package display `1.4.0-dev`; prior schemas/behavior preserved.
+- Implemented: `DevelopmentCapabilities.{h,cpp}` architecture/virtual-platform capability registry
+  and EDK II readiness; controlled upstream `registered_edk2_tree` backend preflight/invocation
+  preserving freestanding X64 backend; manifest v2 fields; architecture-qualified build/validation
+  profiles and platform preflight; Development Store schema v3 additive build/validation matrix
+  persistence; `DevelopmentMatrix.{h,cpp}` bounded build/validation matrix planning/execution
+  (concurrency 1–4, cancellation, failure isolation, safe labelled cache reuse, deterministic
+  reports/cross-architecture comparison); metadata-only corpus and case evidence integration for
+  matrices; QML `ArchitecturePage.qml` and `BuildMatrixPage.qml`, Development/Lab/Assistant
+  integration and `architecture` assistant context; CLI `dev arch`, `dev platform`, `dev matrix`,
+  `dev validation-matrix`, validation-profile architecture/platform options and corpus matrix counts;
+  `.v` workspace + short single-use QMP socket dir handling; project-local disk-backed owned scratch
+  lifecycle (`tools/fs_scratch.py`, `GuiScratch` in `tst_gui.cpp`, shell reproducibility scripts,
+  acceptance/fault/screenshot/endurance/package scripts) with marker/token/PID+start-ticks+boot-ID
+  stale recovery, explicit retention and cleanup failure reporting; Romanian catalog **8,909 complete
+  messages, 0 unfinished** (native review pending) and English documentation.
+- Local evidence so far (`.artifacts/1.4.0-dev/`):
+  - Debug CTest **186 passed + 1 skipped of 187**; `packaging:temp-lifecycle` **12/12**;
+    Catch2 **169 cases / 11,967 assertions**; Debug `tst_gui` includes architecture/matrix workflow.
+  - Development CLI acceptance `ok=true`: 4 architectures/platforms, X64 build available, EDK II
+    source_unavailable, build matrix completed_with_unavailable with new X64 build then labelled
+    cacheHit, AArch64 upstream unavailable and mismatch unsupported, validation matrix passed X64 +
+    unsupported AArch64, corpus indexed matrices, tamper/option refusal; owned scratch base 0 B
+    before and 0 B after (automatic cleanup).
+  - Real QEMU/OVMF acceptance `ok=true`, cleaned=true, owned scratch base 0 B after; deep-path short
+    QMP socket handling verified; temp lifecycle tests 12 passed.
+  - Release CTest **186 passed + 1 skipped of 187** (`.artifacts/1.4.0-dev/release-ctest.log`).
+  - Qt 6.4.2 container GUI **21/21 passed** (`.artifacts/1.4.0-dev/qt64-gui.log`).
+  - Fuzz controlled comparison: default 750 runs/11 s/1154 MB; reduced quarantine 571 runs/11 s/941 MB;
+    empty corpus 4554 runs/11 s/929 MB; 0 findings (`.artifacts/1.4.0-dev/fuzz14-*.log`).
+  - Reproducible archive A/B byte-identical `FirmwareScope-1.4.0-dev-Linux-x86_64.tar.gz`
+    **9,723,799 B** SHA-256 `da911f2fe9616594e294713205fa26ef65cfdd701947bacc59e87890f5c841d0`
+    (`.artifacts/1.4.0-dev/archive-evidence/`); packaged smoke `ok=true` and packaged development
+    acceptance `ok=true` with matrices/cache; scratch base 0 B before/after.
+  - Screenshot campaign **124 captures, 0 failed, 0 QML warnings** (16 new architecture/matrix captures).
+  - ASan/TSan/CI final results recorded after local/remote qualification below.
+
+- Remaining external gates: real upstream EDK II project-build acceptance (no verified local tree,
+  BaseTools, `nasm`, `iasl`); local IA32/AArch64/RISC-V compilers/emulators/trusted firmware; native
+  Romanian review; real Ghidra Java 25; ASUS 303; differential tools; physical desktop/accessibility/
+  HiDPI; license/signing/publication. No unsupported architecture or upstream build is claimed.
+
 ## 1.3.0-dev working checkpoint (development/1.3.0)
 
 - Branch: `development/1.3.0` created from verified `development/1.2.0` (`cf546be`); immutable

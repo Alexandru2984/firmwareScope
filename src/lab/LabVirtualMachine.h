@@ -97,6 +97,7 @@ struct LabRunOptions {
     int maxSerialLines = 8000;
     LabRunControl *control = nullptr;
     LabQmpClient *externalQmp = nullptr; // for unit integration tests only
+    QString qmpSocketPath; // optional caller-owned short socket path for deep workspaces
 };
 
 /// Validate a profile against discovered capabilities and optional OVMF catalog/trust state.

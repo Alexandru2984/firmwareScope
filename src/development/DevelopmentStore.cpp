@@ -74,6 +74,11 @@ const QStringList kV2AdditionalStatements = {
     QStringLiteral("CREATE TABLE IF NOT EXISTS source_revisions(id TEXT PRIMARY KEY, revision_label TEXT NOT NULL, source_digest TEXT NOT NULL, captured_at TEXT NOT NULL, file_manifest_json TEXT NOT NULL)"),
 };
 
+const QStringList kV3AdditionalStatements = {
+    QStringLiteral("CREATE TABLE IF NOT EXISTS development_build_matrices(id TEXT PRIMARY KEY, project_id TEXT NOT NULL, name TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'planned', matrix_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"),
+    QStringLiteral("CREATE TABLE IF NOT EXISTS development_validation_matrices(id TEXT PRIMARY KEY, project_id TEXT NOT NULL, build_matrix_id TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'planned', matrix_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"),
+};
+
 QString nowIso()
 {
     return QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
@@ -160,17 +165,22 @@ bool migrateDevelopmentDatabase(const QString &path, int failAfterStep, QString 
             int version = 0;
             if (versionQuery.exec(QStringLiteral("PRAGMA user_version")) && versionQuery.next())
                 version = versionQuery.value(0).toInt();
-            if (version == 2) {
+            if (version == kDevelopmentStoreSchemaVersion) {
                 ok = true;
-            } else if (version != 1) {
-                setStoreErr(error, version > 2 ? trDev("Development database schema version %1 is newer than this application supports (supported: 1, 2); it was not modified.").arg(version)
-                                               : trDev("Development database schema version %1 is unsupported; expected schema v1 for migration.").arg(version));
+            } else if (version != 1 && version != 2) {
+                setStoreErr(error, version > kDevelopmentStoreSchemaVersion
+                                       ? trDev("Development database schema version %1 is newer than this application supports (supported: 1, 2, 3); it was not modified.").arg(version)
+                                       : trDev("Development database schema version %1 is unsupported; expected schema v1, v2 or v3.").arg(version));
             } else if (!db.transaction()) {
                 setStoreErr(error, trDev("Cannot begin development database migration transaction."));
             } else {
                 ok = true;
                 int step = 0;
-                for (const QString &sql : kV2AdditionalStatements) {
+                QStringList migrationStatements;
+                if (version == 1)
+                    migrationStatements += kV2AdditionalStatements;
+                migrationStatements += kV3AdditionalStatements;
+                for (const QString &sql : migrationStatements) {
                     if (failAfterStep >= 0 && step >= failAfterStep) {
                         ok = false;
                         setStoreErr(error, trDev("Simulated development database migration failure after %1 step(s).").arg(step));
@@ -186,7 +196,7 @@ bool migrateDevelopmentDatabase(const QString &path, int failAfterStep, QString 
                     ok = false;
                     setStoreErr(error, trDev("Simulated development database migration failure before schema version update."));
                 }
-                if (ok && !execSql(db, QStringLiteral("PRAGMA user_version = 2"), error))
+                if (ok && !execSql(db, QStringLiteral("PRAGMA user_version = 3"), error))
                     ok = false;
                 if (ok) {
                     if (!db.commit()) {
@@ -276,8 +286,10 @@ bool DevelopmentStore::createNew(const QString &path, QString *error)
         ok = ok && execSql(db, sql, error);
     for (const QString &sql : kV2AdditionalStatements)
         ok = ok && execSql(db, sql, error);
+    for (const QString &sql : kV3AdditionalStatements)
+        ok = ok && execSql(db, sql, error);
     if (ok)
-        ok = execSql(db, QStringLiteral("PRAGMA user_version = 2"), error);
+        ok = execSql(db, QStringLiteral("PRAGMA user_version = 3"), error);
     if (ok) {
         ok = db.commit();
         if (!ok)
@@ -293,7 +305,7 @@ bool DevelopmentStore::createNew(const QString &path, QString *error)
     }
     open_ = true;
     readOnly_ = false;
-    schemaVersion_ = 2;
+    schemaVersion_ = kDevelopmentStoreSchemaVersion;
     clearStoreErr(error);
     return true;
 }
@@ -1056,6 +1068,167 @@ QVector<DevelopmentSourceRevisionRecord> DevelopmentStore::listSourceRevisions(i
         out.append({q.value(0).toString(), q.value(1).toString(), q.value(2).toString(), q.value(3).toString(), q.value(4).toString()});
     clearStoreErr(error);
     return out;
+}
+
+bool DevelopmentStore::upsertBuildMatrix(const DevelopmentBuildMatrixRecord &r, QString *error)
+{
+    if (!open_ || readOnly_) {
+        setStoreErr(error, trDev("Development store must be open writable to save a build matrix."));
+        return false;
+    }
+    if (!safeStoreToken(r.id) || !safeStoreToken(r.projectId) || r.name.trimmed().isEmpty() || r.name.size() > 200 || !compactJsonWithin(QJsonObject{{QStringLiteral("v"), 1}}, 65536)) {
+        setStoreErr(error, trDev("Build matrix record fields are invalid or exceed bounds."));
+        return false;
+    }
+    QSqlQuery q(QSqlDatabase::database(connectionName_));
+    q.prepare(QStringLiteral("INSERT INTO development_build_matrices(id, project_id, name, state, matrix_json, created_at, updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET project_id=excluded.project_id, name=excluded.name, state=excluded.state, matrix_json=excluded.matrix_json, updated_at=excluded.updated_at"));
+    const QString now = nowIso();
+    q.addBindValue(r.id);
+    q.addBindValue(r.projectId);
+    q.addBindValue(r.name.left(200));
+    q.addBindValue(r.state.left(32));
+    q.addBindValue(r.matrixJson.left(4 * 1024 * 1024));
+    q.addBindValue(r.createdAt.isEmpty() ? now : r.createdAt);
+    q.addBindValue(now);
+    if (!q.exec()) {
+        setStoreErr(error, trDev("Cannot save build matrix: %1").arg(q.lastError().text().left(240)));
+        return false;
+    }
+    return true;
+}
+
+QVector<DevelopmentBuildMatrixRecord> DevelopmentStore::listBuildMatrices(int limit, QString *error) const
+{
+    QVector<DevelopmentBuildMatrixRecord> out;
+    if (!open_) {
+        setStoreErr(error, trDev("Development store is not open."));
+        return out;
+    }
+    const int bounded = std::clamp(limit, 1, 500);
+    QSqlQuery q(QSqlDatabase::database(connectionName_));
+    q.prepare(QStringLiteral("SELECT id, project_id, name, state, matrix_json, created_at, updated_at FROM development_build_matrices ORDER BY updated_at DESC, id LIMIT ?"));
+    q.addBindValue(bounded);
+    if (!q.exec()) {
+        setStoreErr(error, trDev("Cannot list build matrices: %1").arg(q.lastError().text().left(240)));
+        return out;
+    }
+    while (q.next()) {
+        DevelopmentBuildMatrixRecord r;
+        r.id = q.value(0).toString();
+        r.projectId = q.value(1).toString();
+        r.name = q.value(2).toString();
+        r.state = q.value(3).toString();
+        r.matrixJson = q.value(4).toString();
+        r.createdAt = q.value(5).toString();
+        r.updatedAt = q.value(6).toString();
+        out.append(r);
+    }
+    return out;
+}
+
+bool DevelopmentStore::buildMatrix(const QString &id, DevelopmentBuildMatrixRecord &out, QString *error) const
+{
+    if (!open_) {
+        setStoreErr(error, trDev("Development store is not open."));
+        return false;
+    }
+    QSqlQuery q(QSqlDatabase::database(connectionName_));
+    q.prepare(QStringLiteral("SELECT id, project_id, name, state, matrix_json, created_at, updated_at FROM development_build_matrices WHERE id = ?"));
+    q.addBindValue(id);
+    if (!q.exec() || !q.next()) {
+        setStoreErr(error, trDev("Build matrix not found."));
+        return false;
+    }
+    out.id = q.value(0).toString();
+    out.projectId = q.value(1).toString();
+    out.name = q.value(2).toString();
+    out.state = q.value(3).toString();
+    out.matrixJson = q.value(4).toString();
+    out.createdAt = q.value(5).toString();
+    out.updatedAt = q.value(6).toString();
+    return true;
+}
+
+bool DevelopmentStore::upsertValidationMatrix(const DevelopmentValidationMatrixRecord &r, QString *error)
+{
+    if (!open_ || readOnly_) {
+        setStoreErr(error, trDev("Development store must be open writable to save a validation matrix."));
+        return false;
+    }
+    if (!safeStoreToken(r.id) || !safeStoreToken(r.projectId) || r.name.trimmed().isEmpty() || r.name.size() > 200 || r.matrixJson.size() > 4 * 1024 * 1024) {
+        setStoreErr(error, trDev("Validation matrix record fields are invalid or exceed bounds."));
+        return false;
+    }
+    QSqlQuery q(QSqlDatabase::database(connectionName_));
+    q.prepare(QStringLiteral("INSERT INTO development_validation_matrices(id, project_id, build_matrix_id, name, state, matrix_json, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET project_id=excluded.project_id, build_matrix_id=excluded.build_matrix_id, name=excluded.name, state=excluded.state, matrix_json=excluded.matrix_json, updated_at=excluded.updated_at"));
+    const QString now = nowIso();
+    q.addBindValue(r.id);
+    q.addBindValue(r.projectId);
+    q.addBindValue(r.buildMatrixId.isNull() ? QStringLiteral("") : r.buildMatrixId.left(96));
+    q.addBindValue(r.name.left(200));
+    q.addBindValue(r.state.left(32));
+    q.addBindValue(r.matrixJson.left(4 * 1024 * 1024));
+    q.addBindValue(r.createdAt.isEmpty() ? now : r.createdAt);
+    q.addBindValue(now);
+    if (!q.exec()) {
+        setStoreErr(error, trDev("Cannot save validation matrix: %1").arg(q.lastError().text().left(240)));
+        return false;
+    }
+    return true;
+}
+
+QVector<DevelopmentValidationMatrixRecord> DevelopmentStore::listValidationMatrices(int limit, QString *error) const
+{
+    QVector<DevelopmentValidationMatrixRecord> out;
+    if (!open_) {
+        setStoreErr(error, trDev("Development store is not open."));
+        return out;
+    }
+    const int bounded = std::clamp(limit, 1, 500);
+    QSqlQuery q(QSqlDatabase::database(connectionName_));
+    q.prepare(QStringLiteral("SELECT id, project_id, build_matrix_id, name, state, matrix_json, created_at, updated_at FROM development_validation_matrices ORDER BY updated_at DESC, id LIMIT ?"));
+    q.addBindValue(bounded);
+    if (!q.exec()) {
+        setStoreErr(error, trDev("Cannot list validation matrices: %1").arg(q.lastError().text().left(240)));
+        return out;
+    }
+    while (q.next()) {
+        DevelopmentValidationMatrixRecord r;
+        r.id = q.value(0).toString();
+        r.projectId = q.value(1).toString();
+        r.buildMatrixId = q.value(2).toString();
+        r.name = q.value(3).toString();
+        r.state = q.value(4).toString();
+        r.matrixJson = q.value(5).toString();
+        r.createdAt = q.value(6).toString();
+        r.updatedAt = q.value(7).toString();
+        out.append(r);
+    }
+    return out;
+}
+
+bool DevelopmentStore::validationMatrix(const QString &id, DevelopmentValidationMatrixRecord &out, QString *error) const
+{
+    if (!open_) {
+        setStoreErr(error, trDev("Development store is not open."));
+        return false;
+    }
+    QSqlQuery q(QSqlDatabase::database(connectionName_));
+    q.prepare(QStringLiteral("SELECT id, project_id, build_matrix_id, name, state, matrix_json, created_at, updated_at FROM development_validation_matrices WHERE id = ?"));
+    q.addBindValue(id);
+    if (!q.exec() || !q.next()) {
+        setStoreErr(error, trDev("Validation matrix not found."));
+        return false;
+    }
+    out.id = q.value(0).toString();
+    out.projectId = q.value(1).toString();
+    out.buildMatrixId = q.value(2).toString();
+    out.name = q.value(3).toString();
+    out.state = q.value(4).toString();
+    out.matrixJson = q.value(5).toString();
+    out.createdAt = q.value(6).toString();
+    out.updatedAt = q.value(7).toString();
+    return true;
 }
 
 } // namespace fs

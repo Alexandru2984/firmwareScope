@@ -57,3 +57,15 @@ without executing anything; unauthorized builds fail preflight with code 3 and s
 `preflight_authorization_required` diagnostics. `tools/run_development_acceptance.py` is the
 end-to-end CLI acceptance gate (skips with 77 when optional real tools are absent). See
 `docs/development-studio.md` for the complete command list and JSON schemas.
+
+
+## 1.4.0-dev architecture and matrix commands
+
+`dev arch list [--workspace DIR] --json` reports architecture capability records; `dev platform list
+[--workspace DIR] --json` reports virtual platforms; `dev toolchain inspect` includes `edk2Readiness`.
+`dev matrix plan --workspace DIR --spec FILE --json`, `dev matrix run --workspace DIR --matrix ID
+[--cache] [--concurrency N] --json`, `dev matrix show|list|compare ...` manage persistent bounded build
+matrices. `dev validation-matrix plan|run|show|list|compare` manage isolated validation matrices.
+`dev validation-profile create` accepts `--architecture` and `--platform`. Unsupported/unavailable items
+are explicit states, never success; run returns non-zero for failed/partial/cancelled matrices. Spec JSON
+is bounded (512 KiB, 1–64 items, concurrency 1–4); unknown options exit 64.

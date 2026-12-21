@@ -167,6 +167,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
         ${CMAKE_SOURCE_DIR}/src/app/LabController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ForensicsController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/DevelopmentController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/DevelopmentMatrixController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/WorkspaceController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
@@ -176,7 +177,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
     )
     target_include_directories(tst_gui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
     target_link_libraries(tst_gui PRIVATE firmware_core firmware_cli Qt6::Test Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
-    target_compile_definitions(tst_gui PRIVATE FIRMWARESCOPE_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+    target_compile_definitions(tst_gui PRIVATE FIRMWARESCOPE_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures" FIRMWARESCOPE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     target_compile_options(tst_gui PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
     qt_add_resources(tst_gui "tst_gui_qml"
         PREFIX "/"
@@ -199,6 +200,7 @@ if(FIRMWARESCOPE_BUILD_GUI)
         ${CMAKE_SOURCE_DIR}/src/app/LabController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ForensicsController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/DevelopmentController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/DevelopmentMatrixController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/WorkspaceController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
@@ -264,6 +266,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME packaging:ghidra-portable-installer
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/test_ghidra_portable.py")
     set_tests_properties(packaging:ghidra-portable-installer PROPERTIES TIMEOUT 60)
+    add_test(NAME packaging:temp-lifecycle
+             COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/unit/test_fs_scratch.py" -v)
+    set_tests_properties(packaging:temp-lifecycle PROPERTIES TIMEOUT 60)
     if(TARGET firmwareScope)
         add_test(NAME qualification:fault-injection
                  COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_fault_injection_qualification.py"

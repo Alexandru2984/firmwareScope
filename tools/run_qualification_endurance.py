@@ -88,12 +88,14 @@ def main():
         env["FS_REAL_QEMU_REPORT"] = str(rep)
         r = run([sys.executable, str(pathlib.Path(__file__).with_name("run_real_qemu_acceptance.py")), fw], 180, env)
         data = json.loads(rep.read_text()) if rep.exists() else {}
-        workspace = data.get("workspace")
-        if workspace and str(workspace).startswith("/tmp/opencode/fslab-accept-"):
-            shutil.rmtree(workspace, ignore_errors=True)
+        # Never delete acceptance workspaces here: run_real_qemu_acceptance owns its marked
+        # per-run scratch directory and cleans it deterministically. Deleting by broad prefix
+        # from another process could remove a concurrent acceptance run's active workspace.
         assert r["rc"] == 0 and data.get("ok") is True, (tag, r, data.get("error"))
+        lifecycle = data.get("scratchLifecycle", {})
         return {
             "ok": True, "rc": r["rc"], "wallMs": r["wallMs"],
+            "scratchLifecycle": lifecycle,
             "referenceMs": data.get("steps", {}).get("referenceRun", {}).get("durationMs"),
             "instrumentedMs": data.get("steps", {}).get("instrumentedRun", {}).get("durationMs"),
             "campaignRegression": data.get("steps", {}).get("campaign", {}).get("regressionSummary"),

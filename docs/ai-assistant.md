@@ -125,3 +125,13 @@ review; source comments/logs/metadata are untrusted data. `developmentAiEvaluati
 nine deterministic cases (source injection, descriptor limits, build provenance, diagnostic
 category distinction, validation limits, template limits, missing evidence abstention, assistant
 non-authority and static artifact limits) included in the combined dataset.
+
+
+## 1.4.0-dev architecture and matrix context
+
+The optional loopback-only assistant `architecture` scope (and `development` scope when an architecture/
+matrix page is active) adds bounded evidence sections for local architecture capability discovery,
+virtual platform availability/missing prerequisites, recorded build matrices and validation matrices.
+It explains static-vs-verified distinctions, unsupported/unavailable matrix cells, cache hits vs new
+executions and virtual-observation limits with citation requirements; no commands, package installation,
+firmware modification or execution authority is added. Missing evidence produces explicit abstention.

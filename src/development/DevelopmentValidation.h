@@ -18,6 +18,8 @@ struct DevelopmentValidationProfile {
     QString id;
     QString name;
     QString projectId;
+    QString architecture = QStringLiteral("X64");
+    QString platformId = QStringLiteral("x86_64_q35_ovmf");
     QStringList expectedMarkers; // FSDEV:... or FSLAB:... typed markers expected before completion
     QStringList expectedSerialContains; // bounded literal text substrings expected in observed serial lines
     QString completionMarker = QStringLiteral("FSDEV:DONE:0");

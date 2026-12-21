@@ -341,6 +341,8 @@ Item {
                     TechButton { objectName: "devRefreshButton"; text: qsTr("Refresh"); small: true; enabled: (app.devWorkspace || "").length > 0 && page.info.state !== "running"; onClicked: app.devRefreshWorkspace() }
                     TechButton { objectName: "devCloseButton"; text: qsTr("Close"); small: true; enabled: (app.devWorkspace || "").length > 0; onClicked: app.devCloseWorkspace() }
                     TechButton { objectName: "devAiContextButton"; text: qsTr("AI development context"); small: true; enabled: !app.aiBusy && page.info.state !== "running"; onClicked: app.askAssistant("development") }
+                    TechButton { objectName: "devToArchitectureButton"; text: qsTr("Architecture Explorer"); small: true; onClicked: app.currentPage = "architecture" }
+                    TechButton { objectName: "devToMatrixButton"; text: qsTr("Build Matrix"); small: true; onClicked: app.currentPage = "matrix" }
                 }
                 RowLayout {
                     Layout.fillWidth: true

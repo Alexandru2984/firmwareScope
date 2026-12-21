@@ -126,3 +126,21 @@ validation of the selected build; **History** selects recorded builds/validation
 comparisons. Source-to-artifact provenance and virtual observations are separated from physical
 hardware claims; see `docs/development-studio.md` for the full contract and `docs/cli-policy.md`
 for headless `dev` commands.
+
+
+## 1.4.0-dev Architecture Explorer, Toolchain Manager and Build Matrix
+
+Open **Architecture Explorer** (`AR`) to refresh local read-only capabilities: architecture cards show
+static formats, compiler availability, build backend states, emulator/firmware readiness and recorded
+completed builds/passed validations independently. **Toolchain Manager** shows EDK II readiness stages
+(source/BaseTools/wrapper/tools/environment/project configuration/actual verified build) with actionable
+missing prerequisites and lets you inspect/register/revalidate local toolchains; no packages are installed
+and system configuration is not changed. Virtual platform cards show trusted firmware/emulator
+availability and isolation capabilities; unavailable architectures/platforms are clearly marked.
+
+Open **Build & Validation Matrix** (`BM`) to plan explicit build items (JSON list of architecture/backend/
+profileId), run only ready items with bounded concurrency/cache, inspect per-item states/diagnostics and
+artifacts, and plan/run isolated validation matrices over completed builds and compatible trusted virtual
+platforms. Comparative Evidence compares static artifact metadata/provenance or virtual validation
+observations with explicit non-equivalence limitations; unsupported/unavailable combinations are never
+successful results. Existing Development Studio and Virtual Firmware Lab remain available and linked.

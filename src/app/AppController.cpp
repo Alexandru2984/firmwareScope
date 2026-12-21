@@ -7337,8 +7337,9 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
     }
     const bool autoDevelopmentScope = (requestedLower.isEmpty() || requestedLower == QStringLiteral("inspector") ||
                                        requestedLower == QStringLiteral("auto")) &&
-                                      currentPage_ == QStringLiteral("development");
-    if (requestedLower == QStringLiteral("development") || autoDevelopmentScope) {
+                                      (currentPage_ == QStringLiteral("development") || currentPage_ == QStringLiteral("architecture") ||
+                                       currentPage_ == QStringLiteral("matrix"));
+    if (requestedLower == QStringLiteral("development") || requestedLower == QStringLiteral("architecture") || autoDevelopmentScope) {
         scopeTitle = trApp("Development Studio evidence");
         return buildDevelopmentAssistantSections(scopeTitle, error);
     }
@@ -8274,7 +8275,8 @@ void AppController::askAssistant(const QString &scope)
     const bool labScope = scope.trimmed().toLower() == QStringLiteral("laboratory");
     const bool investigationScope = scope.trimmed().toLower() == QStringLiteral("investigation");
     const bool binaryScope = scope.trimmed().toLower() == QStringLiteral("binary");
-    const bool developmentScope = scope.trimmed().toLower() == QStringLiteral("development");
+    const bool developmentScope = scope.trimmed().toLower() == QStringLiteral("development") ||
+                                  scope.trimmed().toLower() == QStringLiteral("architecture");
     QString title, error;
     QList<AiContextSection> sections;
     if (doc)

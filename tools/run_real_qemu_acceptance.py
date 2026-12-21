@@ -12,13 +12,14 @@ import pathlib
 import shutil
 import subprocess
 import sys
-import tempfile
 import traceback
 
+from fs_scratch import ScratchManager, env_keep_temp
 
-def find_bin():
-    if len(sys.argv) > 1 and sys.argv[1]:
-        return sys.argv[1]
+
+def find_bin(explicit=""):
+    if explicit:
+        return explicit
     env = os.environ.get("FIRMWARESCOPE_BIN")
     if env:
         return env
@@ -51,6 +52,8 @@ def run_cli(binary, args, expect_ok=True, timeout=180):
 
 
 def main():
+    explicit_bin = next((a for a in sys.argv[1:] if not a.startswith("--")), "")
+    keep_temp = "--keep-temp" in sys.argv[1:] or env_keep_temp()
     if shutil.which("qemu-system-x86_64") is None:
         print("SKIP: qemu-system-x86_64 is not installed")
         return 77
@@ -62,12 +65,15 @@ def main():
     if shutil.which("x86_64-w64-mingw32-gcc") is None or shutil.which("x86_64-w64-mingw32-ld") is None:
         print("SKIP: x86_64-w64-mingw32 UEFI application toolchain is not installed")
         return 77
-    binary = find_bin()
+    binary = find_bin(explicit_bin)
     if not binary or not pathlib.Path(binary).exists():
         print("SKIP: firmwareScope binary not found")
         return 77
-    ws = pathlib.Path(tempfile.mkdtemp(prefix="fslab-accept-", dir="/tmp/opencode" if pathlib.Path("/tmp/opencode").exists() else None))
-    report = {"schema": "firmwarescope.lab.real-acceptance.v1", "workspace": str(ws), "steps": {}}
+    scratch = ScratchManager("fslab-acceptance", keep=keep_temp)
+    ws = scratch.workspace("lab-workspace")
+    report = {"schema": "firmwarescope.lab.real-acceptance.v1", "workspace": str(ws), "steps": {},
+              "scratchLifecycle": {"policy": "owned-project-local-auto-cleanup", "retainedForDebug": scratch.keep,
+                                   "runRoot": str(scratch.run_root), "base": str(scratch.base)}}
     try:
         rc, tools, _, _ = run_cli(binary, ["lab", "tools", "--json"])
         q = tools["qemu"]
@@ -279,6 +285,8 @@ def main():
         report_path = os.environ.get("FS_REAL_QEMU_REPORT", "/tmp/opencode/qemu-acceptance-report.json")
         pathlib.Path(report_path).write_text(json.dumps(report, indent=2), encoding="utf-8")
         return 1
+    finally:
+        report["scratchLifecycle"]["cleaned"] = scratch.cleanup()
     report["ok"] = True
     report_path = os.environ.get("FS_REAL_QEMU_REPORT", "/tmp/opencode/qemu-acceptance-report.json")
     try:

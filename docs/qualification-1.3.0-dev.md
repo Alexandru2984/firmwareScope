@@ -23,7 +23,7 @@ execution, proprietary source reconstruction or non-loopback AI endpoint was use
   declarations, duplicates, unsupported/conditional/macro diagnostics, explicit declaration-level
   limitations); bounded source-tree inspection/hash/declared dependency graph; bounded literal
   search; strict UTF-8 editor APIs with atomic no-clobber/expected-hash saves, traversal/symlink/
-  read-only/internal-store (`.firmwareScope`, `.fsv`) refusal and external-modification detection.
+  read-only/internal-store (`.firmwareScope`, `.v`) refusal and external-modification detection.
 - **Original benign templates:** six repository-owned self-contained EDK II-structured projects
   (`minimal_console`, `versioned_hello`, `system_info_observer`, `diagnostic_markers`,
   `serial_observation`, `library_application`) emitting deterministic `FSDEV:` console markers,
@@ -53,7 +53,7 @@ execution, proprietary source reconstruction or non-loopback AI endpoint was use
 - **Isolated virtual validation:** strict structured validation profiles (typed markers, serial
   text fragments, completion marker, timeout/machine/CPU/acceleration/memory bounds, unknown fields
   rejected) and preferences; trusted-system-OVMF/QEMU preflight; exact-hash internal bridge
-  artifact/manifest in a short `.fsv` workspace; real isolated `runLabExperiment` software
+  artifact/manifest in a short `.v` workspace; real isolated `runLabExperiment` software
   emulation with bounded serial marker/text/completion/application-start/PE assertions,
   observed/missing assertions, `sourceChangedSinceBuild`, tamper refusal, history and comparison.
   Existing laboratory serial-marker parsing was extended compatibly to accept `FSDEV:` alongside

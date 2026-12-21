@@ -1,5 +1,51 @@
 # Changelog
 
+## [1.4.0-dev] — 2026-12-21
+
+Development milestone on `development/1.4.0` created from verified `development/1.3.0` (`f4dfb36`, code
+commit `81900ea`); immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`) and
+`development/1.3.0` preserved. No final release, license, signing or publication.
+
+- **Multi-architecture capability/virtual platform registry:** `DevelopmentCapabilities.{h,cpp}`
+  separately represents X64/IA32/AARCH64/RISCV64 static format inspection, artifact validation,
+  compiler discovery, build-backend support, emulator/firmware availability, runnable virtual platforms
+  and recorded build/runtime verification counts. Virtual platform registry defines `x86_64_q35_ovmf`,
+  `ia32_q35_ovmf`, `aarch64_virt_qemu_efi`, `riscv64_virt_edk2` with missing prerequisites and
+  isolation capabilities; unavailable combinations are never presented as runnable.
+- **Trusted toolchain/upstream EDK II integration:** EDK II readiness reports source/BaseTools/wrapper/
+  tools/environment/project-config/verified-build distinctions; preserved freestanding X64 backend;
+  controlled `registered_edk2_tree` preflight/invocation added with fixed structured arguments, owned
+  build output, bounded process runner and honest `preflight_edk2_unavailable` when prerequisites are
+  absent (real upstream EDK II build acceptance remains pending/unavailable locally). Build manifests
+  add architecture/backend identity/reproducibility/cache identity while preserving v1 compatibility;
+  profiles accept architecture-qualified upstream combinations and reject unsupported combinations.
+- **Build/validation matrices, comparison and persistence:** Development SQLite schema v3 additive
+  migration adds persistent build/validation matrix tables; planning classifies ready/unavailable/
+  unsupported items; bounded 1–4 concurrency execution has progress, cancellation, failure isolation,
+  per-item diagnostics/states and safe cache reuse (exact identity + revalidated artifact hash,
+  labelled cache hits distinct from new executions); validation matrices preflight completed builds,
+  architecture, trusted platform/firmware and structured profiles; architectural comparison reports
+  static metadata/hashes and virtual observations with explicit non-equivalence limits; metadata-only
+  corpus/case integration for build/validation matrices.
+- **Native UI/CLI/AI:** `ArchitecturePage.qml` (Architecture Explorer + Toolchain Manager + virtual
+  platforms), `BuildMatrixPage.qml` (build/validation matrix planning/execution/history/comparative
+  evidence), integrated Development/Lab/Assistant navigation (`architecture` scope) and screenshots;
+  CLI `dev arch list`, `dev platform list`, `dev matrix`, `dev validation-matrix`, architecture/platform
+  validation-profile options and matrix corpus counts; optional assistant architecture/build-matrix/
+  validation-matrix context with evidence/limits.
+- **Temporary workspace lifecycle correction:** introduced `tools/fs_scratch.py` deterministic
+  project-local disk-backed owned scratch (`<repo>/.artifacts/scratch`) with JSON ownership markers
+  (campaign/token/PID/process-start-ticks/boot-ID/path/retain), automatic success/failure/timeout/
+  signal cleanup, safe stale-owned recovery (never PID existence alone; never unmarked/unrelated or
+  concurrently active; report errors), explicit `--keep-temp`/`FIRMWARESCOPE_KEEP_TEMP` retention,
+  persistent evidence copied before cleanup and regression tests. Integrated into Development/QEMU/
+  fault/screenshot/package acceptance tools, reproducible archive/build shell scripts, `tst_gui.cpp`
+  disk-backed owned runtime/test workspaces and endurance tooling (removed unsafe broad-prefix deletion).
+- **Localization/docs:** Romanian catalog extended to **8,909 complete messages, 0 unfinished**
+  (placeholder/newline/source coverage verified; machine-assisted, native review pending); English
+  docs update architecture/development/qualification/performance/checkpoint. Local qualification
+  evidence is under `.artifacts/1.4.0-dev/` and `docs/qualification-1.4.0-dev.md`.
+
 ## [1.3.0-dev] — 2026-12-21
 
 Development milestone on `development/1.3.0` based on verified 1.2.0-dev (`cf546be`); immutable

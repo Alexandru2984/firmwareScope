@@ -165,3 +165,12 @@ GUI uses Qt Widgets only for parented native `QFileDialog` helpers (transient pa
 - Optional AppStream metadata: supply `-DFIRMWARESCOPE_PROJECT_LICENSE=<SPDX> -DFIRMWARESCOPE_METADATA_LICENSE=<SPDX>` or run `tools/generate_appstream_metainfo.py` with both options; omitted unless explicitly supplied. No project license is selected by the repository.
 - Optional portable Ghidra: `tools/install_ghidra_portable.py` (explicit user approval + official URL + SHA-256; never run by CI) with offline safety self-test `tools/test_ghidra_portable.py`. See `docs/ghidra-integration.md`.
 - Fuzz target: configure with `-DFIRMWARESCOPE_BUILD_FUZZERS=ON` and Clang/compiler-rt; local final build used Clang 21 + project-local extracted compiler-rt (`-resource-dir /tmp/opencode/llvm-rt/resource`) and `tools/make_fuzz_corpus.py`.
+
+
+### 1.4.0-dev build/package notes
+
+Version/display metadata is `1.4.0-dev`. Build/test commands are unchanged:
+`cmake --preset debug && cmake --build --preset debug`, `QT_QPA_PLATFORM=offscreen ctest --preset debug`.
+Romanian catalog is now **8,909 complete messages, 0 unfinished** (machine-assisted, native review pending).
+Temporary qualification tooling defaults to disk-backed project-local `.artifacts/scratch` with
+automatic marker-verified cleanup; `--keep-temp` / `FIRMWARESCOPE_KEEP_TEMP=1` retains debug scratch.

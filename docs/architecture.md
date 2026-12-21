@@ -175,3 +175,25 @@ All parsers accept `CancellationToken`, check offsets/sizes with overflow-safe a
   allowlisted local compiler/linker arguments through the bounded child-process runner without a
   shell; virtual validation observations are separated from physical hardware and from static
   provenance.
+
+
+## 1.4.0 additions — multi-architecture laboratory and toolchain readiness
+
+- `src/development/DevelopmentCapabilities.{h,cpp}`: read-only architecture capability catalog
+  (`X64`, `IA32`, `AARCH64`, `RISCV64`), virtual platform catalog with trusted firmware/emulator
+  prerequisites, backend/architecture compatibility and EDK II readiness stages.
+- `DevelopmentBuild`: preserves freestanding X64 backend; adds controlled `registered_edk2_tree`
+  preflight/invocation with fixed structured wrapper arguments, owned staging, bounded process runner
+  and honest unavailable diagnostics; manifest v2 fields (architecture/backend identity/reproducibility
+  conditions/cache identity).
+- `src/development/DevelopmentMatrix.{h,cpp}`: persistent build/validation matrix planning/execution
+  with bounded concurrency (1–4), cancellation, failure isolation, safe cache provenance, deterministic
+  reports and cross-architecture comparison over static metadata or virtual observations.
+- Development store schema v3 additive build/validation matrix tables with transactional v1/v2→v3
+  migration; corpus/case evidence integration for matrices.
+- Native `ArchitecturePage.qml` (Architecture Explorer + Toolchain Manager) and `BuildMatrixPage.qml`
+  (build/validation matrices + comparative evidence), `development`/`architecture` assistant contexts.
+- `src/lab/LabVirtualMachine`: optional short QMP socket path for deep workspaces cleaned after run;
+  Development validation uses project-local `.v` workspace + short single-use socket dir.
+- `tools/fs_scratch.py` and tooling integration: owned disk-backed project-local scratch lifecycle
+  with marker/token/PID+start-ticks+boot-ID recovery, retention, failure reporting and tests.

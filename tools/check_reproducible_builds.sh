@@ -3,16 +3,52 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ROOT="${FIRMWARESCOPE_REPRO_DIR:-/tmp/opencode/reproducible-builds}"
+# Deterministic disk-backed project-local scratch with owned marker and automatic cleanup.
+BASE="${FIRMWARESCOPE_REPRO_BASE:-${FIRMWARESCOPE_REPRO_DIR:-${FIRMWARESCOPE_SCRATCH_DIR:-$SRC/.artifacts/scratch}}}"
 GUI="${FIRMWARESCOPE_REPRO_GUI:-ON}"
 TARGETS="${FIRMWARESCOPE_REPRO_TARGETS:-firmwareScope firmware_workload}"
-
+EVIDENCE_DIR="${FIRMWARESCOPE_REPRO_EVIDENCE_DIR:-}"
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-0}"
 export TZ=UTC
 export LC_ALL=C
-
-rm -rf "$ROOT/a" "$ROOT/b"
-mkdir -p "$ROOT"
+mkdir -p "$BASE"
+KEEP_TEMP=0
+case "${FIRMWARESCOPE_KEEP_TEMP:-0}" in 1|true|TRUE|yes|on) KEEP_TEMP=1 ;; esac
+# Safe stale owned recovery: active concurrent runs (pid+start ticks+boot ID) and unmarked dirs are never touched.
+if [[ -f "$SRC/tools/fs_scratch.py" ]] && command -v python3 >/dev/null 2>&1; then
+  python3 "$SRC/tools/fs_scratch.py" recover --base "$BASE" --campaign "reproducible-builds" --quiet >/dev/null || true
+fi
+ROOT="$(mktemp -d "$BASE/reproducible-builds-XXXXXXXX")"
+OWNER_TOKEN="$(cat /proc/sys/kernel/random/uuid 2>/dev/null || printf '%s-%s' "$$" "$(date +%s%N)")"
+BOOT_ID="$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || true)"
+START_TICKS="$(sed 's/.*) //' /proc/$$/stat 2>/dev/null | awk '{print $20}' || true)"
+RETAIN_JSON=false; [[ "$KEEP_TEMP" == "1" ]] && RETAIN_JSON=true
+printf '{"schema":"firmwarescope.scratch-owner.v1","campaign":"reproducible-builds","ownerPid":%s,"ownerToken":"%s","ownerStartTicks":"%s","bootId":"%s","retain":%s,"path":"%s"}\n' "$$" "$OWNER_TOKEN" "$START_TICKS" "$BOOT_ID" "$RETAIN_JSON" "$ROOT" > "$ROOT/.firmwarescope-scratch-owner.json"
+cleanup_owned_root() {
+  if [[ "$KEEP_TEMP" == "1" ]]; then
+    echo "SCRATCH RETAINED (debug): $ROOT" >&2
+    return 0
+  fi
+  if [[ -L "$ROOT" || ! -f "$ROOT/.firmwarescope-scratch-owner.json" ]]; then
+    echo "CLEANUP FAILURE: refusing to remove unowned scratch path: $ROOT" >&2
+    return 1
+  fi
+  if ! grep -q "\"ownerToken\":\"$OWNER_TOKEN\"" "$ROOT/.firmwarescope-scratch-owner.json"; then
+    echo "CLEANUP FAILURE: scratch owner marker token mismatch: $ROOT" >&2
+    return 1
+  fi
+  if ! rm -rf -- "$ROOT"; then
+    echo "CLEANUP FAILURE: could not remove owned scratch path: $ROOT" >&2
+    return 1
+  fi
+  if [[ -e "$ROOT" ]]; then
+    echo "CLEANUP FAILURE: owned scratch path still exists: $ROOT" >&2
+    return 1
+  fi
+}
+cleanup_with_status() { local rc=$?; if ! cleanup_owned_root; then [[ $rc == 0 ]] && rc=1; fi; exit "$rc"; }
+trap cleanup_with_status EXIT
+mkdir -p "$ROOT/a" "$ROOT/b"
 
 CMAKE_ARGS=(
   -G Ninja
@@ -54,4 +90,12 @@ for target in $TARGETS; do
     exit 1
   fi
 done
+if [[ -n "$EVIDENCE_DIR" ]]; then
+  mkdir -p "$EVIDENCE_DIR"
+  { for target in $TARGETS; do
+      hash_a="$(sha256sum "$ROOT/a/$target" | awk '{print $1}')"
+      hash_b="$(sha256sum "$ROOT/b/$target" | awk '{print $1}')"
+      echo "$target $hash_a $hash_b"
+    done; } > "$EVIDENCE_DIR/reproducible-builds.txt"
+fi
 echo "reproducible builds verified"

@@ -322,3 +322,31 @@ Single-run wall-clock/RSS measurements with `/usr/bin/time -f '%e s %M KB'` on s
 - Real ASUS ROG Strix G16 G614FM 303/317 images were validated read-only under `/tmp/opencode/vendor` (never committed); performance tables above remain synthetic, and the real images were not benchmarked for throughput/RSS.
 - Large streams >512 MiB, multi-filesystem cold/warm variance and physical GUI frame timing remain unmeasured; kernel page-cache/fault-around behavior differs by platform.
 - Single-run measurements have normal OS/filesystem variance; use `tools/run_workloads.py` for repeatable local regression comparisons.
+
+## 1.4.0-dev performance, fuzz RSS/throughput and temporary storage measurements
+
+- **Controlled fuzz comparison (Clang 21 ASan+UBSan+fuzzer, 10 s per run, `-max_len=4096 -timeout=3 -rss_limit_mb=2048`, same seed corpus `/tmp/opencode/fuzz-corpus-120` unless noted):**
+  default `ASAN_OPTIONS`: **750 runs / 11 s**, peak reported RSS **1154 MB**; reduced quarantine
+  `ASAN_OPTIONS=quarantine_size_mb=64:detect_leaks=0`: **571 runs / 11 s**, **941 MB**; empty seed
+  corpus default options: **4554 runs / 11 s**, **929 MB**. All runs 0 findings/crashes with parser
+  safety/limits preserved. The lower RSS with reduced quarantine/quarantineless small corpus indicates
+  allocator/quarantine/instrumentation contribution rather than a confirmed leak; high repeated input
+  corpus increases per-run work and lowers throughput. Single-host measurements, not a leak proof or
+  general throughput guarantee. Logs: `.artifacts/1.4.0-dev/fuzz14-{default,lowq,empty}.log`.
+- **Temporary workspace lifecycle measurements:** dedicated project-local scratch base
+  `.artifacts/scratch-accept-test` measured **0 B before and 0 B after** successful
+  `run_development_acceptance.py` (including build matrix + validation matrix + real QEMU/OVMF),
+  **0 B after** handled failure cleanup, and **0 B after** `run_real_qemu_acceptance.py`; explicit
+  `--keep-temp` retains one marker-owned directory only for debugging. Project `.artifacts/scratch`
+  was **0 B** after test/GUI/screenshot/reproducibility campaigns. Default scratch is disk-backed
+  project-local `.artifacts/scratch` rather than tmpfs `/tmp` (override
+  `FIRMWARESCOPE_SCRATCH_DIR`). Stale recovery tests cover dead PID, PID reuse (same PID different
+  start ticks), boot ID change, retained dirs, unmarked dirs and concurrent active dirs. Legacy
+  unmarked `/tmp/opencode` files are not touched by automatic cleanup.
+- **Temporary QMP socket handling:** deep project-local workspaces use a tiny single-use short socket
+  directory under system temp cleaned by `QDir::removeRecursively` guard (or explicit
+  `LabRunOptions::qmpSocketPath` in development validation); bounded experiment logs/artifacts remain
+  project-local and no socket directory remained after acceptance runs.
+- **Storage schema:** Development store schema v3 additive migration verified by unit tests
+  (v1→v3 rollback/failure and v2→v3 preservation of rows plus matrix CRUD); matrix operations are
+  bounded (1–64 items, concurrency 1–4, explicit truncation/caps metadata).

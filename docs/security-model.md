@@ -198,3 +198,16 @@ observations are never presented as physical hardware behavior. No flashing, SPI
 `/dev/mem`, kernel modules, privilege escalation, sudo, system package changes, non-loopback
 assistant endpoints, proprietary source reconstruction or arbitrary imported-build-script
 execution are implemented.
+
+
+## 1.4.0-dev architecture/matrix and lifecycle boundaries
+
+Architecture capability probes are read-only bounded version/file existence checks; they never install
+tools, change system alternatives or execute project scripts. Upstream EDK II backend invocation is
+restricted to registered trusted local trees whose BaseTools/wrapper/tools validate, fixed structured
+arguments (no arbitrary commands/imported scripts), owned workspace staging and shell-free bounded child
+process execution; missing prerequisites fail honestly and never substitute freestanding output.
+Validation/architecture mismatches and unavailable platforms are refused before QEMU; QMP short socket
+dirs are single-use owned and removed after runs. Owned scratch cleanup verifies marker/token/path and
+never deletes unmarked, retained or concurrently active workspaces; stale recovery uses process identity
+verification (PID + start ticks + boot ID), not PID existence alone, and reports failures.

@@ -1125,6 +1125,20 @@ void AppController::devIndexInCorpus(const QString &corpusDir)
                 ++result->comparisons;
             }
         }
+        if (ok) {
+            for (const DevelopmentBuildMatrixRecord &m : store.listBuildMatrices(100, &err)) {
+                if (!indexDevelopmentBuildMatrixInCorpus(corpus, store, m.id, &err)) {
+                    ok = false;
+                    break;
+                }
+            }
+            for (const DevelopmentValidationMatrixRecord &m : store.listValidationMatrices(100, &err)) {
+                if (!indexDevelopmentValidationMatrixInCorpus(corpus, store, m.id, &err)) {
+                    ok = false;
+                    break;
+                }
+            }
+        }
         store.close();
         corpus.close();
         result->ok = ok;
@@ -1298,6 +1312,12 @@ QList<AiContextSection> AppController::buildDevelopmentAssistantSections(QString
         input.selectedValidationResult = QJsonObject::fromVariantMap(devValidationResult_);
     if (!devComparison_.isEmpty())
         input.comparisonResult = QJsonObject::fromVariantMap(devComparison_);
+    if (!devArchCatalog_.isEmpty())
+        input.architectureCatalog = QJsonObject::fromVariantMap(devArchCatalog_);
+    if (!devSelectedBuildMatrix_.isEmpty())
+        input.buildMatrix = QJsonObject::fromVariantMap(devSelectedBuildMatrix_);
+    if (!devSelectedValidationMatrix_.isEmpty())
+        input.validationMatrix = QJsonObject::fromVariantMap(devSelectedValidationMatrix_);
     return ::fs::buildDevelopmentAssistantSections(input, scopeTitle, error);
 }
 

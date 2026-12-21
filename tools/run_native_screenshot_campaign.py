@@ -6,6 +6,7 @@ repo-committed fixtures only. Screenshots are local qualification artifacts (git
 artifacts/) and are never uploaded.
 """
 import argparse
+from fs_scratch import ScratchManager, add_keep_temp_argument
 import datetime
 import json
 import os
@@ -13,13 +14,13 @@ import pathlib
 import shutil
 import subprocess
 import sys
-import tempfile
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tool", default="build/release/tests/firmware_screenshots")
     ap.add_argument("--output", default=".artifacts/rc3/screenshots")
+    add_keep_temp_argument(ap)
     args = ap.parse_args()
     tool = str(pathlib.Path(args.tool).resolve())
     out = pathlib.Path(args.output).resolve()
@@ -28,7 +29,6 @@ def main():
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    base = pathlib.Path("/tmp/opencode") if pathlib.Path("/tmp/opencode").exists() else None
     runs = [
         {"scale": 1.0, "viewports": "1920x1080,1280x720,1366x768,2560x1440", "views": "all"},
         {"scale": 1.25, "viewports": "1366x768", "views": "overview,explorer,compare,ghidra,embedded,binary,binary-dependencies"},
@@ -46,16 +46,16 @@ def main():
         "images": [],
     }
     for idx, run in enumerate(runs, 1):
-        envroot = pathlib.Path(tempfile.mkdtemp(prefix="fsshots-env-", dir=str(base) if base else None))
-        env = os.environ.copy()
-        for sub, key in (("home", "HOME"), ("cfg", "XDG_CONFIG_HOME"), ("data", "XDG_DATA_HOME"), ("cache", "XDG_CACHE_HOME")):
-            (envroot / sub).mkdir()
-            env[key] = str(envroot / sub)
-        env["QT_QPA_PLATFORM"] = "offscreen"
-        cmd = [tool, "--output", str(out), "--scale", str(run["scale"]), "--viewports", run["viewports"], "--views", run["views"]]
-        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=240)
-        tail = (proc.stderr + "\n" + proc.stdout).strip()[-2000:]
-        shutil.rmtree(envroot, ignore_errors=True)
+        with ScratchManager("screenshots-env", keep=args.keep_temp) as scratch:
+            envroot = scratch.run_root
+            env = os.environ.copy()
+            for sub, key in (("home", "HOME"), ("cfg", "XDG_CONFIG_HOME"), ("data", "XDG_DATA_HOME"), ("cache", "XDG_CACHE_HOME")):
+                (envroot / sub).mkdir()
+                env[key] = str(envroot / sub)
+            env["QT_QPA_PLATFORM"] = "offscreen"
+            cmd = [tool, "--output", str(out), "--scale", str(run["scale"]), "--viewports", run["viewports"], "--views", run["views"]]
+            proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=240)
+            tail = (proc.stderr + "\n" + proc.stdout).strip()[-2000:]
         if proc.returncode != 0:
             raise SystemExit(f"screenshot run {idx} failed ({proc.returncode}): {tail}")
         capture_file = out / f"capture-{run['scale']:.2f}x.json"
