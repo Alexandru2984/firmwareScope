@@ -43,7 +43,7 @@
   stale recovery. UEFI TE is not headless-Ghidra-imported; existing 1.5 unsupported embedded
   formats and parser limits remain.
 - **Preserved external gates:** real Ghidra/Java 25 acceptance, ASUS revision 303 artifact,
-  unavailable differential tools/vendor compilers, native Romanian linguistic review (10,045
+  unavailable differential tools/vendor compilers, native Romanian linguistic review (10,165
   machine-assisted messages), physical desktop/accessibility/HiDPI acceptance, project license,
   production signing and public distribution remain open.
 

@@ -14,18 +14,23 @@
   conservative `FSI-UEFI-001`/`FSI-SEM-001..007` review checks; bounded `IntelligenceGraph` +
   DOT/JSON; deterministic forensic JSON/HTML reports; extended `intel` CLI; native QML UEFI Modules/
   Ghidra RE/Forensics/Relationship Graph tabs + semantic comparison display; tests/fuzz hooks/
-  screenshots/docs; Romanian catalog **10,045 complete messages, 0 unfinished** (machine-assisted;
-  native review pending; 405-row unreviewed CSV).
-- Local evidence under `.artifacts/1.6.0-dev/` (see `docs/qualification-1.6.0-dev.md`):
-  Debug/Release CTest **199 passed + 1 skipped of 200**; Catch2 **181 cases / 12,703 assertions**;
-  ASan+UBSan **196 passed + 1 skipped of 197**; TSan excluding documented `integration:tst_ai`
-  **195 passed + 1 skipped of 196**; Qt 6.4.2 GUI **22/22**; screenshots **144 captures, 0 failed,
-  0 QML warnings**; fuzz 10 s 0 findings (2,508 + 2,501 runs); CLI acceptance `ok=true` (UEFI/
-  semantic/graph/forensics/Ghidra states/0 scratch leftovers); reproducible archive
-  `FirmwareScope-1.6.0-dev-Linux-x86_64.tar.gz` byte-identical A/B **11,143,929 B** SHA-256
-  `6bbce6054b00aba2b7e67610e43d304b0b8a15e5e718a2fbc7d9c82b8382f155`; packaged smoke and packaged
-  intelligence acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup; GitHub Actions CI run `50891181076` on head `7bfbfc2` all 6 jobs success (`hygiene`,
-  `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`).
+  screenshots/docs; Romanian catalog **10,165 complete messages, 0 unfinished** (machine-assisted;
+  native review pending; 405-row unreviewed CSV); continuation commit `004ea2e` added Android boot
+  v0-v4/sparse parsing and bounded verified expansion, `FSI-BOOT-001..003`, bounded binary/section
+  entropy metadata, content-hash binary/ELF metadata reuse and workload benchmark evidence.
+- Local evidence under `.artifacts/1.6.0-dev/` (see `docs/qualification-1.6.0-dev.md`) at head
+  `004ea2e`: Debug/Release CTest **207 passed + 1 skipped of 208**; Catch2 **189 cases / 12,932
+  assertions**; ASan+UBSan **204 passed + 1 skipped of 205**; TSan excluding documented
+  `integration:tst_ai` **203 passed + 1 skipped of 204**; Qt 6.10 local and Qt 6.4.2 container GUI
+  **22/22**; screenshots **144 captures, 0 failed, 0 QML warnings**; fuzz 10 s 0 findings (2,567 +
+  2,451 runs, Android hooks included); CLI acceptance `ok=true` (UEFI/semantic/graph/forensics/
+  Ghidra states/Android boot-sparse/0 scratch leftovers); reproducible archive
+  `FirmwareScope-1.6.0-dev-Linux-x86_64.tar.gz` byte-identical A/B **11,211,157 B** SHA-256
+  `7186106d95674eb3abdc8d1332c34ed4082e7dfb938f6ef23dfedbff653eaa71`; packaged smoke and packaged
+  intelligence acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup; last recorded
+  GitHub Actions CI run `50891181076` on earlier head `7bfbfc2` all 6 jobs success (`hygiene`,
+  `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`); current head locally validated,
+  no new CI result claimed.
 
 ## 1.5.0-dev working checkpoint (existing development/1.4.0 branch)
 

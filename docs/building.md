@@ -196,6 +196,6 @@ code uses existing Qt 6 Core/Gui/Sql/Network/Qml/Quick, OpenSSL, liblzma, zlib, 
 Optional Ghidra remains an existing explicitly configured local installation. Intelligence
 stores/caches default project-local; owned temporary snapshots/payload extraction use
 `<workspace>/.artifacts/scratch/intel-*` (Ghidra project storage uses
-`<workspace>/.artifacts/ghidra-projects`). Romanian catalog is **10,045 complete messages, 0
+`<workspace>/.artifacts/ghidra-projects`). Romanian catalog is **10,165 complete messages, 0
 unfinished** (machine-assisted; native linguistic review pending); 405-row review CSV generated
 under `.artifacts/1.6.0-dev/`.

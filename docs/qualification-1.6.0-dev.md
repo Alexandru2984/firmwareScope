@@ -7,29 +7,30 @@ immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`), `dev
 `development/1.5.0` baseline ref (`9f6d35e`). The previously pushed `development/1.4.0` ref was
 left unchanged; no history was rewritten, reset, rebased or force-pushed.
 Version/display `1.6.0-dev`. No 1.6.0 tag, license, production signing, publication, flashing or
-`main` promotion occurred. This evidence records only what was actually run locally in `.artifacts/
-1.6.0-dev/`; external gates are listed explicitly at the end.
+`main` promotion occurred. This evidence records only what was actually run locally in
+`.artifacts/1.6.0-dev/` at current head `004ea2e` (building on the earlier 1.6.0-dev scope
+`7bfbfc2`); external gates are listed explicitly at the end.
 
 ## Verification matrix
 
 | Area | Result | Evidence / notes |
 | --- | --- | --- |
-| Debug CTest | **199 passed + 1 skipped of 200** | `ctest --preset debug --output-on-failure`, `.artifacts/1.6.0-dev/debug-ctest.log`; only skip is opt-in `integration:real_ghidra_acceptance` (no compatible local Ghidra; host Java 17) |
-| Release CTest | **199 passed + 1 skipped of 200** | `ctest --preset release --output-on-failure`, `.artifacts/1.6.0-dev/release-ctest.log`; same opt-in skip |
-| Catch2 unit/integration | **181 cases / 12,703 assertions** Debug and Release | `firmware_tests "~[real]"`, `.artifacts/1.6.0-dev/{debug,release}-firmware-tests.log`; includes 6 new cases in `tests/unit/test_uefi_forensics.cpp` and all prior 1.5 tests |
-| ASan+UBSan headless | **196 passed + 1 skipped of 197** | `ctest --preset sanitizers`, `.artifacts/1.6.0-dev/sanitizers-ctest.log`; only real-Ghidra opt-in skip |
-| TSan headless | **195 passed + 1 skipped of 196** (excluding documented `integration:tst_ai`) | `ctest --test-dir build/tsan -E "integration:tst_ai"`, `.artifacts/1.6.0-dev/tsan-ctest.log`; the pre-existing Qt `tst_ai` TSan failure remains documented/excluded as in 1.5 |
+| Debug CTest | **207 passed + 1 skipped of 208** | `ctest --preset debug --output-on-failure`, `.artifacts/1.6.0-dev/debug-ctest.log`; only skip is opt-in `integration:real_ghidra_acceptance` (no compatible local Ghidra; host Java 17) |
+| Release CTest | **207 passed + 1 skipped of 208** | `ctest --preset release --output-on-failure`, `.artifacts/1.6.0-dev/release-ctest.log`; same opt-in skip |
+| Catch2 unit/integration | **189 cases / 12,932 assertions** Debug and Release | `firmware_tests "~[real]"`, `.artifacts/1.6.0-dev/{debug,release}-firmware-tests.log`; includes 6 UEFI/forensics/semantic/graph/Ghidra cases plus Android boot/sparse/security caches in `test_android_boot.cpp` and dedupe/entropy in `test_binary_dedupe.cpp`, with all prior 1.5 tests |
+| ASan+UBSan headless | **204 passed + 1 skipped of 205** | `ctest --test-dir build/sanitizers --output-on-failure` with `ASAN_OPTIONS=detect_leaks=0:halt_on_error=1` and `UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1`, `.artifacts/1.6.0-dev/sanitizers-ctest.log`; only real-Ghidra opt-in skip |
+| TSan headless | **203 passed + 1 skipped of 204** (excluding documented `integration:tst_ai`) | `ctest --test-dir build/tsan --output-on-failure -E "integration:tst_ai"`, `.artifacts/1.6.0-dev/tsan-ctest.log`; the pre-existing Qt `tst_ai` TSan failure remains documented/excluded as in 1.5 |
 | Qt 6.10 local GUI | **22/22 passed** | `QT_QPA_PLATFORM=offscreen build/debug/tests/tst_gui`, `.artifacts/1.6.0-dev/qt-gui.log`; includes expanded `intelligenceWorkflow` UEFI/Ghidra/Forensics/Graph tabs, fake-headless Ghidra run, report/graph export and scratch cleanup |
-| Qt 6.4.2 container GUI | **22/22 passed** | `fs-qt64` Ubuntu 24.04 Qt 6.4.2 build of current read-only `/src` (`/artifacts/qt64-160-build`, scratch `/artifacts/qt64-160-scratch`), `.artifacts/1.6.0-dev/qt64-gui.log` |
+| Qt 6.4.2 container GUI | **22/22 passed** | `fs-qt64` Ubuntu 24.04 Qt 6.4.2 build of current read-only `/src` (`/artifacts/qt64-m2`, scratch `/artifacts/qt64-scratch`), `.artifacts/1.6.0-dev/qt64-gui.log` |
 | Screenshot campaign | **144 captures, 0 failed, 0 QML warnings** | `tools/run_native_screenshot_campaign.py` over four viewports/scales; 32 view names including `intelligence-uefi`, `intelligence-ghidra`, `intelligence-forensics`, `intelligence-graph` (4 captures each) plus `intelligence`; `.artifacts/1.6.0-dev/screenshots/` and `screenshots-campaign.log` |
-| CLI intelligence acceptance | **ok=true** (release and debug) | `tools/run_intelligence_acceptance.py` exercised 1.5 baseline plus synthetic Python-built UEFI FV/FFS/PE modules: `intel uefi`, bounded/filtered `intel graph` JSON/DOT, Ghidra environment/unavailable-dir states, `intel semantic-diff` with conservative checks (`FSI-SEM-001/002/004`) and deterministic digest, stored comparison semantic payload, investigation create/link/reject mismatch/annotation/timeline, forensic JSON/HTML deterministic `analyticalDigest` separation/no-clobber, investigation graph annotation node `confirmed=false`, unlink/annotation removal, rules list, **0 scratch leftovers**; `.artifacts/1.6.0-dev/intelligence-acceptance.json` (release) and `intelligence-acceptance-debug.json` |
-| Fuzz smoke | **0 findings/crashes** | Clang 21 ASan+UBSan+fuzzer `build/fuzz-local/fuzz_firmware`, new pure 1.6 hooks (UEFI intelligence/payload selection, forensics timeline, graph/DOT/filter, semantic diff, tight caps, no files/processes); 10 s empty-corpus run **2,508 runs / 11 s / 759 MB peak RSS**; 10 s evolved-corpus run **2,501 runs / 11 s / 780 MB peak RSS**; logs `.artifacts/1.6.0-dev/fuzz16-{empty,corpus}.log` |
-| Localization | **10,045 complete messages, 0 unfinished** | `python3 tools/check_localization.py translations/firmwareScope_ro.ts translations/firmwareScope_ro.qm` passed (placeholders/newlines preserved); `lrelease` 10,045 finished/0 unfinished; Romanian catalog is machine-assisted, native linguistic review pending; 405-row CSV `.artifacts/1.6.0-dev/romanian-review-1.6.0-dev.csv` and summary JSON all `unreviewed-by-native-speaker` |
-| Reproducible archive/package | **byte-identical A/B** | `FirmwareScope-1.6.0-dev-Linux-x86_64.tar.gz` **11,143,929 B** SHA-256 `6bbce6054b00aba2b7e67610e43d304b0b8a15e5e718a2fbc7d9c82b8382f155`; `.artifacts/1.6.0-dev/archive-evidence/`; extracted packaged binary `--version` = `FirmwareScope 1.6.0-dev`; log `repro-archives.log` |
-| Packaged smoke & intelligence acceptance | **ok=true / ok=true** | Extracted archive in `/tmp/opencode/pkg16-extract`: `tools/smoke_packaged_app.py` (`packaged-smoke.json`: version/doctor/demo/search/templates/workspace backup/verify/restore) and `tools/run_intelligence_acceptance.py` (`packaged-intelligence-acceptance.json`: UEFI/semantic/graph/forensics/0 scratch leftovers) |
+| CLI intelligence acceptance | **ok=true** (release and debug) | `tools/run_intelligence_acceptance.py` exercised 1.5 baseline plus synthetic Python-built UEFI FV/FFS/PE modules: `intel uefi`, bounded/filtered `intel graph` JSON/DOT, Ghidra environment/unavailable-dir states, `intel semantic-diff` with conservative checks (`FSI-SEM-001/002/004`) and deterministic digest, stored comparison semantic payload, investigation create/link/reject mismatch/annotation/timeline, forensic JSON/HTML deterministic `analyticalDigest` separation/no-clobber, investigation graph annotation node `confirmed=false`, unlink/annotation removal, rules list, Android boot/sparse fixtures (`FSI-BOOT-001/002/003`, 2 boot components, OS version 14.0.0, sparse expanded 512 bytes / 2 chunks, `embedded-research` JSON, formats primary id), **0 scratch leftovers**; `.artifacts/1.6.0-dev/intelligence-acceptance.json` (release) and `intelligence-acceptance-debug.json` |
+| Fuzz smoke | **0 findings/crashes** | Clang 21 ASan+UBSan+fuzzer `build/fuzz-local/fuzz_firmware`, new pure 1.6 hooks (UEFI intelligence/payload selection, forensics timeline, graph/DOT/filter, semantic diff, Android boot/sparse parse-JSON-bounded expansion, tight caps, no files/processes); 10 s empty-corpus run **2,567 runs / 11 s / 734 MB peak RSS**; 10 s evolved-corpus run **2,451 runs / 11 s / 786 MB peak RSS**; logs `.artifacts/1.6.0-dev/fuzz16-{empty,corpus}.log` |
+| Localization | **10,165 complete messages, 0 unfinished** | `python3 tools/check_localization.py translations/firmwareScope_ro.ts translations/firmwareScope_ro.qm` passed (placeholders/newlines preserved); `lrelease` 10,165 finished/0 unfinished; Romanian catalog is machine-assisted, native linguistic review pending; 405-row CSV `.artifacts/1.6.0-dev/romanian-review-1.6.0-dev.csv` and summary JSON all `unreviewed-by-native-speaker` |
+| Reproducible archive/package | **byte-identical A/B** | `FirmwareScope-1.6.0-dev-Linux-x86_64.tar.gz` **11,211,157 B** SHA-256 `7186106d95674eb3abdc8d1332c34ed4082e7dfb938f6ef23dfedbff653eaa71`; `.artifacts/1.6.0-dev/archive-evidence/`; extracted packaged binary `--version` = `FirmwareScope 1.6.0-dev`; log `repro-archives.log` |
+| Packaged smoke & intelligence acceptance | **ok=true / ok=true** | Extracted archive in `/tmp/opencode/pkg16-extract`: `tools/smoke_packaged_app.py` (`packaged-smoke.json`: version/doctor/demo/search/templates/workspace backup/verify/restore) and `tools/run_intelligence_acceptance.py` (`packaged-intelligence-acceptance.json`: UEFI/semantic/graph/forensics/Ghidra states/Android boot-sparse/0 scratch leftovers) |
 | Temporary storage | **0 B `.artifacts/scratch` after runs** | Measured `du -sb .artifacts/scratch` = **0** after acceptance, packaged smoke/acceptance, screenshot campaign, fuzz and archive reproducibility; owned `intel-*`/Ghidra scratch directories cleaned; unit/GUI tests assert no leftover owned dirs |
-| Formatting/hygiene | **clean** | `clang-format-18 --dry-run --Werror` clean on all modified/new C++/headers; `git diff --check` clean; Python tools compile; QML warning gate 0 in GUI and screenshot campaign |
-| GitHub Actions CI | **success (6/6 jobs)** | Run `50891181076` on implementation head `7bfbfc20edc778013199c51ced97c8c12b4723f4` (workflow_dispatch of commit now reachable on `development/1.6.0`): `hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke` all completed successfully; `.artifacts/1.6.0-dev/ci-run-50891181076.json` |
+| Formatting/hygiene | **clean** | `clang-format-18 --dry-run --Werror` clean on all changed/new C++/headers since `9f6d35e`; `git diff --check` clean; all Python tools compile; QML warning gate 0 in GUI and screenshot campaign |
+| GitHub Actions CI | **last recorded success (6/6 jobs) on `7bfbfc2`** | Run `50891181076` for earlier implementation head `7bfbfc20edc778013199c51ced97c8c12b4723f4` (`hygiene`, `linux-debug`, `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`); `.artifacts/1.6.0-dev/ci-run-50891181076.json`. Current head `004ea2e` was locally validated with the matrix above; no new CI result is claimed here |
 
 ## Implemented scope checked by evidence
 
@@ -56,15 +57,37 @@ Version/display `1.6.0-dev`. No 1.6.0 tag, license, production signing, publicat
 - **Graph:** bounded node/edge/section/evidence/annotation caps and truncation flags/warnings,
   search/kind/show-inferred filters, confirmed vs inferred/annotation edges, layout compatible with
   native `RelationshipGraphView`, JSON/DOT deterministic export, investigation-scoped annotations.
-- **Compatibility:** all 1.5 CTest/unit/CLI/GUI/QEMU/endurance-adjacent workflows and schemas still
-  pass; v1 snapshots without optional `uefi`/`mtime`/`peTimestamp` load/digest-verify; prior 1.4/
-  1.3/1.2/1.1/main branches untouched; no regressions observed in the executed 200-test matrix.
+- **Android boot/sparse (continuation commit `004ea2e`):** bounded Android boot image v0-v4 header/
+  page/layout/component parsing with checked arithmetic, bounded component SHA-256 metadata, OS
+  version/patch/cmdline/security fields, recursive component analysis (kernel/ramdisk CPIO/gzip,
+  second/recovery DTBO/DTB/signature), and Android sparse header/chunk parsing with bounded
+  RAW/FILL/DONT_CARE/CRC-32 expansion, CRC chunk and optional header checksum verification, and
+  explicit refusal on truncation/limits/ratio/checksum errors; integrated into format probing,
+  embedded parsing/research/JSON/support matrix, CLI formats/embedded-research/intelligence and
+  pure fuzz hooks. Header-declared metadata is never claimed as runtime state; stored boot IDs are
+  reported as unverified bytes.
+- **Security rules (continuation):** `FSI-BOOT-001` (declared permissive SELinux), `FSI-BOOT-002`
+  (declared disabled verification directive) and `FSI-BOOT-003` (declared debug/root authorization
+  property) evaluate exact parsed boot-cmdline tokens as confirmed static declarations with
+  evidence, remediation and explicit runtime-unverified limitations; built-in ruleset/cache identity
+  `1.6.0-builtin-3` / `builtin-1.6.0-v3`; option gating and clean-cmdline non-emission covered.
+- **Binary analysis (continuation):** bounded evenly-sampled Shannon entropy metadata for ELF/PE
+  binaries and sections (session limits/caps, JSON round-trip, HTML/QML display with sampled byte
+  counts); content SHA-256 reuse of parsed ELF metadata in embedded Linux analysis and parsed
+  binary records in binary intelligence preserving per-node path/provenance and read/budget
+  semantics; reproducible duplicate-ELF workload benchmark (`0.6409 s` baseline median vs
+  `0.6072 s` optimized median over 5 cold-workspace runs, identical output counts) recorded in
+  `docs/performance.md`.
+- **Compatibility:** all 1.5 CTest/unit/CLI/GUI/QEMU/relocatable-packaging workflows and schemas
+  still pass; v1 snapshots without optional `uefi`/`mtime`/`peTimestamp`/entropy fields load and
+  digest-verify; prior 1.4/1.3/1.2/1.1/main branches untouched; no regressions observed in the
+  executed 208-test matrix.
 
 ## External/owner gates still open
 
 Real compatible Ghidra headless acceptance (host Java 17; Ghidra Java 25/binary not available),
 ASUS revision 303 artifact, unavailable differential tools/vendor compilers, native Romanian
-linguistic review of the machine-assisted 10,045-message catalog, physical desktop/keyboard/
+linguistic review of the machine-assisted 10,165-message catalog, physical desktop/keyboard/
 screen-reader/multi-monitor/HiDPI acceptance (offscreen captures only), project license selection,
 production signing/publication and any future 1.6.0 tag/promotion. No unsupported format is claimed
 as analyzed, and absence of findings/differences/certificates never proves security, trust or
