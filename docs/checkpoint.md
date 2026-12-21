@@ -34,12 +34,20 @@
   - Qt 6.4.2 container GUI **21/21 passed** (`.artifacts/1.4.0-dev/qt64-gui.log`).
   - Fuzz controlled comparison: default 750 runs/11 s/1154 MB; reduced quarantine 571 runs/11 s/941 MB;
     empty corpus 4554 runs/11 s/929 MB; 0 findings (`.artifacts/1.4.0-dev/fuzz14-*.log`).
-  - Reproducible archive A/B byte-identical `FirmwareScope-1.4.0-dev-Linux-x86_64.tar.gz`
-    **9,723,799 B** SHA-256 `da911f2fe9616594e294713205fa26ef65cfdd701947bacc59e87890f5c841d0`
-    (`.artifacts/1.4.0-dev/archive-evidence/`); packaged smoke `ok=true` and packaged development
-    acceptance `ok=true` with matrices/cache; scratch base 0 B before/after.
+  - GitHub Actions CI run `50843411666` on head `6bd7214` all 6 jobs success (saved JSON).
+  - Reproducible final-source archive A/B byte-identical
+    `FirmwareScope-1.4.0-dev-Linux-x86_64.tar.gz` **9,723,905 B** SHA-256
+    `2fec15159cb01f81d8f8e06a436c0203da6b0f80242234b8bc9af84fa7d5e569`
+    (`.artifacts/1.4.0-dev/archive-evidence-final/`, log `repro-archives-final.log`; supersedes
+    pre-race-fix 9,723,799 B/da911... archive); final packaged smoke `ok=true`, packaged development
+    acceptance `ok=true` with cacheHit and validation passed; docs match; scratch base 0 B before/after.
   - Screenshot campaign **124 captures, 0 failed, 0 QML warnings** (16 new architecture/matrix captures).
-  - ASan/TSan/CI final results recorded after local/remote qualification below.
+  - ASan/UBSan **183 passed + 1 skipped of 184**; TSan **182 passed + 1 skipped of 183** (documented `tst_ai` exclusion); final Debug/Release CTest after GUI race fix both **186 passed + 1 skipped of 187**.
+  - Standard 20-minute endurance with QEMU before/after **ok=true**: 11,323 cycles / 1,200,040.5 ms,
+    cycle median 5.135 ms/p90 6.361 ms, RSS 29,540→30,856→30,856 KiB peak, FDs 5→5→5,
+    threads 1→1→1, children 0→0→0, queue 0, temp peak 3,034,265 B / remaining 1,189,467 B /
+    0 leftover entries, 114 backup cycles, 227 health checks, QEMU acceptance 13.97 s / 14.15 s,
+    timeout cleanup cleaned, owned scratch cleaned (`.artifacts/1.4.0-dev/endurance-1.4.0-dev/`).
 
 - Remaining external gates: real upstream EDK II project-build acceptance (no verified local tree,
   BaseTools, `nasm`, `iasl`); local IA32/AArch64/RISC-V compilers/emulators/trusted firmware; native
