@@ -100,3 +100,29 @@ firmwareScope workspace restore BACKUP_DIR NEW_TARGET_DIR --json
 ## Settings and troubleshooting
 
 AI is optional and loopback-only; no model is required. External tools are configured by explicit paths and validated. `firmwareScope doctor --json` reports runtime, managed-tool registry, optional laboratory tools and forensics capabilities. See [troubleshooting.md](troubleshooting.md), [tutorials.md](tutorials.md), [limitations.md](limitations.md), [security-model.md](security-model.md) and [cli-policy.md](cli-policy.md).
+
+
+## 1.3.0-dev EDK II Development Studio
+
+Open the **Development Studio** workspace (`DV` sidebar code) to create and work with an original
+benign EDK II-structured project or inspect an existing development workspace. The top bar opens,
+refreshes or closes a workspace, shows project/trust/authorization/source-digest state and exposes
+cancellation and AI context. Project creation always starts unauthorized and never overwrites
+existing files; built artifacts are never auto-executed and source scripts are never run.
+
+Tabs: **Projects** previews/creates original templates, manages explicit build authorization
+with a recorded owner reason and registers/revalidates trusted local toolchains; **Source**
+navigates workspace files, searches text, edits with syntax highlighting/find/replace/go-to-line/
+undo/redo, shows modified-buffer state, saves atomically (Ctrl+S) and refuses stale writes after
+external modification until reload; **Packages** and **Modules** show bounded parsed INF/DEC/DSC/
+FDF declarations and declared dependency edges without claiming evaluated EDK II semantics;
+**Build** saves validated structured profiles, runs/cancels controlled local builds and shows
+selected manifests/logs; **Diagnostics** lists structured parser/preflight/compiler/linker
+diagnostics with clickable source locations; **Artifacts** inspects recorded outputs, verifies
+current hashes, opens built artifacts read-only in the analyzer, exports metadata-only JSON/
+Markdown reports, indexes metadata in a research corpus and records deliberate investigation case
+evidence; **Validation** defines structured expected markers and runs isolated QEMU/OVMF
+validation of the selected build; **History** selects recorded builds/validations and deterministic
+comparisons. Source-to-artifact provenance and virtual observations are separated from physical
+hardware claims; see `docs/development-studio.md` for the full contract and `docs/cli-policy.md`
+for headless `dev` commands.

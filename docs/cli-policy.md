@@ -42,3 +42,18 @@ The complete option help is printed by `firmwareScope --help` and command-family
 ## Determinism and locale
 
 JSON output is deterministic for fixed inputs (sorted/ordered queries, canonical digests for evidence/interop). Human UI strings are localized; JSON schema keys/error codes remain stable ASCII identifiers. Timestamps, where recorded, are UTC ISO-8601 with explicit `Z`. Local path fields appear only where a user requested a path; share reports/bundles deliberately as they may contain local metadata unless redacted.
+
+
+## 1.3.0-dev `dev` commands
+
+`firmwareScope dev <template|workspace|toolchain|build-profile|build|artifact|
+validation-profile|validation|corpus> ...` provides the headless Development Studio workflow with
+`--json` output and the same bounded exit codes (`0,2,3,4,5,64,130`). Commands include template
+list/preview; workspace create/open/inspect/authorize/deauthorize/search/report; toolchain
+inspect/register/list/validate; build-profile save/list/show; controlled build run/history/show/
+compare; artifact list/inspect; validation-profile create/save/list/show; validation run/history/
+show/compare; and metadata-only corpus index. Unknown options/subcommands fail with usage code 64
+without executing anything; unauthorized builds fail preflight with code 3 and structured
+`preflight_authorization_required` diagnostics. `tools/run_development_acceptance.py` is the
+end-to-end CLI acceptance gate (skips with 77 when optional real tools are absent). See
+`docs/development-studio.md` for the complete command list and JSON schemas.

@@ -2,6 +2,11 @@
 #include "ai/Ai.h"
 #include "analysis/Analysis.h"
 #include "comparison/Compare.h"
+#include "development/DevelopmentBuild.h"
+#include "development/DevelopmentTemplates.h"
+#include "development/DevelopmentTypes.h"
+#include "development/DevelopmentValidation.h"
+#include "development/Edk2Descriptors.h"
 #include "executables/Disassembler.h"
 #include "executables/Executable.h"
 #include "firmware/Depex.h"
@@ -89,6 +94,39 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             QString berr;
             const fs::CaseBundleVerification bv = fs::verifyCaseBundleBytes(bytes, fs::CaseBundleVerificationOptions{}, &berr);
             (void)fs::caseBundleVerificationToJson(bv);
+        }
+        // 1.3.0 Development Studio descriptor parsers and profile validators are pure bounded readers;
+        // no template project is created, no source is written and no build/tool execution occurs.
+        {
+            const QString fuzzPath = QStringLiteral("fuzz-input");
+            const QString text = QString::fromUtf8(bytes.left(64 * 1024));
+            const fs::Edk2InfModel inf = fs::parseEdk2InfText(text, fuzzPath, fs::CancellationToken{});
+            (void)fs::edk2InfToJson(inf);
+            const fs::Edk2DecModel dec = fs::parseEdk2DecText(text, fuzzPath, fs::CancellationToken{});
+            (void)fs::edk2DecToJson(dec);
+            const fs::Edk2DscModel dsc = fs::parseEdk2DscText(text, fuzzPath, fs::CancellationToken{});
+            (void)fs::edk2DscToJson(dsc);
+            const fs::Edk2FdfModel fdf = fs::parseEdk2FdfText(text, fuzzPath, fs::CancellationToken{});
+            (void)fs::edk2FdfToJson(fdf);
+            for (const fs::DescriptorDiagnostic &d : inf.diagnostics)
+                (void)fs::descriptorDiagnosticToJson(d);
+            const QJsonDocument jd = QJsonDocument::fromJson(bytes);
+            if (jd.isObject()) {
+                const QJsonObject o = jd.object();
+                QString perr;
+                const fs::DevelopmentBuildProfile bp = fs::developmentBuildProfileFromJson(o, &perr);
+                (void)fs::validateDevelopmentBuildProfile(bp, &perr);
+                (void)fs::developmentBuildProfileHash(bp);
+                (void)fs::developmentBuildProfileToJson(bp);
+                const fs::DevelopmentValidationProfile vp = fs::developmentValidationProfileFromJson(o, &perr);
+                (void)fs::validateDevelopmentValidationProfile(vp, &perr);
+                (void)fs::developmentValidationProfileHash(vp);
+                (void)fs::developmentValidationProfileToJson(vp);
+                (void)fs::developmentProjectManifestFromJson(o, &perr);
+                (void)fs::validateDevelopmentProjectManifest(fs::DevelopmentProjectManifest{}, &perr);
+                (void)fs::isKnownDevelopmentTrustClass(o.value(QStringLiteral("trustClass")).toString());
+                (void)fs::developmentTrustClassDescription(o.value(QStringLiteral("trustClass")).toString());
+            }
         }
         // Evidence manifest parsing/signature verification over hostile signature metadata.
         {

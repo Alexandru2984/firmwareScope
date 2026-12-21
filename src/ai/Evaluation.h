@@ -94,7 +94,13 @@ struct AiEvalSummary {
 /// candidates, hostile metadata injection containment and missing-evidence abstention.
 [[nodiscard]] QList<AiEvalCase> binaryAiEvaluationDataset();
 
-/// Combined regression dataset (benign-v4 cases retained plus corpus-level and binary research cases).
+/// Development Studio questions: untrusted source buffers, declaration-level descriptor boundaries,
+/// exact build provenance, structured diagnostics, isolated validation limits, original template
+/// limitations, missing-workspace abstention, assistant non-authority and artifact static limits.
+[[nodiscard]] QList<AiEvalCase> developmentAiEvaluationDataset();
+
+/// Combined regression dataset (benign-v4 cases retained plus corpus-level, binary research and
+/// development studio cases).
 [[nodiscard]] QList<AiEvalCase> combinedAiEvaluationDataset();
 
 /// Deterministic rubric scoring of one response against a dataset case. The checks are explicit

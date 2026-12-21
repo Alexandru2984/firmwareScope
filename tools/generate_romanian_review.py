@@ -56,6 +56,7 @@ CONTEXT_LOCATION = {
     "SecurityPage": "qml/pages/SecurityPage.qml", "SettingsPage": "qml/pages/SettingsPage.qml",
     "StringsPage": "qml/pages/StringsPage.qml", "LabPage": "qml/pages/LabPage.qml",
     "ResearchPage": "qml/pages/ResearchPage.qml", "InvestigationPage": "qml/pages/InvestigationPage.qml",
+    "DevelopmentPage": "qml/pages/DevelopmentPage.qml",
 }
 
 PLACEHOLDER_RE = re.compile(r"%(?:\d+|[n%])|\{[A-Za-z0-9_:]+\}|</?[A-Za-z][^>]*>")

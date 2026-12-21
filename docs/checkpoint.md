@@ -1,5 +1,111 @@
 # FirmwareScope Milestone Checkpoints
 
+## 1.3.0-dev working checkpoint (development/1.3.0)
+
+- Branch: `development/1.3.0` created from verified `development/1.2.0` (`cf546be`); immutable
+  `main`/`1.0.0-rc.3` (`11e605b`) and `development/1.2.0` untouched. Version/package/display
+  metadata is `1.3.0-dev`; existing 1.0/1.1/1.2 project/corpus/exchange/report schemas preserved.
+- Implemented modules:
+  - `src/development/DevelopmentTypes.{h,cpp}`: trust classes, project manifest schema
+    `firmwarescope.dev.project-manifest.v1`, diagnostics/locations, validation, JSON helpers.
+  - `src/development/Edk2Descriptors.{h,cpp}`: bounded UTF-8 declaration-level INF/DEC/DSC/FDF
+    parsers (sections, architecture qualifiers, source flags, components, library/package/
+    protocol/GUID/PPI/PCD declarations, duplicates, unsupported/conditional/macro diagnostics,
+    JSON serializers, explicit limitations).
+  - `src/development/DevelopmentInspection.{h,cpp}`: bounded source-tree walk/hash/descriptor
+    parsing/declared dependency graph; editor file read/write with strict UTF-8, atomic
+    no-clobber/expected-hash saves, traversal/symlink/read-only/internal-store (`.firmwareScope`,
+    `.fsv`) refusal, external-modification detection and bounded literal search.
+  - `src/development/DevelopmentTemplates.{h,cpp}`: six original benign self-contained templates
+    (`minimal_console`, `versioned_hello`, `system_info_observer`, `diagnostic_markers`,
+    `serial_observation`, `library_application`), deterministic `FSDEV:` markers, bounded preview,
+    atomic no-overwrite creation, cancellation cleanup, default `buildAuthorized=false`.
+  - `src/development/DevelopmentStore.{h,cpp}`: standalone SQLite schema v2
+    (`<workspace>/.firmwareScope/development.sqlite`) CRUD plus transactional v1→v2 migration,
+    fault-injection rollback tests and future-schema refusal without modification.
+  - `src/development/DevelopmentToolchain.{h,cpp}`: explicit local/PATH discovery, optional local
+    EDK II tree inspection (git/BaseTools/wrapper/packages), explicit registration with paths/
+    versions/SHA-256/tree state, revalidation/tamper detection, corrected independent local-vs-
+    EDK2 readiness for auto backend validation, backend readiness.
+  - `src/development/DevelopmentWorkspace.{h,cpp}`: store open/init, workspace sync, source revision
+    capture, explicit owner authorization reason required, trust enforcement.
+  - `src/development/DevelopmentBuild.{h,cpp}`: strict validated structured profiles rejecting
+    unknown fields/arbitrary commands/injected compile defines; real staged freestanding PE/COFF
+    controlled builds using allowlisted `x86_64-w64-mingw32-gcc`/`ld` via shell-free
+    `runChildProcess`, progress/cancel/timeout/preflight diagnostics, compiler/linker diagnostic
+    categories/locations, deterministic relative paths/`--no-insert-timestamp`, PE inspection,
+    exact source-to-artifact manifest/linker-map evidence, history and deterministic comparison.
+  - `src/development/DevelopmentValidation.{h,cpp}`: strict structured validation profiles/
+    preferences, trusted system OVMF/QEMU preflight, exact-hash internal bridge artifact/manifest
+    in short `.fsv` workspace, real isolated `runLabExperiment`, marker/serial-text/completion/
+    application-start/PE assertions, `sourceChangedSinceBuild`, history, tamper refusal and
+    comparison.
+  - `src/development/DevelopmentIntegration.{h,cpp}`: metadata-only corpus indexing
+    (`development_project`, `development_source_revision`, `development_build`,
+    `development_artifact`, `development_source_to_artifact`, `development_validation`,
+    `development_comparison`), static artifact inspection report, stored comparisons, workspace
+    JSON/Markdown report.
+  - `src/ai/DevelopmentAssistantContext.{h,cpp}`: pure bounded metadata-only Development Studio
+    evidence sections for the optional local assistant; `developmentAiEvaluationDataset()` (9 cases,
+    included in combined dataset) and `development` assistant scope/controller/QML integration.
+  - `src/app/SourceEditor.{h,cpp}` read-only `QSyntaxHighlighter` and
+    `qml/pages/DevelopmentPage.qml` native QML Development Studio tabs Projects/Source/Packages/
+    Modules/Build/Diagnostics/Artifacts/Validation/History with file navigation/filter, bounded
+    search, highlighting, modified indicator, save/reload, find/replace/go-to-line/undo/redo, new
+    file, diagnostics navigation, artifact open-in-analyzer, validation controls, history and
+    comparisons. `src/app/DevelopmentController.cpp` owns `development`-tagged jobs/state.
+  - `src/cli/DevelopmentCli.{h,cpp}`: `firmwareScope dev ...` command family and
+    `tools/run_development_acceptance.py` real CLI acceptance (CTest
+    `integration:development_acceptance`).
+  - `src/forensics/ResearchCaseIntegration.cpp`: development evidence kinds/schemas and primary
+    artifact hash mapping (deliberate metadata-only case evidence, no automatic findings) unchanged
+    in principle; existing laboratory parser/validator extended compatibly to accept `FSDEV:`
+    markers alongside `FSLAB:`. Fuzzer extended with development descriptor/profile/manifest
+    targets; screenshot harness/campaign updated with five Development Studio views; Romanian
+    catalog extended to **8,623 complete messages, 0 unfinished** (740 new entries, placeholders/
+    newlines preserved, native review pending; 405-row unreviewed review CSV/summary).
+- Local verification evidence (gitignored `.artifacts/1.3.0-dev/`):
+  - Debug/Release CTest **183 passed + 1 skipped of 184** each; Catch2 **167 cases / 11,807
+    assertions** both; ASan/UBSan **180 passed + 1 skipped of 181**; TSan (excluding documented
+    `integration:tst_ai`) **179 passed + 1 skipped of 180**; host Qt 6.10.2 offscreen GUI
+    **20/20**, including full real build/validation workflow; Qt 6.4.2 container **20/20**
+    (reduced container skips real build/validation inside `developmentStudioWorkflow` because mingw
+    is absent, still verifies editor/workspace/report/AI context).
+  - Development CLI acceptance `ok=true`: six templates/9 preview files; workspace schema v2;
+    search hits; valid local toolchain; unauthorized build preflight refusal; explicit
+    authorization; controlled deterministic build artifact SHA-256
+    `e0ae59b0dc7e91cdc61bca04452ee0aab093e0c8363c88b665a56bade3266853`; artifact inspection,
+    deterministic second build/comparison, real isolated trusted-OVMF QEMU 10.2.1 validation
+    passed with 5 assertions/4 observed markers/sourceChangedSinceBuild=false; metadata corpus
+    index; JSON/Markdown report; tampered-artifact detection; bounded option error. Report/log in
+    `.artifacts/1.3.0-dev/development-acceptance.json`.
+  - Localization **8,623 messages complete, 0 unfinished**, placeholders/newlines preserved;
+    `.qm` compiled via lrelease; native Romanian review pending.
+  - QML screenshot campaign **108 captures, 0 failed, 0 QML warnings** (23 views × 4 viewports/
+    scales including 20 Development Studio captures/4,237,649 B; total PNG 26,128,833 B); manifest
+    `.artifacts/1.3.0-dev/screenshots/manifest.json`; offscreen only.
+  - libFuzzer post-integration **1,256 runs / 21 s, 0 findings, peak RSS ~1,450 MB** (Clang 21
+    ASan+UBSan+fuzzer, `-max_len=4096 -timeout=3 -rss_limit_mb=2048`); log
+    `.artifacts/1.3.0-dev/fuzz-1.3.0-dev.log`.
+  - ENDURANCE_PENDING
+  - Reproducible archive A/B byte-identical: `FirmwareScope-1.3.0-dev-Linux-x86_64.tar.gz` **9,418,983
+    B** SHA-256 `8fa972003ca8791767fc5025fdf52454ce115acc2ea21072c95fe019a1cd5506`
+    (`.artifacts/1.3.0-dev/` copy with `.sha256`, log `repro-archives.log`); installed
+    README/CHANGELOG/limitations match working tree; extracted package smoke `ok=true`
+    (incl. developmentStudio step) and packaged binary passed full
+    `run_development_acceptance.py` (`ok=true`, `.artifacts/1.3.0-dev/packaged-smoke.json`,
+    `packaged-development-acceptance.json`).
+  - Real Ghidra `[real]` acceptance remains **blocked/skipped** (local Ghidra 12.2.1 requires
+    Java 25; host has Java 17); no unsupported override used. ASUS revision 303, local differential
+    tools and local EDK II BaseTools/nasm/iasl remain unavailable; full upstream EDK II project
+    builds are not claimed and `registered_edk2_tree` remains capability-discovery only for
+    original template workspaces.
+  - CI_PENDING
+- Remaining gates: native Romanian linguistic review; project license; production signing/
+  publication; physical desktop/accessibility/HiDPI acceptance; external HardwareScope Rust
+  action/ownership; local Java 25 for real Ghidra; ASUS revision 303 authorized artifact; local
+  EDK II BaseTools/`nasm`/`iasl` availability for full upstream project builds.
+
 ## 1.2.0-dev working checkpoint (development/1.2.0)
 
 - Branch: `development/1.2.0` created from verified `development/1.1.0` (`c91fccb` code, `06e428b`

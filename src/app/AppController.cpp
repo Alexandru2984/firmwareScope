@@ -7335,6 +7335,13 @@ QList<AiContextSection> AppController::buildAssistantSections(const QString &sco
         scopeTitle = trApp("Investigation case evidence");
         return buildInvestigationAssistantSections(scopeTitle, error);
     }
+    const bool autoDevelopmentScope = (requestedLower.isEmpty() || requestedLower == QStringLiteral("inspector") ||
+                                       requestedLower == QStringLiteral("auto")) &&
+                                      currentPage_ == QStringLiteral("development");
+    if (requestedLower == QStringLiteral("development") || autoDevelopmentScope) {
+        scopeTitle = trApp("Development Studio evidence");
+        return buildDevelopmentAssistantSections(scopeTitle, error);
+    }
     const bool autoBinaryScope = (requestedLower.isEmpty() || requestedLower == QStringLiteral("inspector") ||
                                   requestedLower == QStringLiteral("auto")) &&
                                  currentPage_ == QStringLiteral("binary");
@@ -8267,6 +8274,7 @@ void AppController::askAssistant(const QString &scope)
     const bool labScope = scope.trimmed().toLower() == QStringLiteral("laboratory");
     const bool investigationScope = scope.trimmed().toLower() == QStringLiteral("investigation");
     const bool binaryScope = scope.trimmed().toLower() == QStringLiteral("binary");
+    const bool developmentScope = scope.trimmed().toLower() == QStringLiteral("development");
     QString title, error;
     QList<AiContextSection> sections;
     if (doc)
@@ -8279,6 +8287,10 @@ void AppController::askAssistant(const QString &scope)
         sections = buildInvestigationAssistantSections(title, error);
         labAssistantLabel_ = trApp("Investigation case evidence");
         labAssistantSha_ = investigationArtifactSha_;
+    } else if (developmentScope) {
+        sections = buildDevelopmentAssistantSections(title, error);
+        labAssistantLabel_ = trApp("Development Studio evidence");
+        labAssistantSha_.clear();
     } else if (labScope) {
         sections = buildLaboratoryAssistantSections(scope, title, error);
         labAssistantLabel_ = trApp("Laboratory observations");

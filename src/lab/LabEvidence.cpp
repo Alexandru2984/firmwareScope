@@ -390,14 +390,32 @@ LabSerialTrace parseLabSerialTrace(const QByteArray &raw, int maxLines, int maxL
         if (cleaned.size() > maxLineLength)
             trace.truncated = true;
         line.severity = QStringLiteral("info");
-        const qsizetype markerPos = cleaned.indexOf(QStringLiteral("FSLAB:"));
+        const qsizetype labPos = cleaned.indexOf(QStringLiteral("FSLAB:"));
+        const qsizetype devPos = cleaned.indexOf(QStringLiteral("FSDEV:"));
+        qsizetype markerPos = labPos;
+        bool developmentMarker = false;
+        if (devPos >= 0 && (labPos < 0 || devPos < labPos)) {
+            markerPos = devPos;
+            developmentMarker = true;
+        }
         if (markerPos >= 0) {
             QString marker = cleaned.mid(markerPos).trimmed();
             marker = sanitizedPrintable(marker, 900);
             LabSerialEvent ev;
             ev.lineIndex = line.index;
             ev.text = cleaned.left(maxLineLength);
-            if (parseSerialMarker(marker, trace, ev)) {
+            bool markerAccepted = false;
+            if (developmentMarker) {
+                if (marker.startsWith(QStringLiteral("FSDEV:")) && marker.size() >= 8) {
+                    ev.kind = QStringLiteral("development_marker");
+                    ev.marker = marker;
+                    ev.data.insert(QStringLiteral("templateMarker"), true);
+                    markerAccepted = true;
+                }
+            } else {
+                markerAccepted = parseSerialMarker(marker, trace, ev);
+            }
+            if (markerAccepted) {
                 ev.marker = marker;
                 if (ev.kind != QStringLiteral("memory") && ev.kind != QStringLiteral("acpi") && ev.kind != QStringLiteral("smbios") && !trace.markers.contains(marker))
                     trace.markers.append(marker);

@@ -147,3 +147,31 @@ All parsers accept `CancellationToken`, check offsets/sizes with overflow-safe a
 - `FileByteSource` is now an immutable unlinked snapshot mapping with original path identity verification; `ByteSource::residentBytes()` reads `/proc/self/smaps` process RSS for the mapping (not page-cache mincore), and `run_workloads.py` produces repeated campaign statistics with CPU/fault/IO/heap/residency metrics and real-image mode.
 - Workspace additions: AppController session timeline events (opens, compare, Ghidra, exports, annotations, project/image actions, AI responses) via `timelineEvents`; knowledge search recent history + persistent saved knowledge queries; filterable bounded job history; report preview job (`reportPreview`); named local layout presets; F1 shortcut/list in Settings; accessibility manual checklist in `docs/accessibility.md`.
 - Localization: lupdate-extracted QML/C++ catalog plus helper-context `trApp`/`trDoc`/`trText`/`trTool` strings in `AppController`, `ImageDocument`, `Decompress`, `ToolManager` contexts; `tools/check_localization.py` now also scans QML/C++ translation calls and fails if a source string is absent from the catalog.
+
+
+## 1.3.0 additions — EDK II Development Studio
+
+- `src/development/*`: `DevelopmentTypes`, `Edk2Descriptors`, `DevelopmentInspection`,
+  `DevelopmentTemplates`, `DevelopmentStore` (schema v2 with transactional v1→v2 migration),
+  `DevelopmentToolchain`, `DevelopmentWorkspace`, `DevelopmentBuild`, `DevelopmentValidation`
+  and `DevelopmentIntegration`. All core development parsing/analysis stays GUI-independent in
+  `firmware_core` and is shared with `firmware_cli` and the QML application.
+- `src/ai/DevelopmentAssistantContext.{h,cpp}`: pure bounded metadata-only evidence builder for
+  the optional loopback `development` assistant scope, with 9-case deterministic evaluation.
+- `src/app/SourceEditor.{h,cpp}` read-only token highlighter; `src/app/DevelopmentController.cpp`
+  Development Studio background jobs (tag `development`) and state; `qml/pages/DevelopmentPage.qml`
+  Projects/Source/Packages/Modules/Build/Diagnostics/Artifacts/Validation/History workspace.
+- `src/cli/DevelopmentCli.{h,cpp}`: `dev` CLI family (templates, workspace authorization/search/
+  report, toolchain inspection/registration/revalidation, build profiles, controlled builds/
+  history/comparison, artifact list/inspection, validation profiles/runs/history/comparison,
+  metadata-only corpus indexing).
+- Existing laboratory serial-marker parsing was extended compatibly to accept `FSDEV:` markers
+  from owner-authored original development template applications alongside existing `FSLAB:`
+  laboratory markers; isolated validation reuses the existing bounded QEMU/OVMF laboratory runner
+  in a short internal `.fsv` workspace with an exact-hash bridge artifact.
+- Trust boundaries remain explicit: declaration-level descriptor parsing only; controlled builds
+  require explicit owner authorization, a registered trusted local toolchain whose hashes/versions
+  still validate and a structured validated profile; staged freestanding PE/COFF builds use
+  allowlisted local compiler/linker arguments through the bounded child-process runner without a
+  shell; virtual validation observations are separated from physical hardware and from static
+  provenance.

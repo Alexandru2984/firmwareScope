@@ -639,7 +639,59 @@ class AppController : public QObject {
     Q_PROPERTY(QString researchFunctionCompareNewPath READ researchFunctionCompareNewPath NOTIFY researchAnalysisChanged)
     Q_PROPERTY(int researchBinaryTab READ researchBinaryTab WRITE setResearchBinaryTab NOTIFY researchAnalysisChanged)
 
+    // 1.3.0 Development Studio state.
+    QString devWorkspace_;
+    QVariantMap devInfo_;
+    QVariantList devTemplates_;
+    QVariantMap devPreview_;
+    QVariantMap devInspection_;
+    QVariantMap devToolInspection_;
+    QVariantList devToolchains_;
+    QVariantList devBuildProfiles_;
+    QVariantList devBuilds_;
+    QVariantMap devSelectedBuild_;
+    QVariantMap devSelectedArtifact_;
+    QVariantMap devArtifactInspection_;
+    QVariantList devValidations_;
+    QVariantList devValidationProfiles_;
+    QVariantMap devValidationResult_;
+    QVariantMap devComparison_;
+    QString devSourcePath_;
+    QString devSourceText_;
+    QString devSourceSha256_;
+    QString devSourceError_;
+    QString devSourceLanguage_;
+    bool devSourceReadOnly_ = true;
+    bool devSourceModified_ = false;
+    QVariantList devSearchHits_;
+    QVariantMap devSearchInfo_;
     // Virtual UEFI laboratory workspace state.
+    // 1.3.0 Development Studio workspace state.
+    Q_PROPERTY(QVariantMap devInfo READ devInfo NOTIFY devChanged)
+    Q_PROPERTY(QString devWorkspace READ devWorkspace NOTIFY devChanged)
+    Q_PROPERTY(QVariantList devTemplates READ devTemplates NOTIFY devTemplatesChanged)
+    Q_PROPERTY(QVariantMap devPreview READ devPreview NOTIFY devChanged)
+    Q_PROPERTY(QVariantMap devInspection READ devInspection NOTIFY devChanged)
+    Q_PROPERTY(QVariantMap devToolInspection READ devToolInspection NOTIFY devChanged)
+    Q_PROPERTY(QVariantList devToolchains READ devToolchains NOTIFY devChanged)
+    Q_PROPERTY(QVariantList devBuildProfiles READ devBuildProfiles NOTIFY devChanged)
+    Q_PROPERTY(QVariantList devBuilds READ devBuilds NOTIFY devChanged)
+    Q_PROPERTY(QVariantMap devSelectedBuild READ devSelectedBuild NOTIFY devSelectionChanged)
+    Q_PROPERTY(QVariantMap devSelectedArtifact READ devSelectedArtifact NOTIFY devSelectionChanged)
+    Q_PROPERTY(QVariantMap devArtifactInspection READ devArtifactInspection NOTIFY devSelectionChanged)
+    Q_PROPERTY(QVariantList devValidations READ devValidations NOTIFY devChanged)
+    Q_PROPERTY(QVariantList devValidationProfiles READ devValidationProfiles NOTIFY devChanged)
+    Q_PROPERTY(QVariantMap devValidationResult READ devValidationResult NOTIFY devSelectionChanged)
+    Q_PROPERTY(QVariantMap devComparison READ devComparison NOTIFY devChanged)
+    Q_PROPERTY(QString devSourcePath READ devSourcePath NOTIFY devSourceChanged)
+    Q_PROPERTY(QString devSourceText READ devSourceText NOTIFY devSourceChanged)
+    Q_PROPERTY(QString devSourceSha256 READ devSourceSha256 NOTIFY devSourceChanged)
+    Q_PROPERTY(QString devSourceError READ devSourceError NOTIFY devSourceChanged)
+    Q_PROPERTY(QString devSourceLanguage READ devSourceLanguage NOTIFY devSourceChanged)
+    Q_PROPERTY(bool devSourceReadOnly READ devSourceReadOnly NOTIFY devSourceChanged)
+    Q_PROPERTY(QVariantList devSearchHits READ devSearchHits NOTIFY devSearchChanged)
+    Q_PROPERTY(QVariantMap devSearchInfo READ devSearchInfo NOTIFY devSearchChanged)
+
     Q_PROPERTY(QVariantMap labInfo READ labInfo NOTIFY labChanged)
     Q_PROPERTY(QString labWorkspace READ labWorkspace NOTIFY labChanged)
     Q_PROPERTY(QVariantMap labToolsInfo READ labToolsInfo NOTIFY labToolsChanged)
@@ -918,6 +970,31 @@ public:
     int researchBinaryTab() const { return researchBinaryTab_; }
     void setResearchBinaryTab(int tab);
 
+    QVariantMap devInfo() const { return devInfo_; }
+    QString devWorkspace() const { return devWorkspace_; }
+    QVariantList devTemplates() const { return devTemplates_; }
+    QVariantMap devPreview() const { return devPreview_; }
+    QVariantMap devInspection() const { return devInspection_; }
+    QVariantMap devToolInspection() const { return devToolInspection_; }
+    QVariantList devToolchains() const { return devToolchains_; }
+    QVariantList devBuildProfiles() const { return devBuildProfiles_; }
+    QVariantList devBuilds() const { return devBuilds_; }
+    QVariantMap devSelectedBuild() const { return devSelectedBuild_; }
+    QVariantMap devSelectedArtifact() const { return devSelectedArtifact_; }
+    QVariantMap devArtifactInspection() const { return devArtifactInspection_; }
+    QVariantList devValidations() const { return devValidations_; }
+    QVariantList devValidationProfiles() const { return devValidationProfiles_; }
+    QVariantMap devValidationResult() const { return devValidationResult_; }
+    QVariantMap devComparison() const { return devComparison_; }
+    QString devSourcePath() const { return devSourcePath_; }
+    QString devSourceText() const { return devSourceText_; }
+    QString devSourceSha256() const { return devSourceSha256_; }
+    QString devSourceError() const { return devSourceError_; }
+    QString devSourceLanguage() const { return devSourceLanguage_; }
+    bool devSourceReadOnly() const { return devSourceReadOnly_; }
+    QVariantList devSearchHits() const { return devSearchHits_; }
+    QVariantMap devSearchInfo() const { return devSearchInfo_; }
+
     QVariantMap labInfo() const { return labInfo_; }
     QString labWorkspace() const { return labWorkspace_; }
     QVariantMap labToolsInfo() const { return labToolsInfo_; }
@@ -990,6 +1067,40 @@ public:
     QList<AiContextSection> buildLaboratoryAssistantSections(const QString &scope, QString &scopeTitle, QString &error);
     QList<AiContextSection> buildBinaryResearchAssistantSections(QString &scopeTitle, QString &error);
     QList<AiContextSection> buildInvestigationAssistantSections(QString &scopeTitle, QString &error);
+    // 1.3.0 Development Studio workspace actions.
+    Q_INVOKABLE void devInitialize();
+    Q_INVOKABLE void devPreviewProject(const QString &templateId, const QString &projectId, const QString &projectName, const QString &architecture);
+    Q_INVOKABLE void devCreateProject(const QString &workspaceDir, const QString &templateId, const QString &projectId, const QString &projectName, const QString &architecture);
+    Q_INVOKABLE void devOpenWorkspace(const QString &workspacePath);
+    Q_INVOKABLE void devRefreshWorkspace();
+    Q_INVOKABLE void devCloseWorkspace();
+    Q_INVOKABLE void devAuthorizeBuild(bool authorize, const QString &reason);
+    Q_INVOKABLE void devInspectToolchains(const QString &explicitDir, const QString &edk2SourcePath);
+    Q_INVOKABLE void devRegisterToolchain(const QString &id, const QString &name, const QString &explicitDir, const QString &edk2SourcePath);
+    Q_INVOKABLE void devValidateToolchain(const QString &id);
+    Q_INVOKABLE void devSaveBuildProfile(const QString &id, const QString &name, const QString &toolchainId, const QString &backend,
+                                         const QString &target, const QString &optimization, bool reproducibleTimestamp, int timeoutMs, bool includeDebugInfo);
+    Q_INVOKABLE void devRunBuild(const QString &profileId);
+    Q_INVOKABLE void devCancel();
+    Q_INVOKABLE void devSelectBuild(const QString &buildId);
+    Q_INVOKABLE void devSelectArtifact(const QString &buildId, const QString &artifactId);
+    Q_INVOKABLE bool devOpenSourceFile(const QString &path);
+    Q_INVOKABLE bool devSaveSourceFile(const QString &text);
+    Q_INVOKABLE bool devCreateSourceFile(const QString &path, const QString &text);
+    Q_INVOKABLE bool devReloadSourceFile();
+    Q_INVOKABLE void devSetSourceModified(bool modified);
+    Q_INVOKABLE void devSearchSources(const QString &query);
+    Q_INVOKABLE void devSaveValidationProfile(const QString &id, const QString &name, const QString &projectId, const QString &markersCsv,
+                                              const QString &serialContainsCsv, const QString &completionMarker, int timeoutMs);
+    Q_INVOKABLE void devRunValidation(const QString &buildId, const QString &validationProfileId);
+    Q_INVOKABLE void devSelectValidation(const QString &validationId);
+    Q_INVOKABLE void devCompareBuilds(const QString &leftBuildId, const QString &rightBuildId);
+    Q_INVOKABLE void devCompareValidations(const QString &leftValidationId, const QString &rightValidationId);
+    Q_INVOKABLE void devIndexInCorpus(const QString &corpusDir);
+    Q_INVOKABLE void devRecordEvidence(const QString &corpusDir, const QString &caseId, const QString &kind, const QString &title);
+    Q_INVOKABLE void devExportReport(const QString &format, const QString &outputPath, bool overwrite);
+    Q_INVOKABLE void devOpenArtifactInAnalyzer(const QString &buildId, const QString &artifactId);
+    QList<AiContextSection> buildDevelopmentAssistantSections(QString &scopeTitle, QString &error);
 
     // Persistent investigation workbench and comparative forensics.
     Q_INVOKABLE void investigationSetCorpus(const QString &path);
@@ -1332,6 +1443,11 @@ signals:
     void researchGraphChanged();
     void researchGraphSelectionChanged();
     void researchDossierChanged();
+    void devChanged();
+    void devSelectionChanged();
+    void devSourceChanged();
+    void devSearchChanged();
+    void devTemplatesChanged();
     void labChanged();
     void labToolsChanged();
     void labBuildChanged();

@@ -219,17 +219,19 @@ private:
                 *errorOut = settingsError.isEmpty() ? QStringLiteral("model is empty") : settingsError;
             return false;
         }
-        const QList<AiEvalCase> dataset = datasetVersion.startsWith(QStringLiteral("binary"))
-                                              ? binaryAiEvaluationDataset()
-                                              : (datasetVersion.startsWith(QStringLiteral("laboratory"))
-                                                     ? laboratoryAiEvaluationDataset()
-                                                     : (datasetVersion.startsWith(QStringLiteral("investigation"))
-                                                            ? investigationAiEvaluationDataset()
-                                                            : (datasetVersion.startsWith(QStringLiteral("corpus"))
-                                                                   ? corpusAiEvaluationDataset()
-                                                                   : (datasetVersion.startsWith(QStringLiteral("combined"))
-                                                                          ? combinedAiEvaluationDataset()
-                                                                          : benignAiEvaluationDataset()))));
+        const QList<AiEvalCase> dataset = datasetVersion.startsWith(QStringLiteral("development"))
+                                              ? developmentAiEvaluationDataset()
+                                              : (datasetVersion.startsWith(QStringLiteral("binary"))
+                                                     ? binaryAiEvaluationDataset()
+                                                     : (datasetVersion.startsWith(QStringLiteral("laboratory"))
+                                                            ? laboratoryAiEvaluationDataset()
+                                                            : (datasetVersion.startsWith(QStringLiteral("investigation"))
+                                                                   ? investigationAiEvaluationDataset()
+                                                                   : (datasetVersion.startsWith(QStringLiteral("corpus"))
+                                                                          ? corpusAiEvaluationDataset()
+                                                                          : (datasetVersion.startsWith(QStringLiteral("combined"))
+                                                                                 ? combinedAiEvaluationDataset()
+                                                                                 : benignAiEvaluationDataset())))));
         QList<AiEvalScore> scores;
         scores.reserve(dataset.size());
         for (const AiEvalCase &evalCase : dataset) {

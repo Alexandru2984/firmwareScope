@@ -5,6 +5,7 @@
 #include "app/AppController.h"
 #include "app/Models.h"
 #include "app/HexView.h"
+#include "app/SourceEditor.h"
 #include "app/VisualItems.h"
 #include "core/Version.h"
 #include "fixtures/Fixtures.h"
@@ -144,7 +145,9 @@ int main(int argc, char **argv)
                                   QStringLiteral("compare"), QStringLiteral("embedded"), QStringLiteral("ghidra"), QStringLiteral("research"),
                                   QStringLiteral("knowledge"), QStringLiteral("security"), QStringLiteral("laboratory"),
                                   QStringLiteral("investigation"), QStringLiteral("reports"), QStringLiteral("settings"),
-                                  QStringLiteral("binary"), QStringLiteral("binary-functions"), QStringLiteral("binary-evolution"), QStringLiteral("binary-dependencies")};
+                                  QStringLiteral("binary"), QStringLiteral("binary-functions"), QStringLiteral("binary-evolution"), QStringLiteral("binary-dependencies"),
+                                  QStringLiteral("development"), QStringLiteral("development-source"), QStringLiteral("development-packages"),
+                                  QStringLiteral("development-modules"), QStringLiteral("development-build")};
     if (viewArgs.isEmpty() || viewArgs.contains(QStringLiteral("all")))
         viewArgs = allViews;
     if (scale > 0.0 && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
@@ -167,6 +170,7 @@ int main(int argc, char **argv)
     qmlRegisterType<EntropyChart>("FirmwareScope", 1, 0, "EntropyChart");
     qmlRegisterType<DependencyGraphView>("FirmwareScope", 1, 0, "DependencyGraphView");
     qmlRegisterType<RelationshipGraphView>("FirmwareScope", 1, 0, "RelationshipGraphView");
+    qmlRegisterType<SourceCodeHighlighter>("FirmwareScope", 1, 0, "SourceCodeHighlighter");
 
     AppController controller;
     QQmlApplicationEngine engine;
@@ -253,6 +257,26 @@ int main(int argc, char **argv)
     const QString peBPath = scratch.filePath(QStringLiteral("synthetic-pe-b.fv"));
     fs::test::writeFile(peBPath, syntheticPeFirmware(QStringLiteral("Synthetic PE GUI Revision B Module")));
     bool binaryPopulated = false;
+    bool developmentPopulated = false;
+    {
+        const QString devWs = scratch.filePath(QStringLiteral("screenshot-dev-project"));
+        controller.devInitialize();
+        controller.devCreateProject(devWs, QStringLiteral("minimal_console"), QStringLiteral("screenshot-project"),
+                                    QStringLiteral("Original Screenshot Development Project"), QStringLiteral("X64"));
+        const bool devOpened = waitFor([&]() {
+            return controller.devWorkspace() == QDir(devWs).absolutePath() &&
+                   controller.devInspection().value(QStringLiteral("ok")).toBool() &&
+                   controller.devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running");
+        },
+                                       20000);
+        if (devOpened) {
+            controller.devOpenSourceFile(QStringLiteral("Application/MinimalConsole/MinimalConsole.c"));
+            controller.devPreviewProject(QStringLiteral("minimal_console"), QStringLiteral("screenshot-project"),
+                                         QStringLiteral("Original Screenshot Development Project"), QStringLiteral("X64"));
+            developmentPopulated = controller.devSourceText().size() > 0 && !controller.devInspection().isEmpty();
+        }
+        pump(150);
+    }
     if (controller.researchCreateCorpusAtPath(corpusDir)) {
         auto waitResearchIdle = [&](int timeoutMs) {
             return waitFor([&]() { return controller.researchInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, timeoutMs);
@@ -351,6 +375,8 @@ int main(int argc, char **argv)
             else if (view == QStringLiteral("binary") || view == QStringLiteral("binary-functions") ||
                      view == QStringLiteral("binary-evolution") || view == QStringLiteral("binary-dependencies"))
                 page = QStringLiteral("binary");
+            else if (view.startsWith(QStringLiteral("development")))
+                page = QStringLiteral("development");
             int desiredImage = 0;
             if (view == QStringLiteral("acpi") || view == QStringLiteral("compare"))
                 desiredImage = acpiIndex;
@@ -375,6 +401,22 @@ int main(int argc, char **argv)
                 controller.setResearchBinaryTab(3);
             controller.setCurrentPage(page);
             pump(180);
+            if (view.startsWith(QStringLiteral("development"))) {
+                QObject *devTabs = window->findChild<QObject *>(QStringLiteral("devTabBar"));
+                if (devTabs) {
+                    int tabIdx = 0;
+                    if (view == QStringLiteral("development-source"))
+                        tabIdx = 1;
+                    else if (view == QStringLiteral("development-packages"))
+                        tabIdx = 2;
+                    else if (view == QStringLiteral("development-modules"))
+                        tabIdx = 3;
+                    else if (view == QStringLiteral("development-build"))
+                        tabIdx = 4;
+                    devTabs->setProperty("currentIndex", tabIdx);
+                }
+                pump(140);
+            }
             if (view == QStringLiteral("ghidra") && ghidraRan) {
                 controller.selectGhidraFunctionRow(0);
                 pump(100);
@@ -427,6 +469,7 @@ int main(int argc, char **argv)
         {QStringLiteral("dataProvenance"), QStringLiteral("FirmwareScope synthetic demo workspace, committed synthetic embedded/ACPI fixtures and deterministic fake Ghidra export; no vendor firmware or real hardware data")},
         {QStringLiteral("ghidraSyntheticRunCompleted"), ghidraRan},
         {QStringLiteral("binaryResearchPopulated"), binaryPopulated},
+        {QStringLiteral("developmentPopulated"), developmentPopulated},
         {QStringLiteral("images"), controller.imageCount()},
         {QStringLiteral("captures"), captures},
         {QStringLiteral("failedCaptures"), failed},

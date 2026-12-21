@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 1.2.0 LANGUAGES CXX)
-set(FIRMWARESCOPE_DISPLAY_VERSION "1.2.0-dev" CACHE STRING "Development milestone / display/package version")
+project(FirmwareScope VERSION 1.3.0 LANGUAGES CXX)
+set(FIRMWARESCOPE_DISPLAY_VERSION "1.3.0-dev" CACHE STRING "Development milestone / display/package version")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -121,6 +121,7 @@ add_library(firmware_core STATIC
     src/ai/Evaluation.cpp
     src/ai/Retrieval.cpp
     src/ai/BinaryResearchContext.cpp
+    src/ai/DevelopmentAssistantContext.cpp
     src/tools/ToolManager.cpp
     src/security/SecurityInventory.cpp
     src/security/CryptoVerification.cpp
@@ -143,6 +144,16 @@ add_library(firmware_core STATIC
     src/research/ResearchGraph.cpp
     src/research/ResearchQueries.cpp
     src/lab/LabCommon.cpp
+    src/development/DevelopmentTypes.cpp
+    src/development/Edk2Descriptors.cpp
+    src/development/DevelopmentInspection.cpp
+    src/development/DevelopmentTemplates.cpp
+    src/development/DevelopmentStore.cpp
+    src/development/DevelopmentToolchain.cpp
+    src/development/DevelopmentWorkspace.cpp
+    src/development/DevelopmentBuild.cpp
+    src/development/DevelopmentValidation.cpp
+    src/development/DevelopmentIntegration.cpp
     src/lab/LabTooling.cpp
     src/lab/LabEvidence.cpp
     src/lab/LabVirtualMachine.cpp
@@ -191,7 +202,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lab/uefi/lab_observer.c")
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/cli/Cli.cpp")
-    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp src/cli/LabCli.cpp src/cli/ForensicsCli.cpp)
+    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp src/cli/LabCli.cpp src/cli/ForensicsCli.cpp src/cli/DevelopmentCli.cpp)
     target_link_libraries(firmware_cli PUBLIC firmware_core)
     target_compile_options(firmware_cli PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 endif()
@@ -203,11 +214,13 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
         src/app/ResearchController.cpp
         src/app/LabController.cpp
         src/app/ForensicsController.cpp
+        src/app/DevelopmentController.cpp
         src/app/WorkspaceController.cpp
         src/app/ImageDocument.cpp
         src/app/Models.cpp
         src/app/HexView.cpp
         src/app/VisualItems.cpp
+        src/app/SourceEditor.cpp
     )
     target_link_libraries(firmwareScope PRIVATE firmware_core firmware_cli Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
     target_compile_definitions(firmwareScope PRIVATE FIRMWARESCOPE_GUI_ENABLED=1)

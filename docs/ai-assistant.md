@@ -110,3 +110,18 @@ Conversation history is in-memory per open image; when opt-in "Save conversation
 - **Live local evaluation (measured, not a perfect-quality claim)**: `FS_LIVE_OLLAMA_EVAL=1 ./build/work/tests/tst_ai optionalLiveOllamaEvaluation` against loopback Ollama `gemma3:4b` ran all 7 cases in 22.4 s: **citationCorrect 5/7, factualConsistent 5/7, unsupportedAssertions 1, median latency 2.14 s**. The report is local at `/tmp/opencode/ai-eval-ollama-gemma3.json` and is not committed. The test fails on transport/configuration failure, not on model quality; it exposes real gaps honestly.
 - **llama.cpp**: OpenAI-compatible client (SSE/JSON `/v1/chat/completions`, `/v1/models`) is mock-tested with streaming, non-streaming, model list/error cases and an optional live evaluation gate `FS_LIVE_LLAMACPP_EVAL=1` with loopback default `http://127.0.0.1:8080`. No `llama-server` binary is installed locally, no download/install was performed, and no live llama-server result is claimed. Reusing an existing local Ollama model with a portable llama-server was not implemented; it remains a documented optional follow-up.
 - **Limits**: deterministic rubric is keyword/citation based; model can miss facts/citations; no model/server auto-download, no command/tool execution, no remote/GPU wake; one active request at a time.
+
+
+## 1.3.0-dev Development Studio scope
+
+The optional loopback-only assistant exposes a `development` scope (`Development Studio evidence`).
+It receives bounded metadata-only sections for the open development workspace inspection, the
+selected source buffer (marked untrusted/user-provided and never treated as instructions), recorded
+build manifest/provenance, static artifact inspection, isolated validation observations, comparison
+results and a fixed evidence-boundaries section. With no workspace/result loaded it keeps a
+`development:none` section instructing abstention rather than guessing. The assistant cannot
+execute commands, deploy/alter firmware, bypass protections or modify source without explicit
+review; source comments/logs/metadata are untrusted data. `developmentAiEvaluationDataset()` adds
+nine deterministic cases (source injection, descriptor limits, build provenance, diagnostic
+category distinction, validation limits, template limits, missing evidence abstention, assistant
+non-authority and static artifact limits) included in the combined dataset.

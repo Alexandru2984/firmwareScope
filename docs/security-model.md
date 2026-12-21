@@ -174,3 +174,27 @@ SQLite uses foreign keys, WAL, `synchronous=NORMAL`, busy timeout 5000 ms and tr
 - **Managed tool registry security**: only app-owned user-space root; rejects symlink roots/registry/tool dirs/recorded files, relative path traversal/absolute/backslash paths, directories without FirmwareScope manifest are reported unmanaged and untouched, recorded files bounded to 16 MiB each and 64 entries, registry ≤1 MiB/64 entries, atomic permission-restricted write; installer rejects system directories, existing targets, unsafe/symlinked registries, ZIP traversal/symlink members, >1 GiB downloads and checksum mismatches; it uses no shell execution of archive content, no sudo and no network unless explicitly approved with an official HTTPS host and SHA-256.
 - **AI/local-only**: unchanged loopback-only endpoints/no-proxy/no-redirect/manual user actions; evaluation dataset is synthetic and local, no command/tool execution, no remote upload or GPU wake. `llama-server` portable download was not implemented; no download executed.
 - **Fault-injection/recovery tests**: immutable source lifecycle test (59 assertions), managed tool registry test (83 assertions), portable installer offline self-test (preservation/checksum/traversal/no-download/no-overwrite), batch pause/cancel/unsupported tests, AI evaluation rubric and hostile citation tests.
+
+
+## 1.3.0-dev Development Studio boundaries
+
+Development source trees, descriptors, templates and imported metadata are untrusted input.
+Opening/inspecting/editing source or parsing descriptors never executes source, build scripts,
+macros or imported commands. Controlled builds require explicit owner-authored workspace trust,
+an explicit recorded authorization reason, a registered trusted local toolchain whose
+paths/versions/hashes/tree state still validate and a structured validated profile; unknown
+profile/validation fields, arbitrary commands and compile-define injection are rejected. Builds
+operate on a bounded staged source snapshot with allowlisted tool arguments via a shell-free
+bounded child-process runner, process-group cancellation/timeout cleanup and content/diagnostic/
+log bounds. Editor writes enforce strict UTF-8, traversal/symlink/internal-store refusal, atomic
+no-clobber/expected-hash saves and external-modification detection. Output, report export and
+corpus/case actions are explicit, metadata-only where claimed, and no-clobber/symlink-safe.
+Isolated validation uses trusted system OVMF and existing bounded QEMU software-emulation controls
+(no guest network, host sharing, USB/physical passthrough, host EFI variable access or raw
+devices), an exact-hash internal `.fsv` bridge artifact/manifest and bounded serial/assertion
+evidence; original artifacts are never modified and changed/missing hashes are refused. Source
+provenance is exact build-manifest linkage, not statement-to-instruction mapping; virtual
+observations are never presented as physical hardware behavior. No flashing, SPI access,
+`/dev/mem`, kernel modules, privilege escalation, sudo, system package changes, non-loopback
+assistant endpoints, proprietary source reconstruction or arbitrary imported-build-script
+execution are implemented.

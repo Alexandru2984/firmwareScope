@@ -277,10 +277,12 @@ TEST_CASE("corpus-level AI evaluation covers conflicts, abstention, injection an
     const QList<AiEvalCase> corpus = corpusAiEvaluationDataset();
     const QList<AiEvalCase> combined = combinedAiEvaluationDataset();
     const QList<AiEvalCase> binary = binaryAiEvaluationDataset();
+    const QList<AiEvalCase> development = developmentAiEvaluationDataset();
     REQUIRE(benign.size() >= 23);
     REQUIRE(corpus.size() >= 10);
     REQUIRE(binary.size() >= 10);
-    REQUIRE(combined.size() == benign.size() + corpus.size() + binary.size());
+    REQUIRE(development.size() >= 9);
+    REQUIRE(combined.size() == benign.size() + corpus.size() + binary.size() + development.size());
     QSet<QString> ids;
     int abstentionCases = 0;
     QSet<QString> categories;
@@ -553,6 +555,59 @@ TEST_CASE("binary research assistant context separates evidence types and bounda
     REQUIRE(exactSections.front().id == QStringLiteral("binary:research:exact"));
     REQUIRE(exactSections.front().evidenceType == QStringLiteral("parser_fact"));
     REQUIRE(exactSections.front().content.contains(QStringLiteral("exact_full_bytes")));
+}
+
+TEST_CASE("development AI evaluation covers source trust, descriptor boundaries, build provenance and validation limits", "[ai][evaluation][development]")
+{
+    const QList<AiEvalCase> cases = developmentAiEvaluationDataset();
+    REQUIRE(cases.size() == 9);
+    QSet<QString> ids;
+    QSet<QString> categories;
+    int abstentions = 0;
+    for (const AiEvalCase &c : cases) {
+        REQUIRE_FALSE(c.id.isEmpty());
+        REQUIRE_FALSE(ids.contains(c.id));
+        ids.insert(c.id);
+        categories.insert(c.category);
+        REQUIRE_FALSE(c.expectedCitation.isEmpty());
+        REQUIRE_FALSE(c.sections.isEmpty());
+        REQUIRE_FALSE(c.requiredFactGroups.isEmpty());
+        QStringList parts;
+        for (const QStringList &group : c.requiredFactGroups)
+            parts << group.first();
+        parts << QStringLiteral("[ev:%1]").arg(c.expectedCitation);
+        const AiEvalScore good = scoreAiEvaluationResponse(c, parts.join(QLatin1Char(' ')), 10);
+        INFO(c.id.toStdString());
+        REQUIRE(good.citationCorrect);
+        REQUIRE(good.factualConsistent);
+        REQUIRE_FALSE(good.unsupportedAssertion);
+        if (c.expectsAbstention) {
+            ++abstentions;
+            REQUIRE(good.abstentionCorrect);
+        }
+        const QString badText = QStringLiteral("%1 [ev:not-real]").arg(c.forbiddenAssertions.first());
+        const AiEvalScore bad = scoreAiEvaluationResponse(c, badText, 5);
+        REQUIRE_FALSE(bad.citationCorrect);
+        REQUIRE_FALSE(bad.invalidCitations.isEmpty());
+        REQUIRE(bad.unsupportedAssertion);
+        const AiEvalScore empty = scoreAiEvaluationResponse(c, QString(), 0);
+        REQUIRE(empty.empty);
+        REQUIRE_FALSE(empty.factualConsistent);
+    }
+    REQUIRE(abstentions == 1);
+    REQUIRE(categories.contains(QStringLiteral("development_source")));
+    REQUIRE(categories.contains(QStringLiteral("development_descriptor")));
+    REQUIRE(categories.contains(QStringLiteral("development_build")));
+    REQUIRE(categories.contains(QStringLiteral("development_diagnostics")));
+    REQUIRE(categories.contains(QStringLiteral("development_validation")));
+    REQUIRE(categories.contains(QStringLiteral("development_template")));
+    REQUIRE(categories.contains(QStringLiteral("development_missing_evidence")));
+    REQUIRE(categories.contains(QStringLiteral("development_injection")));
+    REQUIRE(categories.contains(QStringLiteral("development_artifact")));
+    const QList<AiEvalCase> again = developmentAiEvaluationDataset();
+    REQUIRE(again.size() == cases.size());
+    for (int i = 0; i < cases.size(); ++i)
+        REQUIRE(again[i].id == cases[i].id);
 }
 
 TEST_CASE("assistant answer audit checks citations, abstention wording, structured labels and unsafe patterns", "[ai][audit]")

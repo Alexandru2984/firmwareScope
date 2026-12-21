@@ -12,6 +12,7 @@
 #include <QSet>
 
 #include "app/AppController.h"
+#include "app/SourceEditor.h"
 #include "app/HexView.h"
 #include "app/Models.h"
 #include "app/VisualItems.h"
@@ -166,6 +167,7 @@ private slots:
         qmlRegisterType<EntropyChart>("FirmwareScope", 1, 0, "EntropyChart");
         qmlRegisterType<DependencyGraphView>("FirmwareScope", 1, 0, "DependencyGraphView");
         qmlRegisterType<RelationshipGraphView>("FirmwareScope", 1, 0, "RelationshipGraphView");
+        qmlRegisterType<SourceCodeHighlighter>("FirmwareScope", 1, 0, "SourceCodeHighlighter");
 
         app_ = std::make_unique<AppController>();
         engine_ = std::make_unique<QQmlApplicationEngine>();
@@ -182,7 +184,7 @@ private slots:
     void qmlNavigatesEmptyPages()
     {
         const QStringList pages = {"overview", "explorer", "embedded", "layout", "hex", "compare", "executables", "disassembly", "acpi",
-                                   "graph", "entropy", "strings", "security", "securityinventory", "components", "knowledge", "reports", "ghidra", "assistant", "settings", "binary"};
+                                   "graph", "entropy", "strings", "security", "securityinventory", "components", "knowledge", "reports", "ghidra", "assistant", "settings", "binary", "development", "laboratory", "investigation"};
         for (const QString &p : pages) {
             gQmlWarnings.clear();
             app_->setCurrentPage(p);
@@ -1996,6 +1998,340 @@ private slots:
         app_->setCurrentPage(QStringLiteral("embedded"));
         QTRY_VERIFY_WITH_TIMEOUT(doc->embeddedState_ == QStringLiteral("done") || doc->embeddedState_ == QStringLiteral("failed"), 20000);
         checkQml("embedded tree still works after research workspace");
+    }
+
+    void developmentStudioWorkflow()
+    {
+        auto waitUntil = [](const std::function<bool()> &pred, int timeoutMs = 30000) {
+            QElapsedTimer timer;
+            timer.start();
+            while (!pred() && timer.elapsed() < timeoutMs)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            return pred();
+        };
+        auto devIdle = [&]() {
+            return waitUntil([&]() { return app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000);
+        };
+
+        const QString ws = temp_->filePath(QStringLiteral("gui-dev-workspace"));
+        app_->setCurrentPage(QStringLiteral("development"));
+        checkQml("development page empty");
+        QVERIFY(app_->devTemplates().size() >= 6);
+        app_->devPreviewProject(QStringLiteral("minimal_console"), QStringLiteral("gui-dev"), QStringLiteral("GUI Development Project"), QStringLiteral("X64"));
+        QVERIFY(app_->devPreview().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->devPreview().value(QStringLiteral("files")).toList().size() >= 8);
+        checkQml("development template preview");
+        app_->devCreateProject(ws, QStringLiteral("minimal_console"), QStringLiteral("gui-dev"), QStringLiteral("GUI Development Project"), QStringLiteral("X64"));
+        QVERIFY(waitUntil([&]() {
+            return app_->devInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done") &&
+                   app_->devWorkspace() == QDir(ws).absolutePath() &&
+                   app_->devInspection().value(QStringLiteral("ok")).toBool();
+        },
+                          30000));
+        QCOMPARE(app_->devInfo().value(QStringLiteral("buildAuthorized")).toBool(), false);
+        QVERIFY(app_->devInspection().value(QStringLiteral("counts")).toMap().value(QStringLiteral("sourceFiles")).toInt() >= 1);
+        QVERIFY(!app_->devInspection().value(QStringLiteral("descriptors")).toMap().isEmpty());
+        checkQml("development workspace opened");
+
+        QQuickWindow *window = qobject_cast<QQuickWindow *>(engine_->rootObjects().first());
+        QVERIFY(window != nullptr);
+        QObject *pageObj = window->findChild<QObject *>(QStringLiteral("developmentPage"));
+        QVERIFY(pageObj != nullptr);
+        QObject *editor = window->findChild<QObject *>(QStringLiteral("devSourceEditor"));
+        QVERIFY(editor != nullptr);
+        QObject *tabBar = window->findChild<QObject *>(QStringLiteral("devTabBar"));
+        QVERIFY(tabBar != nullptr);
+        for (int tabIndex = 0; tabIndex < 9; ++tabIndex) {
+            tabBar->setProperty("currentIndex", tabIndex);
+            checkQml(qPrintable(QStringLiteral("development tab %1").arg(tabIndex)));
+        }
+        tabBar->setProperty("currentIndex", 0);
+        checkQml("development tab reset");
+
+        // Native editor: open, modify buffer, save atomically, detect external modification, reload.
+        const QString relSource = QStringLiteral("Application/MinimalConsole/MinimalConsole.c");
+        QVERIFY(app_->devOpenSourceFile(relSource));
+        checkQml("development source file opened");
+        const QString originalText = app_->devSourceText();
+        QVERIFY(!originalText.isEmpty());
+        QCOMPARE(app_->devSourceLanguage(), QStringLiteral("c"));
+        QTRY_VERIFY(editor->property("text").toString() == originalText);
+        QTRY_VERIFY(pageObj->property("bufferDirty").toBool() == false);
+        const QString savedText = QStringLiteral("/* GUI workflow original benign edit */\n") + originalText;
+        editor->setProperty("text", savedText);
+        QTRY_VERIFY(pageObj->property("bufferDirty").toBool() == true);
+        const QString sourceAbs = QDir(ws).absoluteFilePath(relSource);
+        QFile beforeSave(sourceAbs);
+        QVERIFY(beforeSave.open(QIODevice::ReadOnly));
+        QVERIFY(beforeSave.readAll() == originalText.toUtf8());
+        beforeSave.close();
+        QVERIFY(app_->devSaveSourceFile(savedText));
+        QVERIFY(devIdle());
+        QTRY_VERIFY(pageObj->property("bufferDirty").toBool() == false);
+        QFile afterSave(sourceAbs);
+        QVERIFY(afterSave.open(QIODevice::ReadOnly));
+        QCOMPARE(afterSave.readAll(), savedText.toUtf8());
+        afterSave.close();
+        QTRY_VERIFY(app_->devSourceSha256().size() == 64);
+        const QString savedSha = app_->devSourceSha256();
+
+        // Find / goto / replace / undo / redo in the QML editor.
+        pageObj->setProperty("findText", QStringLiteral("FSDEV"));
+        QVariant found;
+        QVERIFY(QMetaObject::invokeMethod(pageObj, "findInEditor", Q_RETURN_ARG(QVariant, found), Q_ARG(QVariant, true)));
+        QVERIFY(found.toBool());
+        QTRY_VERIFY(editor->property("selectionEnd").toInt() - editor->property("selectionStart").toInt() == 5);
+        QCOMPARE(editor->property("text").toString().mid(editor->property("selectionStart").toInt(), 5), QStringLiteral("FSDEV"));
+        QVariant gotoRet;
+        QVERIFY(QMetaObject::invokeMethod(pageObj, "gotoLine", Q_RETURN_ARG(QVariant, gotoRet), Q_ARG(QVariant, 3)));
+        const QString textBeforeUndo = editor->property("text").toString();
+        QVERIFY(QMetaObject::invokeMethod(editor, "insert", Q_ARG(int, 0), Q_ARG(QString, QStringLiteral("/* undo */\n"))));
+        QTRY_VERIFY(pageObj->property("bufferDirty").toBool() == true);
+        QVERIFY(QMetaObject::invokeMethod(editor, "undo"));
+        QTRY_VERIFY(editor->property("text").toString() == textBeforeUndo);
+        QVERIFY(QMetaObject::invokeMethod(editor, "redo"));
+        QTRY_VERIFY(editor->property("text").toString() != textBeforeUndo);
+        QVERIFY(QMetaObject::invokeMethod(editor, "undo"));
+        QTRY_VERIFY(editor->property("text").toString() == textBeforeUndo);
+
+        // External modification must refuse the stale save and require reload.
+        const QString externalText = savedText + QStringLiteral("/* external modification marker */\n");
+        QVERIFY(test::writeFile(sourceAbs, externalText.toUtf8()));
+        pageObj->setProperty("loadingEditor", true);
+        editor->setProperty("text", savedText + QStringLiteral("stale editor content"));
+        pageObj->setProperty("loadingEditor", false);
+        QVERIFY(!app_->devSaveSourceFile(savedText + QStringLiteral("stale editor content")));
+        QVERIFY2(app_->devSourceError().contains(QStringLiteral("changed externally")), qPrintable(app_->devSourceError()));
+        QFile stillExternal(sourceAbs);
+        QVERIFY(stillExternal.open(QIODevice::ReadOnly));
+        QCOMPARE(stillExternal.readAll(), externalText.toUtf8());
+        stillExternal.close();
+        QVERIFY(app_->devReloadSourceFile());
+        QVERIFY(QMetaObject::invokeMethod(pageObj, "forceSyncEditor"));
+        QTRY_VERIFY(editor->property("text").toString() == externalText);
+        QTRY_VERIFY(pageObj->property("bufferDirty").toBool() == false);
+        checkQml("development source editor workflow");
+
+        // Bounded source search and descriptor/module pages.
+        app_->devSearchSources(QStringLiteral("FSDEV"));
+        QVERIFY(app_->devSearchInfo().value(QStringLiteral("ok")).toBool());
+        QVERIFY(app_->devSearchHits().size() >= 1);
+        checkQml("development source search");
+
+        // Toolchain discovery/registration/revalidation.
+        app_->devInspectToolchains(QString(), QString());
+        QVERIFY(devIdle());
+        QVERIFY(app_->devToolInspection().value(QStringLiteral("schema")).toString().size() > 0);
+        const bool localUefiBuildReady = app_->devToolInspection().value(QStringLiteral("localUefiBuildReady")).toBool();
+        if (!localUefiBuildReady) {
+            // Reduced Qt compatibility container without mingw: still verify report export and AI context,
+            // while real controlled build/validation GUI coverage runs on hosts with the required tools.
+            const QString reportPath = temp_->filePath(QStringLiteral("gui-dev-report.md"));
+            app_->devExportReport(QStringLiteral("markdown"), reportPath, false);
+            QVERIFY(QFileInfo::exists(reportPath));
+            app_->askAssistant(QStringLiteral("development"));
+            QCOMPARE(app_->assistantContextInfo().value(QStringLiteral("scopeKey")).toString(), QStringLiteral("development"));
+            QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+            QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+            app_->setCurrentPage(QStringLiteral("development"));
+            checkQml("development page final without local build tools");
+            app_->devCloseWorkspace();
+            QCOMPARE(app_->devWorkspace(), QString());
+            checkQml("development workspace closed without local build tools");
+            return;
+        }
+        QCOMPARE(localUefiBuildReady, true);
+        app_->devRegisterToolchain(QStringLiteral("gui-local"), QStringLiteral("GUI trusted local toolchain"), QString(), QString());
+        QVERIFY(devIdle());
+        QVERIFY(app_->devToolchains().size() >= 1);
+        app_->devValidateToolchain(QStringLiteral("gui-local"));
+        QVERIFY(devIdle());
+        QVERIFY(app_->devToolchains().size() >= 1);
+        QCOMPARE(app_->devToolchains().first().toMap().value(QStringLiteral("validation")).toMap().value(QStringLiteral("status")).toString(), QStringLiteral("valid"));
+
+        // Profile save; build before authorization must fail in preflight.
+        app_->devSaveBuildProfile(QStringLiteral("debug"), QStringLiteral("GUI debug profile"), QStringLiteral("gui-local"),
+                                  QStringLiteral("trusted_local_freestanding_uefi"), QStringLiteral("DEBUG"), QStringLiteral("-O0"), true, 120000, false);
+        QTRY_VERIFY(app_->devBuildProfiles().size() >= 1);
+        app_->devRunBuild(QStringLiteral("debug"));
+        QVERIFY(devIdle());
+        QTRY_VERIFY(app_->devBuilds().size() == 1);
+        QCOMPARE(app_->devBuilds().first().toMap().value(QStringLiteral("state")).toString(), QStringLiteral("failed"));
+        QVERIFY(app_->devBuilds().first().toMap().value(QStringLiteral("error")).toString().contains(QStringLiteral("authoriz"), Qt::CaseInsensitive));
+        checkQml("development unauthorized build preflight");
+
+        // Explicit owner authorization then real controlled builds.
+        app_->devAuthorizeBuild(true, QStringLiteral("Owner authorizes benign original GUI development build"));
+        QVERIFY(waitUntil([&]() {
+            return app_->devInfo().value(QStringLiteral("buildAuthorized")).toBool() &&
+                   app_->devInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done");
+        },
+                          30000));
+        app_->devRunBuild(QStringLiteral("debug"));
+        QVERIFY(waitUntil([&]() {
+            return app_->devBuilds().size() >= 2 &&
+                   app_->devSelectedBuild().value(QStringLiteral("buildId")).toString().size() > 0 &&
+                   app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running");
+        },
+                          120000));
+        const QString buildId = app_->devSelectedBuild().value(QStringLiteral("buildId")).toString();
+        QVERIFY(!buildId.isEmpty());
+        QVariantMap appArt;
+        for (const QVariant &v : app_->devSelectedBuild().value(QStringLiteral("storedArtifacts")).toList()) {
+            if (v.toMap().value(QStringLiteral("kind")).toString() == QStringLiteral("uefi_application")) {
+                appArt = v.toMap();
+                break;
+            }
+        }
+        QVERIFY(!appArt.isEmpty());
+        const QString appArtId = appArt.value(QStringLiteral("id")).toString();
+        app_->devSelectArtifact(buildId, appArtId);
+        QTRY_VERIFY(app_->devArtifactInspection().value(QStringLiteral("verifiedCurrent")).toBool());
+        QCOMPARE(app_->devArtifactInspection().value(QStringLiteral("artifactAnalysis")).toMap().value(QStringLiteral("formatKey")).toString(), QStringLiteral("pe32plus"));
+        QCOMPARE(app_->devArtifactInspection().value(QStringLiteral("artifactAnalysis")).toMap().value(QStringLiteral("architectureKey")).toString(), QStringLiteral("x64"));
+        QVERIFY(app_->devArtifactInspection().value(QStringLiteral("sourceToArtifact")).toMap().value(QStringLiteral("links")).toList().size() >= 1);
+        checkQml("development build artifact inspected");
+
+        // Open built artifact in the existing read-only analyzer and close it again.
+        const int beforeImages = app_->imageCount();
+        app_->devOpenArtifactInAnalyzer(buildId, appArtId);
+        QVERIFY(waitUntil([&]() { return app_->imageCount() == beforeImages + 1 && app_->activeDocument() != nullptr; }, 15000));
+        QVERIFY(app_->activeDocument()->name().endsWith(QStringLiteral(".efi"), Qt::CaseInsensitive));
+        checkQml("development artifact in analyzer");
+        app_->closeImage(beforeImages);
+        QVERIFY(waitUntil([&]() { return app_->imageCount() == beforeImages; }, 10000));
+        app_->setCurrentPage(QStringLiteral("development"));
+        pageObj = window->findChild<QObject *>(QStringLiteral("developmentPage"));
+        editor = window->findChild<QObject *>(QStringLiteral("devSourceEditor"));
+        QVERIFY(pageObj != nullptr);
+        QVERIFY(editor != nullptr);
+
+        // Second identical build is deterministic; build comparison reports identical artifact hashes.
+        app_->devRunBuild(QStringLiteral("debug"));
+        QVERIFY(waitUntil([&]() {
+            return app_->devBuilds().size() >= 3 &&
+                   app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") &&
+                   app_->devBuilds().first().toMap().value(QStringLiteral("state")).toString() == QStringLiteral("completed");
+        },
+                          120000));
+        const QString buildId2 = app_->devBuilds().first().toMap().value(QStringLiteral("id")).toString();
+        QVERIFY(!buildId2.isEmpty());
+        QVERIFY(buildId2 != buildId);
+        app_->devCompareBuilds(buildId, buildId2);
+        QTRY_VERIFY(!app_->devComparison().isEmpty());
+        QCOMPARE(app_->devComparison().value(QStringLiteral("identicalArtifactHashes")).toBool(), true);
+        checkQml("development build comparison");
+
+        // Structured validation profile and real isolated QEMU/OVMF validation.
+        app_->devSaveValidationProfile(QStringLiteral("gui-console-pass"), QStringLiteral("GUI deterministic console validation"),
+                                       QStringLiteral("gui-dev"),
+                                       QStringLiteral("FSDEV:BEGIN:minimal_console,FSDEV:TEMPLATE=minimal_console,FSDEV:DONE:0"),
+                                       QStringLiteral("FSDEV:TEMPLATE=minimal_console"), QStringLiteral("FSDEV:DONE:0"), 25000);
+        QTRY_VERIFY(app_->devValidationProfiles().size() >= 1);
+        app_->devRunValidation(buildId, QStringLiteral("gui-console-pass"));
+        QVERIFY(waitUntil([&]() {
+            return app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running") &&
+                   !app_->devValidationResult().isEmpty();
+        },
+                          150000));
+        QCOMPARE(app_->devValidationResult().value(QStringLiteral("state")).toString(), QStringLiteral("passed"));
+        QCOMPARE(app_->devValidationResult().value(QStringLiteral("ok")).toBool(), true);
+        QVERIFY(app_->devValidationResult().value(QStringLiteral("assertions")).toList().size() >= 3);
+        QVERIFY(app_->devValidationResult().value(QStringLiteral("missingAssertions")).toList().isEmpty());
+        QCOMPARE(app_->devValidationResult().value(QStringLiteral("sourceChangedSinceBuild")).toBool(), false);
+        checkQml("development isolated validation");
+
+        // Corrupt source buffer -> controlled compiler diagnostic with structured location, then restore.
+        const QString brokenText = externalText + QStringLiteral("\n#error GUI struct diagnostic\n");
+        pageObj->setProperty("loadingEditor", true);
+        editor->setProperty("text", brokenText);
+        pageObj->setProperty("loadingEditor", false);
+        QVERIFY(app_->devSaveSourceFile(brokenText));
+        QVERIFY(devIdle());
+        app_->devRunBuild(QStringLiteral("debug"));
+        QVERIFY(waitUntil([&]() {
+            return app_->devBuilds().size() >= 4 &&
+                   app_->devSelectedBuild().value(QStringLiteral("buildId")).toString().size() > 0 &&
+                   app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running");
+        },
+                          120000));
+        QCOMPARE(app_->devBuilds().first().toMap().value(QStringLiteral("state")).toString(), QStringLiteral("failed"));
+        bool sawCompilerDiag = false;
+        for (const QVariant &dv : app_->devSelectedBuild().value(QStringLiteral("diagnostics")).toList()) {
+            const QVariantMap d = dv.toMap();
+            if (d.value(QStringLiteral("category")).toString() == QStringLiteral("compiler") &&
+                d.value(QStringLiteral("location")).toMap().value(QStringLiteral("path")).toString().contains(QStringLiteral("MinimalConsole.c"))) {
+                sawCompilerDiag = true;
+                break;
+            }
+        }
+        QVERIFY(sawCompilerDiag);
+        checkQml("development compiler diagnostics");
+        QVERIFY(app_->devSaveSourceFile(externalText));
+        QVERIFY(devIdle());
+
+        // Metadata-only corpus indexing and deliberate investigation case evidence.
+        const QString corpusDir = temp_->filePath(QStringLiteral("gui-dev-corpus"));
+        QVERIFY(app_->researchCreateCorpusAtPath(corpusDir));
+        app_->devIndexInCorpus(corpusDir);
+        QVERIFY(devIdle());
+        QVERIFY(app_->devInfo().value(QStringLiteral("message")).toString().contains(QStringLiteral("build")));
+        {
+            CorpusIndex idx;
+            QString err;
+            QVERIFY(idx.open(corpusDir, &err));
+            const QVector<CorpusLabRecord> records = idx.labRecords({}, {}, 200, 0, &err);
+            bool sawProject = false, sawBuild = false, sawValidation = false;
+            for (const CorpusLabRecord &r : records) {
+                if (r.kind == QStringLiteral("development_project"))
+                    sawProject = true;
+                if (r.kind == QStringLiteral("development_build"))
+                    sawBuild = true;
+                if (r.kind == QStringLiteral("development_validation"))
+                    sawValidation = true;
+            }
+            QVERIFY(sawProject);
+            QVERIFY(sawBuild);
+            QVERIFY(sawValidation);
+            idx.close();
+        }
+        app_->investigationSetCorpus(corpusDir);
+        QVERIFY(waitUntil([&]() { return app_->investigationInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done"); }, 30000));
+        QVERIFY(app_->investigationCreateCase(QStringLiteral("gui-dev-case"), QStringLiteral("GUI development case"),
+                                              QStringLiteral("Synthetic development Studio case"), QStringLiteral("open"),
+                                              {QString(64, QLatin1Char('b'))}, {QStringLiteral("GUI development case note")}));
+        QVERIFY(waitUntil([&]() { return app_->investigationInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        app_->devRecordEvidence(corpusDir, QStringLiteral("gui-dev-case"), QStringLiteral("validation"), QStringLiteral("GUI isolated validation evidence"));
+        QTRY_VERIFY(app_->devInfo().value(QStringLiteral("message")).toString().contains(QStringLiteral("development_validation")));
+        {
+            CorpusIndex idx;
+            QString err;
+            QVERIFY(idx.open(corpusDir, &err));
+            const QVector<CaseEvidenceRecord> ev = idx.caseEvidence(QStringLiteral("gui-dev-case"), &err);
+            QCOMPARE(ev.size(), 1);
+            QCOMPARE(ev.first().kind, QStringLiteral("development_validation"));
+            QVERIFY(idx.caseFindings(QStringLiteral("gui-dev-case"), &err).isEmpty());
+            idx.close();
+        }
+
+        // Report export (JSON + Markdown) and local AI development context.
+        const QString reportPath = temp_->filePath(QStringLiteral("gui-dev-report.md"));
+        app_->devExportReport(QStringLiteral("markdown"), reportPath, false);
+        QVERIFY(QFileInfo::exists(reportPath));
+        QFile reportFile(reportPath);
+        QVERIFY(reportFile.open(QIODevice::ReadOnly));
+        QVERIFY(reportFile.readAll().contains("Development"));
+        reportFile.close();
+        app_->askAssistant(QStringLiteral("development"));
+        QCOMPARE(app_->assistantContextInfo().value(QStringLiteral("scopeKey")).toString(), QStringLiteral("development"));
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("evidenceCount")).toInt() >= 1);
+        QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
+        app_->setCurrentPage(QStringLiteral("development"));
+        checkQml("development page final");
+
+        app_->devCloseWorkspace();
+        QCOMPARE(app_->devWorkspace(), QString());
+        checkQml("development workspace closed");
     }
 
     void cleanupTestCase()

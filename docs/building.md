@@ -56,7 +56,7 @@ python3 tools/run_real_qemu_acceptance.py build/work/firmwareScope
 
 CTest registers `integration:real_qemu_acceptance` for non-sanitizer GUI builds on Unix; it exits with code 77 (Skipped) when QEMU, system OVMF or MinGW-w64 tools are absent and runs the real isolated workflow when present. Sanitizer/headless builds exercise lab parsers/unit tests but do not launch real QEMU.
 
-Current Romanian catalog: **5,380 messages** (all finished, 0 unfinished); `tools/check_localization.py` recognizes generic Qt translation helpers matching `tr[A-Z][A-Za-z0-9_]*` (including `trLab`, `trAppL` and existing research helpers) as well as `tr(...)`, and scans QML `qsTr`/`translate` calls across all source/header files. Placeholder/newline and untranslated-source gates pass. Translations are machine-assisted/drafted and require native-speaker review. Regenerate with `lupdate`/`lrelease` plus helper-context merging as described below and verify with `tools/check_localization.py`.
+Current Romanian catalog (1.3.0-dev): **8,623 messages** (all finished, 0 unfinished); earlier counts preserved below. 1.2.0-dev catalog: **7,883 messages**. 0.5.0 catalog: **5,380 messages** (all finished, 0 unfinished); `tools/check_localization.py` recognizes generic Qt translation helpers matching `tr[A-Z][A-Za-z0-9_]*` (including `trLab`, `trAppL` and existing research helpers) as well as `tr(...)`, and scans QML `qsTr`/`translate` calls across all source/header files. Placeholder/newline and untranslated-source gates pass. Translations are machine-assisted/drafted and require native-speaker review. Regenerate with `lupdate`/`lrelease` plus helper-context merging as described below and verify with `tools/check_localization.py`.
 
 
 ## 0.7.0 dependencies and localization/catalog note

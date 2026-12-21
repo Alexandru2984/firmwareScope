@@ -129,6 +129,7 @@ add_executable(firmware_tests
     unit/test_workspace.cpp
     unit/test_research.cpp
     unit/test_binary_research.cpp
+    unit/test_development.cpp
     unit/test_lab.cpp
     integration/test_workflows.cpp
 )
@@ -165,11 +166,13 @@ if(FIRMWARESCOPE_BUILD_GUI)
         ${CMAKE_SOURCE_DIR}/src/app/ResearchController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/LabController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ForensicsController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/DevelopmentController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/WorkspaceController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
         ${CMAKE_SOURCE_DIR}/src/app/HexView.cpp
         ${CMAKE_SOURCE_DIR}/src/app/VisualItems.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/SourceEditor.cpp
     )
     target_include_directories(tst_gui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
     target_link_libraries(tst_gui PRIVATE firmware_core firmware_cli Qt6::Test Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
@@ -195,11 +198,13 @@ if(FIRMWARESCOPE_BUILD_GUI)
         ${CMAKE_SOURCE_DIR}/src/app/ResearchController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/LabController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ForensicsController.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/DevelopmentController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/WorkspaceController.cpp
         ${CMAKE_SOURCE_DIR}/src/app/ImageDocument.cpp
         ${CMAKE_SOURCE_DIR}/src/app/Models.cpp
         ${CMAKE_SOURCE_DIR}/src/app/HexView.cpp
         ${CMAKE_SOURCE_DIR}/src/app/VisualItems.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/SourceEditor.cpp
     )
     target_include_directories(firmware_screenshots PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/fixtures" "${CMAKE_SOURCE_DIR}/src")
     target_link_libraries(firmware_screenshots PRIVATE firmware_core firmware_cli Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
@@ -287,6 +292,12 @@ if(Python3_Interpreter_FOUND)
         add_test(NAME research:function-compare-markdown-cli
                  COMMAND firmwareScope function-compare "$<TARGET_FILE:research_fixture_o0>" "$<TARGET_FILE:research_fixture_renamed>" --format markdown)
         set_tests_properties(research:function-compare-markdown-cli PROPERTIES TIMEOUT 60)
+        add_test(NAME integration:development_acceptance
+                 COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_development_acceptance.py"
+                         "$<TARGET_FILE:firmwareScope>")
+        set_tests_properties(integration:development_acceptance PROPERTIES
+                             TIMEOUT 300 SKIP_RETURN_CODE 77
+                             LABELS "development;qemu")
     endif()
     add_test(NAME integration:real_ghidra_acceptance
              COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/run_real_ghidra_acceptance.py"

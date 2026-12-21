@@ -619,8 +619,8 @@ QStringList validateLabExperimentProfileFields(const LabExperimentProfile &p)
     if (p.expectedMarkers.isEmpty() || p.expectedMarkers.size() > 16)
         issues.append(trLab("Experiment profile requires 1 to 16 expected typed output markers."));
     for (const QString &m : p.expectedMarkers) {
-        if (!m.startsWith(QStringLiteral("FSLAB:")) || m.size() > 160) {
-            issues.append(trLab("Expected marker '%1' must start with FSLAB: and be at most 160 characters.").arg(m.left(80)));
+        if ((!m.startsWith(QStringLiteral("FSLAB:")) && !m.startsWith(QStringLiteral("FSDEV:"))) || m.size() > 160) {
+            issues.append(trLab("Expected marker '%1' must start with FSLAB: or FSDEV: and be at most 160 characters.").arg(m.left(80)));
             break;
         }
         for (const QChar c : m) {

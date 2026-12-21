@@ -278,3 +278,33 @@ Actual results verified locally at this checkpoint (final source after POSIX-spa
 - Formatting: clang-format 18 dry-run `--Werror` clean **87** C++/header files; `git diff --check` clean.
 - Performance: final Release repeated warm/cold campaign, eviction matrix and real ASUS 303 read-only benchmark completed as documented in `docs/performance.md`; earlier accidental Debug campaign numbers discarded/regenerated.
 - Reproducible Release A/B hashes verified: `firmwareScope 6110b1ab68450376fc2ea9d2d009e892f955c0a571558f1fce82ec7bbcfbf3ee`, `firmware_workload a93fa5af46d293de0486599f45eb192e19b1555bf4dd0e6087d45165956e176e` (identical A/B). CPack `FirmwareScope-0.4.0-Linux-x86_64.tar.gz` (3,118,591 bytes) + SHA-256 verified; extracted `/usr/bin/firmwareScope --version` = `FirmwareScope 0.4.0`, `doctor --json` ok/schema 4/managedToolsRegistryOk true. Remote CI: run [50351727246](https://github.com/Alexandru2984/firmwareScope/actions/runs/50351727246) on `ce2a46e` passed all six jobs (hygiene, Debug CTest/CLI smoke, Release CTest + 32–512 MiB campaign + reproducible check, sanitizers, TSan with only `integration:tst_ai` excluded, 20 s fuzz smoke). See `docs/checkpoint.md`.
+
+
+## 1.3.0-dev test additions
+
+- `tests/unit/test_development.cpp`: bounded INF/DEC/DSC/FDF parsers, original templates
+  (preview/create/no-overwrite/cancellation), schema v1/v2 store migration/failure rollback/
+  future-schema refusal, editor path/UTF-8/atomic-save/external-modification/read-only/`.fsv`
+  refusal, registered toolchain validation/tamper/auto-backend behavior, real controlled local
+  MinGW builds (deterministic repeat, diagnostics, cancellation, history/comparison), real
+  isolated trusted-OVMF QEMU validation/assertions/compare, metadata-only corpus/case evidence,
+  and development AI evaluation dataset coverage. Development tests can be run with
+  `QT_QPA_PLATFORM=offscreen ./build/debug/tests/firmware_tests "[development]" --reporter compact`.
+- `tests/qt/tst_gui.cpp`: `developmentStudioWorkflow` drives the real QML Development Studio
+  including all nine tabs, template preview/create, source editor modified-buffer/save,
+  find/goto/undo/redo, external-modification refusal and reload, source search, toolchain
+  inspection/registration/validation, unauthorized build refusal, explicit authorization, real
+  controlled build, static artifact inspection, read-only open-in-analyzer, deterministic second
+  build comparison, structured validation profile and real isolated QEMU/OVMF validation,
+  compiler diagnostic location, metadata-only corpus indexing, deliberate case evidence, report
+  export and `development` assistant context.
+- `tests/qt/tst_ai.cpp` + `src/ai/Evaluation.{h,cpp}` support the `development` dataset selection;
+  `tests/fuzz/fuzz_firmware.cpp` exercises bounded INF/DEC/DSC/FDF parsing, profile/manifest
+  validators and development trust helpers with hostile bytes (never writing/executing).
+- `tools/run_development_acceptance.py` (CTest `integration:development_acceptance`, label
+  `development;qemu`) runs the full headless CLI workflow with a real local controlled build,
+  deterministic comparison, real isolated QEMU/OVMF validation, corpus index, reports and artifact
+  tamper detection; exits 77 when optional real tools are absent.
+- 1.3.0-dev QML screenshot views include `development`, `development-source`,
+  `development-packages`, `development-modules` and `development-build` using a synthetic
+  original workspace (no vendor firmware).

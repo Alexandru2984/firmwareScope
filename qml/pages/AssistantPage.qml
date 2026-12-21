@@ -27,7 +27,8 @@ Item {
         { scope: "string", label: qsTr("Selected string") },
         { scope: "binary", label: qsTr("Binary research evidence") },
         { scope: "laboratory", label: qsTr("Laboratory observations") },
-        { scope: "investigation", label: qsTr("Investigation case evidence") }
+        { scope: "investigation", label: qsTr("Investigation case evidence") },
+        { scope: "development", label: qsTr("Development Studio evidence") }
     ]
 
     PageHeader {

@@ -1,5 +1,67 @@
 # Changelog
 
+## [1.3.0-dev] — 2026-12-21
+
+Development milestone on `development/1.3.0` based on verified 1.2.0-dev (`cf546be`); immutable
+`main`/`1.0.0-rc.3` at `11e605b` and `development/1.2.0` preserved. No final release, license,
+signing or publication.
+
+- **EDK II Development Studio core (uncommitted working increment at this evidence checkpoint):**
+  added persistent development workspaces and standalone SQLite schema v2 store with transactional
+  v1→v2 migration/fault injection, future-schema refusal unmodified and CRUD for workspaces,
+  preferences, toolchains, profiles, builds, artifacts, validations, comparisons and source
+  revisions; added bounded UTF-8 INF/DEC/DSC/FDF declaration parsers with architecture
+  qualifiers, source flags, components, library/package/protocol/GUID/PPI/PCD declarations,
+  duplicate/unsupported/conditional/macro diagnostics and explicit declaration-level limitations;
+  added bounded read-only source-tree inspection/hash/dependency graph, strict UTF-8 editor file
+  APIs with atomic no-clobber saves, traversal/symlink/read-only/internal-store refusal,
+  external-modification detection and bounded literal search.
+- **Original benign templates and native editor/workspace:** added six repository-owned
+  self-contained EDK II-structured templates (`minimal_console`, `versioned_hello`,
+  `system_info_observer`, `diagnostic_markers`, `serial_observation`, `library_application`)
+  emitting deterministic `FSDEV:` markers, atomic no-overwrite creation (default
+  `buildAuthorized=false`) and bounded preview; added `SourceCodeHighlighter` and native
+  `qml/pages/DevelopmentPage.qml` with Projects/Source/Packages/Modules/Build/Diagnostics/
+  Artifacts/Validation/History tabs, file navigation/filter, source search, syntax highlighting,
+  modified-buffer indicator, save/reload, find/replace/goto, undo/redo, new text file, diagnostic
+  location navigation, artifact open-in-analyzer, validation controls and history/comparison.
+- **Registered toolchains and controlled builds:** added explicit local/PATH discovery and
+  optional local EDK II tree inspection, explicit registration with executable SHA-256/version and
+  EDK II state, revalidation/tamper detection and explicit trust boundaries; added strict
+  validated build profiles rejecting unknown fields/arbitrary commands/injected compile defines;
+  added explicit owner authorization workflow requiring a recorded reason (and removal); added
+  staged bounded freestanding PE/COFF local builds via allowlisted toolchain arguments and
+  `runChildProcess` without a shell, cancellation/process-group cleanup, timeout/preflight
+  diagnostics, compiler/linker diagnostic locations/categories, deterministic repeated builds,
+  artifact hashing/static PE inspection, exact source-to-artifact manifest/map links, history and
+  deterministic build comparison. Full upstream EDK II BaseTools project builds and
+  `registered_edk2_tree` template builds are not claimed/enabled.
+- **Isolated virtual validation and integration:** added strict structured validation profiles and
+  preferences, trusted system OVMF/QEMU preflight, exact-hash internal bridge artifact/manifest in
+  a bounded `.fsv` workspace, real isolated QEMU software-emulation validation with expected
+  marker/serial-text/completion assertions, application-start/image metadata,
+  `sourceChangedSinceBuild`, tamper refusal, validation history and comparison; extended existing
+  laboratory serial marker handling to accept `FSDEV:` alongside `FSLAB:`. Added metadata-only
+  corpus indexing of development project/revision/build/artifact/source-to-artifact/validation/
+  comparison records, JSON/Markdown workspace report, static artifact inspection report and
+  deliberate case evidence mapping with primary artifact hashes and no automatic
+  hypotheses/findings.
+- **CLI, AI, QML, localization, tests:** added `firmwareScope dev` CLI command family with JSON
+  output/bounded exit codes and `tools/run_development_acceptance.py` end-to-end real build/QEMU
+  acceptance (skip 77 when optional tools absent); added pure bounded `DevelopmentAssistantContext`
+  builder, nine-case deterministic `developmentAiEvaluationDataset()` included in combined
+  dataset and `development` assistant scope/controller/QML integration with untrusted source
+  boundaries, abstention and non-authority checks; extended QML screenshot harness with
+  Development Studio views; extended libFuzzer with development descriptor/profile/manifest
+  targets; extended Romanian catalog to **8,623 complete messages, 0 unfinished** (740 new
+  context/message entries, placeholders/newlines preserved, native review pending). Added unit
+  tests for descriptors/templates/store migration/editor/toolchain controlled build/validation/
+  corpus/case and GUI workflow test covering editor modified buffer/save/external-modification
+  reload, unauthorized refusal, authorization, real build/artifact inspection, deterministic
+  comparison, real isolated validation, compiler diagnostics, corpus/case evidence, report export
+  and development AI context. Local qualification evidence is recorded in
+  `docs/qualification-1.3.0-dev.md` and `docs/checkpoint.md`.
+
 ## [1.2.0-dev] — 2026-12-20
 
 Development milestone on `development/1.2.0` based on verified 1.1.0-dev; immutable

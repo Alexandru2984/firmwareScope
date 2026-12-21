@@ -1,6 +1,7 @@
 #include "cli/Cli.h"
 #include "cli/ResearchCli.h"
 #include "cli/LabCli.h"
+#include "cli/DevelopmentCli.h"
 #include "cli/ForensicsCli.h"
 #include "forensics/InteropExchange.h"
 #include "forensics/EvidenceIntegrity.h"
@@ -2872,13 +2873,15 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "binary-features", "binary-similar", "binary-search", "binary-exact", "binary-deps", "advisory-match", "sbom-compare", "binary-eval", "supply-chain-eval", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
+    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "binary-features", "binary-similar", "binary-search", "binary-exact", "binary-deps", "advisory-match", "sbom-compare", "binary-eval", "supply-chain-eval", "dev", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
     if (!known.contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
     }
     if (command == "lab")
         return runLabCli(command, args);
+    if (command == "dev")
+        return runDevelopmentCli(args);
     if (command == "interop" || command == "observation" || command == "platform" || command == "impact" ||
         command == "case" || command == "campaign" || command == "evidence" || command == "workspace" || command == "search")
         return runForensicsCli(command, args);

@@ -1,6 +1,59 @@
 # Known Limitations and Non-Goals
 
-## 1.2.0-dev limitations (current development line)
+## 1.3.0-dev limitations (current development line)
+
+- **Milestone status:** `1.3.0-dev` on `development/1.3.0`, built from verified `1.2.0-dev`
+  (`development/1.2.0` at `cf546be`) while preserving immutable `main`/`1.0.0-rc.3` (`11e605b`)
+  and `development/1.2.0`. No final 1.3.0/1.2.0/1.0.0 promotion, license selection, production
+  signing or publication occurred. All prior external HardwareScope, license, signing, native
+  Romanian review and physical accessibility gates remain open.
+- **Controlled build scope:** repository-owned original templates use a minimal documented UEFI
+  header and the repository-owned freestanding PE/COFF build backend with allowlisted local
+  `x86_64-w64-mingw32-gcc`/`ld` arguments on X64. Full upstream EDK II BaseTools project builds
+  are not claimed; the `registered_edk2_tree` project-build backend is recognized and validated
+  only for capability discovery and is not enabled for original template builds in this milestone
+  because no local EDK II source tree/`nasm`/`iasl`/BaseTools integration was verified. The
+  editor has bounded 2 MiB read/write and bounded workspace search/inspection limits; it is not an
+  IDE/LSP and never executes source, scripts or descriptor macros.
+- **Descriptor semantics:** INF/DEC/DSC/FDF inspection reports parsed declarations only
+  (sections, architecture qualifiers, source flags, references, duplicates, explicit
+  unsupported/conditional/macro diagnostics). It does not evaluate macros, conditionals,
+  expressions, build options, PCD databases, library resolution or final build/image semantics;
+  declared missing references are not proven absent from external packages.
+- **Provenance/artifacts:** source-to-artifact links are exact recorded build-manifest
+  relationships (declared module, staged source hashes, profile hash, toolchain identity, linker
+  map and produced artifact hash), not statement-to-instruction mapping, source reconstruction,
+  vulnerability absence, security equivalence or proof of runtime behavior. Static artifact
+  inspection reports recorded metadata and bounded PE/COFF metadata only; original artifact bytes
+  are not modified. Changed/missing registered artifacts are detected and refused for validation
+  and marked unverified rather than silently accepted.
+- **Virtual validation:** isolated QEMU/OVMF validation executes the exact registered artifact
+  (hash-verified internal bridge copy) in trusted-system-OVMF QEMU software emulation with bounded
+  serial marker/text/completion assertions. No guest network, host sharing, USB/physical
+  passthrough, host EFI variable access or raw devices are used. Observed virtual console output,
+  timing and assertion outcomes are bounded virtual test evidence, not physical hardware behavior,
+  other firmware environments, complete behavioral equivalence or deployment authorization.
+  Validation bridge/internal files under `.fsv/` and workspace store files under `.firmwareScope/`
+  are internal and refused by the source editor.
+- **Corpus/case/AI:** corpus indexing and case evidence attach metadata/hash/report references
+  only (never source trees, artifact bytes or raw serial logs); case evidence requires deliberate
+  user action and never creates hypotheses/findings automatically. The optional loopback-only
+  local assistant `development` scope receives bounded metadata and untrusted-marked source text
+  and cannot execute commands, deploy firmware, change protections or edit source without
+  explicit user review. The nine-case development evaluation dataset is a deterministic
+  rubric/context regression check, not a live model quality guarantee.
+- **Unavailable external tools/gates:** real Ghidra `[real]` acceptance remains blocked locally by
+  Ghidra requiring Java 25 versus host Java 17; ASUS revision 303 is unavailable; differential
+  tools (`dtc`, `ifdtool`, `cbfstool`, `dumpimage`, `mkimage`) remain unavailable locally; native
+  Romanian review is pending; physical desktop/accessibility/HiDPI acceptance, license, production
+  signing and public distribution remain open owner/external gates.
+- **Verification evidence scope:** Debug/Release CTest, sanitizers/TSan, GUI/Qt 6.4 lifecycle,
+  offscreen screenshot campaign, libFuzzer, bounded single-host endurance, real local build and
+  QEMU/OVMF validation, reproducible archive and CI results are recorded in
+  `docs/qualification-1.3.0-dev.md` and `docs/checkpoint.md`. Offscreen/single-host/virtual
+  measurements are not physical/multi-host/production guarantees.
+
+## 1.2.0-dev limitations (previous development line)
 
 - **Milestone status:** `1.2.0-dev` on `development/1.2.0`, built from verified `1.1.0-dev` and
   preserving immutable `1.0.0-rc.3` on `main` (`11e605b`). No final 1.2.0/1.1.0/1.0.0 promotion,

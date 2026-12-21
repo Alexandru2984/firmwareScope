@@ -2,6 +2,7 @@
 #include "core/Version.h"
 #ifdef FIRMWARESCOPE_GUI_ENABLED
 #include "app/AppController.h"
+#include "app/SourceEditor.h"
 #include "app/HexView.h"
 #include "app/Models.h"
 #include "app/VisualItems.h"
@@ -52,6 +53,7 @@ int main(int argc, char **argv)
         QStringLiteral("source-match"),
         QStringLiteral("graph"),
         QStringLiteral("dossier"),
+        QStringLiteral("dev"),
         QStringLiteral("lab"),
         QStringLiteral("interop"),
         QStringLiteral("observation"),
@@ -104,6 +106,7 @@ int main(int argc, char **argv)
     qmlRegisterType<fs::EntropyChart>("FirmwareScope", 1, 0, "EntropyChart");
     qmlRegisterType<fs::DependencyGraphView>("FirmwareScope", 1, 0, "DependencyGraphView");
     qmlRegisterType<fs::RelationshipGraphView>("FirmwareScope", 1, 0, "RelationshipGraphView");
+    qmlRegisterType<fs::SourceCodeHighlighter>("FirmwareScope", 1, 0, "SourceCodeHighlighter");
 
     fs::AppController controller;
     QQmlApplicationEngine engine;
