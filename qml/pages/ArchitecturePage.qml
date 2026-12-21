@@ -24,7 +24,10 @@ Item {
         return app.theme.muted
     }
 
-    Component.onCompleted: app.devRefreshArchitecture("")
+    Component.onCompleted: {
+        if ((app.devArchitectures || []).length === 0 && (((app.devInfo || {}).state || "") !== "running"))
+            app.devRefreshArchitecture("")
+    }
 
     PageHeader {
         id: header

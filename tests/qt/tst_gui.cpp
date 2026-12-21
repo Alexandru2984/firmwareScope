@@ -2515,8 +2515,10 @@ private slots:
             return pred();
         };
         app_->setCurrentPage(QStringLiteral("architecture"));
-        app_->devRefreshArchitecture(QString());
-        QVERIFY(waitUntil([&]() { return app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
+        QVERIFY(waitUntil([&]() {
+            return app_->devArchitectures().size() == 4 && app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running");
+        },
+                          30000));
         QCOMPARE(app_->devArchitectures().size(), 4);
         QCOMPARE(app_->devVirtualPlatforms().size(), 4);
         QVERIFY(app_->devEdk2Readiness().contains(QStringLiteral("state")));
@@ -2536,11 +2538,15 @@ private slots:
         const QString ws = temp_->filePath(QStringLiteral("gui-arch-workspace"));
         app_->devCreateProject(ws, QStringLiteral("minimal_console"), QStringLiteral("gui-arch"),
                                QStringLiteral("GUI Architecture Project"), QStringLiteral("X64"));
-        QVERIFY(waitUntil([&]() {
+        const bool archWorkspaceOpen = waitUntil([&]() {
             return app_->devWorkspace() == QDir(ws).absolutePath() &&
                    app_->devInfo().value(QStringLiteral("state")).toString() == QStringLiteral("done");
         },
-                          30000));
+                                                 30000);
+        QVERIFY2(archWorkspaceOpen, qPrintable(QStringLiteral("ws=%1 exists=%2 devDir=%3 info=%4")
+                                                   .arg(ws, QFileInfo::exists(ws) ? QStringLiteral("yes") : QStringLiteral("no"),
+                                                        app_->devWorkspace(),
+                                                        QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(app_->devInfo())).toJson(QJsonDocument::Compact)).left(500))));
         app_->devRefreshArchitecture(QString());
         QVERIFY(waitUntil([&]() { return app_->devInfo().value(QStringLiteral("state")).toString() != QStringLiteral("running"); }, 30000));
         app_->devRegisterToolchain(QStringLiteral("gui-arch-local"), QStringLiteral("GUI local toolchain"), QString(), QString());

@@ -54,7 +54,8 @@ Item {
     }
 
     Component.onCompleted: {
-        app.devRefreshArchitecture("")
+        if ((app.devArchitectures || []).length === 0 && (((app.devInfo || {}).state || "") !== "running"))
+            app.devRefreshArchitecture("")
         page.buildItemsJson = page.buildItemsFromProfiles()
         page.validationItemsJson = page.validationItemsFromSelection()
     }

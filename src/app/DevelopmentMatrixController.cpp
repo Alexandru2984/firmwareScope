@@ -54,6 +54,7 @@ void AppController::devRefreshArchitecture(const QString &edk2SourcePath)
     };
     auto result = std::make_shared<Result>();
     devInfo_.insert(QStringLiteral("state"), QStringLiteral("running"));
+    devInfo_.insert(QStringLiteral("task"), QStringLiteral("architecture"));
     devInfo_.insert(QStringLiteral("message"), trAppM("Inspecting local architecture capabilities, trusted toolchains, emulators and reference firmware (read-only)…"));
     devInfo_.insert(QStringLiteral("error"), QString());
     emit devChanged();
