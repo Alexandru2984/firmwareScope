@@ -197,6 +197,8 @@ QString analysisSummaryHtml(const FirmwareAnalysisResult &a, const IntelligenceR
                      .arg(b.entryPoint, 0, 16)
                      .arg(htmlText(b.buildId.left(64)), htmlText(b.compilerComment.left(120)))
                      .arg(htmlText(b.neededLibraries.join(QStringLiteral(", ")).left(240)));
+            if (b.fileEntropyComputed)
+                h += QStringLiteral("<div>Sampled entropy: %1 bits/byte (%2 sampled bytes; statistical observation only)</div>").arg(b.fileEntropy, 0, 'f', 4).arg(b.fileEntropySampledBytes);
             for (const FirmwareHardeningIndicator &hd : b.hardening) {
                 h += QStringLiteral("<div><span class=\"mono\">%1</span>: %2 (%3) — %4</div>")
                          .arg(htmlText(hd.id), htmlText(hd.status), htmlText(hd.confidence), htmlText(hd.detail.left(180)));

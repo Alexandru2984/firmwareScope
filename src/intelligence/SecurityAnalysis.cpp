@@ -174,7 +174,7 @@ QVector<FirmwareRuleInfo> builtInRules()
         r.remediation = remediation;
         r.limitations = limitations;
         r.source = QStringLiteral("builtin");
-        r.version = QStringLiteral("1.6.0-builtin-2");
+        r.version = QStringLiteral("1.6.0-builtin-3");
         return r;
     };
     QVector<FirmwareRuleInfo> out;
@@ -253,6 +253,21 @@ QVector<FirmwareRuleInfo> builtInRules()
                   trIntel("A parsed executable UEFI FFS module has no observed PE/TE certificate-table metadata in the static binary record."),
                   trIntel("Verify the platform's UEFI Secure Boot/signature authentication policy and module signing metadata with dedicated trusted verification tools; do not treat this observation as proof of being unsigned or malicious."),
                   {trIntel("Absence of observed certificate-table metadata does not prove the module is unsigned, untrusted or malicious; signatures may live in other structures or be enforced by platform policy, and trust chains are not verified.")}));
+    out.append(mk(QStringLiteral("FSI-BOOT-001"), trIntel("Android boot image command line declares permissive SELinux mode"),
+                  QStringLiteral("boot_configuration"), QStringLiteral("medium"), QStringLiteral("confirmed"),
+                  trIntel("A parsed Android boot image header command line contains the explicit directive androidboot.selinux=permissive."),
+                  trIntel("Review whether permissive SELinux is intentional for the product; use enforcing mode in production firmware where required and verify bootloader policy."),
+                  {trIntel("This is a parsed static header directive only; bootloader overrides, kernel command-line handling, runtime SELinux state and device security impact are not verified. The Android boot image itself is not executed.")}));
+    out.append(mk(QStringLiteral("FSI-BOOT-002"), trIntel("Android boot image command line indicates disabled verification"),
+                  QStringLiteral("boot_configuration"), QStringLiteral("medium"), QStringLiteral("confirmed"),
+                  trIntel("A parsed Android boot image header command line contains an explicit directive disabling dm-verity/vbmeta verification metadata (for example androidboot.veritymode=disabled or androidboot.vbmeta.disabled=1)."),
+                  trIntel("Verify Android Verified Boot/dm-verity configuration and bootloader enforcement; do not rely on cmdline bytes alone to determine runtime verification state."),
+                  {trIntel("A declared boot header command-line directive does not prove whether dm-verity or Android Verified Boot is active, enforced or bypassed at runtime; bootloader policy and other partitions/certificates are not verified.")}));
+    out.append(mk(QStringLiteral("FSI-BOOT-003"), trIntel("Android boot image command line enables debug/root authorization indicators"),
+                  QStringLiteral("boot_configuration"), QStringLiteral("medium"), QStringLiteral("confirmed"),
+                  trIntel("A parsed Android boot image header command line contains ro.debuggable=1, ro.secure=0 or ro.adb.secure=0."),
+                  trIntel("Confirm that debug/root/ADB authorization properties are appropriate for the firmware build and disable them in production images."),
+                  {trIntel("These are declared boot header command-line properties only; property override order, runtime property values, ADB availability and access control are not verified.")}));
     // Semantic differential review prompts (evaluated by FirmwareSemanticDiff during comparisons,
     // never fabricated from a single-image scan).
     out.append(mk(QStringLiteral("FSI-SEM-001"), trIntel("Declared boot-stage UEFI module changed"), QStringLiteral("boot_chain_changes"),
@@ -359,6 +374,20 @@ FirmwareFinding makeFinding(const QString &ruleId, const QString &title, const Q
     f.tags = tags;
     f.evidence = evidence;
     return f;
+}
+
+QStringList androidBootCmdlineTokens(const QString &cmdline)
+{
+    QStringList out;
+    const QStringList raw = cmdline.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+    for (const QString &part : raw) {
+        if (out.size() >= 256)
+            break;
+        const QString token = part.trimmed().left(160);
+        if (!token.isEmpty())
+            out.append(token);
+    }
+    return out;
 }
 
 bool isTextLike(const QByteArray &bytes)
@@ -657,7 +686,7 @@ SecurityAuditResult runFirmwareSecurityAudit(const SecurityAuditInput &input, co
                                                                    ids.sort();
                                                                    return ids;
                                                                }())}});
-    result.rulesetVersion = QStringLiteral("builtin-1.6.0-v2") + (customPack.ok ? QStringLiteral("+custom:") + customPack.id.left(32) + QLatin1Char('@') + customPack.version.left(24) : QString());
+    result.rulesetVersion = QStringLiteral("builtin-1.6.0-v3") + (customPack.ok ? QStringLiteral("+custom:") + customPack.id.left(32) + QLatin1Char('@') + customPack.version.left(24) : QString());
     for (const FirmwareRuleInfo &r : result.rules)
         result.enabledRuleIds.append(r.ruleId);
 
@@ -1287,6 +1316,80 @@ SecurityAuditResult runFirmwareSecurityAudit(const SecurityAuditInput &input, co
                                                     {trIntel("Derived from static header/section/import metadata; runtime enforcement and exploitability are not established.")},
                                                     {ev}, {QStringLiteral("hardening"), QStringLiteral("executable")});
                     sink.add(std::move(f), capPerRule);
+                }
+            }
+        }
+    }
+
+    // Android boot image header command-line directives (parsed static metadata; not runtime verification).
+    if (input.embedded) {
+        for (const EmbeddedNode &node : input.embedded->nodes) {
+            token.throwIfCancelled();
+            if (node.formatId != QStringLiteral("container.android-boot"))
+                continue;
+            const QString cmdline = node.attributes.value(QStringLiteral("cmdline")).toString();
+            if (cmdline.trimmed().isEmpty())
+                continue;
+            const QStringList tokens = androidBootCmdlineTokens(cmdline);
+            const QString path = node.path.isEmpty() ? QStringLiteral("/android-boot") : node.path;
+            const int headerVersion = node.attributes.value(QStringLiteral("headerVersion")).toInt();
+            auto emitBootFinding = [&](const QString &ruleId, const QString &title, const QString &tokenText,
+                                       const QString &explanation, const QString &remediation, const QString &limitation,
+                                       const QStringList &tags) {
+                const QString subject = QStringLiteral("%1|android_boot|%2").arg(path, tokenText);
+                FirmwareEvidenceRef ev;
+                ev.kind = QStringLiteral("android_boot_cmdline");
+                ev.label = trIntel("Android boot header command line");
+                ev.path = path;
+                ev.nodeIndex = node.index;
+                ev.offset = node.originalOffset == kInvalidOffset ? 0 : node.originalOffset;
+                ev.length = static_cast<uint64_t>(cmdline.toUtf8().size());
+                ev.sha256 = node.sha256;
+                ev.provenance = node.provenance;
+                ev.detail = trIntel("headerVersion=%1; exact parsed token: %2; cmdline is bounded declared header metadata").arg(headerVersion).arg(tokenText.left(120));
+                ev.confidence = QStringLiteral("confirmed");
+                FirmwareFinding f = makeFinding(ruleId, title, QStringLiteral("boot_configuration"), QStringLiteral("medium"), QStringLiteral("confirmed"),
+                                                path, subject, explanation, remediation, {limitation}, {ev}, tags);
+                sink.add(std::move(f), capPerRule);
+            };
+            if (ruleEnabled(QStringLiteral("FSI-BOOT-001"), options)) {
+                for (const QString &tok : tokens) {
+                    const QString lower = tok.toLower();
+                    if (lower == QStringLiteral("androidboot.selinux=permissive")) {
+                        emitBootFinding(QStringLiteral("FSI-BOOT-001"), trIntel("Android boot image command line declares permissive SELinux mode"),
+                                        tok, trIntel("Android boot image '%1' header command line declares '%2' (header v%3).").arg(path.left(200), tok.left(120)).arg(headerVersion),
+                                        trIntel("Review whether permissive SELinux is intentional for the product; use enforcing mode in production firmware where required and verify bootloader policy."),
+                                        trIntel("Parsed static header directive only; bootloader overrides, kernel command-line handling, runtime SELinux state and device security impact are not verified."),
+                                        {QStringLiteral("android"), QStringLiteral("boot_configuration"), QStringLiteral("selinux")});
+                        break;
+                    }
+                }
+            }
+            if (ruleEnabled(QStringLiteral("FSI-BOOT-002"), options)) {
+                for (const QString &tok : tokens) {
+                    const QString lower = tok.toLower();
+                    if (lower == QStringLiteral("androidboot.veritymode=disabled") || lower == QStringLiteral("androidboot.vbmeta.disabled=1")) {
+                        emitBootFinding(QStringLiteral("FSI-BOOT-002"), trIntel("Android boot image command line indicates disabled verification"),
+                                        tok, trIntel("Android boot image '%1' header command line declares '%2' (header v%3).").arg(path.left(200), tok.left(120)).arg(headerVersion),
+                                        trIntel("Verify Android Verified Boot/dm-verity configuration and bootloader enforcement; do not rely on cmdline bytes alone to determine runtime verification state."),
+                                        trIntel("Declared boot header command-line directive only; whether dm-verity/AVB is active, enforced or bypassed at runtime and other partitions/certificates are not verified."),
+                                        {QStringLiteral("android"), QStringLiteral("boot_configuration"), QStringLiteral("verified_boot")});
+                        break;
+                    }
+                }
+            }
+            if (ruleEnabled(QStringLiteral("FSI-BOOT-003"), options)) {
+                for (const QString &tok : tokens) {
+                    const QString lower = tok.toLower();
+                    if (lower == QStringLiteral("ro.debuggable=1") || lower == QStringLiteral("ro.secure=0") ||
+                        lower == QStringLiteral("ro.adb.secure=0")) {
+                        emitBootFinding(QStringLiteral("FSI-BOOT-003"), trIntel("Android boot image command line enables debug/root authorization indicators"),
+                                        tok, trIntel("Android boot image '%1' header command line declares '%2' (header v%3).").arg(path.left(200), tok.left(120)).arg(headerVersion),
+                                        trIntel("Confirm that debug/root/ADB authorization properties are appropriate for the firmware build and disable them in production images."),
+                                        trIntel("Declared boot header command-line property only; property override order, runtime property values, ADB availability and access control are not verified."),
+                                        {QStringLiteral("android"), QStringLiteral("boot_configuration"), QStringLiteral("debug")});
+                        break;
+                    }
                 }
             }
         }

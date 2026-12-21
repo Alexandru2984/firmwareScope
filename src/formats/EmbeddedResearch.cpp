@@ -531,6 +531,8 @@ EmbeddedResearchResult analyzeEmbeddedResearch(std::shared_ptr<const ByteSource>
     QVector<ModelRef> cbfsRefs;
     QVector<ModelRef> partitionRefs;
     QVector<ModelRef> uImageRefs;
+    QVector<ModelRef> androidBootRefs;
+    QVector<ModelRef> androidSparseRefs;
     QVector<ModelRef> execRefs;
     QVector<ModelRef> dtRefs;
 
@@ -645,6 +647,59 @@ EmbeddedResearchResult analyzeEmbeddedResearch(std::shared_ptr<const ByteSource>
                     uImageRefs.append({modelIndex, artifactIndex});
                 } else {
                     noteModelError(trEr("U-Boot uImage"), info.error);
+                }
+            }
+        } else if (fmt == QStringLiteral("container.android-boot")) {
+            PayloadView pv = payloadForNode(node, source, semanticBound, token);
+            if (!pv.available) {
+                noteModelError(trEr("Android boot image"), pv.error);
+            } else {
+                AndroidBootInfo info = parseAndroidBootImage(*pv.source, pv.offset, pv.availableBytes, token, true);
+                if (info.ok) {
+                    for (const AndroidBootComponent &c : info.components) {
+                        if (!c.present || c.size == 0)
+                            continue;
+                        const uint64_t rangeStart = pv.usedOriginal ? c.offset : (c.offset >= pv.offset ? c.offset - pv.offset : 0);
+                        addAddressRange(pv.usedOriginal ? QStringLiteral("physical-flash") : QStringLiteral("android-boot-view"),
+                                        QStringLiteral("android-boot-component"), rangeStart, c.size,
+                                        trEr("Android boot %1 (%2)").arg(c.key, c.label), artifact.id,
+                                        trEr("Android boot image header v%1 component layout").arg(info.headerVersion),
+                                        ResearchEvidence::Observed, c.inBounds, !c.inBounds || info.truncated,
+                                        QVariantMap{{QStringLiteral("componentKey"), c.key},
+                                                    {QStringLiteral("relativeOffset"), hexOffset(c.relativeOffset)},
+                                                    {QStringLiteral("sha256"), c.sha256}});
+                    }
+                    const int modelIndex = out.androidBootImages.size();
+                    out.androidBootImages.append(info);
+                    androidBootRefs.append({modelIndex, artifactIndex});
+                } else {
+                    noteModelError(trEr("Android boot image"), info.error);
+                }
+            }
+        } else if (fmt == QStringLiteral("container.android-sparse")) {
+            PayloadView pv = payloadForNode(node, source, semanticBound, token);
+            if (!pv.available) {
+                noteModelError(trEr("Android sparse image"), pv.error);
+            } else {
+                AndroidSparseInfo info = parseAndroidSparseImage(*pv.source, pv.offset, pv.availableBytes, token, 4096);
+                if (info.ok) {
+                    for (const AndroidSparseChunk &c : info.chunks) {
+                        if (c.outputSize == 0)
+                            continue;
+                        addAddressRange(QStringLiteral("expanded-sparse-image"), QStringLiteral("android-sparse-chunk"),
+                                        c.outputOffset, c.outputSize,
+                                        trEr("Sparse %1 chunk %2 (%3 output blocks)").arg(c.typeName).arg(c.index).arg(c.blockCount),
+                                        artifact.id, trEr("Android sparse chunk table entry %1 at %2").arg(c.index).arg(hexOffset(c.headerOffset)),
+                                        ResearchEvidence::Declared, true, info.truncated,
+                                        QVariantMap{{QStringLiteral("chunkType"), c.typeName},
+                                                    {QStringLiteral("headerOffset"), hexOffset(c.headerOffset)},
+                                                    {QStringLiteral("totalSize"), static_cast<double>(c.totalSize)}});
+                    }
+                    const int modelIndex = out.androidSparseImages.size();
+                    out.androidSparseImages.append(info);
+                    androidSparseRefs.append({modelIndex, artifactIndex});
+                } else {
+                    noteModelError(trEr("Android sparse image"), info.error);
                 }
             }
         } else if (fmt == QStringLiteral("firmware.fdt") || fmt == QStringLiteral("container.fit") ||
@@ -1137,6 +1192,69 @@ EmbeddedResearchResult analyzeEmbeddedResearch(std::shared_ptr<const ByteSource>
         }
     }
 
+    // Android boot image components.
+    for (const ModelRef &ref : androidBootRefs) {
+        if (ref.modelIndex < 0 || ref.modelIndex >= out.androidBootImages.size())
+            continue;
+        const AndroidBootInfo &boot = out.androidBootImages[static_cast<size_t>(ref.modelIndex)];
+        const QString parentId = artifactBootIndex.contains(ref.artifactIndex)
+                                     ? out.bootComponents[static_cast<size_t>(artifactBootIndex.value(ref.artifactIndex))].id
+                                     : rootBootId;
+        if (artifactBootIndex.contains(ref.artifactIndex)) {
+            BootComponent &pc = out.bootComponents[static_cast<size_t>(artifactBootIndex.value(ref.artifactIndex))];
+            pc.os = boot.osVersion;
+            pc.limitations << trEr("Android boot header v%1; cmdline and OS version are declared header metadata, not runtime facts. Stored id bytes are not verified signatures.")
+                                  .arg(boot.headerVersion);
+            if (boot.truncated)
+                pc.limitations << trEr("Declared boot components extend beyond available bytes; truncated parts are metadata-only.");
+        }
+        for (const AndroidBootComponent &c : boot.components) {
+            if (!c.present || c.size == 0)
+                continue;
+            const QString cid = QStringLiteral("androidboot:%1:%2").arg(ref.artifactIndex).arg(c.key);
+            const int ci = addBootComponent(cid, c.label, c.key == QStringLiteral("kernel") ? QStringLiteral("kernel") : c.key == QStringLiteral("ramdisk") ? QStringLiteral("ramdisk")
+                                                                                                                                                            : QStringLiteral("android-boot-component"),
+                                            QStringLiteral("container.android-boot-") + c.key, QStringLiteral("/") + c.key,
+                                            ref.artifactIndex, c.inBounds ? ResearchEvidence::Observed : ResearchEvidence::Declared);
+            if (ci < 0)
+                break;
+            BootComponent &bc = out.bootComponents[static_cast<size_t>(ci)];
+            bc.os = boot.osVersion;
+            if (c.key == QStringLiteral("kernel")) {
+                bc.loadAddress = hexValue(boot.kernelAddr);
+            } else if (c.key == QStringLiteral("ramdisk")) {
+                bc.loadAddress = hexValue(boot.ramdiskAddr);
+            } else if (c.key == QStringLiteral("second")) {
+                bc.loadAddress = hexValue(boot.secondAddr);
+            } else if (c.key == QStringLiteral("dtb")) {
+                bc.loadAddress = hexValue(boot.dtbAddr);
+            }
+            bc.limitations << trEr("Android boot %1 component (%2 bytes at relative offset %3); declared layout only.").arg(c.key).arg(c.size).arg(hexOffset(c.relativeOffset));
+            addBootRelationship(parentId, cid, QString(), QStringLiteral("contains"), c.inBounds ? ResearchEvidence::Observed : ResearchEvidence::Declared,
+                                c.inBounds, QStringLiteral("android-boot-layout"),
+                                c.inBounds ? trEr("Component range lies within available image bytes according to Android boot header layout.")
+                                           : trEr("Component range is declared but lies outside available image bytes."));
+        }
+    }
+
+    // Android sparse images.
+    for (const ModelRef &ref : androidSparseRefs) {
+        if (ref.modelIndex < 0 || ref.modelIndex >= out.androidSparseImages.size())
+            continue;
+        const AndroidSparseInfo &sparse = out.androidSparseImages[static_cast<size_t>(ref.modelIndex)];
+        if (artifactBootIndex.contains(ref.artifactIndex)) {
+            BootComponent &pc = out.bootComponents[static_cast<size_t>(artifactBootIndex.value(ref.artifactIndex))];
+            pc.compression = QStringLiteral("sparse");
+            pc.limitations << trEr("Android sparse image declares %1 output blocks / %2 expanded bytes across %3 chunks; expansion is bounded and derived bytes are never original physical bytes.")
+                                  .arg(sparse.totalBlocks)
+                                  .arg(sparse.expandedSize)
+                                  .arg(sparse.chunks.size());
+            addBootRelationship(rootBootId, pc.id, QString(), QStringLiteral("declares"),
+                                ResearchEvidence::Declared, sparse.layoutValid, QStringLiteral("sparse-header"),
+                                trEr("Sparse layout is declared by the chunk table; expanded content is only produced within bounded limits."));
+        }
+    }
+
     // Device tree components/relationships.
     for (int di = 0; di < dtRefs.size(); ++di) {
         const ModelRef &ref = dtRefs[di];
@@ -1269,6 +1387,14 @@ QJsonObject embeddedResearchToJson(const EmbeddedResearchResult &result, bool in
     for (const UImageInfo &info : result.uImages)
         uimages.append(uImageInfoToJson(info));
     o.insert(QStringLiteral("uImages"), uimages);
+    QJsonArray androidBoots;
+    for (const AndroidBootInfo &info : result.androidBootImages)
+        androidBoots.append(androidBootInfoToJson(info));
+    o.insert(QStringLiteral("androidBootImages"), androidBoots);
+    QJsonArray androidSparse;
+    for (const AndroidSparseInfo &info : result.androidSparseImages)
+        androidSparse.append(androidSparseInfoToJson(info));
+    o.insert(QStringLiteral("androidSparseImages"), androidSparse);
     QJsonArray fits;
     for (const FitInfo &info : result.fitImages)
         fits.append(fitInfoToJson(info));
@@ -1421,6 +1547,12 @@ EmbeddedResearchComparison compareEmbeddedResearch(const EmbeddedResearchResult 
     if (left.intelDescriptors.size() != right.intelDescriptors.size())
         append(QStringLiteral("intel-ifd"), QStringLiteral("descriptorCount"), QStringLiteral("changed"),
                QString::number(left.intelDescriptors.size()), QString::number(right.intelDescriptors.size()));
+    if (left.androidBootImages.size() != right.androidBootImages.size())
+        append(QStringLiteral("android-boot"), QStringLiteral("imageCount"), QStringLiteral("changed"),
+               QString::number(left.androidBootImages.size()), QString::number(right.androidBootImages.size()));
+    if (left.androidSparseImages.size() != right.androidSparseImages.size())
+        append(QStringLiteral("android-sparse"), QStringLiteral("imageCount"), QStringLiteral("changed"),
+               QString::number(left.androidSparseImages.size()), QString::number(right.androidSparseImages.size()));
     if (left.cbfsImages.size() != right.cbfsImages.size())
         append(QStringLiteral("cbfs"), QStringLiteral("imageCount"), QStringLiteral("changed"),
                QString::number(left.cbfsImages.size()), QString::number(right.cbfsImages.size()));

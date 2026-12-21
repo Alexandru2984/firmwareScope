@@ -396,3 +396,26 @@ cmake --preset fuzzing && cmake --build --preset fuzzing --target fuzz_firmware
 Packaging uses the existing CMake install/package scripts; the version/display metadata is
 `1.5.0-dev`, and the packaged README/CHANGELOG/limitations are installed under the doc directory.
 No release tag or publication was created for 1.5.0-dev.
+
+
+## 1.6.0-dev continuation: Android formats, boot command-line rules, binary entropy and dedupe
+
+- **Format intelligence:** Android boot images (v0-v4) and Android sparse images are validated and
+  parsed through the shared embedded-format subsystem, with structured models, recursive component
+  analysis (ramdisk decompression/CPIO, verified DTBO/DTB/kernel metadata) and bounded sparse
+  expansion with CRC-32 verification. See [embedded-formats.md](embedded-formats.md).
+- **Security rules:** `FSI-BOOT-001` (declared permissive SELinux), `FSI-BOOT-002` (declared
+  disabled verification directive) and `FSI-BOOT-003` (declared debug/root authorization property)
+  are emitted with `confirmed` confidence for the literal parsed cmdline token, `boot_configuration`
+  category, node/offset evidence, remediation and explicit runtime non-claim limitations. Built-in
+  ruleset/cache identity is `builtin-1.6.0-v3` / `1.6.0-builtin-3`.
+- **Binary intelligence:** ELF/PE section records and binary records include bounded evenly-sampled
+  Shannon entropy observations (`entropy`, `entropySampledBytes`, `entropyComputed`;
+  `fileEntropy` variants) serialized only when computed. Entropy is a statistical indicator of the
+  sampled bytes, not proof of encryption, packing, maliciousness or vulnerability. UI binary cards
+  and HTML reports display the sample size alongside the value.
+- **Performance:** identical executable payloads are parsed once per content SHA-256 in both
+  embedded Linux executable analysis (`analyzeEmbeddedLinux`) and binary inspection
+  (`buildFirmwareBinaryIntelligence`), cloning results with per-path/node provenance preserved.
+  `BinaryInspectionResult::reusedByContentHash` reports reuse in unit tests. A reproducible
+  synthetic workload benchmark (`tools/run_intelligence_workload.py`) measures the real CLI.

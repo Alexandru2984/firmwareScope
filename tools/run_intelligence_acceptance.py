@@ -17,6 +17,8 @@ import subprocess
 import sys
 import traceback
 import struct
+import gzip
+import zlib
 import uuid
 
 from fs_scratch import ScratchManager, env_keep_temp
@@ -265,6 +267,63 @@ def make_uefi_image(version=b"OpenSSL 1.1.1w", add_module=False):
         payload2 = make_ui_section("Acceptance New Driver") + make_section(0x10, pe3)
         files.append(make_ffs_file("D3000000-3333-4444-5555-666666666666", 0x07, payload2))
     return make_firmware_volume(files)
+
+
+def make_android_boot_fixture():
+    kernel = b"KERNEL" + b"\0" * 2048 + b"Linux version 6.1.0-acceptance"
+    ramdisk_cpio = make_cpio([
+        ("./etc", 0o040755, b""),
+        ("./etc/android.conf", 0o100644, b"ro.secure=0\n"),
+        ("./init", 0o100755, b"#!/bin/sh\necho android fixture\n"),
+    ])
+    ramdisk = gzip.compress(ramdisk_cpio, mtime=0)
+    page = 4096
+    cmdline = b"console=ttyS0 androidboot.selinux=permissive androidboot.veritymode=disabled ro.debuggable=1"
+    os_raw = (14 << 25) | (0 << 18) | (0 << 11) | (26 << 4) | 12
+
+    def align(v):
+        return (v + page - 1) & ~(page - 1)
+
+    rel_kernel = page
+    rel_ramdisk = align(rel_kernel + len(kernel))
+    total = align(rel_ramdisk + len(ramdisk))
+    h = bytearray(page)
+    h[0:8] = b"ANDROID!"
+    struct.pack_into("<I", h, 8, len(kernel))
+    struct.pack_into("<I", h, 12, 0x80008000)
+    struct.pack_into("<I", h, 16, len(ramdisk))
+    struct.pack_into("<I", h, 20, 0x81000000)
+    struct.pack_into("<I", h, 32, 0x80000100)
+    struct.pack_into("<I", h, 36, page)
+    struct.pack_into("<I", h, 40, 0)
+    struct.pack_into("<I", h, 44, os_raw)
+    h[48:59] = b"fixtureboot"
+    h[64:64 + len(cmdline)] = cmdline
+    for i in range(32):
+        h[576 + i] = i + 1
+    img = bytearray(total)
+    img[0:page] = h
+    img[rel_kernel:rel_kernel + len(kernel)] = kernel
+    img[rel_ramdisk:rel_ramdisk + len(ramdisk)] = ramdisk
+    return bytes(img)
+
+
+def make_android_sparse_fixture():
+    block = 512
+    cpio = make_cpio([
+        ("./etc", 0o040755, b""),
+        ("./etc/sparse.conf", 0o100644, b"sparse=fixture\n"),
+    ])
+    blocks = (len(cpio) + block - 1) // block
+    padded = cpio + b"\0" * (blocks * block - len(cpio))
+    crc = zlib.crc32(padded) & 0xFFFFFFFF
+    out = bytearray()
+    out += struct.pack("<IHHHHIIII", 0xED26FF3A, 1, 0, 28, 12, block, blocks, 2, crc)
+    # Raw chunk: type u16, reserved u16, chunk_sz u32, total_sz u32
+    out += struct.pack("<HHII", 0xCAC1, 0, blocks, 12 + len(padded)) + padded
+    # CRC32 chunk over output written so far
+    out += struct.pack("<HHII", 0xCAC4, 0, 0, 16) + struct.pack("<I", crc)
+    return bytes(out)
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -596,6 +655,48 @@ def main():
                                           "forensicHtmlBytes": forensic_html.stat().st_size}
         evidence["steps"]["ghidraEnvironment"] = {"state": genv["state"], "compatible": genv["environment"]["compatible"],
                                                   "missingInstallState": gunavail["state"]}
+
+        # ---------------- 1.6.0 Android boot & sparse format intelligence ----------------
+        android_boot_path = scratch.path("android-boot.img")
+        write(android_boot_path, make_android_boot_fixture())
+        rc, ab, _, _ = run_cli(binary, ["intel", "analyze", str(android_boot_path), "--workspace", str(ws), "--json"])
+        assert ab["ok"] is True
+        ab_rules = {f["ruleId"] for f in ab["analysis"]["findings"]}
+        assert {"FSI-BOOT-001", "FSI-BOOT-002", "FSI-BOOT-003"}.issubset(ab_rules), ab_rules
+        assert any(a_.get("formatId") == "container.android-boot" for a_ in ab["analysis"]["artifacts"])
+        assert any(c_.get("path", "").endswith("android.conf") for c_ in ab["analysis"]["inventory"])
+        rc, abr, _, _ = run_cli(binary, ["embedded-research", str(android_boot_path), "--json"])
+        abr_result = abr["result"]
+        assert abr["ok"] is True and len(abr_result["androidBootImages"]) == 1
+        boot = abr_result["androidBootImages"][0]
+        assert boot["headerVersion"] == 0 and boot["pageSize"] == 4096
+        assert "androidboot.selinux=permissive" in boot["cmdline"]
+        assert len(boot["components"]) == 2 and all(len(c["sha256"]) == 64 for c in boot["components"])
+        assert any(e["formatKey"] == "container.android-boot" for e in abr_result["supportMatrix"]["formats"])
+        rc, afmt, _, _ = run_cli(binary, ["formats", str(android_boot_path), "--json"])
+        assert afmt["ok"] is True and afmt["primary"]["id"] == "container.android-boot"
+
+        android_sparse_path = scratch.path("android-sparse.img")
+        write(android_sparse_path, make_android_sparse_fixture())
+        rc, sp, _, _ = run_cli(binary, ["intel", "analyze", str(android_sparse_path), "--workspace", str(ws), "--json"])
+        assert sp["ok"] is True
+        assert any(a_.get("formatId") == "container.android-sparse" for a_ in sp["analysis"]["artifacts"])
+        assert any(c_.get("path", "").endswith("sparse.conf") for c_ in sp["analysis"]["inventory"])
+        rc, spr, _, _ = run_cli(binary, ["embedded-research", str(android_sparse_path), "--json"])
+        spr_result = spr["result"]
+        assert spr["ok"] is True and len(spr_result["androidSparseImages"]) == 1
+        sparse_info = spr_result["androidSparseImages"][0]
+        assert sparse_info["totalChunks"] == 2 and sparse_info["chunkTypeCounts"]["raw"] == 1
+        assert any(e["formatKey"] == "container.android-sparse" for e in spr_result["supportMatrix"]["formats"])
+        evidence["steps"]["androidFormats"] = {
+            "bootRules": sorted(r for r in ab_rules if r.startswith("FSI-BOOT-")),
+            "bootComponents": len(boot["components"]),
+            "bootOsVersion": boot["osVersion"],
+            "sparseExpandedSize": sparse_info["expandedSize"],
+            "sparseChunks": sparse_info["totalChunks"],
+        }
+        rc, rules_android, _, _ = run_cli(binary, ["intel", "rules", "--json"])
+        assert {"FSI-BOOT-001", "FSI-BOOT-002", "FSI-BOOT-003"}.issubset({r["ruleId"] for r in rules_android["rules"]})
 
         # Unsupported input is reported gracefully; output limits/failed config are explicit errors.
         zip_path = scratch.path("looks-like.zip")

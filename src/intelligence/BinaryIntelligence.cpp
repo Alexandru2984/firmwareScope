@@ -8,6 +8,8 @@
 #include <QSet>
 
 #include <algorithm>
+#include <cmath>
+#include <QSharedPointer>
 
 namespace fs {
 namespace {
@@ -67,6 +69,35 @@ QStringList uniqueStrings(const QStringList &values, int maxItems)
     return out;
 }
 
+void sampleEntropy(const QByteArray &payload, uint64_t offset, uint64_t length, uint64_t maxSample,
+                   double &entropyOut, uint64_t &sampledOut)
+{
+    entropyOut = 0.0;
+    sampledOut = 0;
+    if (length == 0 || offset >= static_cast<uint64_t>(payload.size()) || maxSample == 0)
+        return;
+    const uint64_t available = std::min<uint64_t>(length, static_cast<uint64_t>(payload.size()) - offset);
+    const uint64_t sample = std::min<uint64_t>(available, maxSample);
+    if (sample == 0)
+        return;
+    quint64 counts[256] = {};
+    const auto *bytes = reinterpret_cast<const uint8_t *>(payload.constData()) + offset;
+    for (uint64_t i = 0; i < sample; ++i) {
+        const uint64_t idx = sample == available ? i : (i * available) / sample;
+        ++counts[bytes[idx]];
+    }
+    double h = 0.0;
+    const double total = static_cast<double>(sample);
+    for (int i = 0; i < 256; ++i) {
+        if (counts[i] == 0)
+            continue;
+        const double p = static_cast<double>(counts[i]) / total;
+        h -= p * std::log2(p);
+    }
+    entropyOut = h;
+    sampledOut = sample;
+}
+
 bool hasLegacyImport(const QString &sym)
 {
     return sym == QStringLiteral("__stack_chk_fail") || sym == QStringLiteral("__stack_chk_guard");
@@ -93,6 +124,8 @@ FirmwareBinaryRecord inspectFirmwareBinaryPayload(int nodeIndex, const QString &
     }
     rec.format = info.format;
     rec.formatKey = info.formatKey;
+    sampleEntropy(payload, 0, static_cast<uint64_t>(payload.size()), 65536ULL, rec.fileEntropy, rec.fileEntropySampledBytes);
+    rec.fileEntropyComputed = rec.fileEntropySampledBytes > 0;
     if (payload.size() >= 4) {
         rec.magicHex = QString::fromLatin1(payload.left(4).toHex());
     }
@@ -175,6 +208,8 @@ FirmwareBinaryRecord inspectFirmwareBinaryPayload(int nodeIndex, const QString &
                 out.writable = s.writable;
                 out.readable = s.allocated;
                 out.sha256 = s.sha256;
+                sampleEntropy(payload, s.offset, s.size, 32768ULL, out.entropy, out.entropySampledBytes);
+                out.entropyComputed = out.entropySampledBytes > 0;
                 rec.sections.append(std::move(out));
             }
             for (const ElfSegmentSummary &s : meta.segments) {
@@ -342,6 +377,8 @@ FirmwareBinaryRecord inspectFirmwareBinaryPayload(int nodeIndex, const QString &
                                  .left(64);
                 sectionHashBudget -= s.rawSize;
             }
+            sampleEntropy(payload, s.rawOffset, s.rawSize, 32768ULL, out.entropy, out.entropySampledBytes);
+            out.entropyComputed = out.entropySampledBytes > 0;
             rec.sections.append(std::move(out));
         }
         for (const ExecutableSegment &s : info.segments) {
@@ -466,6 +503,7 @@ BinaryInspectionResult buildFirmwareBinaryIntelligence(const EmbeddedImageResult
     out.limitations << trIntelBin("Hardening indicators derive from header flags, segment/section permissions and available symbols; runtime loader/kernel enforcement is not verified.");
     out.limitations << trIntelBin("Stripped binaries and static images may lack symbol tables, so some indicators (for example canary/FORTIFY) remain unknown rather than absent.");
     out.limitations << trIntelBin("No disassembly, decompilation or execution is part of this ingestion pass; optional Ghidra/disassembly tooling remains separate and explicit.");
+    out.limitations << trIntelBin("Identical executable payloads share one content-hash parse result with per-path provenance preserved; differential behavior is impossible for byte-identical content, but runtime context/use is not verified.");
     if (!options.includeBinaryInspection || options.maxRecords <= 0)
         return out;
 
@@ -523,6 +561,23 @@ BinaryInspectionResult buildFirmwareBinaryIntelligence(const EmbeddedImageResult
 
     uint64_t totalBudget = std::max<uint64_t>(0, options.maxTotalInspectBytes);
     uint64_t sectionHashBudget = std::min<uint64_t>(16ULL * 1024 * 1024, std::max<uint64_t>(0, options.maxSectionHashBytes));
+    QHash<QString, FirmwareBinaryRecord> parsedByContentSha;
+    auto reuseCached = [&](const QString &sha, int nodeIndex, const QString &path, const QString &provenance) -> bool {
+        if (sha.size() != 64)
+            return false;
+        const auto it = parsedByContentSha.constFind(sha.toLower());
+        if (it == parsedByContentSha.constEnd())
+            return false;
+        FirmwareBinaryRecord rec = it.value();
+        // Content-derived metadata (format, sections, symbols, hardening, warnings) is identical for
+        // identical bytes; only per-node provenance/location fields differ.
+        rec.nodeIndex = nodeIndex;
+        rec.path = path;
+        rec.provenance = provenance;
+        out.records.append(std::move(rec));
+        ++out.reusedByContentHash;
+        return true;
+    };
     int done = 0;
     for (const Candidate &c : candidates) {
         token.throwIfCancelled();
@@ -570,6 +625,8 @@ BinaryInspectionResult buildFirmwareBinaryIntelligence(const EmbeddedImageResult
             out.records.append(std::move(rec));
             continue;
         }
+        if (reuseCached(node.sha256, c.nodeIndex, c.path, node.provenance))
+            continue;
         if (node.size > totalBudget) {
             ++out.skippedByBudget;
             addOnce(out.warnings, trIntelBin("Skipped binary inspection for '%1': total binary inspection byte budget reached.").arg(c.path.left(200)));
@@ -582,10 +639,14 @@ BinaryInspectionResult buildFirmwareBinaryIntelligence(const EmbeddedImageResult
             continue;
         }
         totalBudget -= static_cast<uint64_t>(payload.size());
-        FirmwareBinaryRecord rec = inspectFirmwareBinaryPayload(c.nodeIndex, c.path, payload, node.sha256, node.provenance,
-                                                                sectionHashBudget, token);
-        if (rec.sha256.isEmpty() && !payload.isEmpty())
-            rec.sha256 = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(payload.constData()), static_cast<size_t>(payload.size()))).left(64);
+        const QString payloadSha = sha256Hex(Bytes(reinterpret_cast<const uint8_t *>(payload.constData()), static_cast<size_t>(payload.size()))).left(64);
+        if (reuseCached(payloadSha, c.nodeIndex, c.path, node.provenance))
+            continue;
+        FirmwareBinaryRecord rec = inspectFirmwareBinaryPayload(c.nodeIndex, c.path, payload,
+                                                                node.sha256.isEmpty() ? payloadSha : node.sha256,
+                                                                node.provenance, sectionHashBudget, token);
+        if (rec.sha256.isEmpty())
+            rec.sha256 = payloadSha;
         if (rec.format.isEmpty() && c.hasAnalysisMeta) {
             rec.format = c.meta.format;
             rec.architecture = c.meta.arch;
@@ -607,6 +668,8 @@ BinaryInspectionResult buildFirmwareBinaryIntelligence(const EmbeddedImageResult
         }
         if (!rec.warnings.isEmpty())
             addOnce(out.warnings, trIntelBin("Binary '%1' parse warnings: %2").arg(c.path.left(160), rec.warnings.join(QStringLiteral("; ")).left(300)));
+        if (rec.sha256.size() == 64 && !parsedByContentSha.contains(rec.sha256.toLower()))
+            parsedByContentSha.insert(rec.sha256.toLower(), rec);
         out.records.append(std::move(rec));
     }
     std::sort(out.records.begin(), out.records.end(), [](const FirmwareBinaryRecord &a, const FirmwareBinaryRecord &b) {

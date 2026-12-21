@@ -21,6 +21,8 @@ All parsers return bounded results and propagate cancellation. Node budget, dept
 | --- | --- | --- | --- |
 | Broadcom TRX | `HDR0`, length/version, monotonic partition offsets, CRC-32 over offset+12..end | Partitions parsed recursively as bounded views | CRC mismatch is retained as probable/malformed evidence, never confirmed |
 | U-Boot uImage | 64-byte header, header CRC-32 with field zeroed, payload bounds, data CRC-32 | Single/multi-file (`type=4`) parsing, gzip/LZMA/Zstd payload decoding, nested format probing | Unsupported compression ids reported raw; payload CRC mismatch warned; header CRC mismatch rejected |
+| Android boot image | `ANDROID!` magic + header v0-v4, page power-of-two/alignment, header/component bounds, checked layout arithmetic | Kernel/ramdisk/second/recovery DTBO/DTB/signature component metadata and bounded SHA-256; recursive decoding of compressed ramdisk/containers | Declared OS version/patch/cmdline/addresses are header metadata, not runtime facts; stored id bytes are not verified as signatures |
+| Android sparse image | Little-endian magic/version, file/chunk header sizes, block size/count bounds, chunk type/payload/total validation, checked output block accounting | Bounded expansion (default 96 MiB / ratio 512 budgets), RAW/FILL/DONT_CARE chunks, CRC-32 chunk and optional header checksum verification, recursive parsing of expanded derived bytes | Expansion refused explicitly on truncation/cap/checksum mismatch; derived expansion never marked original physical bytes |
 | FIT / Flattened Image Tree | FDT header/version/offset bounds, structure BEGIN/END tokens, property bounds, `/images/*/type` | FIT image data extraction, optional compression decoding, nested format parsing | External-data references not fetched; node/image counts bounded |
 | Plain FDT | Same structural FDT validation without `/images` type properties | Bounded property/node summary tree | Binary property values are summarized, not dynamically interpreted |
 | SquashFS 4 | Superblock magic/class/compression/log/block size, table bounds, inode count, sentinel (`0xFFFFFFFFFFFFFFFF`) handling | Little/big-endian metadata, zlib/XZ/lzma file and fragment reads, directories, symlinks, device metadata | zstd/lz4 superblock or unsupported feature cases remain metadata-only with explicit warnings; unknown compression not decoded |
@@ -83,3 +85,20 @@ firmwareScope component-diff old.bin new.bin --embedded --json
 - NETGEAR RAX40 V1.0.6.106_1.0.1 official image (local `/tmp/opencode`, untracked): detected as raw container with validated uImage at `0x49`, nested rootfs uImage at `0x91` (direct SquashFS with compression-field conflict warning) and LZMA kernel uImage; extracted bounded tree contains 4,602 nodes/3,738 files/2 filesystems and analyzes 277 executables, 304 shared libraries, 145 kernel modules, 467 packages and 10 certificates with 1 trailing-data warning; embedded component analysis links OpenSSL 1.0.2t-1 and zlib 1.2.11-2 from explicit opkg records without consumer-package conflicts.
 - OpenWrt 23.05.5 official x86-64 SquashFS rootfs (local `/tmp/opencode`, untracked): verified format/ELF/package/OS evidence: 1,402 nodes/1,069 files/1 filesystem, 46 executables, 48 shared libraries, 67 kernel modules, 152 package records, 8 certificates, 317 config/text findings and 1,024 bounded references (716 reference-only), BusyBox 1.36.1 and OpenWrt 23.05.5; bounded node/reference caps flagged truncated where applicable.
 - Synthetic tests cover TRX CRC valid/invalid, uImage multi-file/compressed/CRC mismatch/bomb limits, FIT/FDT tokens and nested extraction, CPIO newc/CRC/hardlinks/traversal, UBI headers/volumes, gzip/XZ/Zstd wrappers, malformed/base cases, cancellation and extraction no-clobber/symlink/bounds.
+
+
+## 1.6.0-dev additions: Android boot/sparse and FSI-BOOT rules
+
+- `parseAndroidBootImage()` validates headers v0-v4 (including v4 signature component), computes
+  checked page-aligned layouts and bounded component hashes, and exposes structured JSON via
+  `firmwarescope.android-boot.v1`. `parseAndroidSparseImage()` validates sparse headers/chunk tables
+  and `expandAndroidSparseImage()` performs bounded expansion with CRC-32 chunk/header checksum
+  verification. `firmwarescope.android-sparse.v1` records chunk offsets/types/sizes.
+- Both formats are integrated into `probeEmbeddedFormats()`, recursive `analyzeEmbeddedImage()`
+  parsing, `analyzeEmbeddedResearch()` (`androidBootImages`, `androidSparseImages`, boot components,
+  address ranges, support matrix, comparison counts), CLI `formats`/`embedded`/`embedded-research`
+  and the firmware intelligence pipeline.
+- `FSI-BOOT-001..003` conservatively flag parsed Android boot cmdline declarations for permissive
+  SELinux, disabled dm-verity/vbmeta verification directives and debug/root authorization
+  properties. They are confirmed static header-content findings with explicit limitations; they do
+  not prove runtime property values, bootloader behavior or compromise.

@@ -382,3 +382,11 @@ Single-run wall-clock/RSS measurements with `/usr/bin/time -f '%e s %M KB'` on s
   64 MiB bounds, bounded batch/cache, and removes host project paths/volatile timing from analytical
   report provenance. No throughput or leak-proof claim is made from these bounds alone; local
   measurements/evidence are recorded in `docs/qualification-1.6.0-dev.md` and `.artifacts/1.6.0-dev/`.
+
+
+## 1.6.0-dev binary dedupe workload measurement
+
+- **Method:** `python3 tools/run_intelligence_workload.py <binary> --elf build/debug/tests/research_fixture_o0 --duplicates 400 --repeats 5 --output <json>` runs `intel analyze` in a fresh workspace (cold cache) on a 9,607,132-byte synthetic CPIO containing 400 copies of a 23,888-byte ELF64 fixture plus config/control entries (406 entries). Host-local wall clock; median of 5 fresh-workspace runs; each run emits 256 binary records (default max) and 64 findings.
+- **Baseline (packaged 1.6.0-dev cee6afa archive binary):** wall seconds `[0.6526, 0.6478, 0.6296, 0.6409, 0.6385]`, median **0.6409 s**.
+- **With content-hash reuse (this milestone build):** wall seconds `[0.6045, 0.6138, 0.6072, 0.5995, 0.6130]`, median **0.6072 s** — **~5.3% lower median wall time** on this synthetic duplicate-heavy workload while preserving identical output counts (`binaryCount=256`, `findingCount=64`) and per-path records.
+- **Evidence:** `.artifacts/1.6.0-dev/workload-dedupe-baseline.json` and `workload-dedupe-optimized.json`. Unit tests additionally prove one full 24 KB ELF read/parse for three identical embedded nodes and one metadata parse for many duplicates. These are single-host micro-benchmark observations with normal filesystem/scheduler variance, not a general throughput or leak guarantee; non-duplicate workloads see only the bounded entropy sampling overhead (~64 KiB per binary/section sample caps).

@@ -40,6 +40,22 @@ reference was left unchanged (no reset/rebase/force-push). No
   `FSI-UEFI-001` + `FSI-SEM-*` rules; expanded tests/fuzz hooks/CLI acceptance/screenshots; Romanian
   catalog 10,045 complete messages (machine-assisted; native review pending); English docs updated.
 
+### Continuation: Android boot/sparse intelligence, FSI-BOOT rules, entropy and dedupe
+
+- Added bounded Android boot image (v0-v4) and Android sparse image format detection, structured
+  models (`firmwarescope.android-boot.v1`, `firmwarescope.android-sparse.v1`), recursive component
+  parsing, bounded sparse expansion with CRC-32 chunk/header verification, embedded-research JSON/
+  support-matrix/boot/address-range integration and fuzz hooks.
+- Added `FSI-BOOT-001..003` evidence-backed, non-claiming static rules for parsed Android boot
+  command-line directives (permissive SELinux, disabled verification directive, debug/root
+  authorization); built-in ruleset/cache identity `1.6.0-builtin-3` / `builtin-1.6.0-v3`.
+- Added bounded evenly-sampled binary and section entropy observations to binary intelligence, JSON,
+  HTML reports and QML binary cards; added content-hash reuse of parsed ELF metadata and binary
+  records preserving per-node path/provenance; added reproducible workload benchmark tool and
+  measurements in `docs/performance.md`; Romanian catalog extended to **10,165 complete messages**
+  (machine-assisted, native review pending); tests/acceptance/docs updated.
+
+
 ## [1.5.0-dev] — 2026-12-21
 
 Development increment on the existing `development/1.4.0` branch after the finalized 1.4.0-dev

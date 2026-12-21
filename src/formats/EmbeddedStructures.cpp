@@ -145,6 +145,18 @@ QVector<FormatSupportEntry> embeddedResearchSupportMatrix()
                      {trEs("Legacy CRC-32 checks are validated; multi-file tables are parsed structurally."),
                       trEs("Compression decoding depends on linked decoders; bzip2/LZO/LZ4 are reported unsupported."),
                       trEs("Entry-point/load-address values are declared metadata, not execution evidence.")}));
+    out.append(entry(QStringLiteral("container.android-boot"), trEs("Android boot image"),
+                     QStringLiteral("confirmed"), QStringLiteral("full"), QStringLiteral("metadata"),
+                     QStringLiteral("supports-regions"),
+                     {trEs("Header v0-v4 validation checks magic, page alignment, component offsets and bounds."),
+                      trEs("Component CRC/AVB/signature verification is not performed; stored id bytes are not treated as verified signatures."),
+                      trEs("Load/entry addresses, OS version, security patch and cmdline are declared header metadata, not runtime facts.")}));
+    out.append(entry(QStringLiteral("container.android-sparse"), trEs("Android sparse image"),
+                     QStringLiteral("confirmed"), QStringLiteral("full"), QStringLiteral("partial"),
+                     QStringLiteral("safe-lazy"),
+                     {trEs("Chunk headers, block counts and bounds are validated with overflow-safe arithmetic."),
+                      trEs("Expansion is bounded by output/ratio budgets and verifies sparse CRC32 chunks and optional header checksum when expanded."),
+                      trEs("Expanded bytes are derived data and never presented as original physical bytes.")}));
     out.append(entry(QStringLiteral("flash.intel-ifd"), trEs("Intel Flash Descriptor"),
                      QStringLiteral("confirmed"), QStringLiteral("full"), QStringLiteral("regions"),
                      QStringLiteral("supports-regions"),
@@ -1560,6 +1572,691 @@ QJsonObject uImageInfoToJson(const UImageInfo &info)
     o.insert(QStringLiteral("limitations"),
              trEs("The uImage header is static metadata. Load/entry addresses and image type IDs are declared values, not validated hardware execution facts."));
     return o;
+}
+
+// ---------------------------------------------------------------------------
+// Android boot image and Android sparse image
+// ---------------------------------------------------------------------------
+
+AndroidBootInfo parseAndroidBootImage(const ByteSource &source, uint64_t offset, uint64_t available,
+                                      const CancellationToken &token, bool hashComponents,
+                                      uint64_t maxComponentHashBytes)
+{
+    AndroidBootInfo out;
+    out.headerOffset = offset;
+    if (offset > source.size() || available > source.size() - offset) {
+        out.error = trEs("Android boot image view lies outside the backing byte source.");
+        return out;
+    }
+    if (available < 44) {
+        out.error = trEs("Android boot image header is shorter than the minimum 44 bytes required to read its version.");
+        return out;
+    }
+    token.throwIfCancelled();
+    const QByteArray prefix = toQByteArray(source.read(offset, 44));
+    if (prefix.mid(0, 8) != QByteArrayLiteral("ANDROID!")) {
+        out.error = trEs("Android boot image magic ANDROID! was not found.");
+        return out;
+    }
+    out.headerVersion = le32(reinterpret_cast<const uint8_t *>(prefix.constData() + 40));
+    if (out.headerVersion > 4) {
+        out.error = trEs("Android boot image header version %1 is not supported (supported: v0-v4).").arg(out.headerVersion);
+        return out;
+    }
+    const uint32_t minHeader = out.headerVersion == 0   ? 1632u
+                               : out.headerVersion == 1 ? 1648u
+                               : out.headerVersion == 2 ? 1660u
+                               : out.headerVersion == 3 ? 1580u
+                                                        : 1584u;
+    if (available < minHeader) {
+        out.error = trEs("Android boot image v%1 header is truncated: need at least %2 bytes, have %3.")
+                        .arg(out.headerVersion)
+                        .arg(minHeader)
+                        .arg(available);
+        return out;
+    }
+    const uint32_t readLen = out.headerVersion <= 2 ? 1660u : (out.headerVersion == 3 ? 1580u : 1584u);
+    const QByteArray h = toQByteArray(source.read(offset, std::min<uint64_t>(available, readLen)));
+    if (h.size() < static_cast<qsizetype>(minHeader)) {
+        out.error = trEs("Android boot image header could not be read completely.");
+        return out;
+    }
+    auto cstr = [](const char *data, qsizetype maxLen) -> QString {
+        QByteArray raw;
+        raw.reserve(std::min<qsizetype>(maxLen, 4096));
+        for (qsizetype i = 0; i < maxLen; ++i) {
+            const char c = data[i];
+            if (c == '\0')
+                break;
+            const unsigned char u = static_cast<unsigned char>(c);
+            raw.append((u >= 0x20 && u < 0x7f) ? c : '.');
+        }
+        return QString::fromLatin1(raw).trimmed();
+    };
+    const uint8_t *b = reinterpret_cast<const uint8_t *>(h.constData());
+    if (out.headerVersion <= 2) {
+        out.kernelSize = le32(b + 8);
+        out.kernelAddr = le32(b + 12);
+        out.ramdiskSize = le32(b + 16);
+        out.ramdiskAddr = le32(b + 20);
+        out.secondSize = le32(b + 24);
+        out.secondAddr = le32(b + 28);
+        out.tagsAddr = le32(b + 32);
+        out.pageSize = le32(b + 36);
+        out.osVersionRaw = le32(b + 44);
+        out.name = cstr(h.constData() + 48, 16);
+        const QString cmd1 = cstr(h.constData() + 64, 512);
+        const QString cmd2 = cstr(h.constData() + 608, 1024);
+        out.cmdline = cmd1.isEmpty() ? cmd2 : (cmd2.isEmpty() ? cmd1 : cmd1 + QLatin1Char(' ') + cmd2);
+        out.storedIdHex = QString::fromLatin1(h.mid(576, 32).toHex());
+        if (out.headerVersion == 0) {
+            out.headerSize = 1632;
+        } else {
+            out.recoveryDtboSize = le32(b + 1632);
+            out.recoveryDtboDeclaredOffset = le64(b + 1636);
+            out.headerSize = le32(b + 1644);
+            if (out.headerVersion >= 2) {
+                out.dtbSize = le32(b + 1648);
+                out.dtbAddr = le64(b + 1652);
+            }
+            if (out.headerSize < minHeader) {
+                out.error = trEs("Android boot image v%1 declares header_size %2 below the structural minimum %3.")
+                                .arg(out.headerVersion)
+                                .arg(out.headerSize)
+                                .arg(minHeader);
+                return out;
+            }
+        }
+        const bool pagePowerOfTwo = out.pageSize >= 2048 && out.pageSize <= (1u << 20) && (out.pageSize & (out.pageSize - 1)) == 0;
+        out.pageSizeValid = pagePowerOfTwo && out.headerSize <= out.pageSize;
+    } else {
+        out.kernelSize = le32(b + 8);
+        out.ramdiskSize = le32(b + 12);
+        out.osVersionRaw = le32(b + 16);
+        out.headerSize = le32(b + 20);
+        out.pageSize = 4096;
+        out.cmdline = cstr(h.constData() + 44, 1536);
+        if (out.headerVersion == 4)
+            out.signatureSize = le32(b + 1580);
+        if (out.headerSize < minHeader) {
+            out.error = trEs("Android boot image v%1 declares header_size %2 below the structural minimum %3.")
+                            .arg(out.headerVersion)
+                            .arg(out.headerSize)
+                            .arg(minHeader);
+            return out;
+        }
+        out.pageSizeValid = out.headerSize <= out.pageSize;
+    }
+    if (!out.pageSizeValid) {
+        out.error = trEs("Android boot image has an invalid page_size/header_size layout (page_size=%1, header_size=%2).")
+                        .arg(out.pageSize)
+                        .arg(out.headerSize);
+        return out;
+    }
+    if (out.osVersionRaw != 0) {
+        const uint32_t major = (out.osVersionRaw >> 25) & 0x7fu;
+        const uint32_t minor = (out.osVersionRaw >> 18) & 0x7fu;
+        const uint32_t patch = (out.osVersionRaw >> 11) & 0x7fu;
+        const uint32_t year = ((out.osVersionRaw >> 4) & 0x7fu) + 2000u;
+        const uint32_t month = out.osVersionRaw & 0x0fu;
+        out.osVersion = QStringLiteral("%1.%2.%3").arg(major).arg(minor).arg(patch);
+        if (month >= 1 && month <= 12)
+            out.securityPatchLevel = QStringLiteral("%1-%2").arg(year).arg(month, 2, 10, QLatin1Char('0'));
+        out.warnings.append(trEs("Android os_version and security patch fields are declared header metadata, not proof of the running OS or patch state."));
+    }
+    const uint64_t page = out.pageSize;
+    const uint64_t maxU64 = std::numeric_limits<uint64_t>::max();
+    auto alignPage = [&](uint64_t value, bool &ok) -> uint64_t {
+        if (value > maxU64 - (page - 1)) {
+            ok = false;
+            return 0;
+        }
+        return (value + page - 1) & ~(page - 1);
+    };
+    bool layoutOk = true;
+    uint64_t cursor = 0;
+    uint64_t relKernel = 0, relRamdisk = 0, relSecond = 0, relRecovery = 0, relDtb = 0, relSignature = 0;
+    if (out.headerVersion <= 2) {
+        relKernel = page; // header occupies one page
+        relRamdisk = alignPage(relKernel + out.kernelSize, layoutOk);
+        relSecond = alignPage(relRamdisk + out.ramdiskSize, layoutOk);
+        uint64_t afterSecond = 0;
+        if (!layoutOk || !checkedAdd(relSecond, out.secondSize, afterSecond))
+            layoutOk = false;
+        if (layoutOk && out.headerVersion >= 1 && out.recoveryDtboSize > 0) {
+            relRecovery = alignPage(afterSecond, layoutOk);
+            if (out.recoveryDtboDeclaredOffset != 0 && out.recoveryDtboDeclaredOffset != relRecovery) {
+                out.warnings.append(trEs("Android boot image recovery_dtbo_offset %1 differs from computed page-aligned offset %2; declared offset is used with validation.")
+                                        .arg(hexOffset(out.recoveryDtboDeclaredOffset), hexOffset(relRecovery)));
+                if (out.recoveryDtboDeclaredOffset < afterSecond)
+                    layoutOk = false;
+                else
+                    relRecovery = out.recoveryDtboDeclaredOffset;
+            }
+            if (layoutOk && !checkedAdd(relRecovery, out.recoveryDtboSize, afterSecond))
+                layoutOk = false;
+        }
+        cursor = afterSecond;
+        if (layoutOk && out.headerVersion >= 2 && out.dtbSize > 0) {
+            relDtb = alignPage(cursor, layoutOk);
+            if (layoutOk && !checkedAdd(relDtb, out.dtbSize, cursor))
+                layoutOk = false;
+        }
+    } else {
+        relKernel = page;
+        relRamdisk = alignPage(relKernel + out.kernelSize, layoutOk);
+        if (layoutOk && !checkedAdd(relRamdisk, out.ramdiskSize, cursor))
+            layoutOk = false;
+        if (layoutOk && out.headerVersion == 4 && out.signatureSize > 0) {
+            relSignature = alignPage(cursor, layoutOk);
+            if (layoutOk && !checkedAdd(relSignature, out.signatureSize, cursor))
+                layoutOk = false;
+        }
+    }
+    uint64_t requiredTotal = 0;
+    if (layoutOk)
+        requiredTotal = alignPage(cursor, layoutOk);
+    if (!layoutOk) {
+        out.error = trEs("Android boot image component layout overflows checked arithmetic.");
+        return out;
+    }
+    out.layoutValid = true;
+    out.totalSize = requiredTotal;
+    auto addComponent = [&](const QString &key, const QString &label, uint64_t rel, uint64_t size) {
+        if (size == 0)
+            return;
+        AndroidBootComponent c;
+        c.key = key;
+        c.label = label;
+        c.key = key;
+        c.relativeOffset = rel;
+        uint64_t abs = 0;
+        uint64_t absEnd = 0;
+        if (!checkedAdd(offset, rel, abs) || !checkedAdd(abs, size, absEnd)) {
+            out.warnings.append(trEs("Android boot image component '%1' lies outside addressable bounds.").arg(key));
+            return;
+        }
+        c.offset = abs;
+        c.size = size;
+        c.present = true;
+        c.inBounds = rel <= available && size <= available - rel;
+        if (!c.inBounds) {
+            out.truncated = true;
+            addWarn(out.warnings, 32, trEs("Android boot image component '%1' (%2 bytes at %3) extends beyond the available %4 bytes.").arg(key).arg(size).arg(hexOffset(rel)).arg(available));
+        } else if (hashComponents && size > 0 && size <= maxComponentHashBytes) {
+            try {
+                c.sha256 = sha256HexRange(source, c.offset, c.size, token);
+            } catch (const Cancelled &) {
+                throw;
+            } catch (const std::exception &) {
+                // Hashing failure leaves the digest empty rather than claiming identity.
+            }
+        } else if (hashComponents && size > maxComponentHashBytes) {
+            addWarn(out.warnings, 32, trEs("Android boot image component '%1' exceeds the bounded hash limit %2; digest omitted.").arg(key).arg(maxComponentHashBytes));
+        }
+        out.components.append(std::move(c));
+    };
+    addComponent(QStringLiteral("kernel"), QLatin1String("Kernel"), relKernel, out.kernelSize);
+    addComponent(QStringLiteral("ramdisk"), QLatin1String("Ramdisk"), relRamdisk, out.ramdiskSize);
+    if (out.headerVersion <= 2) {
+        addComponent(QStringLiteral("second"), QLatin1String("Second stage"), relSecond, out.secondSize);
+        if (out.headerVersion >= 1)
+            addComponent(QStringLiteral("recovery_dtbo"), QLatin1String("Recovery DTBO"), relRecovery, out.recoveryDtboSize);
+        if (out.headerVersion >= 2)
+            addComponent(QStringLiteral("dtb"), QLatin1String("DTB"), relDtb, out.dtbSize);
+    }
+    if (out.headerVersion == 4)
+        addComponent(QStringLiteral("signature"), QLatin1String("Boot signature"), relSignature, out.signatureSize);
+    if (out.truncated) {
+        out.warnings.append(trEs("Android boot image declares a page-aligned total of %1 bytes but only %2 bytes are available; metadata is retained and truncated components are not parsed.")
+                                .arg(requiredTotal)
+                                .arg(available));
+    }
+    out.ok = true;
+    return out;
+}
+
+QJsonObject androidBootInfoToJson(const AndroidBootInfo &info)
+{
+    QJsonObject o;
+    o.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.android-boot.v1"));
+    o.insert(QStringLiteral("ok"), info.ok);
+    if (!info.error.isEmpty())
+        o.insert(QStringLiteral("error"), info.error);
+    o.insert(QStringLiteral("headerOffset"), hexOffset(info.headerOffset));
+    o.insert(QStringLiteral("totalSize"), static_cast<double>(info.totalSize));
+    o.insert(QStringLiteral("headerVersion"), static_cast<int>(info.headerVersion));
+    o.insert(QStringLiteral("headerSize"), static_cast<int>(info.headerSize));
+    o.insert(QStringLiteral("pageSize"), static_cast<int>(info.pageSize));
+    o.insert(QStringLiteral("osVersionRaw"), hex32(info.osVersionRaw));
+    o.insert(QStringLiteral("osVersion"), info.osVersion);
+    o.insert(QStringLiteral("securityPatchLevel"), info.securityPatchLevel);
+    o.insert(QStringLiteral("name"), info.name);
+    o.insert(QStringLiteral("cmdline"), info.cmdline);
+    o.insert(QStringLiteral("storedIdHex"), info.storedIdHex);
+    o.insert(QStringLiteral("kernelSize"), static_cast<double>(info.kernelSize));
+    o.insert(QStringLiteral("ramdiskSize"), static_cast<double>(info.ramdiskSize));
+    o.insert(QStringLiteral("secondSize"), static_cast<double>(info.secondSize));
+    o.insert(QStringLiteral("recoveryDtboSize"), static_cast<double>(info.recoveryDtboSize));
+    o.insert(QStringLiteral("dtbSize"), static_cast<double>(info.dtbSize));
+    o.insert(QStringLiteral("signatureSize"), static_cast<double>(info.signatureSize));
+    o.insert(QStringLiteral("kernelAddr"), hex64(info.kernelAddr));
+    o.insert(QStringLiteral("ramdiskAddr"), hex64(info.ramdiskAddr));
+    o.insert(QStringLiteral("secondAddr"), hex64(info.secondAddr));
+    o.insert(QStringLiteral("tagsAddr"), hex64(info.tagsAddr));
+    o.insert(QStringLiteral("dtbAddr"), hex64(info.dtbAddr));
+    o.insert(QStringLiteral("recoveryDtboDeclaredOffset"), hex64(info.recoveryDtboDeclaredOffset));
+    o.insert(QStringLiteral("pageSizeValid"), info.pageSizeValid);
+    o.insert(QStringLiteral("layoutValid"), info.layoutValid);
+    o.insert(QStringLiteral("truncated"), info.truncated);
+    QJsonArray components;
+    for (const AndroidBootComponent &c : info.components) {
+        components.append(QJsonObject{{QStringLiteral("key"), c.key},
+                                      {QStringLiteral("label"), c.label},
+                                      {QStringLiteral("offset"), hexOffset(c.offset)},
+                                      {QStringLiteral("relativeOffset"), hexOffset(c.relativeOffset)},
+                                      {QStringLiteral("size"), static_cast<double>(c.size)},
+                                      {QStringLiteral("present"), c.present},
+                                      {QStringLiteral("inBounds"), c.inBounds},
+                                      {QStringLiteral("sha256"), c.sha256}});
+    }
+    o.insert(QStringLiteral("components"), components);
+    o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(info.warnings));
+    o.insert(QStringLiteral("limitations"),
+             trEs("Android boot header fields, command line, addresses and OS version are static declarations. Magic/header validation does not establish bootability, signature validity, verification state or runtime behavior; stored id bytes are not verified as a signature."));
+    return o;
+}
+
+namespace {
+
+QString androidSparseChunkTypeName(uint32_t type)
+{
+    switch (type) {
+    case 0xCAC1u: return QStringLiteral("raw");
+    case 0xCAC2u: return QStringLiteral("fill");
+    case 0xCAC3u: return QStringLiteral("dont_care");
+    case 0xCAC4u: return QStringLiteral("crc32");
+    default: return QStringLiteral("unknown");
+    }
+}
+
+} // namespace
+
+AndroidSparseInfo parseAndroidSparseImage(const ByteSource &source, uint64_t offset, uint64_t available,
+                                          const CancellationToken &token, int maxChunks)
+{
+    AndroidSparseInfo out;
+    out.headerOffset = offset;
+    if (offset > source.size() || available > source.size() - offset) {
+        out.error = trEs("Android sparse image view lies outside the backing byte source.");
+        return out;
+    }
+    if (available < 28) {
+        out.error = trEs("Android sparse image header is shorter than 28 bytes.");
+        return out;
+    }
+    token.throwIfCancelled();
+    const Bytes h = source.read(offset, 28);
+    const uint32_t magic = le32(h.data());
+    if (magic != 0xED26FF3Au) {
+        out.error = trEs("Android sparse image magic 0xED26FF3A was not found.");
+        return out;
+    }
+    out.majorVersion = le16(h.data() + 4);
+    out.minorVersion = le16(h.data() + 6);
+    out.fileHeaderSize = le16(h.data() + 8);
+    out.chunkHeaderSize = le16(h.data() + 10);
+    out.blockSize = le32(h.data() + 12);
+    out.totalBlocks = le32(h.data() + 16);
+    out.totalChunks = le32(h.data() + 20);
+    out.imageChecksum = le32(h.data() + 24);
+    out.imageChecksumPresent = out.imageChecksum != 0;
+    if (out.majorVersion != 1) {
+        out.error = trEs("Android sparse image major version %1 is not supported (expected 1).").arg(out.majorVersion);
+        return out;
+    }
+    if (out.fileHeaderSize < 28 || out.fileHeaderSize > 4096 || out.chunkHeaderSize < 12 || out.chunkHeaderSize > 4096) {
+        out.error = trEs("Android sparse image header sizes are invalid (file=%1, chunk=%2).").arg(out.fileHeaderSize).arg(out.chunkHeaderSize);
+        return out;
+    }
+    if (out.fileHeaderSize > available) {
+        out.error = trEs("Android sparse image file header (%1 bytes) exceeds available bytes (%2).").arg(out.fileHeaderSize).arg(available);
+        return out;
+    }
+    if (out.blockSize == 0 || (out.blockSize % 4) != 0 || out.blockSize > 16u * 1024u * 1024u) {
+        out.error = trEs("Android sparse image block size %1 is invalid.").arg(out.blockSize);
+        return out;
+    }
+    uint64_t expanded = 0;
+    if (!checkedMul(out.totalBlocks, out.blockSize, expanded)) {
+        out.error = trEs("Android sparse image expanded size overflows checked arithmetic.");
+        return out;
+    }
+    out.expandedSize = expanded;
+    const int cap = std::clamp(maxChunks <= 0 ? 4096 : maxChunks, 1, 65536);
+    uint64_t pos = out.fileHeaderSize;
+    uint64_t outputBlocks = 0;
+    uint32_t parsedChunks = 0;
+    for (; parsedChunks < out.totalChunks && static_cast<int>(parsedChunks) < cap; ++parsedChunks) {
+        token.throwIfCancelled();
+        uint64_t chunkAbs = 0;
+        if (!checkedAdd(offset, pos, chunkAbs) || !checkedAdd(pos, out.chunkHeaderSize, pos) || pos > available) {
+            out.truncated = true;
+            addWarn(out.warnings, 64, trEs("Android sparse image chunk header %1 extends beyond the available bytes; remaining chunks were not parsed.").arg(parsedChunks));
+            break;
+        }
+        // Recompute chunk header start before pos advanced.
+        const uint64_t chunkHeaderOffset = chunkAbs;
+        const Bytes ch = source.read(chunkHeaderOffset, 12);
+        const uint32_t type = le16(ch.data());
+        const uint32_t chunkBlocks = le32(ch.data() + 4);
+        const uint32_t totalSize = le32(ch.data() + 8);
+        if (totalSize < out.chunkHeaderSize) {
+            out.error = trEs("Android sparse image chunk %1 total_sz %2 is smaller than the chunk header size %3.").arg(parsedChunks).arg(totalSize).arg(out.chunkHeaderSize);
+            return out;
+        }
+        uint64_t chunkEndRel = 0;
+        if (!checkedAdd(chunkHeaderOffset == offset ? out.fileHeaderSize : chunkHeaderOffset - offset, totalSize, chunkEndRel) ||
+            chunkEndRel > available) {
+            out.truncated = true;
+            addWarn(out.warnings, 64, trEs("Android sparse image chunk %1 (%2 bytes) extends beyond the available image; remaining chunks were not parsed.").arg(parsedChunks).arg(totalSize));
+            break;
+        }
+        const bool isRaw = type == 0xCAC1u;
+        const bool isFill = type == 0xCAC2u;
+        const bool isDontCare = type == 0xCAC3u;
+        const bool isCrc = type == 0xCAC4u;
+        if (!(isRaw || isFill || isDontCare || isCrc)) {
+            out.error = trEs("Android sparse image chunk %1 uses unsupported type 0x%2.").arg(parsedChunks).arg(type, 8, 16, QLatin1Char('0'));
+            return out;
+        }
+        const uint64_t payloadSize = static_cast<uint64_t>(totalSize) - out.chunkHeaderSize;
+        AndroidSparseChunk c;
+        c.index = static_cast<int>(parsedChunks);
+        c.headerOffset = chunkHeaderOffset;
+        c.dataOffset = out.chunkHeaderSize > 0 ? chunkHeaderOffset + out.chunkHeaderSize : chunkHeaderOffset;
+        c.type = type;
+        c.typeName = androidSparseChunkTypeName(type);
+        c.blockCount = chunkBlocks;
+        c.totalSize = totalSize;
+        uint64_t blocksBytes = 0;
+        if (!checkedMul(chunkBlocks, out.blockSize, blocksBytes)) {
+            out.error = trEs("Android sparse image chunk %1 block count overflows checked arithmetic.").arg(parsedChunks);
+            return out;
+        }
+        if (isRaw) {
+            if (payloadSize != blocksBytes) {
+                out.error = trEs("Android sparse RAW chunk %1 payload %2 does not match chunk_sz*block_sz %3.").arg(parsedChunks).arg(payloadSize).arg(blocksBytes);
+                return out;
+            }
+            c.outputSize = blocksBytes;
+        } else if (isFill) {
+            if (payloadSize != 4) {
+                out.error = trEs("Android sparse FILL chunk %1 payload is %2 bytes (expected 4).").arg(parsedChunks).arg(payloadSize);
+                return out;
+            }
+            const Bytes fill = source.read(c.dataOffset, 4);
+            c.fillValue = le32(fill.data());
+            c.hasFillValue = true;
+            c.outputSize = blocksBytes;
+        } else if (isDontCare) {
+            if (payloadSize != 0) {
+                out.error = trEs("Android sparse DONT_CARE chunk %1 has unexpected payload %2 bytes.").arg(parsedChunks).arg(payloadSize);
+                return out;
+            }
+            c.outputSize = blocksBytes;
+        } else {
+            if (payloadSize != 4 || chunkBlocks != 0) {
+                out.error = trEs("Android sparse CRC32 chunk %1 must carry a 4-byte checksum and zero block count.").arg(parsedChunks);
+                return out;
+            }
+            const Bytes crcBytes = source.read(c.dataOffset, 4);
+            c.crc32 = le32(crcBytes.data());
+        }
+        if (!isCrc) {
+            if (outputBlocks > out.totalBlocks || chunkBlocks > out.totalBlocks - outputBlocks) {
+                out.error = trEs("Android sparse image chunk %1 declares more output blocks than total_blks %2.").arg(parsedChunks).arg(out.totalBlocks);
+                return out;
+            }
+            if (!checkedMul(outputBlocks, out.blockSize, c.outputOffset)) {
+                out.error = trEs("Android sparse image output offset overflows checked arithmetic.");
+                return out;
+            }
+            outputBlocks += chunkBlocks;
+        }
+        out.chunkTypeCounts[c.typeName] = out.chunkTypeCounts.value(c.typeName) + 1;
+        out.chunks.append(std::move(c));
+        pos = chunkEndRel;
+        if (parsedChunks + 1 == out.totalChunks)
+            break;
+    }
+    if (static_cast<uint32_t>(out.chunks.size()) < out.totalChunks) {
+        if (!out.truncated) {
+            out.truncated = true;
+            addWarn(out.warnings, 64, trEs("Android sparse image chunk parsing capped at %1 of %2 chunks.").arg(out.chunks.size()).arg(out.totalChunks));
+        }
+    } else if (outputBlocks != out.totalBlocks) {
+        out.error = trEs("Android sparse image chunks account for %1 output blocks but the header declares %2.").arg(outputBlocks).arg(out.totalBlocks);
+        return out;
+    }
+    out.totalSize = pos;
+    out.layoutValid = true;
+    out.ok = true;
+    if (out.truncated)
+        out.warnings.append(trEs("Android sparse image is truncated or capped; only parsed chunk metadata is reported."));
+    if (out.imageChecksumPresent && !out.imageChecksumChecked)
+        out.warnings.append(trEs("Android sparse image header image_checksum is present; verification requires bounded expansion."));
+    return out;
+}
+
+QJsonObject androidSparseInfoToJson(const AndroidSparseInfo &info)
+{
+    QJsonObject o;
+    o.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.android-sparse.v1"));
+    o.insert(QStringLiteral("ok"), info.ok);
+    if (!info.error.isEmpty())
+        o.insert(QStringLiteral("error"), info.error);
+    o.insert(QStringLiteral("headerOffset"), hexOffset(info.headerOffset));
+    o.insert(QStringLiteral("totalSize"), static_cast<double>(info.totalSize));
+    o.insert(QStringLiteral("majorVersion"), static_cast<int>(info.majorVersion));
+    o.insert(QStringLiteral("minorVersion"), static_cast<int>(info.minorVersion));
+    o.insert(QStringLiteral("fileHeaderSize"), static_cast<int>(info.fileHeaderSize));
+    o.insert(QStringLiteral("chunkHeaderSize"), static_cast<int>(info.chunkHeaderSize));
+    o.insert(QStringLiteral("blockSize"), static_cast<int>(info.blockSize));
+    o.insert(QStringLiteral("totalBlocks"), static_cast<double>(info.totalBlocks));
+    o.insert(QStringLiteral("totalChunks"), static_cast<int>(info.totalChunks));
+    o.insert(QStringLiteral("expandedSize"), static_cast<double>(info.expandedSize));
+    o.insert(QStringLiteral("imageChecksum"), hex32(info.imageChecksum));
+    o.insert(QStringLiteral("imageChecksumPresent"), info.imageChecksumPresent);
+    o.insert(QStringLiteral("imageChecksumChecked"), info.imageChecksumChecked);
+    o.insert(QStringLiteral("imageChecksumValid"), info.imageChecksumValid);
+    o.insert(QStringLiteral("chunkCrcChecked"), info.chunkCrcChecked);
+    o.insert(QStringLiteral("chunkCrcValid"), info.chunkCrcValid);
+    o.insert(QStringLiteral("layoutValid"), info.layoutValid);
+    o.insert(QStringLiteral("truncated"), info.truncated);
+    QJsonObject counts;
+    for (auto it = info.chunkTypeCounts.constBegin(); it != info.chunkTypeCounts.constEnd(); ++it)
+        counts.insert(it.key(), it.value());
+    o.insert(QStringLiteral("chunkTypeCounts"), counts);
+    QJsonArray chunks;
+    for (const AndroidSparseChunk &c : info.chunks) {
+        QJsonObject co{{QStringLiteral("index"), c.index},
+                       {QStringLiteral("type"), c.typeName},
+                       {QStringLiteral("typeValue"), hex32(c.type)},
+                       {QStringLiteral("headerOffset"), hexOffset(c.headerOffset)},
+                       {QStringLiteral("dataOffset"), hexOffset(c.dataOffset)},
+                       {QStringLiteral("totalSize"), static_cast<double>(c.totalSize)},
+                       {QStringLiteral("blockCount"), static_cast<double>(c.blockCount)},
+                       {QStringLiteral("outputOffset"), hexOffset(c.outputOffset)},
+                       {QStringLiteral("outputSize"), static_cast<double>(c.outputSize)}};
+        if (c.hasFillValue)
+            co.insert(QStringLiteral("fillValue"), hex32(c.fillValue));
+        if (c.type == 0xCAC4u)
+            co.insert(QStringLiteral("crc32"), hex32(c.crc32));
+        chunks.append(co);
+    }
+    o.insert(QStringLiteral("chunks"), chunks);
+    o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(info.warnings));
+    o.insert(QStringLiteral("limitations"),
+             trEs("Android sparse metadata is structural only; expansion is bounded and derived bytes are never presented as original physical bytes. Checksum verification is reported only when expansion actually checks it."));
+    return o;
+}
+
+bool expandAndroidSparseImage(const ByteSource &source, uint64_t offset, uint64_t available, uint64_t maxOutputBytes,
+                              double maxRatio, QByteArray &out, const CancellationToken &token, QString *error,
+                              AndroidSparseInfo *infoOut)
+{
+    out.clear();
+    if (error)
+        error->clear();
+    AndroidSparseInfo info = parseAndroidSparseImage(source, offset, available, token, 65536);
+    if (!info.ok) {
+        if (error)
+            *error = info.error;
+        if (infoOut)
+            *infoOut = info;
+        return false;
+    }
+    if (info.truncated) {
+        if (error)
+            *error = trEs("Android sparse image is truncated or exceeds the chunk parsing cap; expansion was refused.");
+        if (infoOut)
+            *infoOut = info;
+        return false;
+    }
+    if (info.expandedSize > maxOutputBytes) {
+        if (error)
+            *error = trEs("Android sparse expanded size %1 exceeds the configured bound %2.").arg(info.expandedSize).arg(maxOutputBytes);
+        if (infoOut)
+            *infoOut = info;
+        return false;
+    }
+    if (maxRatio > 0.0 && available > 0) {
+        const double ratio = static_cast<double>(info.expandedSize) / static_cast<double>(available);
+        if (ratio > maxRatio) {
+            if (error)
+                *error = trEs("Android sparse expansion ratio %1 exceeds the configured ratio limit %2.").arg(ratio, 0, 'f', 2).arg(maxRatio, 0, 'f', 2);
+            if (infoOut)
+                *infoOut = info;
+            return false;
+        }
+    }
+    if (info.expandedSize > static_cast<uint64_t>(std::numeric_limits<qsizetype>::max())) {
+        if (error)
+            *error = trEs("Android sparse expanded size is not addressable.");
+        if (infoOut)
+            *infoOut = info;
+        return false;
+    }
+    out.resize(static_cast<qsizetype>(info.expandedSize));
+    uLong crc = crc32(0L, Z_NULL, 0);
+    uint64_t pos = 0;
+    auto feedCrc = [&](const uint8_t *data, size_t size) {
+        size_t done = 0;
+        while (done < size) {
+            const size_t take = std::min<size_t>(size - done, 1u << 20);
+            crc = crc32(crc, data + done, static_cast<uInt>(take));
+            done += take;
+        }
+    };
+    for (const AndroidSparseChunk &c : info.chunks) {
+        token.throwIfCancelled();
+        if (c.type == 0xCAC4u) {
+            info.chunkCrcChecked = true;
+            const uint32_t current = static_cast<uint32_t>(crc & 0xFFFFFFFFu);
+            if (current != c.crc32) {
+                info.chunkCrcValid = false;
+                info.warnings.append(trEs("Android sparse CRC32 chunk %1 mismatch (stored 0x%2, computed 0x%3).")
+                                         .arg(c.index)
+                                         .arg(c.crc32, 8, 16, QLatin1Char('0'))
+                                         .arg(current, 8, 16, QLatin1Char('0')));
+                out.clear();
+                if (error) {
+                    *error = trEs("Android sparse image CRC32 chunk %1 mismatch (stored 0x%2, computed 0x%3).")
+                                 .arg(c.index)
+                                 .arg(c.crc32, 8, 16, QLatin1Char('0'))
+                                 .arg(current, 8, 16, QLatin1Char('0'));
+                }
+                if (infoOut)
+                    *infoOut = info;
+                return false;
+            }
+            continue;
+        }
+        if (c.outputOffset > info.expandedSize || c.outputSize > info.expandedSize - c.outputOffset) {
+            out.clear();
+            if (error)
+                *error = trEs("Android sparse chunk %1 output range exceeds the expanded size.").arg(c.index);
+            if (infoOut)
+                *infoOut = info;
+            return false;
+        }
+        const uint64_t outPos = c.outputOffset;
+        const uint64_t len = c.outputSize;
+        if (c.type == 0xCAC1u) {
+            uint64_t done = 0;
+            while (done < len) {
+                const uint64_t take = std::min<uint64_t>(len - done, 1u << 20);
+                const Bytes part = source.read(c.dataOffset + done, take);
+                std::memcpy(out.data() + outPos + done, part.data(), static_cast<size_t>(take));
+                feedCrc(part.data(), part.size());
+                done += take;
+            }
+        } else if (c.type == 0xCAC2u) {
+            uint8_t fillBytes[4] = {static_cast<uint8_t>(c.fillValue & 0xFF), static_cast<uint8_t>((c.fillValue >> 8) & 0xFF),
+                                    static_cast<uint8_t>((c.fillValue >> 16) & 0xFF), static_cast<uint8_t>((c.fillValue >> 24) & 0xFF)};
+            QByteArray pattern(64 * 1024, '\0');
+            for (qsizetype i = 0; i < pattern.size(); ++i)
+                pattern[i] = static_cast<char>(fillBytes[i % 4]);
+            uint64_t done = 0;
+            while (done < len) {
+                const uint64_t take = std::min<uint64_t>(len - done, static_cast<uint64_t>(pattern.size()));
+                std::memcpy(out.data() + outPos + done, pattern.constData(), static_cast<size_t>(take));
+                feedCrc(reinterpret_cast<const uint8_t *>(pattern.constData()), static_cast<size_t>(take));
+                done += take;
+            }
+        } else if (c.type == 0xCAC3u) {
+            uint64_t done = 0;
+            const std::vector<uint8_t> zeros(64 * 1024, 0);
+            while (done < len) {
+                const uint64_t take = std::min<uint64_t>(len - done, zeros.size());
+                std::memset(out.data() + outPos + done, 0, static_cast<size_t>(take));
+                feedCrc(zeros.data(), static_cast<size_t>(take));
+                done += take;
+            }
+        }
+        pos = std::max(pos, outPos + len);
+    }
+    if (info.imageChecksumPresent) {
+        info.imageChecksumChecked = true;
+        const uint32_t current = static_cast<uint32_t>(crc & 0xFFFFFFFFu);
+        if (current != info.imageChecksum) {
+            info.imageChecksumValid = false;
+            info.warnings.append(trEs("Android sparse header image_checksum mismatch (stored 0x%1, computed 0x%2).")
+                                     .arg(info.imageChecksum, 8, 16, QLatin1Char('0'))
+                                     .arg(current, 8, 16, QLatin1Char('0')));
+            out.clear();
+            if (error) {
+                *error = trEs("Android sparse image header checksum mismatch (stored 0x%1, computed 0x%2).")
+                             .arg(info.imageChecksum, 8, 16, QLatin1Char('0'))
+                             .arg(current, 8, 16, QLatin1Char('0'));
+            }
+            if (infoOut)
+                *infoOut = info;
+            return false;
+        }
+    }
+    if (pos != info.expandedSize) {
+        out.clear();
+        if (error)
+            *error = trEs("Android sparse expansion produced %1 bytes but the header declares %2.").arg(pos).arg(info.expandedSize);
+        if (infoOut)
+            *infoOut = info;
+        return false;
+    }
+    if (infoOut)
+        *infoOut = info;
+    return true;
 }
 
 // ---------------------------------------------------------------------------

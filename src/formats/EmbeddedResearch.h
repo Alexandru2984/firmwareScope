@@ -228,6 +228,121 @@ struct PartitionTableInfo {
 [[nodiscard]] QJsonObject partitionTableToJson(const PartitionTableInfo &info);
 
 // ---------------------------------------------------------------------------
+// Android boot image and Android sparse image
+// ---------------------------------------------------------------------------
+
+struct AndroidBootComponent {
+    QString key; // kernel | ramdisk | second | recovery_dtbo | dtb | signature
+    QString label;
+    uint64_t offset = 0; // absolute offset in the supplied byte source
+    uint64_t relativeOffset = 0; // offset relative to the boot image header
+    uint64_t size = 0;
+    bool present = false;
+    bool inBounds = false;
+    QString sha256; // bounded digest when component hashing was requested and bytes are in bounds
+};
+
+struct AndroidBootInfo {
+    bool ok = false;
+    QString error;
+    uint64_t headerOffset = 0;
+    uint64_t totalSize = 0; // page-aligned required image length (may exceed available when truncated)
+    uint32_t headerVersion = 0;
+    uint32_t headerSize = 0;
+    uint32_t pageSize = 0;
+    uint32_t osVersionRaw = 0;
+    QString osVersion; // decoded A.B.C header declaration, not runtime OS evidence
+    QString securityPatchLevel; // decoded YYYY-MM header declaration when valid
+    QString name;
+    QString cmdline;
+    QString storedIdHex; // v0-v2 id[8] stored header bytes only; not verified as a signature
+    uint32_t kernelSize = 0;
+    uint32_t ramdiskSize = 0;
+    uint32_t secondSize = 0;
+    uint32_t recoveryDtboSize = 0;
+    uint32_t dtbSize = 0;
+    uint32_t signatureSize = 0;
+    uint64_t kernelAddr = 0;
+    uint64_t ramdiskAddr = 0;
+    uint64_t secondAddr = 0;
+    uint64_t tagsAddr = 0;
+    uint64_t dtbAddr = 0;
+    uint64_t recoveryDtboDeclaredOffset = 0;
+    bool pageSizeValid = false;
+    bool layoutValid = false;
+    bool truncated = false;
+    QVector<AndroidBootComponent> components;
+    QStringList warnings;
+};
+
+/// Parse and structurally validate an Android boot image header (v0-v4). All offsets/sizes are
+/// checked with overflow-safe arithmetic; component digests are bounded by maxComponentHashBytes.
+[[nodiscard]] AndroidBootInfo parseAndroidBootImage(const ByteSource &source, uint64_t offset, uint64_t available,
+                                                    const CancellationToken &token = {},
+                                                    bool hashComponents = true,
+                                                    uint64_t maxComponentHashBytes = 8ULL * 1024 * 1024);
+[[nodiscard]] QJsonObject androidBootInfoToJson(const AndroidBootInfo &info);
+
+struct AndroidSparseChunk {
+    int index = 0;
+    uint64_t headerOffset = 0; // absolute source offset of the chunk header
+    uint64_t dataOffset = 0; // absolute source offset of chunk payload (0 when absent)
+    uint64_t outputOffset = 0; // expanded-image byte offset
+    uint64_t outputSize = 0;
+    uint32_t type = 0;
+    QString typeName;
+    uint32_t blockCount = 0;
+    uint64_t totalSize = 0; // declared chunk header + payload bytes
+    bool hasFillValue = false;
+    uint32_t fillValue = 0;
+    uint32_t crc32 = 0;
+};
+
+struct AndroidSparseInfo {
+    bool ok = false;
+    QString error;
+    uint64_t headerOffset = 0;
+    uint64_t totalSize = 0; // byte length of header + all declared chunk headers/payloads
+    uint16_t majorVersion = 0;
+    uint16_t minorVersion = 0;
+    uint16_t fileHeaderSize = 0;
+    uint16_t chunkHeaderSize = 0;
+    uint32_t blockSize = 0;
+    uint32_t totalBlocks = 0;
+    uint32_t totalChunks = 0;
+    uint32_t imageChecksum = 0;
+    bool imageChecksumPresent = false;
+    bool imageChecksumChecked = false;
+    bool imageChecksumValid = true;
+    bool chunkCrcChecked = false;
+    bool chunkCrcValid = true;
+    bool layoutValid = false;
+    bool truncated = false;
+    uint64_t expandedSize = 0; // checked totalBlocks * blockSize
+    QVector<AndroidSparseChunk> chunks;
+    QHash<QString, int> chunkTypeCounts;
+    QStringList warnings;
+};
+
+/// Parse and structurally validate an Android sparse image header and chunk table. No expansion
+/// is performed; the chunk count is capped and chunk bounds are checked with overflow-safe math.
+[[nodiscard]] AndroidSparseInfo parseAndroidSparseImage(const ByteSource &source, uint64_t offset, uint64_t available,
+                                                        const CancellationToken &token = {},
+                                                        int maxChunks = 4096);
+[[nodiscard]] QJsonObject androidSparseInfoToJson(const AndroidSparseInfo &info);
+
+/// Safely expand an Android sparse image into bounded memory for nested analysis. Enforces maximum
+/// output bytes, ratio against sparse input size, cancellation, chunk CRC-32 checks and optional
+/// image checksum verification. Never executes or writes extracted content.
+[[nodiscard]] bool expandAndroidSparseImage(const ByteSource &source, uint64_t offset, uint64_t available,
+                                            uint64_t maxOutputBytes, double maxRatio, QByteArray &out,
+                                            const CancellationToken &token = {}, QString *error = nullptr,
+                                            AndroidSparseInfo *infoOut = nullptr);
+
+// ---------------------------------------------------------------------------
+// U-Boot legacy image and FIT
+// ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
 // U-Boot legacy image and FIT
 // ---------------------------------------------------------------------------
 
@@ -503,6 +618,8 @@ struct EmbeddedResearchResult {
     QVector<CbfsInfo> cbfsImages;
     QVector<PartitionTableInfo> partitionTables;
     QVector<UImageInfo> uImages;
+    QVector<AndroidBootInfo> androidBootImages;
+    QVector<AndroidSparseInfo> androidSparseImages;
     QVector<FitInfo> fitImages;
     QVector<PlatformTopologyNodeRecord> topologyNodes;
     QVector<PlatformTopologyEdgeRecord> topologyEdges;

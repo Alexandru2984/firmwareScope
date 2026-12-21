@@ -473,3 +473,20 @@
 - **Localization**: 2,657/2,657 Romanian messages complete with placeholder/newline checks and source-coverage gate; many translations were drafted with local model assistance and have not had native-speaker review; semantics may need native review.
 - **Performance**: synthetic repeated campaign uses one host/filesystem; tmpfs vendor input cannot measure real storage cold I/O; physical desktop/HiDPI/screen-reader verification remains manual (`docs/accessibility.md`); no system cache clearing/swap/raw devices used.
 - **Distribution/CI**: no license selection, AppStream publication, signing or system packages; 0.4.0 remote CI status must be checked after push and recorded honestly.
+
+
+## 1.6.0-dev continuation limitations
+
+- **Android boot/sparse:** header/cmdline/OS version/patch/load addresses/component sizes are
+  declared metadata; no signature/AVB/verity validation, runtime property evaluation, bootloader
+  override or device security claim is made. Component hashes are bounded (8 MiB per component by
+  default); larger/truncated components omit digests. Sparse parsing caps chunk tables (4,096 chunks
+  in embedded parsing; 65,536 in expansion), refuses truncated/oversize/ratio-exceeding expansions
+  and reports derived bytes separately from original physical bytes. `FSI-BOOT` findings require
+  exact literal cmdline tokens; unknown/obfuscated/vendor variants may be missed and bootloader
+  behavior remains unverified.
+- **Entropy/dedupe:** entropy values are evenly-sampled statistical observations over bounded
+  64 KiB file / 32 KiB per-section samples (sampled byte counts recorded), not proof of encryption,
+  packing, maliciousness or vulnerability. Content-hash reuse assumes byte-identical payloads yield
+  identical static metadata; per-node path/provenance/offset context is preserved and runtime context
+  is never inferred.

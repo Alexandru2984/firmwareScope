@@ -417,19 +417,25 @@ FirmwareInventoryEntry FirmwareInventoryEntry::fromJson(const QJsonObject &o)
 
 QJsonObject FirmwareSectionRecord::toJson() const
 {
-    return QJsonObject{{QStringLiteral("name"), name},
-                       {QStringLiteral("virtualAddress"), QStringLiteral("0x%1").arg(virtualAddress, 0, 16)},
-                       {QStringLiteral("virtualAddressValue"), static_cast<double>(virtualAddress)},
-                       {QStringLiteral("virtualSize"), static_cast<double>(virtualSize)},
-                       {QStringLiteral("rawOffset"), QStringLiteral("0x%1").arg(rawOffset, 0, 16)},
-                       {QStringLiteral("rawOffsetValue"), static_cast<double>(rawOffset)},
-                       {QStringLiteral("rawSize"), static_cast<double>(rawSize)},
-                       {QStringLiteral("flags"), static_cast<double>(flags)},
-                       {QStringLiteral("flagsText"), flagsText},
-                       {QStringLiteral("readable"), readable},
-                       {QStringLiteral("writable"), writable},
-                       {QStringLiteral("executable"), executable},
-                       {QStringLiteral("sha256"), sha256}};
+    QJsonObject o{{QStringLiteral("name"), name},
+                  {QStringLiteral("virtualAddress"), QStringLiteral("0x%1").arg(virtualAddress, 0, 16)},
+                  {QStringLiteral("virtualAddressValue"), static_cast<double>(virtualAddress)},
+                  {QStringLiteral("virtualSize"), static_cast<double>(virtualSize)},
+                  {QStringLiteral("rawOffset"), QStringLiteral("0x%1").arg(rawOffset, 0, 16)},
+                  {QStringLiteral("rawOffsetValue"), static_cast<double>(rawOffset)},
+                  {QStringLiteral("rawSize"), static_cast<double>(rawSize)},
+                  {QStringLiteral("flags"), static_cast<double>(flags)},
+                  {QStringLiteral("flagsText"), flagsText},
+                  {QStringLiteral("readable"), readable},
+                  {QStringLiteral("writable"), writable},
+                  {QStringLiteral("executable"), executable},
+                  {QStringLiteral("sha256"), sha256}};
+    if (entropyComputed) {
+        o.insert(QStringLiteral("entropyComputed"), true);
+        o.insert(QStringLiteral("entropy"), entropy);
+        o.insert(QStringLiteral("entropySampledBytes"), static_cast<double>(entropySampledBytes));
+    }
+    return o;
 }
 
 FirmwareSectionRecord FirmwareSectionRecord::fromJson(const QJsonObject &o)
@@ -446,6 +452,9 @@ FirmwareSectionRecord FirmwareSectionRecord::fromJson(const QJsonObject &o)
     s.writable = o.value(QStringLiteral("writable")).toBool();
     s.executable = o.value(QStringLiteral("executable")).toBool();
     s.sha256 = o.value(QStringLiteral("sha256")).toString();
+    s.entropyComputed = o.value(QStringLiteral("entropyComputed")).toBool();
+    s.entropy = o.value(QStringLiteral("entropy")).toDouble();
+    s.entropySampledBytes = static_cast<uint64_t>(std::max(0.0, o.value(QStringLiteral("entropySampledBytes")).toDouble()));
     return s;
 }
 
@@ -551,6 +560,11 @@ QJsonObject FirmwareBinaryRecord::toJson() const
     o.insert(QStringLiteral("relocationCount"), static_cast<double>(relocationCount));
     o.insert(QStringLiteral("hasCertificateTable"), hasCertificateTable);
     o.insert(QStringLiteral("truncated"), truncated);
+    if (fileEntropyComputed) {
+        o.insert(QStringLiteral("fileEntropyComputed"), true);
+        o.insert(QStringLiteral("fileEntropy"), fileEntropy);
+        o.insert(QStringLiteral("fileEntropySampledBytes"), static_cast<double>(fileEntropySampledBytes));
+    }
     QJsonArray secs, segs, hard;
     for (const FirmwareSectionRecord &s : sections)
         secs.append(s.toJson());
@@ -607,6 +621,9 @@ FirmwareBinaryRecord FirmwareBinaryRecord::fromJson(const QJsonObject &o)
     b.relocationCount = static_cast<uint64_t>(std::max(0.0, o.value(QStringLiteral("relocationCount")).toDouble()));
     b.hasCertificateTable = o.value(QStringLiteral("hasCertificateTable")).toBool();
     b.truncated = o.value(QStringLiteral("truncated")).toBool();
+    b.fileEntropyComputed = o.value(QStringLiteral("fileEntropyComputed")).toBool();
+    b.fileEntropy = o.value(QStringLiteral("fileEntropy")).toDouble();
+    b.fileEntropySampledBytes = static_cast<uint64_t>(std::max(0.0, o.value(QStringLiteral("fileEntropySampledBytes")).toDouble()));
     for (const QJsonValue &v : o.value(QStringLiteral("sections")).toArray())
         b.sections.append(FirmwareSectionRecord::fromJson(v.toObject()));
     for (const QJsonValue &v : o.value(QStringLiteral("segments")).toArray())

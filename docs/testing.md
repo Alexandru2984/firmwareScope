@@ -383,3 +383,20 @@ Actual results verified locally at this checkpoint (final source after POSIX-spa
 - Screenshot views include `intelligence-uefi`, `intelligence-ghidra`, `intelligence-forensics` and
   `intelligence-graph` across the documented viewport/scale campaign; ownership scratch cleanup
   checks remain in place.
+
+
+## 1.6.0-dev continuation test additions
+
+- `tests/unit/test_android_boot.cpp` (`[android-boot]`, `[android-sparse]`, `[security]`):
+  Android boot v0-v4 headers, page alignment/layout, component offsets/hashes, truncation,
+  malformed page/version/header rejection, ramdisk gzip/CPIO recursion, probe/format raw fallback,
+  research JSON/support matrix/boot components/ranges; Android sparse RAW/FILL/DONT_CARE/CRC chunks,
+  CRC-32 chunk and header checksum verification, output/ratio bounds, truncated/unknown-type/raw-size/
+  block-sum failures, recursive expanded CPIO, checksum-valid attributes and ratio-bomb refusal;
+  `FSI-BOOT-001..003` safe rule gating, clean-cmdline non-emission and evidence fields.
+- `tests/unit/test_binary_dedupe.cpp` (`[performance]`, `[binary]`): binary content-hash reuse with
+  read counters and byte-budget preservation; ELF executable analysis cache with one full read for
+  three identical payloads; bounded ELF/PE entropy metadata, JSON round-trip and values in 0..8.
+- `tools/run_intelligence_workload.py`: synthetic duplicate-ELF CPIO benchmark reporting wall
+  medians and output counts; `tools/run_intelligence_acceptance.py` now includes Android boot/sparse
+  CLI analysis, `FSI-BOOT` findings, `embedded-research` JSON and format probes.

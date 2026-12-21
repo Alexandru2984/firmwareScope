@@ -8,6 +8,7 @@
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QHash>
 #include <QRegularExpression>
 #include <QSet>
 
@@ -492,6 +493,13 @@ EmbeddedAnalysisResult analyzeEmbeddedLinux(const EmbeddedImageResult &image, co
             readBudget -= want;
         return data;
     };
+    struct ElfCacheEntry {
+        EmbeddedExecutable exe;
+        bool relocatable = false;
+        bool sharedObject = false;
+        QString busyboxVersion;
+    };
+    QHash<QString, ElfCacheEntry> elfCache;
     try {
         for (const EmbeddedNode &node : image.nodes) {
             if ((++filesInspected & 0x3F) == 0)
@@ -515,6 +523,7 @@ EmbeddedAnalysisResult analyzeEmbeddedLinux(const EmbeddedImageResult &image, co
             const QString lp = lowerPath(inFs ? path : QString());
             const QString candidateKind = inFs ? classifyPathKind(path) : QString();
             const bool isKernelNode = node.kind == EmbeddedNodeKind::Kernel || node.formatId == QStringLiteral("uimage.decoded-payload") ||
+                                      node.formatId == QStringLiteral("container.android-boot-kernel") ||
                                       candidateKind == QStringLiteral("kernel");
             QString err;
             const QByteArray magic = readNodePrefix(node, 16, err);
@@ -562,61 +571,97 @@ EmbeddedAnalysisResult analyzeEmbeddedLinux(const EmbeddedImageResult &image, co
                     result.fileTypeCounts[QStringLiteral("elf")] += 1;
                     continue;
                 }
-                const QByteArray elfBytes = readEmbeddedNodeAll(node, &err, token, std::min<uint64_t>(limits.maxReadBytes, limits.maxFileExtractBytes));
-                if (err.isEmpty()) {
-                    const ElfMetadata meta = parseElfMetadata(Bytes(reinterpret_cast<const uint8_t *>(elfBytes.constData()), static_cast<size_t>(elfBytes.size())), token);
-                    readBudget -= std::min<uint64_t>(readBudget, static_cast<uint64_t>(elfBytes.size()));
-                    if (meta.ok) {
-                        EmbeddedExecutable exe;
+                const QString contentKey = node.sha256.size() == 64 ? node.sha256 : QString();
+                bool cacheHit = false;
+                if (!contentKey.isEmpty()) {
+                    const auto cit = elfCache.constFind(contentKey);
+                    if (cit != elfCache.constEnd()) {
+                        const ElfCacheEntry &entry = cit.value();
+                        EmbeddedExecutable exe = entry.exe;
                         exe.nodeIndex = node.index;
                         exe.path = path.isEmpty() ? node.name : path;
-                        exe.format = meta.elf64 ? QStringLiteral("ELF64") : QStringLiteral("ELF32");
-                        exe.arch = meta.arch;
-                        exe.endianness = meta.endianness;
-                        exe.bits = meta.bits;
-                        exe.isSharedLibrary = meta.sharedObject;
-                        exe.isPie = meta.pie;
-                        exe.isDynamic = meta.hasInterpreter || !meta.needed.isEmpty() || meta.dynamicSymbolCount > 0;
-                        exe.isStrippedForSymbols = meta.strippedForSymbols;
-                        exe.soname = meta.soname;
-                        exe.interpreter = meta.interpreter;
-                        exe.needed = meta.needed;
-                        exe.rpath = meta.rpath + meta.runpath;
-                        exe.buildId = meta.buildId;
-                        exe.compilerComment = meta.compilerComment;
-                        exe.importedSymbols = meta.importedSymbols.mid(0, 2048);
-                        exe.exportedSymbols = meta.exportedSymbols.mid(0, 2048);
                         exe.size = node.size;
                         exe.sha256 = node.sha256;
-                        exe.warnings = meta.warnings;
-                        const bool module = meta.relocatable || candidateKind == QStringLiteral("kernel-module") ||
+                        const bool module = entry.relocatable || candidateKind == QStringLiteral("kernel-module") ||
                                             lp.contains(QStringLiteral("/lib/modules/")) || lp.endsWith(QStringLiteral(".ko"));
                         if (module) {
                             fileType = QStringLiteral("kernel-module");
                             result.kernelModules.append(exe);
-                        } else if (meta.sharedObject || candidateKind == QStringLiteral("shared-library")) {
+                        } else if (entry.sharedObject || candidateKind == QStringLiteral("shared-library")) {
                             fileType = QStringLiteral("shared-library");
                             result.sharedLibraries.append(exe);
                         } else {
                             fileType = QStringLiteral("elf-executable");
                             result.executables.append(exe);
                         }
-                        if (lp.section(QLatin1Char('/'), -1).contains(QStringLiteral("busybox")) && result.busyboxVersion.isEmpty()) {
-                            const QString bb = extractBusyboxVersion(elfBytes);
-                            if (!bb.isEmpty())
-                                result.busyboxVersion = bb;
+                        if (lp.section(QLatin1Char('/'), -1).contains(QStringLiteral("busybox")) && result.busyboxVersion.isEmpty() && !entry.busyboxVersion.isEmpty())
+                            result.busyboxVersion = entry.busyboxVersion;
+                        cacheHit = true;
+                    }
+                }
+                if (cacheHit)
+                    goto elf_analysis_done; // Common file-type accounting below.
+                {
+                    const QByteArray elfBytes = readEmbeddedNodeAll(node, &err, token, std::min<uint64_t>(limits.maxReadBytes, limits.maxFileExtractBytes));
+                    if (err.isEmpty()) {
+                        const ElfMetadata meta = parseElfMetadata(Bytes(reinterpret_cast<const uint8_t *>(elfBytes.constData()), static_cast<size_t>(elfBytes.size())), token);
+                        readBudget -= std::min<uint64_t>(readBudget, static_cast<uint64_t>(elfBytes.size()));
+                        if (meta.ok) {
+                            EmbeddedExecutable exe;
+                            exe.nodeIndex = node.index;
+                            exe.path = path.isEmpty() ? node.name : path;
+                            exe.format = meta.elf64 ? QStringLiteral("ELF64") : QStringLiteral("ELF32");
+                            exe.arch = meta.arch;
+                            exe.endianness = meta.endianness;
+                            exe.bits = meta.bits;
+                            exe.isSharedLibrary = meta.sharedObject;
+                            exe.isPie = meta.pie;
+                            exe.isDynamic = meta.hasInterpreter || !meta.needed.isEmpty() || meta.dynamicSymbolCount > 0;
+                            exe.isStrippedForSymbols = meta.strippedForSymbols;
+                            exe.soname = meta.soname;
+                            exe.interpreter = meta.interpreter;
+                            exe.needed = meta.needed;
+                            exe.rpath = meta.rpath + meta.runpath;
+                            exe.buildId = meta.buildId;
+                            exe.compilerComment = meta.compilerComment;
+                            exe.importedSymbols = meta.importedSymbols.mid(0, 2048);
+                            exe.exportedSymbols = meta.exportedSymbols.mid(0, 2048);
+                            exe.size = node.size;
+                            exe.sha256 = node.sha256;
+                            exe.warnings = meta.warnings;
+                            const bool module = meta.relocatable || candidateKind == QStringLiteral("kernel-module") ||
+                                                lp.contains(QStringLiteral("/lib/modules/")) || lp.endsWith(QStringLiteral(".ko"));
+                            if (module) {
+                                fileType = QStringLiteral("kernel-module");
+                                result.kernelModules.append(exe);
+                            } else if (meta.sharedObject || candidateKind == QStringLiteral("shared-library")) {
+                                fileType = QStringLiteral("shared-library");
+                                result.sharedLibraries.append(exe);
+                            } else {
+                                fileType = QStringLiteral("elf-executable");
+                                result.executables.append(exe);
+                            }
+                            QString busyboxVersion;
+                            if (lp.section(QLatin1Char('/'), -1).contains(QStringLiteral("busybox"))) {
+                                busyboxVersion = extractBusyboxVersion(elfBytes);
+                                if (!busyboxVersion.isEmpty() && result.busyboxVersion.isEmpty())
+                                    result.busyboxVersion = busyboxVersion;
+                            }
+                            if (!contentKey.isEmpty())
+                                elfCache.insert(contentKey, ElfCacheEntry{exe, meta.relocatable, meta.sharedObject, busyboxVersion});
+                        } else {
+                            fileType = QStringLiteral("elf-unparsed");
+                            result.fileTypes.insert(node.index, fileType);
+                            result.fileTypeCounts[fileType] += 1;
+                            result.warnings.append(trEmb("ELF '%1' could not be parsed: %2").arg(path.isEmpty() ? node.name : path, meta.warnings.join(QStringLiteral("; "))));
+                            continue;
                         }
                     } else {
-                        fileType = QStringLiteral("elf-unparsed");
-                        result.fileTypes.insert(node.index, fileType);
-                        result.fileTypeCounts[fileType] += 1;
-                        result.warnings.append(trEmb("ELF '%1' could not be parsed: %2").arg(path.isEmpty() ? node.name : path, meta.warnings.join(QStringLiteral("; "))));
+                        result.warnings.append(trEmb("ELF '%1' could not be read: %2").arg(path, err));
                         continue;
                     }
-                } else {
-                    result.warnings.append(trEmb("ELF '%1' could not be read: %2").arg(path, err));
-                    continue;
                 }
+            elf_analysis_done:;
             } else if (startsWithBytes(magic, "MZ", 2) || startsWithBytes(magic, "VZ", 2)) {
                 if (node.size <= limits.maxReadBytes) {
                     const QByteArray exeBytes = readEmbeddedNodeAll(node, &err, token, limits.maxReadBytes);

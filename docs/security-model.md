@@ -266,3 +266,14 @@ verification (PID + start ticks + boot ID), not PID existence alone, and reports
 - No shell execution of imported content, network/non-loopback AI, privilege escalation, package
   installation, raw-device/`/dev/mem` access, SPI/flashing or physical firmware modification was
   added. Existing 1.5 boundaries remain in force.
+
+
+## 1.6.0-dev continuation boundaries
+
+Android boot/sparse parsing is static and bounded; sparse expansion is derived memory only and
+refuses truncation, oversize/ratio bombs or checksum mismatches. `FSI-BOOT-001..003` are
+declared-header command-line findings only: bootloader override order, runtime properties,
+dm-verity/AVB state and ADB access are unverified. Binary/section entropy is a sampled statistical
+observation (documented sample byte count) and never a standalone malware/encryption/exploitability
+conclusion. Content-hash reuse clones metadata for byte-identical payloads; provenance/path/node
+identity is preserved and no runtime equivalence is claimed.

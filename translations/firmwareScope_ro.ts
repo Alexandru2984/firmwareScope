@@ -19489,6 +19489,118 @@ Fișier: %5 %6</translation>
             <source>Intel Flash Descriptor image</source>
             <translation>Imagine Intel Flash Descriptor</translation>
         </message>
+        <message>
+            <source>Android boot %1 component (%2 bytes at relative offset %3)</source>
+            <translation>Android pornire %1 componentă (%2 octeți la relative decalaj %3)</translation>
+        </message>
+        <message>
+            <source>Android boot %1 component at %2</source>
+            <translation>Android pornire %1 componentă la %2</translation>
+        </message>
+        <message>
+            <source>Android boot DTB</source>
+            <translation>Android pornire DTB</translation>
+        </message>
+        <message>
+            <source>Android boot component %1 lies outside the available bytes</source>
+            <translation>Android pornire componentă %1 lies outside disponibil octeți</translation>
+        </message>
+        <message>
+            <source>Android boot image</source>
+            <translation>Android pornire imagine</translation>
+        </message>
+        <message>
+            <source>Android boot image at %1 is truncated relative to its declared page-aligned layout.</source>
+            <translation>Android pornire imagine la %1 este trunchiat relative la său declarat page-aligned aspect.</translation>
+        </message>
+        <message>
+            <source>Android boot image declared components extend beyond the available bytes; out-of-bounds components are represented as metadata only.</source>
+            <translation>Android pornire imagine declarat componente extend beyond disponibil octeți; out-of-bounds componente sunt represented ca metadate doar.</translation>
+        </message>
+        <message>
+            <source>Android boot image metadata could not be validated: %1</source>
+            <translation>Android pornire imagine metadate ar putea nu fi validat: %1</translation>
+        </message>
+        <message>
+            <source>Android boot image v%1 header, page alignment and component table are structurally consistent, but declared components extend beyond available bytes.</source>
+            <translation>Android pornire imagine v%1 antet, pagină aliniere și componentă tabel sunt structurally consistent, but declarat componente extend beyond disponibil octeți.</translation>
+        </message>
+        <message>
+            <source>Android boot image v%1 header, page alignment, component table and command line metadata validated within bounds.</source>
+            <translation>Android pornire imagine v%1 antet, pagină aliniere, componentă tabel și comandă linie metadate validat în interiorul limite.</translation>
+        </message>
+        <message>
+            <source>Android boot kernel</source>
+            <translation>Android pornire kernel</translation>
+        </message>
+        <message>
+            <source>Android boot ramdisk</source>
+            <translation>Android pornire ramdisk</translation>
+        </message>
+        <message>
+            <source>Android boot recovery DTBO</source>
+            <translation>Android pornire recovery DTBO</translation>
+        </message>
+        <message>
+            <source>Android boot second stage</source>
+            <translation>Android pornire second etapă</translation>
+        </message>
+        <message>
+            <source>Android boot signature</source>
+            <translation>Android pornire semnătură</translation>
+        </message>
+        <message>
+            <source>Android sparse expansion was refused or failed within bounds: %1</source>
+            <translation>Android sparse expansion a fost refuzat sau eșuat în interiorul limite: %1</translation>
+        </message>
+        <message>
+            <source>Android sparse image</source>
+            <translation>Android sparse imagine</translation>
+        </message>
+        <message>
+            <source>Android sparse image at %1 is truncated or capped; sparse expansion was skipped.</source>
+            <translation>Android sparse imagine la %1 este trunchiat sau limitat; sparse expansion a fost skipped.</translation>
+        </message>
+        <message>
+            <source>Android sparse image at %1 was not expanded: %2</source>
+            <translation>Android sparse imagine la %1 a fost nu expanded: %2</translation>
+        </message>
+        <message>
+            <source>Android sparse image header and %1 bounded chunks validated (block size %2; expanded size %3 bytes); no expansion was performed by probing.</source>
+            <translation>Android sparse imagine antet și %1 limitat chunks validat (bloc dimensiune %2; expanded dimensiune %3 octeți); nu expansion a fost performed de probing.</translation>
+        </message>
+        <message>
+            <source>Android sparse image header and parsed chunk headers are structurally consistent, but the image is truncated or chunk parsing was capped.</source>
+            <translation>Android sparse imagine antet și parsat chunk antete sunt structurally consistent, but imagine este trunchiat sau chunk parsare a fost limitat.</translation>
+        </message>
+        <message>
+            <source>Android sparse image is truncated or exceeds the chunk parsing cap; expansion was skipped.</source>
+            <translation>Android sparse imagine este trunchiat sau depășește chunk parsare limită; expansion a fost skipped.</translation>
+        </message>
+        <message>
+            <source>Android sparse image metadata could not be validated: %1</source>
+            <translation>Android sparse imagine metadate ar putea nu fi validat: %1</translation>
+        </message>
+        <message>
+            <source>Bounded expanded Android sparse image (%1 bytes, derived bytes)</source>
+            <translation>Limitat expanded Android sparse imagine (%1 octeți, derivat octeți)</translation>
+        </message>
+        <message>
+            <source>Expanded Android sparse image from %1 (derived bytes; not original physical bytes)</source>
+            <translation>Expanded Android sparse imagine din %1 (derivat octeți; nu original fizic octeți)</translation>
+        </message>
+        <message>
+            <source>Expanded sparse image</source>
+            <translation>Expanded sparse imagine</translation>
+        </message>
+        <message>
+            <source>Expanded sparse image is empty or exceeds the nested depth bound.</source>
+            <translation>Expanded sparse imagine este gol sau depășește nested depth limită.</translation>
+        </message>
+        <message>
+            <source>expanding Android sparse image</source>
+            <translation>expanding Android sparse imagine</translation>
+        </message>
     </context>
     <context>
         <name>EmbeddedPage</name>
@@ -29186,6 +29298,58 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Semantic comparison reports static differences only. Missing hashes or truncated metadata are not equivalent to proven equality, and no runtime behavior equivalence is claimed.</source>
             <translation>Compararea semantică raportează doar diferențele statice. Hash-uri lipsă sau metadate tăiate nu sunt echivalente cu egalitatea dovedită, și nu se revendică nicio echivalență a comportamentului runtime.</translation>
         </message>
+        <message>
+            <source>Android boot %1 (%2)</source>
+            <translation>Android pornire %1 (%2)</translation>
+        </message>
+        <message>
+            <source>Android boot %1 component (%2 bytes at relative offset %3); declared layout only.</source>
+            <translation>Android pornire %1 componentă (%2 octeți la relative decalaj %3); declarat aspect doar.</translation>
+        </message>
+        <message>
+            <source>Android boot header v%1; cmdline and OS version are declared header metadata, not runtime facts. Stored id bytes are not verified signatures.</source>
+            <translation>Android pornire antet v%1; cmdline și OS versiune sunt declarat antet metadate, nu runtime facts. Stocat ID octeți sunt nu verificat semnături.</translation>
+        </message>
+        <message>
+            <source>Android boot image</source>
+            <translation>Android pornire imagine</translation>
+        </message>
+        <message>
+            <source>Android boot image header v%1 component layout</source>
+            <translation>Android pornire imagine antet v%1 componentă aspect</translation>
+        </message>
+        <message>
+            <source>Android sparse chunk table entry %1 at %2</source>
+            <translation>Android sparse chunk tabel intrare %1 la %2</translation>
+        </message>
+        <message>
+            <source>Android sparse image</source>
+            <translation>Android sparse imagine</translation>
+        </message>
+        <message>
+            <source>Android sparse image declares %1 output blocks / %2 expanded bytes across %3 chunks; expansion is bounded and derived bytes are never original physical bytes.</source>
+            <translation>Android sparse imagine declares %1 ieșire blocuri / %2 expanded octeți peste %3 chunks; expansion este limitat și derivat octeți sunt niciodată original fizic octeți.</translation>
+        </message>
+        <message>
+            <source>Component range is declared but lies outside available image bytes.</source>
+            <translation>Componentă range este declarat but lies outside disponibil imagine octeți.</translation>
+        </message>
+        <message>
+            <source>Component range lies within available image bytes according to Android boot header layout.</source>
+            <translation>Componentă range lies în interiorul disponibil imagine octeți according la Android pornire antet aspect.</translation>
+        </message>
+        <message>
+            <source>Declared boot components extend beyond available bytes; truncated parts are metadata-only.</source>
+            <translation>Declarat pornire componente extend beyond disponibil octeți; trunchiat părți sunt doar metadate.</translation>
+        </message>
+        <message>
+            <source>Sparse %1 chunk %2 (%3 output blocks)</source>
+            <translation>Sparse %1 chunk %2 (%3 ieșire blocuri)</translation>
+        </message>
+        <message>
+            <source>Sparse layout is declared by the chunk table; expanded content is only produced within bounded limits.</source>
+            <translation>Sparse aspect este declarat de chunk tabel; expanded conținut este doar produced în interiorul limitat limite.</translation>
+        </message>
     </context>
     <context>
         <name>DeviceTree</name>
@@ -30211,6 +30375,238 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>FIT metadata is parsed statically. Data references and hashes are checked within bounds; signature nodes are recorded but never treated as verified, and no image is executed.</source>
             <translation>Metadatele FIT sunt analizate static. Referințele de date și hash-urile sunt verificate în limite; nodurile de semnătură sunt înregistrate dar niciodată nu sunt tratate ca fiind verificate, iar nicio imagine nu este executată.</translation>
+        </message>
+        <message>
+            <source>Android boot header fields, command line, addresses and OS version are static declarations. Magic/header validation does not establish bootability, signature validity, verification state or runtime behavior; stored id bytes are not verified as a signature.</source>
+            <translation>Android pornire antet câmpuri, comandă linie, addresses și OS versiune sunt static declarații. Magic/antet validare face nu establish bootability, semnătură validitate, verificare stare sau runtime comportament; stocat ID octeți sunt nu verificat ca semnătură.</translation>
+        </message>
+        <message>
+            <source>Android boot image</source>
+            <translation>Android pornire imagine</translation>
+        </message>
+        <message>
+            <source>Android boot image component '%1' (%2 bytes at %3) extends beyond the available %4 bytes.</source>
+            <translation>Android pornire imagine componentă '%1' (%2 octeți la %3) extends beyond disponibil %4 octeți.</translation>
+        </message>
+        <message>
+            <source>Android boot image component '%1' exceeds the bounded hash limit %2; digest omitted.</source>
+            <translation>Android pornire imagine componentă '%1' depășește limitat hash limită %2; amprentă omis.</translation>
+        </message>
+        <message>
+            <source>Android boot image component '%1' lies outside addressable bounds.</source>
+            <translation>Android pornire imagine componentă '%1' lies outside addressable limite.</translation>
+        </message>
+        <message>
+            <source>Android boot image component layout overflows checked arithmetic.</source>
+            <translation>Android pornire imagine componentă aspect overflows bifat arithmetic.</translation>
+        </message>
+        <message>
+            <source>Android boot image declares a page-aligned total of %1 bytes but only %2 bytes are available; metadata is retained and truncated components are not parsed.</source>
+            <translation>Android pornire imagine declares page-aligned total al %1 octeți but doar %2 octeți sunt disponibil; metadate este retained și trunchiat componente sunt nu parsat.</translation>
+        </message>
+        <message>
+            <source>Android boot image has an invalid page_size/header_size layout (page_size=%1, header_size=%2).</source>
+            <translation>Android pornire imagine are invalid page_size/header_size aspect (page_size=%1, header_size=%2).</translation>
+        </message>
+        <message>
+            <source>Android boot image header could not be read completely.</source>
+            <translation>Android pornire imagine antet ar putea nu fi citește completely.</translation>
+        </message>
+        <message>
+            <source>Android boot image header is shorter than the minimum 44 bytes required to read its version.</source>
+            <translation>Android pornire imagine antet este shorter decât minim 44 octeți necesar la citește său versiune.</translation>
+        </message>
+        <message>
+            <source>Android boot image header version %1 is not supported (supported: v0-v4).</source>
+            <translation>Android pornire imagine antet versiune %1 este nu suportat (suportat: v0-v4).</translation>
+        </message>
+        <message>
+            <source>Android boot image magic ANDROID! was not found.</source>
+            <translation>Android pornire imagine magic ANDROID! a fost nu găsit.</translation>
+        </message>
+        <message>
+            <source>Android boot image recovery_dtbo_offset %1 differs from computed page-aligned offset %2; declared offset is used with validation.</source>
+            <translation>Android pornire imagine recovery_dtbo_offset %1 differs din computed page-aligned decalaj %2; declarat decalaj este folosit cu validare.</translation>
+        </message>
+        <message>
+            <source>Android boot image v%1 declares header_size %2 below the structural minimum %3.</source>
+            <translation>Android pornire imagine v%1 declares header_size %2 dedesubt structural minim %3.</translation>
+        </message>
+        <message>
+            <source>Android boot image v%1 header is truncated: need at least %2 bytes, have %3.</source>
+            <translation>Android pornire imagine v%1 antet este trunchiat: nevoie la cel puțin %2 octeți, au %3.</translation>
+        </message>
+        <message>
+            <source>Android boot image view lies outside the backing byte source.</source>
+            <translation>Android pornire imagine vizualizare lies outside backing octet sursă.</translation>
+        </message>
+        <message>
+            <source>Android os_version and security patch fields are declared header metadata, not proof of the running OS or patch state.</source>
+            <translation>Android os_version și securitate patch câmpuri sunt declarat antet metadate, nu proof al în execuție OS sau patch stare.</translation>
+        </message>
+        <message>
+            <source>Android sparse CRC32 chunk %1 mismatch (stored 0x%2, computed 0x%3).</source>
+            <translation>Android sparse CRC32 chunk %1 nepotrivire (stocat 0x%2, computed 0x%3).</translation>
+        </message>
+        <message>
+            <source>Android sparse CRC32 chunk %1 must carry a 4-byte checksum and zero block count.</source>
+            <translation>Android sparse CRC32 chunk %1 trebuie carry 4-octet sumă de control și zero bloc număr.</translation>
+        </message>
+        <message>
+            <source>Android sparse DONT_CARE chunk %1 has unexpected payload %2 bytes.</source>
+            <translation>Android sparse DONT_CARE chunk %1 are unexpected payload %2 octeți.</translation>
+        </message>
+        <message>
+            <source>Android sparse FILL chunk %1 payload is %2 bytes (expected 4).</source>
+            <translation>Android sparse FILL chunk %1 payload este %2 octeți (expected 4).</translation>
+        </message>
+        <message>
+            <source>Android sparse RAW chunk %1 payload %2 does not match chunk_sz*block_sz %3.</source>
+            <translation>Android sparse BRUT chunk %1 payload %2 face nu potrivire chunk_sz*block_sz %3.</translation>
+        </message>
+        <message>
+            <source>Android sparse chunk %1 output range exceeds the expanded size.</source>
+            <translation>Android sparse chunk %1 ieșire range depășește expanded dimensiune.</translation>
+        </message>
+        <message>
+            <source>Android sparse expanded size %1 exceeds the configured bound %2.</source>
+            <translation>Android sparse expanded dimensiune %1 depășește configurat limită %2.</translation>
+        </message>
+        <message>
+            <source>Android sparse expanded size is not addressable.</source>
+            <translation>Android sparse expanded dimensiune este nu addressable.</translation>
+        </message>
+        <message>
+            <source>Android sparse expansion produced %1 bytes but the header declares %2.</source>
+            <translation>Android sparse expansion produced %1 octeți but antet declares %2.</translation>
+        </message>
+        <message>
+            <source>Android sparse expansion ratio %1 exceeds the configured ratio limit %2.</source>
+            <translation>Android sparse expansion raport %1 depășește configurat raport limită %2.</translation>
+        </message>
+        <message>
+            <source>Android sparse header image_checksum mismatch (stored 0x%1, computed 0x%2).</source>
+            <translation>Android sparse antet image_checksum nepotrivire (stocat 0x%1, computed 0x%2).</translation>
+        </message>
+        <message>
+            <source>Android sparse image</source>
+            <translation>Android sparse imagine</translation>
+        </message>
+        <message>
+            <source>Android sparse image CRC32 chunk %1 mismatch (stored 0x%2, computed 0x%3).</source>
+            <translation>Android sparse imagine CRC32 chunk %1 nepotrivire (stocat 0x%2, computed 0x%3).</translation>
+        </message>
+        <message>
+            <source>Android sparse image block size %1 is invalid.</source>
+            <translation>Android sparse imagine bloc dimensiune %1 este invalid.</translation>
+        </message>
+        <message>
+            <source>Android sparse image chunk %1 (%2 bytes) extends beyond the available image; remaining chunks were not parsed.</source>
+            <translation>Android sparse imagine chunk %1 (%2 octeți) extends beyond disponibil imagine; remaining chunks au fost nu parsat.</translation>
+        </message>
+        <message>
+            <source>Android sparse image chunk %1 block count overflows checked arithmetic.</source>
+            <translation>Android sparse imagine chunk %1 bloc număr overflows bifat arithmetic.</translation>
+        </message>
+        <message>
+            <source>Android sparse image chunk %1 declares more output blocks than total_blks %2.</source>
+            <translation>Android sparse imagine chunk %1 declares mai mult ieșire blocuri decât total_blks %2.</translation>
+        </message>
+        <message>
+            <source>Android sparse image chunk %1 total_sz %2 is smaller than the chunk header size %3.</source>
+            <translation>Android sparse imagine chunk %1 total_sz %2 este smaller decât chunk antet dimensiune %3.</translation>
+        </message>
+        <message>
+            <source>Android sparse image chunk %1 uses unsupported type 0x%2.</source>
+            <translation>Android sparse imagine chunk %1 uses nesuportat type 0x%2.</translation>
+        </message>
+        <message>
+            <source>Android sparse image chunk header %1 extends beyond the available bytes; remaining chunks were not parsed.</source>
+            <translation>Android sparse imagine chunk antet %1 extends beyond disponibil octeți; remaining chunks au fost nu parsat.</translation>
+        </message>
+        <message>
+            <source>Android sparse image chunk parsing capped at %1 of %2 chunks.</source>
+            <translation>Android sparse imagine chunk parsare limitat la %1 al %2 chunks.</translation>
+        </message>
+        <message>
+            <source>Android sparse image chunks account for %1 output blocks but the header declares %2.</source>
+            <translation>Android sparse imagine chunks cont pentru %1 ieșire blocuri but antet declares %2.</translation>
+        </message>
+        <message>
+            <source>Android sparse image expanded size overflows checked arithmetic.</source>
+            <translation>Android sparse imagine expanded dimensiune overflows bifat arithmetic.</translation>
+        </message>
+        <message>
+            <source>Android sparse image file header (%1 bytes) exceeds available bytes (%2).</source>
+            <translation>Android sparse imagine fișier antet (%1 octeți) depășește disponibil octeți (%2).</translation>
+        </message>
+        <message>
+            <source>Android sparse image header checksum mismatch (stored 0x%1, computed 0x%2).</source>
+            <translation>Android sparse imagine antet sumă de control nepotrivire (stocat 0x%1, computed 0x%2).</translation>
+        </message>
+        <message>
+            <source>Android sparse image header image_checksum is present; verification requires bounded expansion.</source>
+            <translation>Android sparse imagine antet image_checksum este prezent; verificare necesită limitat expansion.</translation>
+        </message>
+        <message>
+            <source>Android sparse image header is shorter than 28 bytes.</source>
+            <translation>Android sparse imagine antet este shorter decât 28 octeți.</translation>
+        </message>
+        <message>
+            <source>Android sparse image header sizes are invalid (file=%1, chunk=%2).</source>
+            <translation>Android sparse imagine antet sizes sunt invalid (fișier=%1, chunk=%2).</translation>
+        </message>
+        <message>
+            <source>Android sparse image is truncated or capped; only parsed chunk metadata is reported.</source>
+            <translation>Android sparse imagine este trunchiat sau limitat; doar parsat chunk metadate este raportat.</translation>
+        </message>
+        <message>
+            <source>Android sparse image is truncated or exceeds the chunk parsing cap; expansion was refused.</source>
+            <translation>Android sparse imagine este trunchiat sau depășește chunk parsare limită; expansion a fost refuzat.</translation>
+        </message>
+        <message>
+            <source>Android sparse image magic 0xED26FF3A was not found.</source>
+            <translation>Android sparse imagine magic 0xED26FF3A a fost nu găsit.</translation>
+        </message>
+        <message>
+            <source>Android sparse image major version %1 is not supported (expected 1).</source>
+            <translation>Android sparse imagine major versiune %1 este nu suportat (expected 1).</translation>
+        </message>
+        <message>
+            <source>Android sparse image output offset overflows checked arithmetic.</source>
+            <translation>Android sparse imagine ieșire decalaj overflows bifat arithmetic.</translation>
+        </message>
+        <message>
+            <source>Android sparse image view lies outside the backing byte source.</source>
+            <translation>Android sparse imagine vizualizare lies outside backing octet sursă.</translation>
+        </message>
+        <message>
+            <source>Android sparse metadata is structural only; expansion is bounded and derived bytes are never presented as original physical bytes. Checksum verification is reported only when expansion actually checks it.</source>
+            <translation>Android sparse metadate este structural doar; expansion este limitat și derivat octeți sunt niciodată presented ca original fizic octeți. Sumă de control verificare este raportat doar când expansion actually verificări el.</translation>
+        </message>
+        <message>
+            <source>Chunk headers, block counts and bounds are validated with overflow-safe arithmetic.</source>
+            <translation>Chunk antete, bloc numere și limite sunt validat cu overflow-safe arithmetic.</translation>
+        </message>
+        <message>
+            <source>Component CRC/AVB/signature verification is not performed; stored id bytes are not treated as verified signatures.</source>
+            <translation>Componentă CRC/AVB/semnătură verificare este nu performed; stocat ID octeți sunt nu treated ca verificat semnături.</translation>
+        </message>
+        <message>
+            <source>Expanded bytes are derived data and never presented as original physical bytes.</source>
+            <translation>Expanded octeți sunt derivat date și niciodată presented ca original fizic octeți.</translation>
+        </message>
+        <message>
+            <source>Expansion is bounded by output/ratio budgets and verifies sparse CRC32 chunks and optional header checksum when expanded.</source>
+            <translation>Expansion este limitat de ieșire/raport budgets și verifies sparse CRC32 chunks și opțional antet sumă de control când expanded.</translation>
+        </message>
+        <message>
+            <source>Header v0-v4 validation checks magic, page alignment, component offsets and bounds.</source>
+            <translation>Antet v0-v4 validare verificări magic, pagină aliniere, componentă offsets și limite.</translation>
+        </message>
+        <message>
+            <source>Load/entry addresses, OS version, security patch and cmdline are declared header metadata, not runtime facts.</source>
+            <translation>Load/intrare addresses, OS versiune, securitate patch și cmdline sunt declarat antet metadate, nu runtime facts.</translation>
         </message>
     </context>
     <context>
@@ -38512,6 +38908,82 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>module=%1; guid=%2; role=%3; fileType=%4; formats=%5; architectures=%6; securityState=%7</source>
             <translation>modul=%1; GUID=%2; rol=%3; fileType=%4; formate=%5; arhitecturi=%6; securityState=%7</translation>
         </message>
+        <message>
+            <source>A declared boot header command-line directive does not prove whether dm-verity or Android Verified Boot is active, enforced or bypassed at runtime; bootloader policy and other partitions/certificates are not verified.</source>
+            <translation>declarat pornire antet command-line directive face nu prove whether dm-verity sau Android Verificat Pornire este activ, enforced sau bypassed la runtime; bootloader politică și alt partitions/certificate sunt nu verificat.</translation>
+        </message>
+        <message>
+            <source>A parsed Android boot image header command line contains an explicit directive disabling dm-verity/vbmeta verification metadata (for example androidboot.veritymode=disabled or androidboot.vbmeta.disabled=1).</source>
+            <translation>parsat Android pornire imagine antet comandă linie contains explicit directive disabling dm-verity/vbmeta verificare metadate (pentru example androidboot.veritymode=dezactivat sau androidboot.vbmeta.dezactivat=1).</translation>
+        </message>
+        <message>
+            <source>A parsed Android boot image header command line contains ro.debuggable=1, ro.secure=0 or ro.adb.secure=0.</source>
+            <translation>parsat Android pornire imagine antet comandă linie contains ro.debuggable=1, ro.securizat=0 sau ro.adb.securizat=0.</translation>
+        </message>
+        <message>
+            <source>A parsed Android boot image header command line contains the explicit directive androidboot.selinux=permissive.</source>
+            <translation>parsat Android pornire imagine antet comandă linie contains explicit directive androidboot.selinux=permissive.</translation>
+        </message>
+        <message>
+            <source>Android boot header command line</source>
+            <translation>Android pornire antet comandă linie</translation>
+        </message>
+        <message>
+            <source>Android boot image '%1' header command line declares '%2' (header v%3).</source>
+            <translation>Android pornire imagine '%1' antet comandă linie declares '%2' (antet v%3).</translation>
+        </message>
+        <message>
+            <source>Android boot image command line declares permissive SELinux mode</source>
+            <translation>Android pornire imagine comandă linie declares permissive SELinux mod</translation>
+        </message>
+        <message>
+            <source>Android boot image command line enables debug/root authorization indicators</source>
+            <translation>Android pornire imagine comandă linie enables debug/root authorization indicators</translation>
+        </message>
+        <message>
+            <source>Android boot image command line indicates disabled verification</source>
+            <translation>Android pornire imagine comandă linie indicates dezactivat verificare</translation>
+        </message>
+        <message>
+            <source>Confirm that debug/root/ADB authorization properties are appropriate for the firmware build and disable them in production images.</source>
+            <translation>Confirm că debug/root/ADB authorization properties sunt appropriate pentru firmware build și disable them în production imagini.</translation>
+        </message>
+        <message>
+            <source>Declared boot header command-line directive only; whether dm-verity/AVB is active, enforced or bypassed at runtime and other partitions/certificates are not verified.</source>
+            <translation>Declarat pornire antet command-line directive doar; whether dm-verity/AVB este activ, enforced sau bypassed la runtime și alt partitions/certificate sunt nu verificat.</translation>
+        </message>
+        <message>
+            <source>Declared boot header command-line property only; property override order, runtime property values, ADB availability and access control are not verified.</source>
+            <translation>Declarat pornire antet command-line property doar; property override ordine, runtime property valori, ADB availability și access control sunt nu verificat.</translation>
+        </message>
+        <message>
+            <source>Identical executable payloads share one content-hash parse result with per-path provenance preserved; differential behavior is impossible for byte-identical content, but runtime context/use is not verified.</source>
+            <translation>Identic executabil payloads share one content-hash parsează result cu per-path proveniență preserved; diferențial comportament este impossible pentru byte-identical conținut, but runtime context/folosește este nu verificat.</translation>
+        </message>
+        <message>
+            <source>Parsed static header directive only; bootloader overrides, kernel command-line handling, runtime SELinux state and device security impact are not verified.</source>
+            <translation>Parsat static antet directive doar; bootloader overrides, kernel command-line handling, runtime SELinux stare și device securitate impact sunt nu verificat.</translation>
+        </message>
+        <message>
+            <source>Review whether permissive SELinux is intentional for the product; use enforcing mode in production firmware where required and verify bootloader policy.</source>
+            <translation>Revizuire whether permissive SELinux este intentional pentru product; folosește enforcing mod în production firmware unde necesar și verifică bootloader politică.</translation>
+        </message>
+        <message>
+            <source>These are declared boot header command-line properties only; property override order, runtime property values, ADB availability and access control are not verified.</source>
+            <translation>Aceste sunt declarat pornire antet command-line properties doar; property override ordine, runtime property valori, ADB availability și access control sunt nu verificat.</translation>
+        </message>
+        <message>
+            <source>This is a parsed static header directive only; bootloader overrides, kernel command-line handling, runtime SELinux state and device security impact are not verified. The Android boot image itself is not executed.</source>
+            <translation>Acest este parsat static antet directive doar; bootloader overrides, kernel command-line handling, runtime SELinux stare și device securitate impact sunt nu verificat. Android pornire imagine itself este nu executed.</translation>
+        </message>
+        <message>
+            <source>Verify Android Verified Boot/dm-verity configuration and bootloader enforcement; do not rely on cmdline bytes alone to determine runtime verification state.</source>
+            <translation>Verifică Android Verificat Pornire/dm-verity configurație și bootloader aplicare; face nu rely pornit cmdline octeți alone la determine runtime verificare stare.</translation>
+        </message>
+        <message>
+            <source>headerVersion=%1; exact parsed token: %2; cmdline is bounded declared header metadata</source>
+            <translation>headerVersion=%1; exact parsat token: %2; cmdline este limitat declarat antet metadate</translation>
+        </message>
     </context>
     <context>
         <name>IntelligencePage</name>
@@ -38974,6 +39446,14 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>UEFI Modules</source>
             <translation>Module UEFI</translation>
+        </message>
+        <message>
+            <source>Sampled file entropy: %1 bits/byte (%2 sampled bytes; statistical observation only)</source>
+            <translation>Sampled fișier entropie: %1 biți/octet (%2 sampled octeți; statistical observație doar)</translation>
+        </message>
+        <message>
+            <source>Section entropy: %1</source>
+            <translation>Secțiune entropie: %1</translation>
         </message>
     </context>
     <context>

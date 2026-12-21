@@ -321,6 +321,16 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                 (void)fs::parseCbfs(*source, 0, size, embeddedOptions.limits, token);
                 (void)fs::parsePartitionTable(*source, 0, size, token);
                 (void)fs::parseUImageLegacy(*source, 0, size, token);
+                {
+                    const fs::AndroidBootInfo boot = fs::parseAndroidBootImage(*source, 0, size, token, true, 4096);
+                    (void)fs::androidBootInfoToJson(boot);
+                    const fs::AndroidSparseInfo sparse = fs::parseAndroidSparseImage(*source, 0, size, token, 64);
+                    (void)fs::androidSparseInfoToJson(sparse);
+                    QByteArray expanded;
+                    QString expandError;
+                    fs::AndroidSparseInfo expandedInfo;
+                    (void)fs::expandAndroidSparseImage(*source, 0, size, 64 * 1024, 32.0, expanded, token, &expandError, &expandedInfo);
+                }
                 fs::EmbeddedResearchOptions ro;
                 ro.probe = embeddedOptions;
                 ro.probe.limits.maxCpuTimeMs = 60;

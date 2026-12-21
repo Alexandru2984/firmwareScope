@@ -111,6 +111,86 @@ bool probeTrx(const ByteSource &source, uint64_t offset, uint64_t &length, QStri
     return true;
 }
 
+bool probeAndroidBoot(const ByteSource &source, uint64_t offset, uint64_t &length, QString &evidence, QVariantMap &details,
+                      const CancellationToken &token)
+{
+    if (!source.inRange(offset, 44))
+        return false;
+    const Bytes magic = source.read(offset, 8);
+    if (std::memcmp(magic.data(), "ANDROID!", 8) != 0)
+        return false;
+    const uint64_t remaining = source.size() - offset;
+    const AndroidBootInfo info = parseAndroidBootImage(source, offset, remaining, token, false);
+    if (!info.ok || !info.layoutValid)
+        return false;
+    length = std::min<uint64_t>(info.totalSize, remaining);
+    details.insert(QStringLiteral("kind"), QStringLiteral("android-boot"));
+    details.insert(QStringLiteral("headerVersion"), static_cast<int>(info.headerVersion));
+    details.insert(QStringLiteral("headerSize"), static_cast<int>(info.headerSize));
+    details.insert(QStringLiteral("pageSize"), static_cast<int>(info.pageSize));
+    details.insert(QStringLiteral("osVersionRaw"), static_cast<double>(info.osVersionRaw));
+    details.insert(QStringLiteral("osVersion"), info.osVersion);
+    details.insert(QStringLiteral("securityPatchLevel"), info.securityPatchLevel);
+    details.insert(QStringLiteral("name"), info.name);
+    details.insert(QStringLiteral("cmdline"), info.cmdline);
+    details.insert(QStringLiteral("storedIdHex"), info.storedIdHex);
+    details.insert(QStringLiteral("totalSize"), static_cast<double>(info.totalSize));
+    details.insert(QStringLiteral("truncated"), info.truncated);
+    QJsonArray components;
+    for (const AndroidBootComponent &c : info.components) {
+        components.append(QJsonObject{{QStringLiteral("key"), c.key},
+                                      {QStringLiteral("offset"), static_cast<double>(c.offset)},
+                                      {QStringLiteral("relativeOffset"), static_cast<double>(c.relativeOffset)},
+                                      {QStringLiteral("size"), static_cast<double>(c.size)},
+                                      {QStringLiteral("inBounds"), c.inBounds}});
+    }
+    details.insert(QStringLiteral("components"), components);
+    evidence = info.truncated
+                   ? trEmbedded("Android boot image v%1 header, page alignment and component table are structurally consistent, but declared components extend beyond available bytes.")
+                         .arg(info.headerVersion)
+                   : trEmbedded("Android boot image v%1 header, page alignment, component table and command line metadata validated within bounds.")
+                         .arg(info.headerVersion);
+    return true;
+}
+
+bool probeAndroidSparse(const ByteSource &source, uint64_t offset, uint64_t &length, QString &evidence, QVariantMap &details,
+                        const CancellationToken &token)
+{
+    if (!source.inRange(offset, 28))
+        return false;
+    const Bytes magic = source.read(offset, 4);
+    if (loadU32(magic.data(), Endian::Little) != 0xED26FF3Au)
+        return false;
+    const uint64_t remaining = source.size() - offset;
+    const AndroidSparseInfo info = parseAndroidSparseImage(source, offset, remaining, token, 4096);
+    if (!info.ok || !info.layoutValid)
+        return false;
+    length = std::min<uint64_t>(info.totalSize, remaining);
+    details.insert(QStringLiteral("kind"), QStringLiteral("android-sparse"));
+    details.insert(QStringLiteral("majorVersion"), static_cast<int>(info.majorVersion));
+    details.insert(QStringLiteral("minorVersion"), static_cast<int>(info.minorVersion));
+    details.insert(QStringLiteral("fileHeaderSize"), static_cast<int>(info.fileHeaderSize));
+    details.insert(QStringLiteral("chunkHeaderSize"), static_cast<int>(info.chunkHeaderSize));
+    details.insert(QStringLiteral("blockSize"), static_cast<double>(info.blockSize));
+    details.insert(QStringLiteral("totalBlocks"), static_cast<double>(info.totalBlocks));
+    details.insert(QStringLiteral("totalChunks"), static_cast<double>(info.totalChunks));
+    details.insert(QStringLiteral("expandedSize"), static_cast<double>(info.expandedSize));
+    details.insert(QStringLiteral("imageChecksum"), QStringLiteral("0x%1").arg(info.imageChecksum, 8, 16, QLatin1Char('0')));
+    details.insert(QStringLiteral("imageChecksumPresent"), info.imageChecksumPresent);
+    details.insert(QStringLiteral("truncated"), info.truncated);
+    QVariantMap counts;
+    for (auto it = info.chunkTypeCounts.constBegin(); it != info.chunkTypeCounts.constEnd(); ++it)
+        counts.insert(it.key(), it.value());
+    details.insert(QStringLiteral("chunkTypeCounts"), counts);
+    evidence = info.truncated
+                   ? trEmbedded("Android sparse image header and parsed chunk headers are structurally consistent, but the image is truncated or chunk parsing was capped.")
+                   : trEmbedded("Android sparse image header and %1 bounded chunks validated (block size %2; expanded size %3 bytes); no expansion was performed by probing.")
+                         .arg(info.chunks.size())
+                         .arg(info.blockSize)
+                         .arg(info.expandedSize);
+    return true;
+}
+
 bool probeUImage(const ByteSource &source, uint64_t offset, uint64_t &length, QString &evidence, QVariantMap &details,
                  QString &errorOut)
 {
@@ -883,6 +963,8 @@ QString embeddedFormatKey(EmbeddedFormat format)
     case EmbeddedFormat::RawContainer: return QStringLiteral("container.raw");
     case EmbeddedFormat::Trx: return QStringLiteral("container.trx");
     case EmbeddedFormat::UImage: return QStringLiteral("container.uimage");
+    case EmbeddedFormat::AndroidBoot: return QStringLiteral("container.android-boot");
+    case EmbeddedFormat::AndroidSparse: return QStringLiteral("container.android-sparse");
     case EmbeddedFormat::FitImage: return QStringLiteral("container.fit");
     case EmbeddedFormat::DeviceTreeBlob: return QStringLiteral("firmware.fdt");
     case EmbeddedFormat::IntelFlashDescriptor: return QStringLiteral("flash.intel-ifd");
@@ -922,6 +1004,8 @@ QString embeddedFormatLabel(EmbeddedFormat format)
     case EmbeddedFormat::RawContainer: return trEmbedded("Raw container with embedded structures");
     case EmbeddedFormat::Trx: return trEmbedded("Broadcom TRX container");
     case EmbeddedFormat::UImage: return trEmbedded("U-Boot uImage");
+    case EmbeddedFormat::AndroidBoot: return trEmbedded("Android boot image");
+    case EmbeddedFormat::AndroidSparse: return trEmbedded("Android sparse image");
     case EmbeddedFormat::FitImage: return trEmbedded("Flattened Image Tree (FIT)");
     case EmbeddedFormat::DeviceTreeBlob: return trEmbedded("Device tree blob (FDT)");
     case EmbeddedFormat::IntelFlashDescriptor: return trEmbedded("Intel Flash Descriptor image");
@@ -1167,6 +1251,16 @@ ProbeHit probeFormatAt(const ByteSource &source, uint64_t offset, const Embedded
     QVariantMap details;
     QString evidence;
     uint64_t length = 0;
+    if (probeAndroidBoot(source, offset, length, evidence, details, token)) {
+        setHit(EmbeddedFormat::AndroidBoot, evidence,
+               details.value(QStringLiteral("truncated")).toBool() ? Confidence::Probable : Confidence::Confirmed, length, details);
+        return hit;
+    }
+    if (probeAndroidSparse(source, offset, length, evidence, details, token)) {
+        setHit(EmbeddedFormat::AndroidSparse, evidence,
+               details.value(QStringLiteral("truncated")).toBool() ? Confidence::Probable : Confidence::Confirmed, length, details);
+        return hit;
+    }
     if (probeTrx(source, offset, length, evidence, details)) {
         setHit(EmbeddedFormat::Trx, evidence, details.value(QStringLiteral("crc32Valid")).toBool() ? Confidence::Confirmed : Confidence::Probable, length, details);
         return hit;

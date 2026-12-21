@@ -536,6 +536,10 @@ bool parseEmbeddedView(ParseContext &ctx, const SourceView &view, int parent, in
             kind = CompressionKind::Zstd;
         return handleTrailing(parseCompressedWrapper(ctx, view, parent, depth, hit, kind));
     }
+    if (hit.format == EmbeddedFormat::AndroidBoot)
+        return handleTrailing(parseAndroidBoot(ctx, view, parent, depth, hit));
+    if (hit.format == EmbeddedFormat::AndroidSparse)
+        return handleTrailing(parseAndroidSparse(ctx, view, parent, depth, hit));
     if (hit.format == EmbeddedFormat::Trx)
         return handleTrailing(parseTrx(ctx, view, parent, depth, hit));
     if (hit.format == EmbeddedFormat::UImage)
@@ -711,6 +715,170 @@ bool parseTrx(ParseContext &ctx, const SourceView &view, int parent, int depth, 
             }
         }
     }
+    return true;
+}
+
+bool parseAndroidBoot(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe)
+{
+    const AndroidBootInfo info = parseAndroidBootImage(*view.source, 0, view.source->size(), *ctx.token, true, 8ULL * 1024 * 1024);
+    if (!info.ok || !info.layoutValid) {
+        ctx.warn(trEmbedded("Android boot image metadata could not be validated: %1").arg(info.error));
+        return false;
+    }
+    const uint64_t total = std::min<uint64_t>(info.totalSize, view.source->size());
+    const int idx = addContentNode(ctx, parent, EmbeddedNodeKind::Container, trEmbedded("Android boot image"),
+                                   QStringLiteral("android-boot"), probe.id, probe.evidence, view.provenance, view, 0, total);
+    if (idx < 0)
+        return false;
+    EmbeddedNode &root = ctx.result->nodes[static_cast<size_t>(idx)];
+    for (auto it = probe.details.constBegin(); it != probe.details.constEnd(); ++it)
+        root.attributes.insert(it.key(), it.value());
+    root.attributes.insert(QStringLiteral("headerVersion"), static_cast<int>(info.headerVersion));
+    root.attributes.insert(QStringLiteral("pageSize"), static_cast<int>(info.pageSize));
+    root.attributes.insert(QStringLiteral("headerSize"), static_cast<int>(info.headerSize));
+    root.attributes.insert(QStringLiteral("osVersion"), info.osVersion);
+    root.attributes.insert(QStringLiteral("securityPatchLevel"), info.securityPatchLevel);
+    root.attributes.insert(QStringLiteral("cmdline"), info.cmdline);
+    root.attributes.insert(QStringLiteral("layoutValid"), info.layoutValid);
+    root.attributes.insert(QStringLiteral("truncated"), info.truncated);
+    if (info.truncated) {
+        root.truncated = true;
+        root.warnings.append(trEmbedded("Android boot image declared components extend beyond the available bytes; out-of-bounds components are represented as metadata only."));
+        ctx.warn(trEmbedded("Android boot image at %1 is truncated relative to its declared page-aligned layout.")
+                     .arg(formatOffset(originalOffsetFor(view, 0))));
+    }
+    for (const AndroidBootComponent &c : info.components) {
+        if (!c.present || c.size == 0)
+            continue;
+        if (!c.inBounds || c.relativeOffset > view.source->size() || c.size > view.source->size() - c.relativeOffset) {
+            const int meta = ctx.addNode(idx, EmbeddedNodeKind::Partition, c.label, c.key,
+                                         QStringLiteral("container.android-boot-") + c.key,
+                                         trEmbedded("Android boot component %1 lies outside the available bytes").arg(c.key),
+                                         view.provenance, c.relativeOffset, 0);
+            if (meta >= 0) {
+                ctx.result->nodes[static_cast<size_t>(meta)].truncated = true;
+                ctx.result->nodes[static_cast<size_t>(meta)].attributes.insert(QStringLiteral("declaredSize"), static_cast<double>(c.size));
+            }
+            continue;
+        }
+        EmbeddedNodeKind kind = EmbeddedNodeKind::Container;
+        QString name = c.label;
+        QString path = c.key;
+        QString formatId = QStringLiteral("container.android-boot-") + c.key;
+        QString fileType;
+        bool descend = true;
+        if (c.key == QStringLiteral("kernel")) {
+            kind = EmbeddedNodeKind::Kernel;
+            name = trEmbedded("Android boot kernel");
+            fileType = QStringLiteral("kernel");
+        } else if (c.key == QStringLiteral("ramdisk")) {
+            name = trEmbedded("Android boot ramdisk");
+            fileType = QStringLiteral("ramdisk");
+        } else if (c.key == QStringLiteral("second")) {
+            name = trEmbedded("Android boot second stage");
+        } else if (c.key == QStringLiteral("recovery_dtbo")) {
+            name = trEmbedded("Android boot recovery DTBO");
+        } else if (c.key == QStringLiteral("dtb")) {
+            name = trEmbedded("Android boot DTB");
+        } else if (c.key == QStringLiteral("signature")) {
+            kind = EmbeddedNodeKind::File;
+            name = trEmbedded("Android boot signature");
+            fileType = QStringLiteral("signature");
+            descend = false;
+        }
+        const int cid = addContentNode(ctx, idx, kind, name, path, formatId,
+                                       trEmbedded("Android boot %1 component (%2 bytes at relative offset %3)")
+                                           .arg(c.key)
+                                           .arg(c.size)
+                                           .arg(formatOffset(c.relativeOffset)),
+                                       view.provenance, view, c.relativeOffset, c.size);
+        if (cid < 0)
+            break;
+        EmbeddedNode &cn = ctx.result->nodes[static_cast<size_t>(cid)];
+        cn.fileType = fileType;
+        cn.attributes.insert(QStringLiteral("componentKey"), c.key);
+        cn.attributes.insert(QStringLiteral("relativeOffset"), static_cast<double>(c.relativeOffset));
+        cn.attributes.insert(QStringLiteral("sha256"), c.sha256);
+        if (!descend)
+            continue;
+        const SourceView part = sliceView(view, c.relativeOffset, c.size,
+                                          trEmbedded("Android boot %1 component at %2")
+                                              .arg(c.key, formatOffset(originalOffsetFor(view, c.relativeOffset))));
+        parseEmbeddedView(ctx, part, cid, depth + 1);
+    }
+    return true;
+}
+
+bool parseAndroidSparse(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe)
+{
+    const AndroidSparseInfo info = parseAndroidSparseImage(*view.source, 0, view.source->size(), *ctx.token, 4096);
+    if (!info.ok || !info.layoutValid) {
+        ctx.warn(trEmbedded("Android sparse image metadata could not be validated: %1").arg(info.error));
+        return false;
+    }
+    const uint64_t total = std::min<uint64_t>(info.totalSize, view.source->size());
+    const int idx = addContentNode(ctx, parent, EmbeddedNodeKind::Container, trEmbedded("Android sparse image"),
+                                   QStringLiteral("android-sparse"), probe.id, probe.evidence, view.provenance, view, 0, total);
+    if (idx < 0)
+        return false;
+    EmbeddedNode &root = ctx.result->nodes[static_cast<size_t>(idx)];
+    for (auto it = probe.details.constBegin(); it != probe.details.constEnd(); ++it)
+        root.attributes.insert(it.key(), it.value());
+    root.attributes.insert(QStringLiteral("blockSize"), static_cast<unsigned int>(info.blockSize));
+    root.attributes.insert(QStringLiteral("totalBlocks"), static_cast<double>(info.totalBlocks));
+    root.attributes.insert(QStringLiteral("totalChunks"), info.totalChunks);
+    root.attributes.insert(QStringLiteral("expandedSize"), static_cast<double>(info.expandedSize));
+    root.attributes.insert(QStringLiteral("imageChecksumPresent"), info.imageChecksumPresent);
+    root.truncated = info.truncated;
+    if (info.truncated) {
+        root.warnings.append(trEmbedded("Android sparse image is truncated or exceeds the chunk parsing cap; expansion was skipped."));
+        ctx.warn(trEmbedded("Android sparse image at %1 is truncated or capped; sparse expansion was skipped.")
+                     .arg(formatOffset(originalOffsetFor(view, 0))));
+        return true;
+    }
+    const uint64_t maxOut = std::min<uint64_t>(ctx.limits->maxSingleDecompressedBytes,
+                                               ctx.limits->maxTotalDecompressedBytes > ctx.bytesDecompressed
+                                                   ? ctx.limits->maxTotalDecompressedBytes - ctx.bytesDecompressed
+                                                   : 0);
+    QByteArray decoded;
+    QString err;
+    AndroidSparseInfo expandedInfo;
+    if (!expandAndroidSparseImage(*view.source, 0, view.source->size(), maxOut,
+                                  static_cast<double>(ctx.limits->maxDecompressionRatio), decoded, *ctx.token, &err, &expandedInfo)) {
+        root.attributes.insert(QStringLiteral("decoded"), false);
+        root.attributes.insert(QStringLiteral("imageChecksumChecked"), expandedInfo.imageChecksumChecked);
+        root.attributes.insert(QStringLiteral("imageChecksumValid"), expandedInfo.imageChecksumValid);
+        root.attributes.insert(QStringLiteral("chunkCrcChecked"), expandedInfo.chunkCrcChecked);
+        root.attributes.insert(QStringLiteral("chunkCrcValid"), expandedInfo.chunkCrcValid);
+        root.warnings.append(trEmbedded("Android sparse expansion was refused or failed within bounds: %1").arg(err.left(400)));
+        ctx.markTruncated(trEmbedded("Android sparse image at %1 was not expanded: %2")
+                              .arg(formatOffset(originalOffsetFor(view, 0)), err.left(300)));
+        return true;
+    }
+    if (!ctx.consumeDecompressed(static_cast<uint64_t>(decoded.size()), view.source->size(), trEmbedded("expanding Android sparse image")))
+        return true;
+    root.attributes.insert(QStringLiteral("decoded"), true);
+    root.attributes.insert(QStringLiteral("decodedSize"), static_cast<double>(decoded.size()));
+    root.attributes.insert(QStringLiteral("imageChecksumChecked"), expandedInfo.imageChecksumChecked);
+    root.attributes.insert(QStringLiteral("imageChecksumValid"), expandedInfo.imageChecksumValid);
+    root.attributes.insert(QStringLiteral("chunkCrcChecked"), expandedInfo.chunkCrcChecked);
+    root.attributes.insert(QStringLiteral("chunkCrcValid"), expandedInfo.chunkCrcValid);
+    const SourceView decodedView = derivedView(decoded, originalOffsetFor(view, 0),
+                                               trEmbedded("Expanded Android sparse image from %1 (derived bytes; not original physical bytes)")
+                                                   .arg(formatOffset(originalOffsetFor(view, 0))));
+    const int dec = addContentNode(ctx, idx, EmbeddedNodeKind::Container, trEmbedded("Expanded sparse image"),
+                                   QStringLiteral("expanded"), QStringLiteral("container.android-sparse-expanded"),
+                                   trEmbedded("Bounded expanded Android sparse image (%1 bytes, derived bytes)").arg(decoded.size()),
+                                   decodedView.provenance, decodedView, 0, decoded.size());
+    if (dec < 0)
+        return true;
+    ctx.result->nodes[static_cast<size_t>(dec)].derived = true;
+    ctx.result->nodes[static_cast<size_t>(dec)].attributes.insert(QStringLiteral("decodedSize"), static_cast<double>(decoded.size()));
+    if (decoded.isEmpty() || ctx.result->nodes[static_cast<size_t>(dec)].depth > ctx.limits->maxDepth) {
+        ctx.result->nodes[static_cast<size_t>(dec)].warnings.append(trEmbedded("Expanded sparse image is empty or exceeds the nested depth bound."));
+        return true;
+    }
+    parseEmbeddedView(ctx, decodedView, dec, depth + 1);
     return true;
 }
 
@@ -1908,7 +2076,9 @@ EmbeddedImageResult analyzeEmbeddedImage(std::shared_ptr<const ByteSource> sourc
                 const bool looksFdt = head.size() >= 4 && loadU32(head.data(), Endian::Big) == 0xd00dfeedu;
                 const bool looksCpio = head.size() >= 6 && (std::memcmp(head.data(), "070701", 6) == 0 || std::memcmp(head.data(), "070702", 6) == 0);
                 const bool looksSquash = head.size() >= 4 && std::memcmp(head.data(), "hsqs", 4) == 0;
-                if (looksTrx || looksUImage || looksFdt || looksCpio || looksSquash) {
+                const bool looksAndroidBoot = head.size() >= 8 && std::memcmp(head.data(), "ANDROID!", 8) == 0;
+                const bool looksAndroidSparse = head.size() >= 4 && loadU32(head.data(), Endian::Little) == 0xED26FF3Au;
+                if (looksTrx || looksUImage || looksFdt || looksCpio || looksSquash || looksAndroidBoot || looksAndroidSparse) {
                     ctx.warn(QCoreApplication::translate(
                         "EmbeddedFormats",
                         "Recognized signature at offset 0 was rejected by structural validation (malformed, truncated, unsupported or checksum-invalid); bytes are preserved read-only as raw content."));

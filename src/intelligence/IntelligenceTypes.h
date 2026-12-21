@@ -176,6 +176,10 @@ struct FirmwareSectionRecord {
     bool writable = false;
     bool executable = false;
     QString sha256;
+    // Bounded evenly-sampled Shannon entropy observation of section bytes (statistical only).
+    double entropy = 0.0;
+    uint64_t entropySampledBytes = 0;
+    bool entropyComputed = false;
 
     QJsonObject toJson() const;
     static FirmwareSectionRecord fromJson(const QJsonObject &o);
@@ -248,6 +252,10 @@ struct FirmwareBinaryRecord {
     uint64_t relocationCount = 0;
     bool hasCertificateTable = false;
     bool truncated = false;
+    // Bounded evenly-sampled Shannon entropy observation of the executable file bytes (statistical only).
+    double fileEntropy = 0.0;
+    uint64_t fileEntropySampledBytes = 0;
+    bool fileEntropyComputed = false;
     QVector<FirmwareSectionRecord> sections;
     QVector<FirmwareSegmentRecord> segments;
     QVector<FirmwareHardeningIndicator> hardening;

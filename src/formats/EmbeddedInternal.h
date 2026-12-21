@@ -73,6 +73,8 @@ struct ParseContext {
 /// warnings); false leaves the view unparsed.
 [[nodiscard]] bool parseTrx(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
 [[nodiscard]] bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
+[[nodiscard]] bool parseAndroidBoot(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
+[[nodiscard]] bool parseAndroidSparse(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);
 [[nodiscard]] bool parseFdt(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe,
                             bool fitMode);
 [[nodiscard]] bool parseSquashFs(ParseContext &ctx, const SourceView &view, int parent, int depth, const ProbeHit &probe);

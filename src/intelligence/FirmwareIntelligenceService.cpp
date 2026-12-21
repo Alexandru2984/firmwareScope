@@ -277,7 +277,7 @@ QString makeCacheKey(const FirmwareScanConfig &config, const QString &customPack
     key.insert(QStringLiteral("engineVersion"), QString::fromLatin1(kIntelligenceEngineVersion));
     key.insert(QStringLiteral("toolVersion"), QString::fromLatin1(kAppVersion));
     key.insert(QStringLiteral("parserVersion"), QString::fromLatin1(kParserVersion));
-    key.insert(QStringLiteral("builtinRules"), QStringLiteral("builtin-1.6.0-v2"));
+    key.insert(QStringLiteral("builtinRules"), QStringLiteral("builtin-1.6.0-v3"));
     key.insert(QStringLiteral("imageSha256"), imageSha256);
     key.insert(QStringLiteral("imageSize"), static_cast<double>(imageSize));
     key.insert(QStringLiteral("scanConfig"), config.toJson());

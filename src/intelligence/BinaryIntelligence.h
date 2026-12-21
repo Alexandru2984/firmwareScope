@@ -22,6 +22,8 @@ struct BinaryInspectionResult {
     QVector<FirmwareBinaryRecord> records;
     int skippedBySize = 0;
     int skippedByBudget = 0;
+    int reusedByContentHash = 0; // duplicate executable payloads cloned from a prior parse
+
     QStringList warnings;
     QStringList limitations;
 };

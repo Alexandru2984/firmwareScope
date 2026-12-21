@@ -54,6 +54,8 @@ enum class EmbeddedFormat {
     RawContainer,
     Trx,
     UImage,
+    AndroidBoot,
+    AndroidSparse,
     FitImage,
     DeviceTreeBlob,
     IntelFlashDescriptor,
