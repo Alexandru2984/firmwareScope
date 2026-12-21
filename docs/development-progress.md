@@ -28,7 +28,7 @@ no 1.6.0 tag, publication, signing or `main` promotion.
   DOT/JSON export and native QML RelationshipGraphView integration.
 - Expanded `intel` CLI, native QML tabs (UEFI Modules, Ghidra RE, Forensics, Relationship Graph,
   semantic comparison view), async jobs/cancellation, unit/CLI/GUI/fuzz tests, screenshots,
-  localization catalog **10,165 complete messages, 0 unfinished** (machine-assisted; native review
+  localization catalog **10,270 complete messages, 0 unfinished** (machine-assisted; native review
   pending) and English documentation.
 - Continuation milestone (`004ea2e`): bounded Android boot image v0-v4 and Android sparse image
   probing/parsing/structured models, recursive component analysis and checked sparse expansion with
@@ -37,30 +37,38 @@ no 1.6.0 tag, publication, signing or `main` promotion.
   evenly-sampled binary/section entropy metadata with JSON/report/QML display; content-hash reuse
   of parsed ELF/binary metadata preserving path/provenance; duplicate-ELF workload benchmark
   (`tools/run_intelligence_workload.py`) and docs.
+- Continuation milestone (`bd7e07c`): corrected big-endian kernel-CRC UBI volume/LEB mapping and
+  added bounded read-only UBIFS filesystem parsing (`src/formats/Ubifs.cpp`: metadata/data CRC
+  checks, inode/dentry tree, hardlinks/symlinks/devices, unsafe-name/cycle containment, lazy
+  none/LZO1X/raw-deflate/zstd block decoding) with safe extraction, Linux analysis/security
+  findings, support-matrix, CLI acceptance and fuzz-hook integration; 105 new Romanian catalog
+  messages.
 
-## Local verification (1.6.0-dev, current head `004ea2e`)
+## Local verification (1.6.0-dev, current head `bd7e07c`)
 
-- Debug and Release CTest **207 passed + 1 skipped of 208** (only opt-in real Ghidra).
-- Catch2 Debug/Release **189 cases / 12,932 assertions**; `tests/unit/test_uefi_forensics.cpp`
+- Debug and Release CTest **211 passed + 1 skipped of 212** (only opt-in real Ghidra).
+- Catch2 Debug/Release **193 cases / 13,317 assertions**; `tests/unit/test_uefi_forensics.cpp`
   covers structured UEFI, semantic differential/security checks, forensics/timeline/report/store
   migration, bounded graph/filter/DOT and fake-headless Ghidra orchestration/states/hash drift;
   `test_android_boot.cpp` covers Android v0-v4 boot/sparse parsing, checksums, bounds, recursive
   CPIO/gzip ramdisk and `FSI-BOOT-001..003`; `test_binary_dedupe.cpp` covers content-hash reuse,
-  read/budget semantics and bounded ELF/PE entropy metadata.
-- ASan+UBSan **204 passed + 1 skipped of 205**; TSan **203 passed + 1 skipped of 204** excluding
+  read/budget semantics and bounded ELF/PE entropy metadata; `test_embedded.cpp` adds UBI/UBIFS
+  parsing/malformed/cycle/CRC/compression/bomb/header/extraction coverage (real mtd-utils-generated
+  local check recorded in docs).
+- ASan+UBSan **208 passed + 1 skipped of 209**; TSan **207 passed + 1 skipped of 208** excluding
   the documented pre-existing `integration:tst_ai` TSan failure.
 - Qt 6.10 local GUI **22/22**; Qt 6.4.2 container GUI **22/22**; screenshots **144 captures, 0
   failed, 0 QML warnings** (including UEFI Modules, Ghidra RE, Forensics and Relationship Graph at
   four viewports/scales).
-- Fuzz 10 s runs 0 findings (2,567 runs/734 MB + 2,451 runs/786 MB, including Android boot/sparse
-  hooks); CLI acceptance `ok=true` with UEFI/semantic/graph/forensics/Ghidra states/Android
-  formats/0 scratch leftovers; reproducible archive A/B byte-identical **11,211,157 B** SHA-256
-  `7186106d95674eb3abdc8d1332c34ed4082e7dfb938f6ef23dfedbff653eaa71`; packaged smoke/intelligence
-  acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup.
+- Fuzz 10 s runs 0 findings (1,950 runs/675 MB + 1,760 runs/690 MB, including Android and synthetic
+  valid-CRC UBIFS/LZO/zlib/zstd hooks); CLI acceptance `ok=true` with UEFI/semantic/graph/forensics/Ghidra states/Android
+  formats/UBIFS-UBI fixtures/0 scratch leftovers; reproducible archive A/B byte-identical
+  **11,286,518 B** SHA-256 `1aaa50b9969f493d876adea14d8f0dc41b58c89ff473d6d4d903f9df3e5446ed`;
+  packaged smoke/intelligence acceptance `ok=true`; `.artifacts/scratch` **0 B** after cleanup.
 - Last recorded GitHub Actions CI run `50891181076` on earlier implementation head `7bfbfc2`
   (reachable on `development/1.6.0`): all 6 jobs success (`hygiene`, `linux-debug`,
   `linux-release`, `sanitizers`, `tsan`, `fuzz-smoke`); `.artifacts/1.6.0-dev/ci-run-50891181076.json`.
-  Current head `004ea2e` is locally validated above; no new CI result is claimed.
+  Current head `bd7e07c` is locally validated above; no new CI result is claimed.
 
 # Development Progress — FirmwareScope 1.5.0-dev
 
