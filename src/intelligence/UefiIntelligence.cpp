@@ -54,13 +54,17 @@ void addWarningLimited(QStringList &list, const QString &warning, int maxItems =
         list.append(warning.left(500));
 }
 
-QString boundedText(const QByteArray &bytes, int maxChars = 160)
+// Decodes the NUL-terminated little-endian UCS-2 string used by UI and version sections.
+QString boundedUcs2Text(const QByteArray &bytes, int maxChars)
 {
-    QByteArray trimmed = bytes;
-    const qsizetype nul = trimmed.indexOf('\0');
-    if (nul >= 0)
-        trimmed.truncate(nul);
-    QString text = QString::fromUtf8(trimmed.left(512)).trimmed();
+    QString text;
+    for (qsizetype i = 0; i + 1 < bytes.size() && text.size() < 512; i += 2) {
+        const char16_t unit = loadU16(reinterpret_cast<const uint8_t *>(bytes.constData()) + i, Endian::Little);
+        if (unit == 0)
+            break;
+        text.append(QChar(unit));
+    }
+    text = text.trimmed();
     QString out;
     bool lastSpace = false;
     for (const QChar c : text) {
@@ -741,12 +745,12 @@ UefiIntelligence analyzeUefiIntelligence(const FirmwareImage &image, const QVect
                 const uint64_t payloadSize = node->payloadSize();
                 if (node->type == NodeType::Section && node->sectionType == 0x15u) {
                     const QByteArray ui = readNodePayloadBounded(node, 4096, token);
-                    sec.uiName = boundedText(ui, 160);
+                    sec.uiName = boundedUcs2Text(ui, 160);
                     if (!sec.uiName.isEmpty())
                         mod.name = sec.uiName;
                 } else if (node->type == NodeType::Section && node->sectionType == 0x14u) {
                     const QByteArray ver = readNodePayloadBounded(node, 4096, token);
-                    sec.versionText = boundedText(ver, 120);
+                    sec.versionText = boundedUcs2Text(ver.mid(2), 120); // follows the UINT16 build number
                 } else if (node->type == NodeType::Section &&
                            (node->sectionType == 0x13u || node->sectionType == 0x1Bu || node->sectionType == 0x1Cu)) {
                     const QByteArray depexBytes = readNodePayloadBounded(node, 65536, token);

@@ -60,7 +60,7 @@ QByteArray makeSection(quint8 type, const QByteArray &payload)
 
 QByteArray makeUiSection(const QString &name)
 {
-    QByteArray payload(4, '\0');
+    QByteArray payload;
     const ushort *units = name.utf16();
     for (qsizetype i = 0; i < name.size(); ++i) {
         const uint16_t u = units[i];
@@ -246,7 +246,10 @@ QByteArray knownNestedSections()
     while (rawPayload.size() < 512)
         rawPayload.append(pattern);
     rawPayload.truncate(512);
-    return makeUiSection(QStringLiteral("UEFI Standard Module")) + makeSection(0x19, rawPayload);
+    // The recorded streams below were generated from a UI section with four leading zero bytes.
+    const QString name = QStringLiteral("UEFI Standard Module");
+    const QByteArray ucs2 = makeUiSection(name).mid(4, 2 * (name.size() + 1)); // without header and padding
+    return makeSection(0x15, QByteArray(4, '\0') + ucs2) + makeSection(0x19, rawPayload);
 }
 
 // Known-answer streams generated with EDK2 BaseTools EfiCompress/TianoCompress from

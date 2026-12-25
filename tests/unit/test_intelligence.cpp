@@ -777,7 +777,9 @@ TEST_CASE("intelligence UEFI firmware tree ingestion exposes modules, binaries, 
     const QByteArray fileA = test::makeFfsFile("D1000000-1111-2222-3333-444444444444", 0x07, 0x00,
                                                test::makeUiSection("Intelligence Driver") +
                                                    test::makeSection(0x10, test::makePe64()) +
-                                                   test::makeSection(0x19, QByteArrayLiteral("OpenSSL 1.1.1w")));
+                                                   test::makeSection(0x19, QByteArrayLiteral("OpenSSL 1.1.1w")) +
+                                                   // UINT16 build number followed by the UCS-2 version string
+                                                   test::makeSection(0x14, QByteArray::fromHex("0700") + QByteArray::fromHex("32002e0035002e0031000000")));
     const QByteArray fv = test::makeFirmwareVolume({fileA});
     const QString imagePath = temp.filePath(QStringLiteral("uefi-intelligence.fd"));
     writeAll(imagePath, fv);
@@ -820,5 +822,14 @@ TEST_CASE("intelligence UEFI firmware tree ingestion exposes modules, binaries, 
         }
     }
     REQUIRE(foundOpenSsl);
+    const UefiIntelligence uefi = UefiIntelligence::fromJson(r.snapshot.uefi);
+    const auto module = std::find_if(uefi.modules.cbegin(), uefi.modules.cend(), [](const UefiModuleRecord &m) {
+        return m.guid == QStringLiteral("D1000000-1111-2222-3333-444444444444");
+    });
+    REQUIRE(module != uefi.modules.cend());
+    REQUIRE(module->name == QStringLiteral("Intelligence Driver"));
+    REQUIRE(std::any_of(module->sections.cbegin(), module->sections.cend(), [](const UefiModuleSectionRecord &section) {
+        return section.versionText == QStringLiteral("2.5.1");
+    }));
     REQUIRE_FALSE(scratchHasOwnedDirs(opts.workspaceDir));
 }
