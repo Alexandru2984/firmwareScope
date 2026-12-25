@@ -59,23 +59,6 @@ QStringList boundedStringArray(const QJsonValue &value, int maxItems, int maxLen
     return out;
 }
 
-QStringList boundedUniqueSorted(QStringList values, int maxItems)
-{
-    QStringList out;
-    QSet<QString> seen;
-    for (const QString &raw : values) {
-        if (out.size() >= maxItems)
-            break;
-        const QString s = raw.trimmed();
-        if (s.isEmpty() || s.size() > 260 || seen.contains(s))
-            continue;
-        seen.insert(s);
-        out.append(s);
-    }
-    out.sort();
-    return out;
-}
-
 bool isMetadataSectionName(const QString &name)
 {
     const QString n = name.toLower();
@@ -507,11 +490,6 @@ BinarySectionFeature binarySectionFromJson(const QJsonObject &o)
     s.writable = o.value(QStringLiteral("writable")).toBool(false);
     s.metadata = o.value(QStringLiteral("metadata")).toBool(false);
     return s;
-}
-
-QStringList normalizedOptionalStrings(const QJsonValue &value, int maxItems)
-{
-    return boundedStringArray(value, maxItems);
 }
 
 } // namespace

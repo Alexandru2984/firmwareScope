@@ -64,7 +64,6 @@ struct DevelopmentProjectCreateResult {
 };
 
 [[nodiscard]] QVector<DevelopmentTemplateInfo> developmentTemplates();
-[[nodiscard]] bool developmentTemplateById(const QString &id, DevelopmentTemplateInfo *out = nullptr);
 [[nodiscard]] QJsonObject developmentTemplateToJson(const DevelopmentTemplateInfo &info);
 
 /// Pure bounded preview of files an original template would generate. No destination files are written.

@@ -237,6 +237,4 @@ struct SemanticDiffOptions {
                                                                        const SemanticDiffOptions &options = {},
                                                                        const CancellationToken &token = {});
 
-[[nodiscard]] QString semanticClassificationLabel(const QString &key);
-
 } // namespace fs

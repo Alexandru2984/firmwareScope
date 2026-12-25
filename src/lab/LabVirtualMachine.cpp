@@ -724,19 +724,6 @@ bool validateLabExperimentProfile(const LabExperimentProfile &p, const LabQemuCa
     return true;
 }
 
-QString labDefaultExperimentProfileJson(const QString &name)
-{
-    LabExperimentProfile p;
-    p.id = QStringLiteral("lab-default-ovmf");
-    p.name = name.isEmpty() ? QStringLiteral("OVMF isolated lab experiment") : name;
-    p.description = QStringLiteral("Trusted system OVMF isolated QEMU laboratory experiment (no network, no passthrough, software emulation).");
-    p.firmwareCodePath = QStringLiteral("/usr/share/OVMF/OVMF_CODE_4M.fd");
-    p.firmwareVarsPath = QStringLiteral("/usr/share/OVMF/OVMF_VARS_4M.fd");
-    p.firmwareTrustClass = QStringLiteral("trusted_system_ovmf");
-    p.firmwareProvenance = QStringLiteral("system-installed OVMF template; hashes filled by lab profile builder");
-    return QString::fromUtf8(QJsonDocument(labExperimentProfileToJson(p)).toJson(QJsonDocument::Indented));
-}
-
 bool loadLabExperimentProfileFile(const QString &path, LabExperimentProfile &profile, QString *error)
 {
     QByteArray bytes;
@@ -1080,14 +1067,6 @@ QVector<LabExperimentResult> listLabExperimentResults(const QString &workspaceDi
     }
     if (error)
         error->clear();
-    return out;
-}
-
-QStringList listLabExperimentIds(const QString &workspaceDir)
-{
-    QStringList out;
-    for (const LabExperimentResult &r : listLabExperimentResults(workspaceDir))
-        out.append(r.experimentId);
     return out;
 }
 

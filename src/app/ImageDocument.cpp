@@ -1093,11 +1093,6 @@ void ImageDocument::selectGhidraSymbol(int row)
     emit ghidraSymbolSelectionChanged();
 }
 
-void ImageDocument::rebuildDependencyGraph()
-{
-    buildDependencyGraph();
-}
-
 void ImageDocument::buildDependencyGraph()
 {
     struct NodeInfo {

@@ -27,7 +27,6 @@ struct ResearchCaseEvidenceResult {
 
 /// Supported report kinds mapped to their expected report schemas.
 [[nodiscard]] QStringList supportedResearchEvidenceKinds();
-[[nodiscard]] bool researchEvidenceKindExpectsSchema(const QString &kind, const QString &schema);
 
 /// Pure conversion of a completed successful research report JSON into a CaseEvidenceRecord.
 /// Validates kind/schema pairing and bounded metadata size; all text fields are data, never

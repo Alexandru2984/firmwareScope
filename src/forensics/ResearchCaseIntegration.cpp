@@ -149,14 +149,6 @@ QStringList supportedResearchEvidenceKinds()
             QStringLiteral("development_validation_matrix")};
 }
 
-bool researchEvidenceKindExpectsSchema(const QString &kind, const QString &schema)
-{
-    QStringList schemas;
-    if (!expectedSchemasForKind(kind, schemas))
-        return false;
-    return schemas.contains(schema);
-}
-
 ResearchCaseEvidenceResult convertResearchReportToCaseEvidence(const QJsonObject &report, const QByteArray &reportBytes,
                                                                const QString &caseId, const QString &kind, const QString &title,
                                                                const QString &createdAt)

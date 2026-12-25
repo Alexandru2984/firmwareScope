@@ -40,9 +40,6 @@ struct RelationshipGraphInputs {
     int maxChildrenPerExpansion = 48;
 };
 
-/// Stable relationship graph node id for a parsed tree node (empty for a root image node).
-[[nodiscard]] QString relationshipNodeId(const FirmwareNode *node, const QString &parentKey = {});
-
 /// Build a bounded, progressively expandable relationship graph from parsed firmware evidence.
 /// Structural containment is marked confirmed; tool interpretations, heuristic observations and
 /// cross-revision comparison relationships carry explicit confidence/confirmed flags.

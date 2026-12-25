@@ -30,35 +30,6 @@ uint32_t readBe32(const uint8_t *p)
     return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]);
 }
 
-uint32_t readLe32(const uint8_t *p)
-{
-    return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
-}
-
-QString hexBytes(Bytes bytes, size_t maxBytes = 48)
-{
-    return bytesToHex(bytes.first(std::min<size_t>(bytes.size(), maxBytes)), false, false);
-}
-
-QString stringList(Bytes bytes)
-{
-    QString out;
-    for (size_t i = 0; i < bytes.size(); ++i) {
-        if (bytes[i] == 0) {
-            if (i + 1 >= bytes.size())
-                break;
-            out += QStringLiteral(" | ");
-        } else if (bytes[i] >= 0x20 && bytes[i] <= 0x7E) {
-            out += QChar(bytes[i]);
-        } else {
-            out += QLatin1Char('?');
-        }
-        if (out.size() > 240)
-            break;
-    }
-    return out.trimmed();
-}
-
 bool isAllZeroOrErased(const ByteSource &source, uint64_t offset, uint64_t length, const CancellationToken &token)
 {
     uint64_t done = 0;
@@ -115,41 +86,6 @@ std::optional<FdtProperty> fitProp(const FdtNode &node, const QString &name)
             return p;
     }
     return std::nullopt;
-}
-
-QVariant summarizeFdtValue(Bytes bytes)
-{
-    if (bytes.empty())
-        return QString();
-    bool printable = true;
-    for (uint8_t b : bytes) {
-        if (b == 0)
-            continue;
-        if (b < 0x20 || b > 0x7E) {
-            printable = false;
-            break;
-        }
-    }
-    if (printable) {
-        QStringList parts;
-        for (const QString &part : stringList(bytes).split(QStringLiteral(" | "), Qt::SkipEmptyParts))
-            parts << part;
-        if (parts.size() >= 1)
-            return parts.join(QStringLiteral(", "));
-    }
-    if (bytes.size() == 4) {
-        return QStringLiteral("0x%1").arg(readBe32(bytes.data()), 8, 16, QLatin1Char('0'));
-    }
-    if (bytes.size() == 8 && bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0) {
-        return QStringLiteral("0x%1").arg(readBe32(bytes.data() + 4), 8, 16, QLatin1Char('0'));
-    }
-    if (bytes.size() % 4 == 0 && bytes.size() <= 32) {
-        QStringList cells;
-        for (size_t i = 0; i < bytes.size(); i += 4)
-            cells << QStringLiteral("0x%1").arg(readBe32(bytes.data() + i), 8, 16, QLatin1Char('0'));
-        return cells.join(QLatin1Char(' '));
-    }
-    return QStringLiteral("hex:%1").arg(hexBytes(bytes, 32));
 }
 
 FdtParsed parseFdtTree(const ByteSource &source, uint64_t viewOffset, uint64_t viewSize, const EmbeddedLimits &limits,
@@ -409,13 +345,6 @@ uint64_t originalOffsetFor(const SourceView &view, uint64_t innerOffset)
     if (view.derived)
         return view.anchorOriginalOffset == kInvalidOffset ? kInvalidOffset : view.anchorOriginalOffset;
     return view.baseOffset + innerOffset;
-}
-
-bool probeAtIsValid(const ByteSource &source, uint64_t offset, const EmbeddedLimits &limits, const CancellationToken &token,
-                    ProbeHit &hit)
-{
-    hit = probeFormatAt(source, offset, limits, token, true);
-    return hit.valid;
 }
 
 } // namespace detail
@@ -965,7 +894,6 @@ bool parseUImage(ParseContext &ctx, const SourceView &view, int parent, int dept
             ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("uImage header compression id %1 conflicts with payload format %2; nested payload was parsed structurally as uncompressed data.")
                                                                             .arg(comp)
                                                                             .arg(directPayload.id));
-        const uint64_t innerLen = directPayload.length > 0 && directPayload.length <= dataLen ? directPayload.length : dataLen;
         const SourceView innerView = sliceView(view, dataRel, dataLen, trEmbedded("%1 payload at %2").arg(name, formatOffset(originalOffsetFor(view, dataRel))));
         if (!parseEmbeddedView(ctx, innerView, idx, depth + 1)) {
             // Raw fallback created under uImage node.
@@ -2005,17 +1933,6 @@ QByteArray readEmbeddedNodeAll(const EmbeddedNode &node, QString *error, const C
         return {};
     }
     return readEmbeddedNode(node, 0, node.content->size, error, token, maxBytes);
-}
-
-QByteArray readEmbeddedNodePayload(const EmbeddedImageResult &image, int nodeIndex, QString *error,
-                                   const CancellationToken &token, uint64_t maxBytes)
-{
-    if (nodeIndex < 0 || nodeIndex >= image.nodes.size()) {
-        if (error)
-            *error = QCoreApplication::translate("EmbeddedFormats", "Embedded node index is out of range.");
-        return {};
-    }
-    return readEmbeddedNodeAll(image.nodes[static_cast<size_t>(nodeIndex)], error, token, maxBytes);
 }
 
 QJsonObject embeddedNodeToJson(const EmbeddedNode &node, bool includeContentPreview)

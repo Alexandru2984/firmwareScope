@@ -14,11 +14,6 @@
 namespace fs {
 namespace {
 
-QString clipDev(const QString &text, int maxLen)
-{
-    return labClip(text, maxLen);
-}
-
 bool safeRelativePath(const QString &path, bool allowDot = false)
 {
     if (path.isEmpty() || path.size() > 300 || path.contains(QLatin1Char('\\')) || path.contains(QLatin1Char('\0')))

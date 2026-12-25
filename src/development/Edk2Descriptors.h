@@ -123,8 +123,6 @@ struct Edk2FdfModel : Edk2DescriptorBase {
     QStringList declaredFiles; // INF FILE paths/lines
 };
 
-[[nodiscard]] bool isEdk2DescriptorExtension(const QString &path);
-
 [[nodiscard]] Edk2InfModel parseEdk2InfText(const QString &text, const QString &displayPath = {},
                                             const CancellationToken &token = {});
 [[nodiscard]] Edk2DecModel parseEdk2DecText(const QString &text, const QString &displayPath = {},

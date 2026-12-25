@@ -375,13 +375,6 @@ void appendUniqueString(QStringList &list, const QString &value)
 
 } // namespace
 
-bool isEdk2DescriptorExtension(const QString &path)
-{
-    const QString lower = path.toLower();
-    return lower.endsWith(QStringLiteral(".inf")) || lower.endsWith(QStringLiteral(".dec")) ||
-           lower.endsWith(QStringLiteral(".dsc")) || lower.endsWith(QStringLiteral(".fdf"));
-}
-
 Edk2InfModel parseEdk2InfText(const QString &text, const QString &displayPath, const CancellationToken &token)
 {
     Edk2InfModel m;

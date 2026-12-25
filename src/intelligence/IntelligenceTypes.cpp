@@ -953,11 +953,6 @@ QString FirmwareAnalysisSnapshot::analyticalDigest() const
     return intelligenceJsonDigest(toAnalyticalJson());
 }
 
-QJsonObject FirmwareAnalysisResult::toSnapshotJson() const
-{
-    return snapshot.toAnalyticalJson();
-}
-
 QJsonObject FirmwareFileDiffEntry::toJson() const
 {
     return QJsonObject{{QStringLiteral("path"), path},

@@ -197,7 +197,6 @@ struct UefiIntelligence {
     [[nodiscard]] QJsonObject toJson() const;
     static UefiIntelligence fromJson(const QJsonObject &o);
     [[nodiscard]] const UefiModuleRecord *moduleById(const QString &id) const;
-    [[nodiscard]] const UefiModuleRecord *moduleByPath(const QString &path) const;
 };
 
 struct UefiIntelligenceOptions {

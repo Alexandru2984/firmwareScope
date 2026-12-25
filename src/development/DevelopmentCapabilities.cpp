@@ -470,12 +470,6 @@ DevelopmentArchitectureCatalog inspectDevelopmentArchitectures(const QString &wo
     return out;
 }
 
-QVector<DevelopmentArchitectureCapability> developmentArchitectureCapabilities(const QString &workspaceRoot,
-                                                                               const CancellationToken &token)
-{
-    return inspectDevelopmentArchitectures(workspaceRoot, token).architectures;
-}
-
 QVector<DevelopmentVirtualPlatformCapability> developmentVirtualPlatforms(const QString &workspaceRoot,
                                                                           const CancellationToken &token)
 {

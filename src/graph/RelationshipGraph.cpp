@@ -1191,13 +1191,6 @@ struct Builder {
 
 } // namespace
 
-QString relationshipNodeId(const FirmwareNode *node, const QString &parentKey)
-{
-    if (!node || node->type == NodeType::Image)
-        return QStringLiteral("image:root");
-    return QStringLiteral("node:") + firmwareNodeStableKey(node, parentKey);
-}
-
 QVariantMap buildRelationshipGraph(const RelationshipGraphInputs &inputs, const QSet<QString> &expandedIds,
                                    const CancellationToken &token)
 {

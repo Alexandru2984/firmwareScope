@@ -296,25 +296,6 @@ bool writeOutput(const QString &path, const QByteArray &bytes, bool force, QStri
     return writeReportFile(path, bytes, force, &error);
 }
 
-QByteArray compactJson(const QJsonObject &o)
-{
-    return QJsonDocument(o).toJson(QJsonDocument::Compact);
-}
-
-QJsonObject loadJsonObjectFile(const QString &path, QString &error)
-{
-    QByteArray bytes;
-    if (!readSmallFile(path, 8 * 1024 * 1024, bytes, error))
-        return {};
-    QJsonParseError pe;
-    const QJsonDocument doc = QJsonDocument::fromJson(bytes, &pe);
-    if (pe.error != QJsonParseError::NoError) {
-        error = QStringLiteral("JSON parse error in '%1': %2").arg(path, pe.errorString());
-        return {};
-    }
-    return doc.isObject() ? doc.object() : QJsonObject{};
-}
-
 QJsonArray loadJsonArrayFile(const QString &path, const QString &rootKey, QString &error)
 {
     QByteArray bytes;
@@ -388,15 +369,6 @@ QJsonObject firmwareListJson(const QVector<CorpusFirmwareRecord> &list)
     for (const CorpusFirmwareRecord &f : list)
         arr.append(corpusFirmwareToJson(f));
     return QJsonObject{{QStringLiteral("firmwareCount"), static_cast<int>(list.size())}, {QStringLiteral("firmwares"), arr}};
-}
-
-QJsonObject corpusFailure(const QString &action, const QString &error)
-{
-    return QJsonObject{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.corpus.v1")},
-                       {QStringLiteral("tool"), toolObj()},
-                       {QStringLiteral("ok"), false},
-                       {QStringLiteral("action"), action},
-                       {QStringLiteral("error"), error}};
 }
 
 int runCorpus(const ParsedCli &cli)
@@ -607,7 +579,7 @@ int runCorpus(const ParsedCli &cli)
     // Mutating operations.
     if (sub == QStringLiteral("add") || sub == QStringLiteral("rebuild")) {
         const bool rebuild = sub == QStringLiteral("rebuild");
-        if (cli.positional.size() < (rebuild ? 3 : 3)) {
+        if (cli.positional.size() < 3) {
             errorOut(QStringLiteral("corpus %1 requires a corpus directory and %2.").arg(sub, rebuild ? QStringLiteral("a firmware SHA-256") : QStringLiteral("an image path")), cli.json);
             return kUsage;
         }

@@ -53,18 +53,6 @@ bool isUnder(const QString &path, const QString &prefix)
     return path == prefix || path.startsWith(prefix + QLatin1Char('/'));
 }
 
-QString parentFsPath(const EmbeddedImageResult &image, const EmbeddedNode &node)
-{
-    int p = node.parent;
-    int guard = 0;
-    while (p >= 0 && p < image.nodes.size() && guard++ < 256) {
-        if (image.nodes[static_cast<size_t>(p)].kind == EmbeddedNodeKind::Filesystem)
-            return image.nodes[static_cast<size_t>(node.parent)].path;
-        p = image.nodes[static_cast<size_t>(p)].parent;
-    }
-    return {};
-}
-
 bool nodeInsideFilesystem(const EmbeddedImageResult &image, const EmbeddedNode &node)
 {
     int p = node.parent;

@@ -105,7 +105,6 @@ struct LabRunOptions {
                                                 bool checkFiles = true);
 [[nodiscard]] QJsonObject labExperimentProfileToJson(const LabExperimentProfile &profile);
 [[nodiscard]] LabExperimentProfile labExperimentProfileFromJson(const QJsonObject &object, QString *error = nullptr);
-[[nodiscard]] QString labDefaultExperimentProfileJson(const QString &name = {});
 
 [[nodiscard]] bool loadLabExperimentProfileFile(const QString &path, LabExperimentProfile &profile, QString *error = nullptr);
 [[nodiscard]] bool saveLabExperimentProfileFile(const QString &path, const LabExperimentProfile &profile, bool overwrite,
@@ -127,7 +126,6 @@ struct LabRunOptions {
 [[nodiscard]] bool loadLabExperimentResultFile(const QString &path, LabExperimentResult &result, QString *error = nullptr);
 [[nodiscard]] bool saveLabExperimentResultFile(const QString &path, const LabExperimentResult &result, QString *error = nullptr);
 [[nodiscard]] QVector<LabExperimentResult> listLabExperimentResults(const QString &workspaceDir, QString *error = nullptr);
-[[nodiscard]] QStringList listLabExperimentIds(const QString &workspaceDir);
 [[nodiscard]] bool cancelLabExperiment(const QString &workspaceDir, const QString &experimentId, QString *error = nullptr);
 [[nodiscard]] QJsonObject recoverLabWorkspace(const QString &workspaceDir, bool terminateOrphans = true, QString *error = nullptr);
 

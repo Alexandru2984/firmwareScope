@@ -134,9 +134,6 @@ struct ForensicTimelineResult {
                                                            const ForensicTimelineOptions &options = {},
                                                            const CancellationToken &token = {});
 
-/// Build timeline events derived from parsed certificate validity periods in the snapshot.
-[[nodiscard]] QStringList forensicTimelineTimestampSources();
-
 struct ForensicReportOptions {
     QString timestamp; // empty = SOURCE_DATE_EPOCH or current UTC (volatile execution metadata only)
     QString toolVersion = QString::fromLatin1(kIntelligenceReportVersion);
@@ -156,10 +153,6 @@ struct ForensicReportRequest {
 /// Deterministic forensic JSON report. Mutable analyst annotations are kept in a separate section
 /// outside analyticalDigest; volatile execution metadata is separate as well.
 [[nodiscard]] QJsonObject buildForensicReportJson(const ForensicReportRequest &request,
-                                                  const ForensicReportOptions &options = {},
-                                                  QString *error = nullptr);
-
-[[nodiscard]] QByteArray renderForensicReportJson(const ForensicReportRequest &request,
                                                   const ForensicReportOptions &options = {},
                                                   QString *error = nullptr);
 

@@ -91,14 +91,6 @@ bool writeNewRegularFile(const QString &path, const QByteArray &bytes, QString *
     return true;
 }
 
-QString normalizeAslMember(const QString &raw)
-{
-    QString s = raw.trimmed();
-    if (s.size() > kMaxPathLength)
-        s = s.left(kMaxPathLength);
-    return s;
-}
-
 bool isAsciiSegment(const QString &s)
 {
     if (s.isEmpty() || s.size() > 128)
@@ -181,7 +173,7 @@ bool isPowerRelated(const QString &name, const QString &kind)
     return false;
 }
 
-bool isSecurityRelated(const QString &name, const QString &kind, const QString &detail)
+bool isSecurityRelated(const QString &name, const QString &detail)
 {
     static const QStringList tokens = {
         QStringLiteral("TPM"),
@@ -199,7 +191,7 @@ bool isSecurityRelated(const QString &name, const QString &kind, const QString &
         if (name.contains(t, Qt::CaseInsensitive) || detail.contains(t, Qt::CaseInsensitive))
             return true;
     }
-    return kind == QStringLiteral("Mutex") ? false : false;
+    return false;
 }
 
 QString stripAslComments(const QString &line, bool &inBlockComment)
@@ -399,7 +391,6 @@ void parseAslInto(AmlAnalysisResult &result, const QByteArray &aslBytes, const A
     QString pendingScopePath;
     QString pendingContainerKind;
     QString pendingFieldRegion;
-    bool pendingNamedContainer = false;
     int pendingOwnerMethod = -1;
     QStringList fieldOwners;
     int currentMethodIndex = -1;
@@ -453,7 +444,7 @@ void parseAslInto(AmlAnalysisResult &result, const QByteArray &aslBytes, const A
                 obj.fromExternalTool = true;
                 obj.confidence = QStringLiteral("tool_interpretation");
                 obj.powerRelated = isPowerRelated(obj.name, obj.kind);
-                obj.securityRelated = isSecurityRelated(obj.name, obj.kind, obj.detail);
+                obj.securityRelated = isSecurityRelated(obj.name, obj.detail);
                 if (obj.name.isEmpty())
                     obj.name = QStringLiteral("\\") + unit;
                 exactIndex.insert(obj.name, static_cast<int>(result.objects.size()));
@@ -490,14 +481,13 @@ void parseAslInto(AmlAnalysisResult &result, const QByteArray &aslBytes, const A
                     obj.external = kind == QStringLiteral("External");
                     obj.confidence = QStringLiteral("tool_interpretation");
                     obj.powerRelated = isPowerRelated(obj.name, obj.kind) || isPowerRelated(obj.detail, obj.kind);
-                    obj.securityRelated = isSecurityRelated(obj.name, obj.kind, obj.detail);
+                    obj.securityRelated = isSecurityRelated(obj.name, obj.detail);
                     const int objectIndex = static_cast<int>(result.objects.size());
                     if (!exactIndex.contains(obj.name))
                         exactIndex.insert(obj.name, objectIndex);
                     result.objects.push_back(std::move(obj));
                     pendingOffsetObject = objectIndex;
                     if (containerKinds.contains(kind)) {
-                        pendingNamedContainer = !fullName.isEmpty() && fullName != currentPath;
                         pendingScopePath = fullName;
                         pendingContainerKind = kind;
                         pendingOwnerMethod = (kind == QStringLiteral("Method")) ? objectIndex : currentMethod;
@@ -895,11 +885,11 @@ AmlAnalysisResult analyzeAml(const AcpiScanResult &acpi, const AmlAnalysisOption
                 obj.confidence = QStringLiteral("heuristic");
                 obj.fromExternalTool = false;
                 obj.powerRelated = isPowerRelated(obj.name, obj.kind);
-                obj.securityRelated = isSecurityRelated(obj.name, obj.kind, obj.detail);
+                obj.securityRelated = isSecurityRelated(obj.name, obj.detail);
                 result.objects.push_back(std::move(obj));
             }
             dis.backend = QStringLiteral("internal-heuristic");
-            dis.status = options.useExternal && iasl.valid ? QStringLiteral("fallback") : QStringLiteral("fallback");
+            dis.status = QStringLiteral("fallback");
             dis.truncated = table.amlTruncated;
             dis.objectCount = static_cast<int>(result.objects.size()) - before;
             dis.error = externalErr.isEmpty() ? trAml("ACPICA iasl not used or unavailable; internal heuristic metadata only.") : externalErr;

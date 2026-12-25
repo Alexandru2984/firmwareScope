@@ -184,7 +184,7 @@ struct CorpusGenealogyLink {
 struct CorpusLabRecord {
     QString id;
     QString kind; // lab_app | lab_firmware | build_manifest | experiment_manifest | experiment_result | serial_trace | qmp_events |
-        // instrumentation | acpi_observation | smbios_observation | nvram_diff | experiment_comparison | hardware_scope | lab_dossier
+    // instrumentation | acpi_observation | smbios_observation | nvram_diff | experiment_comparison | hardware_scope | lab_dossier
     QString title;
     QString firmwareSha;
     QString sha256;
@@ -451,12 +451,9 @@ public:
     [[nodiscard]] QVector<CorpusArtifactRecord> artifactsForFirmware(const QString &sha256, int maxResults = 50000,
                                                                      QString *error = nullptr) const;
     [[nodiscard]] QVector<CorpusArtifactRecord> occurrencesForHash(const QString &artifactSha256, QString *error = nullptr) const;
-    [[nodiscard]] std::optional<CorpusArtifactRecord> artifactByOccurrenceId(qint64 occurrenceId, QString *error = nullptr) const;
     [[nodiscard]] QVector<CorpusComponentRecord> componentsForFirmware(const QString &sha256, QString *error = nullptr) const;
     [[nodiscard]] QVector<CorpusPackageRecord> packagesForFirmware(const QString &sha256, QString *error = nullptr) const;
     [[nodiscard]] QVector<CorpusSymbolRecord> symbolsForFirmware(const QString &sha256, int maxResults = 120000,
-                                                                 QString *error = nullptr) const;
-    [[nodiscard]] QVector<CorpusStringRecord> stringsForFirmware(const QString &sha256, int maxResults = 24000,
                                                                  QString *error = nullptr) const;
     [[nodiscard]] QJsonObject analysesForFirmware(const QString &sha256, QString *error = nullptr) const;
     /// Additive schema v4: versioned normalized executable feature records (metadata-only JSON, no bytes).
@@ -464,8 +461,6 @@ public:
     [[nodiscard]] QVector<CorpusBinaryFeatureRecord> allBinaryFeatures(int maxResults = 50000, QString *error = nullptr) const;
     bool replaceBinaryFeatures(const QString &firmwareSha, const QVector<CorpusBinaryFeatureRecord> &records, QString *error = nullptr);
     [[nodiscard]] QVector<CorpusGenealogyLink> genealogyLinks(QString *error = nullptr) const;
-    bool addGenealogyLink(const CorpusGenealogyLink &link, QString *error = nullptr);
-    bool clearGenealogyLinks(QString *error = nullptr);
     [[nodiscard]] QHash<QString, int> sharedArtifactCounts(QString *error = nullptr) const;
 
     /// Bounded metadata-only laboratory observation records attached to the corpus. Laboratory
@@ -517,7 +512,6 @@ public:
     bool addCaseEvidence(const CaseEvidenceRecord &record, QString *error = nullptr);
     [[nodiscard]] QVector<CaseEvidenceRecord> caseEvidence(const QString &caseId, QString *error = nullptr) const;
     [[nodiscard]] std::optional<CaseEvidenceRecord> caseEvidenceItem(const QString &evidenceId, QString *error = nullptr) const;
-    bool deleteCaseEvidence(const QString &evidenceId, QString *error = nullptr);
 
     bool addCaseHypothesis(const CaseHypothesisRecord &record, QString *error = nullptr);
     bool updateCaseHypothesisStatus(const QString &id, const QString &status, QString *error = nullptr);
@@ -526,7 +520,6 @@ public:
 
     bool addCaseFinding(const CaseFindingRecord &record, QString *error = nullptr);
     [[nodiscard]] QVector<CaseFindingRecord> caseFindings(const QString &caseId, QString *error = nullptr) const;
-    bool deleteCaseFinding(const QString &id, QString *error = nullptr);
 
     bool addCaseEvidenceLink(const CaseEvidenceLinkRecord &link, QString *error = nullptr);
     bool removeCaseEvidenceLink(const QString &subjectKind, const QString &subjectId, const QString &evidenceId, const QString &relation,
@@ -541,7 +534,6 @@ public:
                                   const QString &integrityStatus, const QString &signatureStatus, const QString &signerStatus,
                                   const QString &verifiedAt, const QJsonObject &verificationJson, QString *error = nullptr);
     [[nodiscard]] QJsonObject bundleVerifications(const QString &caseId = QString(), int limit = 200, QString *error = nullptr) const;
-    bool deleteBundleVerification(const QString &id, QString *error = nullptr);
 
 private:
     bool openConnection(const QString &databasePath, bool create, QString *error, bool readOnly = false);
@@ -566,12 +558,9 @@ private:
 
 [[nodiscard]] QJsonObject corpusFirmwareToJson(const CorpusFirmwareRecord &record);
 [[nodiscard]] QJsonObject corpusArtifactToJson(const CorpusArtifactRecord &record);
-[[nodiscard]] QJsonObject corpusBinaryFeatureToJson(const CorpusBinaryFeatureRecord &record);
 [[nodiscard]] QJsonObject corpusComponentToJson(const CorpusComponentRecord &record);
-[[nodiscard]] QJsonObject corpusPackageToJson(const CorpusPackageRecord &record);
 [[nodiscard]] QJsonObject corpusSymbolToJson(const CorpusSymbolRecord &record);
 [[nodiscard]] QJsonObject corpusStringToJson(const CorpusStringRecord &record);
-[[nodiscard]] QJsonObject corpusGenealogyLinkToJson(const CorpusGenealogyLink &link);
 [[nodiscard]] QJsonObject corpusLabRecordToJson(const CorpusLabRecord &record);
 [[nodiscard]] QJsonObject corpusSummaryToJson(const CorpusSummary &summary);
 [[nodiscard]] QJsonObject corpusVerifyToJson(const CorpusVerifyResult &verify);

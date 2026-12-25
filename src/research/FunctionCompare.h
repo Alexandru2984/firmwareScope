@@ -168,12 +168,6 @@ struct FunctionCompareResult {
                                                      const FunctionCompareOptions &options = {},
                                                      const CancellationToken &token = {});
 
-/// Compare two Ghidra headless analysis results using the existing Ghidra function evidence model.
-[[nodiscard]] FunctionCompareResult compareFunctionsFromGhidra(const GhidraAnalysisResult &oldAnalysis,
-                                                               const GhidraAnalysisResult &newAnalysis,
-                                                               const FunctionCompareOptions &options = {},
-                                                               const CancellationToken &token = {});
-
 [[nodiscard]] QJsonObject functionInventoryToJson(const FunctionInventory &inventory);
 [[nodiscard]] QJsonObject functionCompareToJson(const FunctionCompareResult &result);
 [[nodiscard]] QByteArray renderFunctionCompareMarkdown(const FunctionCompareResult &result);

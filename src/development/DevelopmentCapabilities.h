@@ -96,8 +96,6 @@ struct DevelopmentArchitectureCatalog {
 /// passed validations (never marks capabilities verified merely because a tool exists).
 [[nodiscard]] DevelopmentArchitectureCatalog inspectDevelopmentArchitectures(const QString &workspaceRoot = {},
                                                                              const CancellationToken &token = {});
-[[nodiscard]] QVector<DevelopmentArchitectureCapability> developmentArchitectureCapabilities(
-    const QString &workspaceRoot = {}, const CancellationToken &token = {});
 [[nodiscard]] QVector<DevelopmentVirtualPlatformCapability> developmentVirtualPlatforms(
     const QString &workspaceRoot = {}, const CancellationToken &token = {});
 [[nodiscard]] const DevelopmentVirtualPlatformCapability *findDevelopmentVirtualPlatform(

@@ -714,7 +714,7 @@ ResearchGraphResult buildResearchKnowledgeGraph(const ResearchGraphInputs &input
                    QStringLiteral("observed_metadata"),
                    QJsonObject{{QStringLiteral("identity"), QStringLiteral("exact_artifact_sha256")}});
         if (gb.hasNode(fwId))
-            gb.addEdge(fwId, expId, exp.firmwareCodeSha256 == exp.firmwareCodeSha256 ? QStringLiteral("executed_in") : QStringLiteral("static_firmware_runtime_correlation"),
+            gb.addEdge(fwId, expId, QStringLiteral("executed_in"),
                        trGraph("Read-only OVMF firmware artifact copied into isolated experiment and identified by SHA-256"),
                        QStringLiteral("observed_metadata"),
                        QJsonObject{{QStringLiteral("firmwareSha256"), exp.firmwareCodeSha256}});

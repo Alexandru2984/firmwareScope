@@ -590,7 +590,7 @@ DevelopmentBuildMatrix runDevelopmentBuildMatrix(const QString &workspaceDir, co
             f.get();
         for (auto &item : matrix.items) {
             if (item.state == QStringLiteral("planned") || item.state == QStringLiteral("running")) {
-                item.state = token.cancelled() ? QStringLiteral("cancelled") : QStringLiteral("cancelled");
+                item.state = QStringLiteral("cancelled");
                 item.reason = trMat("Matrix execution ended before this item could complete.");
             }
         }

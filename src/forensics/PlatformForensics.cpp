@@ -22,15 +22,6 @@ QString trPlatform(const char *text)
     return QCoreApplication::translate("PlatformForensics", text);
 }
 
-QString cleanValue(const QJsonValue &v)
-{
-    if (v.isString())
-        return v.toString().trimmed();
-    if (v.isDouble())
-        return QString::number(v.toDouble());
-    return {};
-}
-
 QStringList stringListFromArray(const QJsonArray &arr, int maxItems = 512)
 {
     QStringList out;
@@ -61,15 +52,6 @@ QStringList stringListFromArray(const QJsonArray &arr, int maxItems = 512)
         if (!s.isEmpty() && !out.contains(s))
             out.append(s);
     }
-    return out;
-}
-
-QStringList jsonStringList(const QJsonObject &o, const QString &key)
-{
-    QStringList out;
-    for (const QJsonValue &v : o.value(key).toArray())
-        if (v.isString())
-            out.append(v.toString());
     return out;
 }
 
@@ -115,29 +97,6 @@ QString domainRelation(const PlatformSnapshot &a, const PlatformSnapshot &b)
 bool crossPhysicalVirtual(const PlatformSnapshot &a, const PlatformSnapshot &b)
 {
     return domainRelation(a, b) == QStringLiteral("physical_vs_virtual");
-}
-
-QStringList presentScalarFields(const PlatformSnapshot &s)
-{
-    QStringList out;
-    const QVector<QPair<QString, QString>> vals = {
-        {QStringLiteral("firmwareSha256"), s.firmwareSha256},
-        {QStringLiteral("manufacturer"), s.manufacturer},
-        {QStringLiteral("productName"), s.productName},
-        {QStringLiteral("boardProduct"), s.boardProduct},
-        {QStringLiteral("boardVersion"), s.boardVersion},
-        {QStringLiteral("firmwareVendor"), s.firmwareVendor},
-        {QStringLiteral("firmwareVersion"), s.firmwareVersion},
-        {QStringLiteral("firmwareRevision"), s.firmwareRevision},
-        {QStringLiteral("systemSerial"), s.systemSerial},
-        {QStringLiteral("systemUuid"), s.systemUuid},
-        {QStringLiteral("cpuArchitecture"), s.cpuArchitecture},
-        {QStringLiteral("cpuModel"), s.cpuModel},
-    };
-    for (const auto &p : vals)
-        if (!p.second.isEmpty())
-            out.append(p.first);
-    return out;
 }
 
 struct FieldAccessor {

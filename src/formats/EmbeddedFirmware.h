@@ -80,7 +80,6 @@ enum class EmbeddedFormat {
 
 [[nodiscard]] QString embeddedFormatKey(EmbeddedFormat format);
 [[nodiscard]] QString embeddedFormatLabel(EmbeddedFormat format);
-[[nodiscard]] bool isFilesystemFormat(EmbeddedFormat format) noexcept;
 [[nodiscard]] bool isCompressedWrapperFormat(EmbeddedFormat format) noexcept;
 
 struct FormatCandidate {
@@ -446,10 +445,5 @@ struct EmbeddedAnalysisResult {
                                                           const ProgressFn &progress = {});
 
 [[nodiscard]] QJsonObject embeddedAnalysisToJson(const EmbeddedAnalysisResult &result);
-[[nodiscard]] QJsonObject elfMetadataToJson(const ElfMetadata &metadata);
-
-/// Collect one embedded executable payload (for bypassing stale paths in comparison/Ghidra workflows).
-[[nodiscard]] QByteArray readEmbeddedNodePayload(const EmbeddedImageResult &image, int nodeIndex, QString *error = nullptr,
-                                                 const CancellationToken &token = {}, uint64_t maxBytes = 64ULL * 1024 * 1024);
 
 } // namespace fs

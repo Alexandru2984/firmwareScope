@@ -314,13 +314,6 @@ QString intelligenceStorePath(const QString &workspaceDir)
     return QDir(ws).filePath(QStringLiteral(".firmwareScope/intelligence.sqlite"));
 }
 
-FirmwareIntelligenceServiceOptions defaultIntelligenceServiceOptions()
-{
-    FirmwareIntelligenceServiceOptions o;
-    o.workspaceDir = defaultIntelligenceWorkspace();
-    return o;
-}
-
 FirmwareAnalysisResult analyzeFirmwareIntelligence(const QString &imagePath, const FirmwareIntelligenceServiceOptions &options,
                                                    const CancellationToken &token, const ProgressFn &progress)
 {

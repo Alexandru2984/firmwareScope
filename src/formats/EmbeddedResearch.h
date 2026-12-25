@@ -27,7 +27,6 @@ enum class ResearchEvidence {
 };
 
 [[nodiscard]] QString researchEvidenceKey(ResearchEvidence evidence);
-[[nodiscard]] QString researchEvidenceLabel(ResearchEvidence evidence);
 
 struct FormatSupportEntry {
     QString formatKey;

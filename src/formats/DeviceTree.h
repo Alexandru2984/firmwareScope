@@ -41,7 +41,6 @@ enum class DtEvidence {
 };
 
 [[nodiscard]] QString dtEvidenceKey(DtEvidence evidence);
-[[nodiscard]] QString dtEvidenceLabel(DtEvidence evidence);
 
 struct DtProperty {
     QString name;
@@ -159,7 +158,6 @@ enum class DtTopologyKind {
 };
 
 [[nodiscard]] QString dtTopologyKindKey(DtTopologyKind kind);
-[[nodiscard]] QString dtTopologyKindLabel(DtTopologyKind kind);
 
 struct DtTopologyNode {
     int nodeIndex = -1;
@@ -227,7 +225,6 @@ struct DeviceTreeDocument {
     [[nodiscard]] const DtProperty *property(int nodeIndex, const QString &name) const;
     [[nodiscard]] QString stringProperty(int nodeIndex, const QString &name) const;
     [[nodiscard]] QStringList stringListProperty(int nodeIndex, const QString &name) const;
-    [[nodiscard]] std::optional<uint32_t> u32Property(int nodeIndex, const QString &name) const;
 };
 
 /// Parse a flattened device tree from a bounded view. All offsets, lengths, alignment,
@@ -235,10 +232,6 @@ struct DeviceTreeDocument {
 /// are validated with checked arithmetic before use. No bytes are copied beyond metadata bounds.
 [[nodiscard]] DeviceTreeDocument parseDeviceTree(const ByteSource &source, uint64_t offset, uint64_t available,
                                                  const DeviceTreeLimits &limits = {}, const CancellationToken &token = {});
-
-/// Semantic projection helpers that operate only on a successfully parsed document.
-[[nodiscard]] QStringList dtPropertyCellsSummary(const DtProperty &property, int maxCells = 8);
-[[nodiscard]] QByteArray dtPropertyValueText(const DtProperty &property, int maxBytes = 160);
 
 [[nodiscard]] QJsonObject deviceTreeSummaryToJson(const DeviceTreeDocument &doc);
 [[nodiscard]] QJsonObject deviceTreeToJson(const DeviceTreeDocument &doc, bool includeProperties = false,

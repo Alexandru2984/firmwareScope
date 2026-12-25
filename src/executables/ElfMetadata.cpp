@@ -389,7 +389,7 @@ ElfMetadata parseElfMetadata(Bytes data, const CancellationToken &token)
                 const uint64_t off = s.offset + i * ent;
                 if (!r.inRange(off, minEnt))
                     break;
-                const uint32_t nameOff = elf64 ? r.u32(off) : r.u32(off);
+                const uint32_t nameOff = r.u32(off);
                 const uint8_t info = elf64 ? data[static_cast<size_t>(off + 4)] : data[static_cast<size_t>(off + 12)];
                 const uint16_t shndx = elf64 ? r.u16(off + 6) : r.u16(off + 14);
                 if ((info & 0x0Fu) == 2) { // STT_FUNC
@@ -468,58 +468,6 @@ ElfMetadata parseElfMetadata(Bytes data, const CancellationToken &token)
     out.executable = out.type == 2 || out.pie;
     out.ok = true;
     return out;
-}
-
-QJsonObject elfMetadataToJson(const ElfMetadata &m)
-{
-    QJsonObject o;
-    o.insert(QStringLiteral("ok"), m.ok);
-    o.insert(QStringLiteral("elf64"), m.elf64);
-    o.insert(QStringLiteral("bits"), m.bits);
-    o.insert(QStringLiteral("endianness"), m.endianness);
-    o.insert(QStringLiteral("type"), static_cast<int>(m.type));
-    o.insert(QStringLiteral("machine"), static_cast<int>(m.machine));
-    o.insert(QStringLiteral("architecture"), m.arch);
-    o.insert(QStringLiteral("pie"), m.pie);
-    o.insert(QStringLiteral("sharedObject"), m.sharedObject);
-    o.insert(QStringLiteral("executable"), m.executable);
-    o.insert(QStringLiteral("relocatable"), m.relocatable);
-    o.insert(QStringLiteral("strippedForSymbols"), m.strippedForSymbols);
-    o.insert(QStringLiteral("hasInterpreter"), m.hasInterpreter);
-    o.insert(QStringLiteral("interpreter"), m.interpreter);
-    o.insert(QStringLiteral("soname"), m.soname);
-    o.insert(QStringLiteral("needed"), QJsonArray::fromStringList(m.needed));
-    o.insert(QStringLiteral("rpath"), QJsonArray::fromStringList(m.rpath));
-    o.insert(QStringLiteral("runpath"), QJsonArray::fromStringList(m.runpath));
-    o.insert(QStringLiteral("buildId"), m.buildId);
-    o.insert(QStringLiteral("compilerComment"), m.compilerComment);
-    o.insert(QStringLiteral("symbolCount"), static_cast<double>(m.symbolCount));
-    o.insert(QStringLiteral("dynamicSymbolCount"), static_cast<double>(m.dynamicSymbolCount));
-    o.insert(QStringLiteral("functionSymbolCount"), static_cast<double>(m.functionSymbolCount));
-    o.insert(QStringLiteral("segmentCount"), static_cast<double>(m.segmentCount));
-    o.insert(QStringLiteral("sectionCount"), static_cast<double>(m.sectionCount));
-    o.insert(QStringLiteral("undefinedSymbolCount"), static_cast<double>(m.undefinedSymbolCount));
-    o.insert(QStringLiteral("definedFunctionCount"), static_cast<double>(m.definedFunctionCount));
-    o.insert(QStringLiteral("importedSymbols"), QJsonArray::fromStringList(m.importedSymbols));
-    o.insert(QStringLiteral("exportedSymbols"), QJsonArray::fromStringList(m.exportedSymbols));
-    QJsonArray secs;
-    for (const ElfSectionSummary &sec : m.sections) {
-        QJsonObject so;
-        so.insert(QStringLiteral("name"), sec.name);
-        so.insert(QStringLiteral("type"), static_cast<int>(sec.type));
-        so.insert(QStringLiteral("flags"), static_cast<double>(sec.flags));
-        so.insert(QStringLiteral("address"), QStringLiteral("0x%1").arg(sec.address, 0, 16));
-        so.insert(QStringLiteral("offset"), QStringLiteral("0x%1").arg(sec.offset, 0, 16));
-        so.insert(QStringLiteral("size"), static_cast<double>(sec.size));
-        so.insert(QStringLiteral("sha256"), sec.sha256);
-        so.insert(QStringLiteral("executable"), sec.executable);
-        so.insert(QStringLiteral("writable"), sec.writable);
-        so.insert(QStringLiteral("allocated"), sec.allocated);
-        secs.append(so);
-    }
-    o.insert(QStringLiteral("sections"), secs);
-    o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(m.warnings));
-    return o;
 }
 
 } // namespace fs

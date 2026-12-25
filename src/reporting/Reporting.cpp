@@ -69,13 +69,6 @@ QJsonArray warningsToJson(const QStringList &warnings)
     return a;
 }
 
-QString nodeLabel(const QString &typeKey)
-{
-    if (typeKey == QLatin1String("file"))
-        return QStringLiteral("File");
-    return typeKey;
-}
-
 QJsonObject nodeToJson(const FirmwareNode *node, int depth)
 {
     QJsonObject o;
@@ -637,23 +630,6 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
 QString esc(const QString &s)
 {
     return s.toHtmlEscaped();
-}
-
-QString htmlValue(const QJsonValue &v)
-{
-    if (v.isString())
-        return esc(v.toString());
-    if (v.isBool())
-        return v.toBool() ? QStringLiteral("yes") : QStringLiteral("no");
-    if (v.isDouble()) {
-        const double d = v.toDouble();
-        if (std::floor(d) == d && std::abs(d) < 9.0e15)
-            return QString::number(static_cast<qint64>(d));
-        return QString::number(d, 'f', 4);
-    }
-    if (v.isNull() || v.isUndefined())
-        return QStringLiteral("&mdash;");
-    return esc(QString::fromUtf8(QJsonDocument(v.toObject()).toJson(QJsonDocument::Compact)));
 }
 
 QString htmlTable(const QStringList &headers, const QList<QStringList> &rows, bool rawCells = true)
@@ -2185,7 +2161,7 @@ bool writeReportFile(const QString &path, const QByteArray &bytes, bool overwrit
     const QString dirPath = fi.absolutePath();
     const QByteArray dirEncoded = QFile::encodeName(dirPath);
     const QByteArray destEncoded = QFile::encodeName(fi.absoluteFilePath());
-    struct stat dirStat {};
+    struct stat dirStat{};
     if (::stat(dirEncoded.constData(), &dirStat) != 0 || !S_ISDIR(dirStat.st_mode)) {
         if (error)
             *error = tr("Output directory does not exist: %1").arg(dirPath);
@@ -2234,10 +2210,7 @@ bool writeReportFile(const QString &path, const QByteArray &bytes, bool overwrit
             }
         }
     }
-    if (!ok || overwrite)
-        ::unlink(tempPath.constData());
-    else
-        ::unlink(tempPath.constData());
+    ::unlink(tempPath.constData());
     if (ok) {
         const int dirFd = ::open(dirEncoded.constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
         if (dirFd >= 0) {

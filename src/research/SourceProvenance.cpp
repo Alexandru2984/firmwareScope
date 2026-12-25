@@ -827,36 +827,4 @@ QJsonObject sourceProvenanceResultToJson(const SourceProvenanceResult &r)
     return o;
 }
 
-QJsonObject sourceReferenceDatabaseToJson(const SourceReferenceDatabase &db)
-{
-    QJsonObject o;
-    o.insert(QStringLiteral("schema"), db.schema);
-    o.insert(QStringLiteral("ok"), db.ok);
-    o.insert(QStringLiteral("error"), db.error);
-    o.insert(QStringLiteral("sourceLabel"), db.sourceLabel);
-    o.insert(QStringLiteral("provenance"), db.provenance);
-    QJsonArray arr;
-    for (const SourceReferenceEntry &e : db.entries) {
-        arr.append(QJsonObject{
-            {QStringLiteral("id"), e.id},
-            {QStringLiteral("componentId"), e.componentId},
-            {QStringLiteral("componentName"), e.componentName},
-            {QStringLiteral("sourceProject"), e.sourceProject},
-            {QStringLiteral("sourceVersion"), e.sourceVersion},
-            {QStringLiteral("licenseMetadata"), e.licenseMetadata},
-            {QStringLiteral("copyrightNotices"), QJsonArray::fromStringList(e.copyrightNotices)},
-            {QStringLiteral("versionStrings"), QJsonArray::fromStringList(e.versionStrings)},
-            {QStringLiteral("buildIds"), QJsonArray::fromStringList(e.buildIds)},
-            {QStringLiteral("compilerMetadata"), QJsonArray::fromStringList(e.compilerMetadata)},
-            {QStringLiteral("sourcePaths"), QJsonArray::fromStringList(e.sourcePaths)},
-            {QStringLiteral("exportedSymbols"), QJsonArray::fromStringList(e.exportedSymbols)},
-            {QStringLiteral("importedSymbols"), QJsonArray::fromStringList(e.importedSymbols)},
-            {QStringLiteral("binarySha256"), QJsonArray::fromStringList(e.binarySha256)},
-        });
-    }
-    o.insert(QStringLiteral("entries"), arr);
-    o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(db.warnings));
-    return o;
-}
-
 } // namespace fs

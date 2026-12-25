@@ -1021,7 +1021,7 @@ EmbeddedResearchResult analyzeEmbeddedResearch(std::shared_ptr<const ByteSource>
                                                                                     : QStringLiteral("container");
         const int ci = addBootComponent(QStringLiteral("artifact:%1").arg(a.id), a.name.isEmpty() ? a.path : a.name,
                                         kind, a.formatKey, a.path.isEmpty() ? QStringLiteral("/") : a.path, a.index,
-                                        a.derived ? ResearchEvidence::Observed : ResearchEvidence::Observed);
+                                        ResearchEvidence::Observed);
         if (ci >= 0) {
             artifactBootIndex.insert(a.index, ci);
             const EmbeddedNode &node = out.embedded.nodes[static_cast<size_t>(a.index)]; // artifact index matches node index until cap

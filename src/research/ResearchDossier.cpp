@@ -490,19 +490,6 @@ QByteArray serializeResearchDossier(const ResearchDossier &dossier)
     return QJsonDocument(envelope).toJson(QJsonDocument::Indented);
 }
 
-QByteArray serializeResearchDossierEnvelope(const QJsonObject &envelope, QString *error)
-{
-    const QByteArray bytes = QJsonDocument(envelope).toJson(QJsonDocument::Indented);
-    if (bytes.size() > kMaxDossierBytes) {
-        if (error)
-            *error = trDossier("Serialized dossier exceeds the 32 MiB bound.");
-        return {};
-    }
-    if (error)
-        error->clear();
-    return bytes;
-}
-
 DossierInspection inspectResearchDossier(const QByteArray &bytes, QString *error)
 {
     DossierInspection out;

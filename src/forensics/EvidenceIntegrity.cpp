@@ -263,16 +263,6 @@ QString pkeyPublicKeySha256(EVP_PKEY *key)
     return digest;
 }
 
-QString normalizeMac(const QString &s)
-{
-    return s.trimmed().toLower();
-}
-
-bool isRedactedValue(const QJsonValue &v)
-{
-    return v.isString() && (v.toString().contains(QStringLiteral("[REDACTED"), Qt::CaseInsensitive) || v.toString().startsWith(QStringLiteral("REDACTED"), Qt::CaseInsensitive));
-}
-
 bool isCaseObservationCanonicalPath(const QString &path)
 {
     if (!path.startsWith(QStringLiteral("observations[")) || !path.endsWith(QLatin1Char(']')))
@@ -1058,21 +1048,6 @@ QJsonObject evidenceVerificationToJson(const EvidenceVerification &v)
         {QStringLiteral("details"), v.details},
         {QStringLiteral("limitations"), QJsonArray{QStringLiteral("Integrity, cryptographic signature validity, signer trust and factual correctness are separate states. None is inferred from another.")}},
     };
-}
-
-QString evidenceTrustStatusSummary(const EvidenceVerification &v)
-{
-    QStringList parts;
-    parts << (v.integrityVerified ? QStringLiteral("integrity_verified") : (v.integrityFailed ? QStringLiteral("integrity_failed") : QStringLiteral("integrity_unknown")));
-    if (!v.signaturePresent)
-        parts << QStringLiteral("signature_absent");
-    else if (v.verificationUnsupported)
-        parts << QStringLiteral("verification_unsupported");
-    else
-        parts << (v.signatureValid ? QStringLiteral("signature_valid") : QStringLiteral("signature_invalid"));
-    if (v.signaturePresent)
-        parts << (v.signerTrusted ? QStringLiteral("signer_explicitly_trusted") : (v.signerKnown ? QStringLiteral("signer_known_untrusted") : QStringLiteral("signer_unknown")));
-    return parts.join(QLatin1Char('+'));
 }
 
 QJsonObject redactionPolicyToJson(const RedactionPolicy &p)

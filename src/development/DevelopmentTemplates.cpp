@@ -476,23 +476,6 @@ const TemplateSpec *findSpec(const QString &templateId, TemplateSpec &storage)
     return nullptr;
 }
 
-QJsonObject templateInfoJson(const TemplateSpec &s)
-{
-    DevelopmentTemplateInfo info;
-    info.id = s.id;
-    info.name = s.label;
-    info.description = s.description;
-    info.moduleName = s.moduleName;
-    info.supportedArchitectures = {QStringLiteral("X64")};
-    for (const QString &m : s.expectedMarkers)
-        info.expectedSerialMarkers.append(m);
-    for (const QString &m : s.diagnosticMarkers)
-        info.diagnosticMarkers.append(m);
-    info.benignReadOnly = true;
-    info.trustBoundary = trDev("Repository-owned original benign template; copied projects are not automatically authorized to build or execute.");
-    return developmentTemplateToJson(info);
-}
-
 bool identifierToken(const QString &value, int maxLen = 64)
 {
     static const QRegularExpression re(QStringLiteral("^[A-Za-z][A-Za-z0-9_.-]{0,63}$"));
@@ -627,18 +610,6 @@ QVector<DevelopmentTemplateInfo> developmentTemplates()
         out.append(info);
     }
     return out;
-}
-
-bool developmentTemplateById(const QString &id, DevelopmentTemplateInfo *out)
-{
-    for (const DevelopmentTemplateInfo &t : developmentTemplates()) {
-        if (t.id == id) {
-            if (out)
-                *out = t;
-            return true;
-        }
-    }
-    return false;
 }
 
 QJsonObject developmentTemplateToJson(const DevelopmentTemplateInfo &i)

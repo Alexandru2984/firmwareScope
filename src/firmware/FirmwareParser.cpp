@@ -75,7 +75,6 @@ QString firstUcs2Name(Bytes payload)
     uint64_t i = 0;
     while (i + 1 < limit) {
         // Try runs aligned to any byte; UI strings are usually 2-byte aligned inside the payload.
-        const uint64_t start = i;
         QString current;
         while (i + 1 < limit) {
             const uint16_t ch = static_cast<uint16_t>(payload[static_cast<size_t>(i)] | (uint16_t(payload[static_cast<size_t>(i + 1)]) << 8));
@@ -89,10 +88,7 @@ QString firstUcs2Name(Bytes payload)
             if (trimmed.size() >= 2 && (best.isEmpty() || trimmed.size() > best.size()))
                 best = trimmed.left(120);
         }
-        if (i == start)
-            i += 2;
-        else
-            i += 2;
+        i += 2;
     }
     return best;
 }
@@ -797,7 +793,7 @@ private:
                 FirmwareNode *bad = addNode(parent, NodeType::Unknown, ctx, absOff + rel, remaining, 0, depth);
                 if (bad) {
                     bad->name = tr("Invalid section header");
-                    warn(bad, tr("Section at %1 declares an invalid size (%2 bytes); the remaining section stream was not parsed.").arg(formatOffset(ctx.derived ? absOff + rel : absOff + rel)).arg(sectionSize), true);
+                    warn(bad, tr("Section at %1 declares an invalid size (%2 bytes); the remaining section stream was not parsed.").arg(formatOffset(absOff + rel)).arg(sectionSize), true);
                 }
                 break;
             }

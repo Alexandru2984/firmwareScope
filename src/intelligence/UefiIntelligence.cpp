@@ -576,15 +576,6 @@ const UefiModuleRecord *UefiIntelligence::moduleById(const QString &id) const
     return nullptr;
 }
 
-const UefiModuleRecord *UefiIntelligence::moduleByPath(const QString &path) const
-{
-    const QString normalized = normalizeFirmwarePath(path);
-    for (const UefiModuleRecord &m : modules)
-        if (m.artifactPath == normalized)
-            return &m;
-    return nullptr;
-}
-
 UefiIntelligence analyzeUefiIntelligence(const FirmwareImage &image, const QVector<FirmwareBinaryRecord> &binaries,
                                          const QVector<ComponentFinding> &components, const UefiIntelligenceOptions &options,
                                          const CancellationToken &token, const ProgressFn &progress)

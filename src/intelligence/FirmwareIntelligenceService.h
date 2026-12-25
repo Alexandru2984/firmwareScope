@@ -27,8 +27,6 @@ struct FirmwareIntelligenceServiceOptions {
     SecurityAuditOptions security;
 };
 
-[[nodiscard]] FirmwareIntelligenceServiceOptions defaultIntelligenceServiceOptions();
-
 /// Analyze one firmware image through the bounded read-only ingestion/intelligence pipeline with
 /// content-addressed persistence/cache. Online progress is reported as 0..100. On cancellation the
 /// returned result has ok=false, cancelled=true and error "__fs_cancelled__", and temporary files

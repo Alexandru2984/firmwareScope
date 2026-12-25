@@ -48,18 +48,6 @@ QString componentKey(const CorpusComponentRecord &c)
     return c.layer + QLatin1Char('|') + c.componentId;
 }
 
-QStringList intersectSorted(const QStringList &a, const QStringList &b)
-{
-    QSet<QString> sb(b.cbegin(), b.cend());
-    QStringList out;
-    for (const QString &s : a) {
-        if (sb.contains(s) && !out.contains(s))
-            out.append(s);
-    }
-    out.sort();
-    return out;
-}
-
 QJsonArray toArray(const QStringList &list)
 {
     return QJsonArray::fromStringList(list);

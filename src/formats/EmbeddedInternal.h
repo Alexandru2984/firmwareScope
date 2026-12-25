@@ -104,7 +104,5 @@ struct UbifsLebRange {
 [[nodiscard]] SourceView sliceView(const SourceView &view, uint64_t offset, uint64_t length, const QString &provenance);
 [[nodiscard]] SourceView derivedView(const QByteArray &bytes, uint64_t anchorOriginalOffset, const QString &provenance);
 [[nodiscard]] uint64_t originalOffsetFor(const SourceView &view, uint64_t innerOffset);
-[[nodiscard]] bool probeAtIsValid(const ByteSource &source, uint64_t offset, const EmbeddedLimits &limits,
-                                  const CancellationToken &token, ProbeHit &hit);
 
 } // namespace fs::detail

@@ -852,28 +852,6 @@ bool IntelligenceStore::putGhidraRun(const ForensicGhidraRun &run, QString *erro
     return true;
 }
 
-bool IntelligenceStore::getGhidraRun(const QString &id, ForensicGhidraRun *out, QString *error) const
-{
-    if (!open_)
-        return setError(error, trIntelStore("Intelligence store is not open."));
-    QSqlQuery q(db_);
-    q.prepare(QStringLiteral("SELECT result_json FROM ghidra_runs WHERE id=?"));
-    q.addBindValue(id.trimmed().left(160));
-    if (!q.exec())
-        return setError(error, trIntelStore("Cannot query Ghidra run: %1").arg(q.lastError().text().left(200)));
-    if (!q.next())
-        return setError(error, trIntelStore("Ghidra run was not found."));
-    QJsonParseError pe;
-    const QJsonDocument doc = QJsonDocument::fromJson(q.value(0).toString().toUtf8(), &pe);
-    if (pe.error != QJsonParseError::NoError || !doc.isObject())
-        return setError(error, trIntelStore("Stored Ghidra run JSON is corrupt."));
-    if (out)
-        *out = ForensicGhidraRun::fromJson(doc.object());
-    if (error)
-        error->clear();
-    return true;
-}
-
 QVector<ForensicGhidraRun> IntelligenceStore::listGhidraRuns(const QString &imageSha256, const QString &snapshotDigest,
                                                              int maxRows, QString *error) const
 {

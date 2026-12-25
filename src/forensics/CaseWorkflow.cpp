@@ -735,21 +735,6 @@ bool validateBundleStructure(const QJsonObject &root, CaseBundleVerification &ou
 
 // The verification/export code is implemented in the next section.
 
-QJsonObject buildCaseReportJson(const QJsonObject &caseContent, const QString &title, const QString &generatedAt)
-{
-    return reportFromContent(caseContent, title, generatedAt);
-}
-
-QString renderCaseReportMarkdown(const QJsonObject &caseContent)
-{
-    return reportMarkdown(reportFromContent(caseContent, {}, QStringLiteral("1970-01-01T00:00:00.000Z")));
-}
-
-QByteArray renderCaseReportHtml(const QJsonObject &caseContent)
-{
-    return reportHtml(reportFromContent(caseContent, {}, QStringLiteral("1970-01-01T00:00:00.000Z"))).toUtf8();
-}
-
 CaseReportResult generateCaseReport(CorpusIndex &corpus, const QString &caseId, const CaseReportOptions &options)
 {
     CaseReportResult out;
@@ -835,15 +820,6 @@ QJsonObject caseBundleVerificationToJson(const CaseBundleVerification &v)
 bool loadCaseBundleFile(const QString &path, QByteArray &bytes, QString *error)
 {
     return labReadRegularFile(path, kMaxBundleBytes, bytes, error);
-}
-
-bool saveCaseBundleFile(const QString &path, const QByteArray &bytes, bool overwrite, QString *error)
-{
-    if (bytes.isEmpty() || bytes.size() > kMaxBundleBytes) {
-        setErr(error, trCase("Case bundle is empty or exceeds its size bound."));
-        return false;
-    }
-    return labWriteFileAtomic(path, bytes, overwrite, false, error);
 }
 
 bool exportCaseBundle(CorpusIndex &corpus, const QString &caseId, const CaseBundleExportOptions &options,

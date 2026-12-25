@@ -347,7 +347,6 @@ public:
     void selectGhidraSymbol(int row);
     void selectGhidraAnalysis(int index);
     void setGhidraState(const QString &state, const QString &error, const QString &logPath = {});
-    void rebuildDependencyGraph();
 
 signals:
     void summaryChanged();

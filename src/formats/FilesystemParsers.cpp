@@ -418,7 +418,6 @@ bool readCramFileRange(const std::shared_ptr<CramFsShared> &fs, const CramInode 
             *error = trFs("CramFS file block pointer table lies outside the image.");
         return false;
     }
-    uint64_t nextBlockStart = tableEnd;
     const uint64_t firstBlock = offset / blockSize;
     const uint64_t lastBlock = (offset + length + blockSize - 1) / blockSize;
     out.reserve(static_cast<qsizetype>(std::min<uint64_t>(length, 8ULL * 1024 * 1024)));
@@ -488,7 +487,6 @@ bool readCramFileRange(const std::shared_ptr<CramFsShared> &fs, const CramInode 
         const Bytes pb = fs->source->read(dataOffset + i * 4, 4);
         const uint64_t ptr = readU32(pb.data(), fs->endian);
         blockStart = ptr;
-        nextBlockStart = ptr;
     }
     (void)current;
     if (static_cast<uint64_t>(out.size()) != length) {
@@ -561,8 +559,6 @@ void parseCramDirectory(ParseContext &ctx, const std::shared_ptr<CramFsShared> &
             };
             reader = r;
         }
-        const uint64_t inodeKey = static_cast<uint64_t>(child.rawOffset) == 0 ? static_cast<uint64_t>(child.offset) : static_cast<uint64_t>(child.offset);
-        (void)inodeKey;
         const QString key = QStringLiteral("%1:%2:%3").arg(child.mode).arg(child.size).arg(child.offset);
         const int nodeIdx = addFsNode(ctx, parentId, kind, name, path, formatId,
                                       trFs("CramFS directory entry at %1").arg(formatOffset(originalOffsetFor(view, start + pos))),
@@ -1271,7 +1267,6 @@ void parseSquashDirectory(ParseContext &ctx, const std::shared_ptr<SquashFsShare
         const uint8_t *hp = reinterpret_cast<const uint8_t *>(hb.constData());
         const uint32_t countMinus1 = static_cast<uint32_t>(readU32(hp, fs->endian));
         const uint32_t startBlock = static_cast<uint32_t>(readU32(hp + 4, fs->endian));
-        const uint32_t baseInode = static_cast<uint32_t>(readU32(hp + 8, fs->endian));
         if (countMinus1 > 4096) {
             if (parentId >= 0)
                 ctx.result->nodes[static_cast<size_t>(parentId)].warnings.append(trFs("SquashFS directory header count is invalid; remaining entries skipped."));
@@ -1290,8 +1285,6 @@ void parseSquashDirectory(ParseContext &ctx, const std::shared_ptr<SquashFsShare
             consumed += 8;
             const uint8_t *ep = reinterpret_cast<const uint8_t *>(eh.constData());
             const uint16_t inodeOffset = static_cast<uint16_t>(readU16(ep, fs->endian));
-            const uint16_t inodeNumberOffset = static_cast<uint16_t>(readU16(ep + 2, fs->endian));
-            const uint16_t entryType = static_cast<uint16_t>(readU16(ep + 4, fs->endian));
             const uint16_t nameSizeMinus1 = static_cast<uint16_t>(readU16(ep + 6, fs->endian));
             const uint32_t nameLen = static_cast<uint32_t>(nameSizeMinus1) + 1;
             if (nameLen == 0 || nameLen > 4096) {
@@ -2027,7 +2020,6 @@ void parseExtDirectory(ParseContext &ctx, const std::shared_ptr<ExtFsShared> &fs
         const uint32_t childIno = static_cast<uint32_t>(readU32(p, Endian::Little));
         const uint16_t recLen = static_cast<uint16_t>(readU16(p + 4, Endian::Little));
         const uint8_t nameLen = p[6];
-        const uint8_t fileType = p[7];
         if (recLen < 8 || (recLen & 3) != 0 || off + recLen > static_cast<uint64_t>(dirData.size())) {
             if (parentId >= 0)
                 ctx.result->nodes[static_cast<size_t>(parentId)].warnings.append(trFs("ext directory entry length is invalid at offset %1.").arg(off));

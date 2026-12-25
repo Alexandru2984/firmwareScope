@@ -478,11 +478,7 @@ void DependencyGraphView::paint(QPainter *painter)
         QPainterPath path;
         path.moveTo(from);
         const double dx = std::max(24.0, std::abs(to.x() - from.x()) * 0.45);
-        if (to.x() < from.x()) {
-            path.cubicTo(from.x() + dx, from.y(), to.x() - dx, to.y(), to.x(), to.y());
-        } else {
-            path.cubicTo(from.x() + dx, from.y(), to.x() - dx, to.y(), to.x(), to.y());
-        }
+        path.cubicTo(from.x() + dx, from.y(), to.x() - dx, to.y(), to.x(), to.y());
         painter->drawPath(path);
         // Arrow head.
         const QPointF prev = path.pointAtPercent(0.94);

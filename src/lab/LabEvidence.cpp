@@ -242,7 +242,7 @@ bool parseSerialMarker(const QString &marker, LabSerialTrace &trace, LabSerialEv
             d.index = parts.value(2).toInt(&ok);
             d.type = ok ? parts.value(3).toUInt(&ok, 10) : 0;
             d.typeName = parts.value(4).left(40);
-            quint64 phys = 0, pages = 0, attr = 0;
+            quint64 phys = 0, pages = 0;
             if (!ok || !parseUInt64Text(parts.value(5), phys, 16) || !parseUInt64Text(parts.value(6), pages, 10)) {
                 d.malformed = true;
                 d.malformedReason = trLab("Malformed memory-map descriptor fields");
@@ -561,19 +561,6 @@ QJsonObject labSmbiosObservationToJson(const LabSmbiosObservation &s)
         {QStringLiteral("structures"), arr},
         {QStringLiteral("warnings"), stringArray(s.warnings)},
     };
-}
-
-LabNvramStore parseLabNvramFile(const QString &path, QString *error)
-{
-    QByteArray bytes;
-    if (!labReadRegularFile(path, 16 * 1024 * 1024, bytes, error))
-        return LabNvramStore{};
-    LabNvramStore out = parseLabNvramStore(bytes, path);
-    if (!out.ok && error)
-        *error = out.error;
-    else if (error)
-        error->clear();
-    return out;
 }
 
 LabNvramStore parseLabNvramStore(const QByteArray &bytes, const QString &sourceLabel)

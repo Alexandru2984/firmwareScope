@@ -267,11 +267,6 @@ QJsonObject labResultForOutput(const LabExperimentResult &r)
     return o;
 }
 
-QByteArray resultFileBytes(const LabExperimentResult &r)
-{
-    return QJsonDocument(labExperimentResultToJson(r)).toJson(QJsonDocument::Indented);
-}
-
 bool buildProfileFromOptions(const ParsedLabCli &cli, LabExperimentProfile &p, QString &error)
 {
     const QString ws = cli.last(QStringLiteral("workspace"));

@@ -433,8 +433,6 @@ struct FirmwareAnalysisResult {
     int progressPercent = 100;
     QString message;
     FirmwareAnalysisSnapshot snapshot;
-
-    QJsonObject toSnapshotJson() const;
 };
 
 struct FirmwareFileDiffEntry {

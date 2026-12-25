@@ -1160,24 +1160,6 @@ QVector<CorpusArtifactRecord> CorpusIndex::findExactArtifact(const QString &arti
     return occurrencesForHash(artifactSha256.toLower(), error);
 }
 
-std::optional<CorpusArtifactRecord> CorpusIndex::artifactByOccurrenceId(qint64 occurrenceId, QString *error) const
-{
-    if (!open_) {
-        setError(error, trCorpus("Corpus is not open."));
-        return std::nullopt;
-    }
-    QSqlQuery q(db_);
-    q.prepare(artifactSelectColumns() + QStringLiteral(" FROM artifact_occurrences o WHERE o.id = ?"));
-    q.addBindValue(occurrenceId);
-    if (!q.exec()) {
-        setError(error, q.lastError().text());
-        return std::nullopt;
-    }
-    if (!q.next())
-        return std::nullopt;
-    return readArtifactRow(q);
-}
-
 QVector<CorpusArtifactRecord> CorpusIndex::executableArtifacts(int maxResults, QString *error) const
 {
     QVector<CorpusArtifactRecord> out;
@@ -1266,33 +1248,6 @@ QVector<CorpusSymbolRecord> CorpusIndex::symbolsForFirmware(const QString &sha25
     return out;
 }
 
-QVector<CorpusStringRecord> CorpusIndex::stringsForFirmware(const QString &sha256, int maxResults, QString *error) const
-{
-    QVector<CorpusStringRecord> out;
-    if (!open_) {
-        setError(error, trCorpus("Corpus is not open."));
-        return out;
-    }
-    QSqlQuery q(db_);
-    q.prepare(QStringLiteral("SELECT firmware_sha, artifact_sha, value, kind, source_path FROM strings WHERE firmware_sha = ? ORDER BY artifact_sha, value LIMIT ?"));
-    q.addBindValue(sha256);
-    q.addBindValue(std::clamp(maxResults, 1, 200000));
-    if (!q.exec()) {
-        setError(error, q.lastError().text());
-        return out;
-    }
-    while (q.next()) {
-        CorpusStringRecord s;
-        s.firmwareSha = q.value(0).toString();
-        s.artifactSha = q.value(1).toString();
-        s.value = q.value(2).toString();
-        s.kind = q.value(3).toString();
-        s.sourcePath = q.value(4).toString();
-        out.append(s);
-    }
-    return out;
-}
-
 QJsonObject CorpusIndex::analysesForFirmware(const QString &sha256, QString *error) const
 {
     QJsonObject out;
@@ -1336,31 +1291,6 @@ QVector<CorpusGenealogyLink> CorpusIndex::genealogyLinks(QString *error) const
         out.append(l);
     }
     return out;
-}
-
-bool CorpusIndex::addGenealogyLink(const CorpusGenealogyLink &link, QString *error)
-{
-    if (!open_) {
-        setError(error, trCorpus("Corpus is not open."));
-        return false;
-    }
-    if (!validSha256(link.parentSha) || !validSha256(link.childSha) || link.parentSha == link.childSha) {
-        setError(error, trCorpus("Genealogy link requires two distinct valid firmware SHA-256 values."));
-        return false;
-    }
-    return exec(QStringLiteral("INSERT OR REPLACE INTO genealogy_explicit(parent_sha, child_sha, relation, confidence, score, evidence_json, created_at) VALUES(?,?,?,?,?,?,?)"),
-                error,
-                {link.parentSha.toLower(), link.childSha.toLower(), link.relation.left(64), link.confidence.left(48), link.score,
-                 jsonCompact(link.evidence), link.createdAt.isEmpty() ? timestampNow({}) : link.createdAt});
-}
-
-bool CorpusIndex::clearGenealogyLinks(QString *error)
-{
-    if (!open_) {
-        setError(error, trCorpus("Corpus is not open."));
-        return false;
-    }
-    return exec(QStringLiteral("DELETE FROM genealogy_explicit WHERE relation != 'explicit_parent'"), error);
 }
 
 QHash<QString, int> CorpusIndex::sharedArtifactCounts(QString *error) const
@@ -1472,21 +1402,6 @@ QJsonObject corpusComponentToJson(const CorpusComponentRecord &c)
     return o;
 }
 
-QJsonObject corpusPackageToJson(const CorpusPackageRecord &p)
-{
-    QJsonObject o;
-    o.insert(QStringLiteral("firmwareSha"), p.firmwareSha);
-    o.insert(QStringLiteral("manager"), p.manager);
-    o.insert(QStringLiteral("name"), p.name);
-    o.insert(QStringLiteral("version"), p.version);
-    o.insert(QStringLiteral("architecture"), p.architecture);
-    o.insert(QStringLiteral("status"), p.status);
-    o.insert(QStringLiteral("depends"), p.depends);
-    o.insert(QStringLiteral("sourcePath"), p.sourcePath);
-    o.insert(QStringLiteral("evidence"), QJsonArray::fromStringList(p.evidence));
-    return o;
-}
-
 QJsonObject corpusSymbolToJson(const CorpusSymbolRecord &s)
 {
     QJsonObject o;
@@ -1507,19 +1422,6 @@ QJsonObject corpusStringToJson(const CorpusStringRecord &s)
     o.insert(QStringLiteral("value"), s.value);
     o.insert(QStringLiteral("kind"), s.kind);
     o.insert(QStringLiteral("sourcePath"), s.sourcePath);
-    return o;
-}
-
-QJsonObject corpusGenealogyLinkToJson(const CorpusGenealogyLink &l)
-{
-    QJsonObject o;
-    o.insert(QStringLiteral("parentSha"), l.parentSha);
-    o.insert(QStringLiteral("childSha"), l.childSha);
-    o.insert(QStringLiteral("relation"), l.relation);
-    o.insert(QStringLiteral("confidence"), l.confidence);
-    o.insert(QStringLiteral("score"), l.score);
-    o.insert(QStringLiteral("evidence"), l.evidence);
-    o.insert(QStringLiteral("createdAt"), l.createdAt);
     return o;
 }
 

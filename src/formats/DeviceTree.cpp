@@ -545,7 +545,7 @@ void SemanticBuilder::decodeInterrupts()
             if (const DtProperty *ip = findProperty(cn, QStringLiteral("interrupt-parent")); ip && !ip->rawTruncated && ip->raw.size() == 4) {
                 const uint32_t ph = be32(reinterpret_cast<const uint8_t *>(ip->raw.constData()));
                 controller = doc.resolvePhandle(ph);
-                parentEvidence = current == i ? DtEvidence::Inferred : DtEvidence::Inferred;
+                parentEvidence = DtEvidence::Inferred;
                 break;
             }
             current = cn.parent;
@@ -916,16 +916,6 @@ QString dtEvidenceKey(DtEvidence evidence)
     return QStringLiteral("unknown");
 }
 
-QString dtEvidenceLabel(DtEvidence evidence)
-{
-    switch (evidence) {
-    case DtEvidence::Declared: return trDt("Declared in device tree");
-    case DtEvidence::Inferred: return trDt("Inferred by resolving declared references");
-    case DtEvidence::Unknown: return trDt("Unknown / unresolved");
-    }
-    return trDt("Unknown / unresolved");
-}
-
 QString dtTopologyKindKey(DtTopologyKind kind)
 {
     switch (kind) {
@@ -940,22 +930,6 @@ QString dtTopologyKindKey(DtTopologyKind kind)
     case DtTopologyKind::Unknown: return QStringLiteral("unknown");
     }
     return QStringLiteral("unknown");
-}
-
-QString dtTopologyKindLabel(DtTopologyKind kind)
-{
-    switch (kind) {
-    case DtTopologyKind::Root: return trDt("Root node");
-    case DtTopologyKind::Bus: return trDt("Bus node");
-    case DtTopologyKind::Memory: return trDt("Memory node");
-    case DtTopologyKind::ReservedMemory: return trDt("Reserved-memory node");
-    case DtTopologyKind::Cpu: return trDt("CPU node");
-    case DtTopologyKind::InterruptController: return trDt("Interrupt controller");
-    case DtTopologyKind::ClockController: return trDt("Clock controller");
-    case DtTopologyKind::Device: return trDt("Device node");
-    case DtTopologyKind::Unknown: return trDt("Unknown");
-    }
-    return trDt("Unknown");
 }
 
 int DeviceTreeDocument::findPath(const QString &path) const
@@ -1005,14 +979,6 @@ QStringList DeviceTreeDocument::stringListProperty(int nodeIndex, const QString 
     if (!p || p->rawTruncated)
         return {};
     return splitStrings(p->raw);
-}
-
-std::optional<uint32_t> DeviceTreeDocument::u32Property(int nodeIndex, const QString &name) const
-{
-    const DtProperty *p = property(nodeIndex, name);
-    if (!p || p->rawTruncated || p->raw.size() != 4)
-        return std::nullopt;
-    return be32(reinterpret_cast<const uint8_t *>(p->raw.constData()));
 }
 
 DeviceTreeDocument parseDeviceTree(const ByteSource &source, uint64_t offset, uint64_t available,
@@ -1340,33 +1306,6 @@ DeviceTreeDocument parseDeviceTree(const ByteSource &source, uint64_t offset, ui
     builder.build();
     doc.truncated = truncated;
     return doc;
-}
-
-QStringList dtPropertyCellsSummary(const DtProperty &property, int maxCells)
-{
-    QStringList out;
-    if (property.rawTruncated)
-        return {trDt("raw value exceeded the metadata bound")};
-    const int limit = std::max(1, maxCells);
-    const int count = std::min<int>(static_cast<int>(property.cells.size()), limit);
-    for (int i = 0; i < count; ++i)
-        out << hex32(property.cells.at(i));
-    if (property.cells.size() > limit)
-        out << QStringLiteral("...");
-    return out;
-}
-
-QByteArray dtPropertyValueText(const DtProperty &property, int maxBytes)
-{
-    if (property.rawTruncated)
-        return trDt("(not copied: exceeds per-property metadata bound)").toUtf8();
-    QString text = property.valueSummary;
-    if (text.isEmpty() && !property.raw.isEmpty())
-        text = summarizeRaw(property.raw);
-    QByteArray out = text.toUtf8();
-    if (out.size() > maxBytes)
-        out = out.left(maxBytes);
-    return out;
 }
 
 QJsonObject deviceTreeSummaryToJson(const DeviceTreeDocument &doc)

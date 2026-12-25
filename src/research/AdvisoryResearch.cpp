@@ -346,36 +346,6 @@ AdvisoryResearchResult matchAdvisoriesAgainstCorpus(const CorpusIndex &corpus, c
     return r;
 }
 
-QJsonObject advisoryDatasetToJson(const AdvisoryDataset &d)
-{
-    QJsonArray arr;
-    for (const AdvisoryRecord &a : d.advisories.mid(0, 4096)) {
-        arr.append(QJsonObject{{QStringLiteral("id"), a.id},
-                               {QStringLiteral("component"), a.component},
-                               {QStringLiteral("componentName"), a.componentName},
-                               {QStringLiteral("affectedVersions"), QJsonArray::fromStringList(a.affectedVersions)},
-                               {QStringLiteral("versionPrefixes"), QJsonArray::fromStringList(a.versionPrefixes)},
-                               {QStringLiteral("summary"), a.summary},
-                               {QStringLiteral("source"), a.source},
-                               {QStringLiteral("references"), QJsonArray::fromStringList(a.references)},
-                               {QStringLiteral("applicabilityNote"), a.applicabilityNote}});
-    }
-    return QJsonObject{{QStringLiteral("schema"), d.schema},
-                       {QStringLiteral("ok"), d.ok},
-                       {QStringLiteral("error"), d.error},
-                       {QStringLiteral("path"), d.path},
-                       {QStringLiteral("sha256"), d.sha256},
-                       {QStringLiteral("datasetId"), d.datasetId},
-                       {QStringLiteral("datasetVersion"), d.datasetVersion},
-                       {QStringLiteral("datasetSource"), d.datasetSource},
-                       {QStringLiteral("datasetUpdatedAt"), d.datasetUpdatedAt},
-                       {QStringLiteral("provenanceNote"), d.provenanceNote},
-                       {QStringLiteral("advisoryCount"), static_cast<int>(d.advisories.size())},
-                       {QStringLiteral("advisories"), arr},
-                       {QStringLiteral("warnings"), QJsonArray::fromStringList(d.warnings)},
-                       {QStringLiteral("limitations"), QJsonArray::fromStringList(d.limitations)}};
-}
-
 QJsonObject advisoryResearchToJson(const AdvisoryResearchResult &r)
 {
     QJsonObject o;

@@ -135,7 +135,6 @@ struct DossierInspection {
 
 /// Serialize as an extended portable investigation bundle (inline API, no shell helpers).
 [[nodiscard]] QByteArray serializeResearchDossier(const ResearchDossier &dossier);
-[[nodiscard]] QByteArray serializeResearchDossierEnvelope(const QJsonObject &envelope, QString *error = nullptr);
 
 /// Parse and validate a dossier exported by serializeResearchDossier (bounded untrusted JSON; never
 /// executes or follows any instruction-like text).

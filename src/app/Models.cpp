@@ -431,13 +431,6 @@ FirmwareNode *FirmwareTreeModel::node(int nodeId) const
     return entries_[static_cast<size_t>(nodeId)].node;
 }
 
-QString FirmwareTreeModel::stableKeyForNode(int nodeId) const
-{
-    if (nodeId < 0 || nodeId >= static_cast<int>(entries_.size()))
-        return {};
-    return entries_[static_cast<size_t>(nodeId)].stableKey;
-}
-
 QVariantMap FirmwareTreeModel::nodeInfo(int nodeId) const
 {
     QVariantMap m;
@@ -606,13 +599,6 @@ void FirmwareTreeModel::selectStableKey(const QString &stableKey)
     Q_UNUSED(oldFilterType);
     Q_UNUSED(oldProblems);
     revealNode(id);
-}
-
-QStringList FirmwareTreeModel::bookmarkedStableKeys() const
-{
-    QStringList keys = bookmarked_.values();
-    keys.sort();
-    return keys;
 }
 
 } // namespace fs

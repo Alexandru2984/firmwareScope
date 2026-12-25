@@ -39,19 +39,6 @@ uint32_t readBe32(const uint8_t *p)
     return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]);
 }
 
-bool asciiString(Bytes b, int maxLen = 256)
-{
-    const int n = static_cast<int>(std::min<size_t>(b.size(), static_cast<size_t>(maxLen)));
-    int i = 0;
-    for (; i < n; ++i) {
-        if (b[static_cast<size_t>(i)] == 0)
-            break;
-        if (b[static_cast<size_t>(i)] < 0x20 || b[static_cast<size_t>(i)] > 0x7E)
-            return false;
-    }
-    return i > 0;
-}
-
 bool probeTrx(const ByteSource &source, uint64_t offset, uint64_t &length, QString &evidence, QVariantMap &details)
 {
     if (!source.inRange(offset, 32))
@@ -528,65 +515,6 @@ bool probeExt(const ByteSource &source, uint64_t offset, uint64_t &length, QStri
     return true;
 }
 
-bool parseCpioHeaderFields(Bytes h, const QString &expectedMagic, uint64_t offset, QString &nameOut, uint64_t &fileSizeOut,
-                           uint32_t &modeOut, uint32_t &inodeOut, uint64_t &headerAndNameLengthOut)
-{
-    if (h.size() < 110)
-        return false;
-    if (QString::fromLatin1(reinterpret_cast<const char *>(h.data()), 6) != expectedMagic)
-        return false;
-    auto field = [&](int index) -> std::optional<uint64_t> {
-        const char *start = reinterpret_cast<const char *>(h.data()) + 6 + index * 8;
-        uint64_t value = 0;
-        for (int i = 0; i < 8; ++i) {
-            const char c = start[i];
-            int digit = -1;
-            if (c >= '0' && c <= '9')
-                digit = c - '0';
-            else if (c >= 'a' && c <= 'f')
-                digit = c - 'a' + 10;
-            else if (c >= 'A' && c <= 'F')
-                digit = c - 'A' + 10;
-            if (digit < 0)
-                return std::nullopt;
-            value = (value << 4) | static_cast<uint64_t>(digit);
-        }
-        return value;
-    };
-    const auto ino = field(0);
-    const auto mode = field(1);
-    const auto uid = field(2);
-    const auto gid = field(3);
-    const auto nlink = field(4);
-    const auto mtime = field(5);
-    const auto filesize = field(6);
-    const auto namesize = field(11);
-    const auto check = field(12);
-    (void)ino;
-    (void)uid;
-    (void)gid;
-    (void)nlink;
-    (void)mtime;
-    (void)check;
-    if (!mode || !filesize || !namesize || *namesize < 1 || *namesize > 4096)
-        return false;
-    if (*filesize > (1ULL << 42))
-        return false;
-    const uint64_t nameLen = *namesize;
-    const uint64_t headerLen = 110 + ((nameLen + 3) & ~3ULL);
-    if (!checkedAdd(offset, headerLen, offset))
-        return false;
-    if (!checkedRange(offset, headerLen, offset + headerLen))
-        return false;
-    if (headerLen > 1024 * 1024)
-        return false;
-    fileSizeOut = *filesize;
-    modeOut = static_cast<uint32_t>(*mode);
-    inodeOut = static_cast<uint32_t>(*ino);
-    headerAndNameLengthOut = headerLen;
-    return true;
-}
-
 struct CpioProbe {
     bool valid = false;
     bool sawTrailer = false;
@@ -1056,12 +984,6 @@ QString embeddedFormatLabel(EmbeddedFormat format)
     case EmbeddedFormat::EncryptedOrOpaque: return trEmbedded("Encrypted/opaque payload");
     }
     return trEmbedded("Unknown");
-}
-
-bool isFilesystemFormat(EmbeddedFormat format) noexcept
-{
-    return format == EmbeddedFormat::SquashFs || format == EmbeddedFormat::CramFs || format == EmbeddedFormat::CpioNewc ||
-           format == EmbeddedFormat::CpioCrc || format == EmbeddedFormat::ExtFilesystem || format == EmbeddedFormat::Ubifs;
 }
 
 bool isCompressedWrapperFormat(EmbeddedFormat format) noexcept

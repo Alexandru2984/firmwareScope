@@ -400,16 +400,6 @@ struct OptionReader {
     QString take() { return index < args.size() ? args[index++] : QString(); }
 };
 
-bool needValue(OptionReader &r, const QString &option, QString &out, CliError &err)
-{
-    if (!r.hasNext()) {
-        err = {kExitUsage, QStringLiteral("Option %1 requires a value.").arg(option)};
-        return false;
-    }
-    out = r.args[r.index++];
-    return true;
-}
-
 int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, bool dummy)
 {
     Q_UNUSED(dummy);
@@ -1986,7 +1976,7 @@ int cmdEmbeddedExtract(OptionReader r, const QString &path, const QString &outpu
     } else {
         printErr(ex.error.isEmpty() ? QStringLiteral("Extraction failed.") : ex.error, false);
     }
-    return ex.ok ? kExitOk : (ex.error.isEmpty() ? kExitExport : kExitExport);
+    return ex.ok ? kExitOk : kExitExport;
 }
 
 int cmdFormats(OptionReader r, const QString &path)

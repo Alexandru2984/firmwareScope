@@ -116,6 +116,5 @@ struct SourceProvenanceResult {
                                                            const SourceMatchOptions &options = {},
                                                            const CancellationToken &token = {});
 [[nodiscard]] QJsonObject sourceProvenanceResultToJson(const SourceProvenanceResult &result);
-[[nodiscard]] QJsonObject sourceReferenceDatabaseToJson(const SourceReferenceDatabase &db);
 
 } // namespace fs

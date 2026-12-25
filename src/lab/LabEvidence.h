@@ -33,7 +33,6 @@ struct LabBuildResult;
 /// non-symlink file or in-memory image. Bounded file size and record counts. Only metadata and
 /// value hashes are retained; data bytes stay in memory during parsing.
 [[nodiscard]] LabNvramStore parseLabNvramStore(const QByteArray &bytes, const QString &sourceLabel = {});
-[[nodiscard]] LabNvramStore parseLabNvramFile(const QString &path, QString *error = nullptr);
 [[nodiscard]] LabNvramDiff compareLabNvramStores(const LabNvramStore &before, const LabNvramStore &after);
 [[nodiscard]] QJsonObject labNvramStoreToJson(const LabNvramStore &store, bool includeValues = false);
 [[nodiscard]] QJsonObject labNvramDiffToJson(const LabNvramDiff &diff);

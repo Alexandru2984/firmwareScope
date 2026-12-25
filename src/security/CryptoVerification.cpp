@@ -285,11 +285,6 @@ bool verifyChainToAnchors(X509 *leaf, const QVector<QByteArray> &anchorDers, boo
     return true;
 }
 
-QByteArray pemOrDerData(const QByteArray &input)
-{
-    return input;
-}
-
 bool extractAllCertsFromPkcs7(PKCS7 *p7, QVector<QByteArray> &ders)
 {
     ders.clear();

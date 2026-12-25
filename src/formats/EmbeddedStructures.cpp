@@ -21,11 +21,6 @@ QString trEs(const char *text)
     return QCoreApplication::translate("EmbeddedStructures", text);
 }
 
-uint16_t be16(const uint8_t *p)
-{
-    return static_cast<uint16_t>((uint16_t(p[0]) << 8) | p[1]);
-}
-
 uint32_t be32(const uint8_t *p)
 {
     return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]);
@@ -100,17 +95,6 @@ QString researchEvidenceKey(ResearchEvidence evidence)
     case ResearchEvidence::Unknown: return QStringLiteral("unknown");
     }
     return QStringLiteral("unknown");
-}
-
-QString researchEvidenceLabel(ResearchEvidence evidence)
-{
-    switch (evidence) {
-    case ResearchEvidence::Declared: return trEs("Declared in static metadata");
-    case ResearchEvidence::Observed: return trEs("Observed directly in bytes");
-    case ResearchEvidence::Inferred: return trEs("Inferred by resolving metadata");
-    case ResearchEvidence::Unknown: return trEs("Unknown / unresolved");
-    }
-    return trEs("Unknown / unresolved");
 }
 
 QVector<FormatSupportEntry> embeddedResearchSupportMatrix()
@@ -2277,28 +2261,6 @@ bool expandAndroidSparseImage(const ByteSource &source, uint64_t offset, uint64_
 // ---------------------------------------------------------------------------
 
 namespace {
-
-const DtNode *findChild(const DeviceTreeDocument &tree, int parent, const QString &name)
-{
-    if (parent < 0 || parent >= tree.nodes.size())
-        return nullptr;
-    for (int c : tree.nodes[static_cast<size_t>(parent)].children) {
-        if (c >= 0 && c < tree.nodes.size() && tree.nodes[static_cast<size_t>(c)].name == name)
-            return &tree.nodes[static_cast<size_t>(c)];
-    }
-    return nullptr;
-}
-
-const DtNode *findChildPrefix(const DeviceTreeDocument &tree, int parent, const QString &prefix)
-{
-    if (parent < 0 || parent >= tree.nodes.size())
-        return nullptr;
-    for (int c : tree.nodes[static_cast<size_t>(parent)].children) {
-        if (c >= 0 && c < tree.nodes.size() && tree.nodes[static_cast<size_t>(c)].name.startsWith(prefix))
-            return &tree.nodes[static_cast<size_t>(c)];
-    }
-    return nullptr;
-}
 
 const DtProperty *findProp(const DtNode &node, const QString &name)
 {

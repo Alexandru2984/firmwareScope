@@ -23,14 +23,6 @@ QJsonArray stringsToArray(const QStringList &list)
     return QJsonArray::fromStringList(list);
 }
 
-QJsonArray firmwaresToArray(const QVector<CorpusFirmwareRecord> &firmwares)
-{
-    QJsonArray arr;
-    for (const CorpusFirmwareRecord &f : firmwares)
-        arr.append(corpusFirmwareToJson(f));
-    return arr;
-}
-
 CorpusQuery baseQuery(const ResearchQueryRequest &req)
 {
     CorpusQuery q;
@@ -53,14 +45,6 @@ QJsonArray artifactsToArray(const QVector<CorpusArtifactRecord> &items)
     QJsonArray arr;
     for (const CorpusArtifactRecord &a : items)
         arr.append(corpusArtifactToJson(a));
-    return arr;
-}
-
-QJsonArray componentsToArray(const QVector<CorpusComponentRecord> &items)
-{
-    QJsonArray arr;
-    for (const CorpusComponentRecord &c : items)
-        arr.append(corpusComponentToJson(c));
     return arr;
 }
 

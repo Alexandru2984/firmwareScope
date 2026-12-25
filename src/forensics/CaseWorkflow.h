@@ -88,10 +88,6 @@ struct CaseReportResult {
 
 // Deterministic portable report rendered from case data, evidence, hypotheses/findings and
 // optional platform comparisons/change impact/experiment comparisons. HTML escapes untrusted text.
-[[nodiscard]] QJsonObject buildCaseReportJson(const QJsonObject &caseContent, const QString &title = {},
-                                              const QString &generatedAt = {});
-[[nodiscard]] QString renderCaseReportMarkdown(const QJsonObject &caseContent);
-[[nodiscard]] QByteArray renderCaseReportHtml(const QJsonObject &caseContent);
 [[nodiscard]] CaseReportResult generateCaseReport(CorpusIndex &corpus, const QString &caseId, const CaseReportOptions &options = {});
 
 // Full case view (case, evidence, hypotheses, findings, links, timeline, observations and bundle verification history).
@@ -108,7 +104,6 @@ struct CaseReportResult {
                                                            const CaseBundleVerificationOptions &options = {},
                                                            QString *error = nullptr);
 [[nodiscard]] bool loadCaseBundleFile(const QString &path, QByteArray &bytes, QString *error = nullptr);
-[[nodiscard]] bool saveCaseBundleFile(const QString &path, const QByteArray &bytes, bool overwrite, QString *error = nullptr);
 [[nodiscard]] QJsonObject caseBundleVerificationToJson(const CaseBundleVerification &verification);
 
 // Imports a verified case bundle into a corpus transactionally. Refuses failed integrity,

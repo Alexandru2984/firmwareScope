@@ -422,19 +422,6 @@ QJsonArray setDiff(const QStringList &baseline, const QStringList &current)
     return arr;
 }
 
-QJsonArray stringArrayDiff(const QStringList &a, const QStringList &b)
-{
-    QJsonArray arr;
-    const QStringList sa = sortedUnique(a), sb = sortedUnique(b);
-    for (const QString &s : sa)
-        if (!sb.contains(s))
-            arr.append(s);
-    for (const QString &s : sb)
-        if (!sa.contains(s))
-            arr.append(s);
-    return arr;
-}
-
 } // namespace
 
 bool writeLabExperimentCacheEntry(const QString &workspace, const QString &key, const LabExperimentResult &result,
@@ -1580,7 +1567,7 @@ QJsonObject analyzeLabCampaignRegression(const LabCampaignManifest &manifest, co
             }
             const bool memDiff = base.memoryDescriptorCount != cur.memoryDescriptorCount || base.memoryOverlapCount != cur.memoryOverlapCount || base.memoryMalformedCount != cur.memoryMalformedCount;
             if (memDiff) {
-                (configDiff ? diffs : diffs).append(QJsonObject{{QStringLiteral("field"), QStringLiteral("memorySummary")}, {QStringLiteral("baseline"), QJsonObject{{QStringLiteral("descriptors"), base.memoryDescriptorCount}, {QStringLiteral("overlaps"), base.memoryOverlapCount}, {QStringLiteral("malformed"), base.memoryMalformedCount}}}, {QStringLiteral("current"), QJsonObject{{QStringLiteral("descriptors"), cur.memoryDescriptorCount}, {QStringLiteral("overlaps"), cur.memoryOverlapCount}, {QStringLiteral("malformed"), cur.memoryMalformedCount}}}, {QStringLiteral("classification"), configDiff ? QStringLiteral("configuration_difference") : QStringLiteral("semantic_observation_difference")}});
+                diffs.append(QJsonObject{{QStringLiteral("field"), QStringLiteral("memorySummary")}, {QStringLiteral("baseline"), QJsonObject{{QStringLiteral("descriptors"), base.memoryDescriptorCount}, {QStringLiteral("overlaps"), base.memoryOverlapCount}, {QStringLiteral("malformed"), base.memoryMalformedCount}}}, {QStringLiteral("current"), QJsonObject{{QStringLiteral("descriptors"), cur.memoryDescriptorCount}, {QStringLiteral("overlaps"), cur.memoryOverlapCount}, {QStringLiteral("malformed"), cur.memoryMalformedCount}}}, {QStringLiteral("classification"), configDiff ? QStringLiteral("configuration_difference") : QStringLiteral("semantic_observation_difference")}});
                 if (!configDiff)
                     semantic = true;
             }

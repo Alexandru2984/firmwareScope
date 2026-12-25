@@ -122,7 +122,6 @@ struct EvidenceVerification {
                                                           const QStringList &knownPublicKeySha256 = {},
                                                           EvidenceVerification *existing = nullptr, QString *error = nullptr);
 [[nodiscard]] QJsonObject evidenceVerificationToJson(const EvidenceVerification &verification);
-[[nodiscard]] QString evidenceTrustStatusSummary(const EvidenceVerification &verification);
 
 // Deterministic redaction. Redaction is applied before manifest digest/signature generation.
 struct RedactedField {

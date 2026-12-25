@@ -218,13 +218,6 @@ QString execDisasmArch(const QString &archKey, QString &label)
     return {};
 }
 
-FirmwareNode *findDepexOwner(FirmwareNode *node)
-{
-    while (node && node->type != NodeType::File)
-        node = node->parent;
-    return node;
-}
-
 std::vector<ExecutableRecord> collectExecutableRecords(const FirmwareImage &image, const CancellationToken &token)
 {
     std::vector<ExecutableRecord> out;
@@ -2795,10 +2788,8 @@ void AppController::disassembleSelectedExecutable()
     const uint64_t payloadSize = rec.node ? rec.node->payloadSize() : e.size;
     uint64_t offset = e.entryPointOffset != kInvalidOffset && e.entryPointOffset < payloadSize ? e.entryPointOffset : 0;
     const uint64_t length = std::min<uint64_t>(384, payloadSize > offset ? payloadSize - offset : 256);
-    const uint64_t base = (e.hasImageBase ? e.imageBase : 0) + e.entryPoint + (e.entryPointOffset != kInvalidOffset && offset != e.entryPointOffset ? 0 : 0);
     // The base corresponds to the virtual address of the disassembled start (entry point when available).
     const uint64_t startBase = (e.hasImageBase ? e.imageBase : 0) + (e.entryPointOffset != kInvalidOffset ? e.entryPoint : 0);
-    Q_UNUSED(base);
     setCurrentPage(QStringLiteral("disassembly"));
     runDisassembly(arch, formatOffset(offset), QString::number(length), formatOffset(startBase));
 }
@@ -6043,7 +6034,7 @@ void AppController::attachHexSourceFromNode(ImageDocument *doc, int nodeId, bool
     }
     if (!stream)
         return;
-    uint64_t start = node->derived ? node->sourceOffset : node->sourceOffset;
+    uint64_t start = node->sourceOffset;
     if (node->type == NodeType::Image)
         start = 0;
     const uint64_t length = node->type == NodeType::Image && !node->derived ? stream->size() : node->size;

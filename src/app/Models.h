@@ -122,7 +122,6 @@ public:
     [[nodiscard]] int nodeIdForPointer(const FirmwareNode *node) const;
     [[nodiscard]] Q_INVOKABLE QVariantMap nodeInfo(int nodeId) const;
     [[nodiscard]] FirmwareNode *node(int nodeId) const;
-    [[nodiscard]] QString stableKeyForNode(int nodeId) const;
     [[nodiscard]] int rootId() const { return 0; }
 
     Q_INVOKABLE void selectNode(int nodeId);
@@ -140,7 +139,6 @@ public:
     void setMarks(const QSet<QString> &bookmarkedKeys, const QSet<QString> &notedKeys);
     [[nodiscard]] const QSet<QString> &bookmarkedKeys() const { return bookmarked_; }
     [[nodiscard]] const QSet<QString> &notedKeys() const { return noted_; }
-    [[nodiscard]] QStringList bookmarkedStableKeys() const;
 
 signals:
     void currentNodeIdChanged();

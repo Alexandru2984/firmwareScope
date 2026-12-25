@@ -111,7 +111,6 @@ struct AdvisoryResearchResult {
 [[nodiscard]] AdvisoryResearchResult matchAdvisoriesAgainstCorpus(const CorpusIndex &corpus, const AdvisoryDataset &dataset,
                                                                   const AdvisoryResearchOptions &options = {},
                                                                   const CancellationToken &token = {});
-[[nodiscard]] QJsonObject advisoryDatasetToJson(const AdvisoryDataset &dataset);
 [[nodiscard]] QJsonObject advisoryResearchToJson(const AdvisoryResearchResult &result);
 
 } // namespace fs

@@ -76,12 +76,6 @@ void putLe64(QByteArray &out, qsizetype offset, quint64 v)
         out[offset + i] = static_cast<char>((v >> (8 * i)) & 0xFF);
 }
 
-void appendLe32(QByteArray &out, quint32 v)
-{
-    for (int i = 0; i < 4; ++i)
-        out.append(static_cast<char>((v >> (8 * i)) & 0xFF));
-}
-
 quint32 crcOf(const QByteArray &data)
 {
     return static_cast<quint32>(::crc32(0L, reinterpret_cast<const Bytef *>(data.constData()), static_cast<uInt>(data.size())));
@@ -91,11 +85,6 @@ quint32 crcOf(const QByteArray &data)
 quint32 rawCrcOf(const QByteArray &data)
 {
     return crcOf(data) ^ 0xFFFFFFFFu;
-}
-
-qsizetype align4(qsizetype v)
-{
-    return (v + 3) & ~qsizetype(3);
 }
 
 struct CpioEntry {
@@ -778,16 +767,6 @@ TEST_CASE("CPIO newc and CRC archives preserve paths, links, devices and reject 
     QByteArray badCrc = makeCpio({entries[3]}, true);
     const qsizetype checkPos = 6 + 12 * 8;
     badCrc[checkPos] = 'f';
-TEST_CASE("SquashFS superblocks with an out-of-range block log are rejected", "[embedded][filesystems]")
-{
-    QByteArray image = readAll(fixturePath(QStringLiteral("embedded/fixture.sqfs")));
-    REQUIRE(fs::detail::probeFormatAt(VectorByteSource(image), 0, EmbeddedLimits{}, CancellationToken{}).format == EmbeddedFormat::SquashFs);
-    // 4353 is congruent to a small shift modulo 32, so an unchecked shift is undefined and may even match.
-    image[22] = static_cast<char>(0x01);
-    image[23] = static_cast<char>(0x11);
-    REQUIRE(fs::detail::probeFormatAt(VectorByteSource(image), 0, EmbeddedLimits{}, CancellationToken{}).format != EmbeddedFormat::SquashFs);
-}
-
     badCrc[checkPos + 1] = 'f';
     auto br = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(badCrc));
     REQUIRE(br.ok);
@@ -797,6 +776,16 @@ TEST_CASE("SquashFS superblocks with an out-of-range block log are rejected", "[
         if (n.warnings.join(QLatin1Char(' ')).contains(QStringLiteral("CRC")))
             warned = true;
     REQUIRE(warned);
+}
+
+TEST_CASE("SquashFS superblocks with an out-of-range block log are rejected", "[embedded][filesystems]")
+{
+    QByteArray image = readAll(fixturePath(QStringLiteral("embedded/fixture.sqfs")));
+    REQUIRE(fs::detail::probeFormatAt(VectorByteSource(image), 0, EmbeddedLimits{}, CancellationToken{}).format == EmbeddedFormat::SquashFs);
+    // 4353 is congruent to a small shift modulo 32, so an unchecked shift is undefined and may even match.
+    image[22] = static_cast<char>(0x01);
+    image[23] = static_cast<char>(0x11);
+    REQUIRE(fs::detail::probeFormatAt(VectorByteSource(image), 0, EmbeddedLimits{}, CancellationToken{}).format != EmbeddedFormat::SquashFs);
 }
 
 TEST_CASE("SquashFS, CramFS and ext2 fixtures parse lazily and analyze embedded Linux metadata", "[embedded][filesystems]")

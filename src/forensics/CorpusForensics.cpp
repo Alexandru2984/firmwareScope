@@ -1064,27 +1064,6 @@ std::optional<CaseEvidenceRecord> CorpusIndex::caseEvidenceItem(const QString &e
     return r;
 }
 
-bool CorpusIndex::deleteCaseEvidence(const QString &evidenceId, QString *error)
-{
-    if (!open_) {
-        setErr(error, trCorpusF("Corpus is not open."));
-        return false;
-    }
-    const auto item = caseEvidenceItem(evidenceId, error);
-    if (!item)
-        return false;
-    QSqlQuery q(db_);
-    q.prepare(QStringLiteral("DELETE FROM case_evidence WHERE id = ?"));
-    q.addBindValue(nonNull(evidenceId.trimmed(), 128));
-    if (!q.exec()) {
-        setErr(error, trCorpusF("Cannot delete case evidence: %1").arg(q.lastError().text()));
-        return false;
-    }
-    touchCase(db_, item->caseId, nullptr);
-    setErr(error, QString());
-    return true;
-}
-
 bool CorpusIndex::addCaseHypothesis(const CaseHypothesisRecord &record, QString *error)
 {
     if (!open_) {
@@ -1295,39 +1274,6 @@ QVector<CaseFindingRecord> CorpusIndex::caseFindings(const QString &caseId, QStr
     return out;
 }
 
-bool CorpusIndex::deleteCaseFinding(const QString &id, QString *error)
-{
-    if (!open_) {
-        setErr(error, trCorpusF("Corpus is not open."));
-        return false;
-    }
-    QSqlQuery lookup(db_);
-    lookup.prepare(QStringLiteral("SELECT case_id FROM case_findings WHERE id = ?"));
-    lookup.addBindValue(id.trimmed().left(128));
-    if (!lookup.exec() || !lookup.next()) {
-        setErr(error, trCorpusF("Finding was not found."));
-        return false;
-    }
-    const QString caseId = lookup.value(0).toString();
-    QSqlQuery q(db_);
-    q.prepare(QStringLiteral("DELETE FROM case_findings WHERE id = ?"));
-    q.addBindValue(nonNull(id.trimmed(), 128));
-    if (!q.exec()) {
-        setErr(error, trCorpusF("Cannot delete finding: %1").arg(q.lastError().text()));
-        return false;
-    }
-    QSqlQuery dl(db_);
-    dl.prepare(QStringLiteral("DELETE FROM case_evidence_links WHERE subject_kind = 'finding' AND subject_id = ?"));
-    dl.addBindValue(nonNull(id.trimmed(), 128));
-    if (!dl.exec()) {
-        setErr(error, dl.lastError().text());
-        return false;
-    }
-    touchCase(db_, caseId, nullptr);
-    setErr(error, QString());
-    return true;
-}
-
 bool CorpusIndex::addCaseEvidenceLink(const CaseEvidenceLinkRecord &link, QString *error)
 {
     if (!open_) {
@@ -1493,27 +1439,6 @@ QJsonObject CorpusIndex::bundleVerifications(const QString &caseId, int limit, Q
         arr.append(QJsonObject{{QStringLiteral("id"), q.value(0).toString()}, {QStringLiteral("caseId"), q.value(1).toString()}, {QStringLiteral("bundleSha256"), q.value(2).toString()}, {QStringLiteral("schema"), q.value(3).toString()}, {QStringLiteral("integrityStatus"), q.value(4).toString()}, {QStringLiteral("signatureStatus"), q.value(5).toString()}, {QStringLiteral("signerStatus"), q.value(6).toString()}, {QStringLiteral("verifiedAt"), q.value(7).toString()}, {QStringLiteral("verification"), verification}});
     }
     return QJsonObject{{QStringLiteral("ok"), true}, {QStringLiteral("schema"), QStringLiteral("firmwarescope.bundle-verifications.v1")}, {QStringLiteral("recordCount"), arr.size()}, {QStringLiteral("records"), arr}};
-}
-
-bool CorpusIndex::deleteBundleVerification(const QString &id, QString *error)
-{
-    if (!open_) {
-        setErr(error, trCorpusF("Corpus is not open."));
-        return false;
-    }
-    QSqlQuery q(db_);
-    q.prepare(QStringLiteral("DELETE FROM bundle_verifications WHERE id = ?"));
-    q.addBindValue(nonNull(id.trimmed(), 128));
-    if (!q.exec()) {
-        setErr(error, trCorpusF("Cannot delete bundle verification: %1").arg(q.lastError().text()));
-        return false;
-    }
-    if (q.numRowsAffected() <= 0) {
-        setErr(error, trCorpusF("Bundle verification record was not found."));
-        return false;
-    }
-    setErr(error, QString());
-    return true;
 }
 
 QJsonObject corpusObservationToJson(const CorpusObservationRecord &r)

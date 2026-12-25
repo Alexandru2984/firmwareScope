@@ -58,7 +58,6 @@ public:
     bool removeAnnotation(const QString &id, QString *error = nullptr);
 
     bool putGhidraRun(const ForensicGhidraRun &run, QString *error = nullptr);
-    bool getGhidraRun(const QString &id, ForensicGhidraRun *out, QString *error = nullptr) const;
     [[nodiscard]] QVector<ForensicGhidraRun> listGhidraRuns(const QString &imageSha256 = QString(), const QString &snapshotDigest = QString(),
                                                             int maxRows = 100, QString *error = nullptr) const;
 

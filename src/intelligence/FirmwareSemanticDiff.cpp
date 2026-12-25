@@ -468,17 +468,6 @@ QString SemanticDiffResult::analyticalDigest() const
     return intelligenceJsonDigest(toJson());
 }
 
-QString semanticClassificationLabel(const QString &key)
-{
-    if (key == QStringLiteral("structural_change"))
-        return trSem("structural change");
-    if (key == QStringLiteral("potential_security_regression"))
-        return trSem("potential security regression");
-    if (key == QStringLiteral("uncertain_heuristic"))
-        return trSem("uncertain heuristic match");
-    return key;
-}
-
 SemanticDiffResult compareFirmwareSemantics(const FirmwareAnalysisSnapshot &baseline,
                                             const FirmwareAnalysisSnapshot &target,
                                             const SemanticDiffOptions &options, const CancellationToken &token)

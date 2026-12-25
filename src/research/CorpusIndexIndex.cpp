@@ -1897,25 +1897,6 @@ bool CorpusIndex::replaceBinaryFeatures(const QString &firmwareSha, const QVecto
     return true;
 }
 
-QJsonObject corpusBinaryFeatureToJson(const CorpusBinaryFeatureRecord &r)
-{
-    QJsonObject o;
-    o.insert(QStringLiteral("firmwareSha"), r.firmwareSha);
-    o.insert(QStringLiteral("artifactSha"), r.artifactSha);
-    o.insert(QStringLiteral("schemaVersion"), r.schemaVersion);
-    o.insert(QStringLiteral("algorithm"), r.algorithm);
-    o.insert(QStringLiteral("formatKey"), r.formatKey);
-    o.insert(QStringLiteral("architecture"), r.architecture);
-    o.insert(QStringLiteral("bits"), r.bits);
-    o.insert(QStringLiteral("endianness"), r.endianness);
-    o.insert(QStringLiteral("size"), static_cast<double>(r.size));
-    o.insert(QStringLiteral("rawSha256"), r.rawSha256);
-    o.insert(QStringLiteral("normalizedSha256"), r.normalizedSha256);
-    o.insert(QStringLiteral("featureJson"), r.featureJson);
-    o.insert(QStringLiteral("createdAt"), r.createdAt);
-    return o;
-}
-
 bool CorpusIndex::removeFirmware(const QString &sha256, QString *error)
 {
     if (!open_) {

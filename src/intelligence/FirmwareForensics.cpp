@@ -390,13 +390,6 @@ QJsonObject ForensicTimelineResult::toJson() const
                        {QStringLiteral("limitations"), stringListJson(limitations)}};
 }
 
-QStringList forensicTimelineTimestampSources()
-{
-    return {QStringLiteral("filesystem_mtime_metadata"), QStringLiteral("pe_coff_timestamp"),
-            QStringLiteral("certificate_not_before"), QStringLiteral("certificate_not_after"),
-            QStringLiteral("analyst_supplied")};
-}
-
 ForensicTimelineResult buildForensicTimeline(const FirmwareAnalysisSnapshot &snapshot,
                                              const QVector<ForensicAnnotation> &annotations,
                                              const ForensicTimelineOptions &options, const CancellationToken &token)
@@ -709,11 +702,6 @@ QJsonObject buildForensicReportJson(const ForensicReportRequest &request, const 
     root.insert(QStringLiteral("mutableAnnotations"), mutableAnnotations);
     root.insert(QStringLiteral("execution"), execution);
     return root;
-}
-
-QByteArray renderForensicReportJson(const ForensicReportRequest &request, const ForensicReportOptions &options, QString *error)
-{
-    return QJsonDocument(buildForensicReportJson(request, options, error)).toJson(QJsonDocument::Indented);
 }
 
 QByteArray renderForensicReportHtml(const ForensicReportRequest &request, const ForensicReportOptions &options, QString *error)

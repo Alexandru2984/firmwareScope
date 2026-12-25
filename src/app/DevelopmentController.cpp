@@ -41,14 +41,6 @@ QJsonObject jsonObjectFromVariant(const QVariant &value)
     return QJsonObject::fromVariantMap(value.toMap());
 }
 
-QVariantList jsonArrayToVariantList(const QJsonArray &array)
-{
-    QVariantList out;
-    for (const QJsonValue &v : array)
-        out.append(v.toVariant());
-    return out;
-}
-
 QString devSourceLanguageForPath(const QString &path)
 {
     const QString lower = path.toLower();
