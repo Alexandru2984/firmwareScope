@@ -336,9 +336,9 @@ TEST_CASE("development store schema migrations preserve rows, roll back failures
     const QString v1Path = temp.filePath(QStringLiteral("v1.sqlite"));
     QString err;
     REQUIRE(createDevelopmentDatabaseV1(v1Path, &err));
+    const QString v1Conn = QStringLiteral("fsdev_test_v1_") + QUuid::createUuid().toString(QUuid::Id128);
     {
-        const QString conn = QStringLiteral("fsdev_test_v1_") + QUuid::createUuid().toString(QUuid::Id128);
-        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), conn);
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), v1Conn);
         db.setDatabaseName(v1Path);
         REQUIRE(db.open());
         QSqlQuery q(db);
@@ -346,6 +346,7 @@ TEST_CASE("development store schema migrations preserve rows, roll back failures
         REQUIRE(q.exec(QStringLiteral("INSERT INTO build_profiles(id, name, project_id, profile_json, created_at, updated_at) VALUES('legacyprof','Legacy Profile','legacy','{}','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')")));
         db.close();
     }
+    QSqlDatabase::removeDatabase(v1Conn);
     // Read-only open of older schema is refused explicitly without modifying it.
     {
         DevelopmentStore ro;
@@ -357,9 +358,9 @@ TEST_CASE("development store schema migrations preserve rows, roll back failures
     REQUIRE(createDevelopmentDatabaseV1(failPath, &err));
     REQUIRE_FALSE(migrateDevelopmentDatabase(failPath, 1, &err));
     REQUIRE(err.contains(QStringLiteral("Simulated"), Qt::CaseInsensitive));
+    const QString failConn = QStringLiteral("fsdev_test_fail_") + QUuid::createUuid().toString(QUuid::Id128);
     {
-        const QString conn = QStringLiteral("fsdev_test_fail_") + QUuid::createUuid().toString(QUuid::Id128);
-        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), conn);
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), failConn);
         db.setDatabaseName(failPath);
         REQUIRE(db.open());
         QSqlQuery q(db);
@@ -371,6 +372,7 @@ TEST_CASE("development store schema migrations preserve rows, roll back failures
         REQUIRE_FALSE(q2.next());
         db.close();
     }
+    QSqlDatabase::removeDatabase(failConn);
     REQUIRE(migrateDevelopmentDatabase(v1Path, -1, &err));
     {
         DevelopmentStore store;
@@ -391,9 +393,9 @@ TEST_CASE("development store schema migrations preserve rows, roll back failures
     }
     // Future schema is rejected without modification.
     const QString futurePath = temp.filePath(QStringLiteral("future.sqlite"));
+    const QString futureConn = QStringLiteral("fsdev_test_future_") + QUuid::createUuid().toString(QUuid::Id128);
     {
-        const QString conn = QStringLiteral("fsdev_test_future_") + QUuid::createUuid().toString(QUuid::Id128);
-        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), conn);
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), futureConn);
         db.setDatabaseName(futurePath);
         REQUIRE(db.open());
         QSqlQuery q(db);
@@ -401,12 +403,15 @@ TEST_CASE("development store schema migrations preserve rows, roll back failures
         REQUIRE(q.exec(QStringLiteral("CREATE TABLE future_only(id TEXT)")));
         db.close();
     }
+    QSqlDatabase::removeDatabase(futureConn);
     {
         DevelopmentStore store;
         REQUIRE_FALSE(store.open(futurePath, &err));
         REQUIRE(err.contains(QStringLiteral("newer"), Qt::CaseInsensitive));
-        const QString conn = QStringLiteral("fsdev_test_future_check_") + QUuid::createUuid().toString(QUuid::Id128);
-        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), conn);
+    }
+    const QString checkConn = QStringLiteral("fsdev_test_future_check_") + QUuid::createUuid().toString(QUuid::Id128);
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), checkConn);
         db.setDatabaseName(futurePath);
         REQUIRE(db.open());
         QSqlQuery q(db);
@@ -415,6 +420,7 @@ TEST_CASE("development store schema migrations preserve rows, roll back failures
         REQUIRE(q.value(0).toInt() == 99);
         db.close();
     }
+    QSqlDatabase::removeDatabase(checkConn);
     // CRUD and transactional artifact replacement on a new schema v2 store.
     const QString newPath = temp.filePath(QStringLiteral("v2.sqlite"));
     {

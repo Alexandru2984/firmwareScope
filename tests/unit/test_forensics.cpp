@@ -629,8 +629,8 @@ TEST_CASE("corpus schema v1/v2 migrates additively to v3 and observation imports
         REQUIRE(q.exec(QStringLiteral("UPDATE corpus_meta SET value='2' WHERE key='schema_version'")));
         REQUIRE(q.exec(QStringLiteral("PRAGMA user_version = 2")));
         db.close();
-        QSqlDatabase::removeDatabase(QStringLiteral("migrate-v2-to-v3-test"));
     }
+    QSqlDatabase::removeDatabase(QStringLiteral("migrate-v2-to-v3-test"));
     REQUIRE(idx.open(dir, &err));
     REQUIRE(idx.schemaVersion() == CorpusIndex::kSchemaVersion);
     const QVector<CorpusLabRecord> labs = idx.labRecords({}, {}, 100, 0, &err);
@@ -689,8 +689,8 @@ TEST_CASE("corpus schema v1/v2 migrates additively to v3 and observation imports
         REQUIRE(q.exec(QStringLiteral("UPDATE corpus_meta SET value='1' WHERE key='schema_version'")));
         REQUIRE(q.exec(QStringLiteral("PRAGMA user_version = 1")));
         db.close();
-        QSqlDatabase::removeDatabase(QStringLiteral("migrate-v1-to-v3-test"));
     }
+    QSqlDatabase::removeDatabase(QStringLiteral("migrate-v1-to-v3-test"));
     CorpusIndex migrated;
     REQUIRE(migrated.open(dir, &err));
     REQUIRE(migrated.schemaVersion() == CorpusIndex::kSchemaVersion);
@@ -728,8 +728,8 @@ TEST_CASE("historical Qt canonical observation digest aliases deduplicate withou
         q.addBindValue(doc.canonicalSha256);
         REQUIRE(q.exec());
         db.close();
-        QSqlDatabase::removeDatabase(QStringLiteral("historical-alias-test"));
     }
+    QSqlDatabase::removeDatabase(QStringLiteral("historical-alias-test"));
     REQUIRE(corpus.open(dir, &err));
     REQUIRE(corpus.integrityCheck(&err));
     inserted = true;

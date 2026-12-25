@@ -278,6 +278,7 @@ bool DevelopmentStore::createNew(const QString &path, QString *error)
     db.setDatabaseName(path_);
     if (!db.open()) {
         setStoreErr(error, trDev("Cannot create development database: %1").arg(db.lastError().text().left(240)));
+        db = QSqlDatabase();
         close();
         return false;
     }
@@ -300,6 +301,7 @@ bool DevelopmentStore::createNew(const QString &path, QString *error)
     db.close();
     if (!ok) {
         QFile::remove(path_);
+        db = QSqlDatabase();
         close();
         return false;
     }
@@ -328,6 +330,7 @@ bool DevelopmentStore::openInternal(const QString &path, bool readOnly, QString 
         db.setConnectOptions(QStringLiteral("QSQLITE_OPEN_READONLY"));
     if (!db.open()) {
         setStoreErr(error, trDev("Cannot open development database: %1").arg(db.lastError().text().left(240)));
+        db = QSqlDatabase();
         close();
         return false;
     }
@@ -338,13 +341,13 @@ bool DevelopmentStore::openInternal(const QString &path, bool readOnly, QString 
             version = q.value(0).toInt();
     }
     if (version > kDevelopmentStoreSchemaVersion) {
-        db.close();
+        db = QSqlDatabase();
         close();
         setStoreErr(error, trDev("Development database schema version %1 is newer than supported version %2; it was not modified.").arg(version).arg(kDevelopmentStoreSchemaVersion));
         return false;
     }
     if (version != kDevelopmentStoreSchemaVersion) {
-        db.close();
+        db = QSqlDatabase();
         close();
         if (readOnly) {
             setStoreErr(error, trDev("Development database schema version %1 requires migration; open read-write before read-only inspection.").arg(version));
@@ -361,6 +364,7 @@ bool DevelopmentStore::openInternal(const QString &path, bool readOnly, QString 
         db.setDatabaseName(path_);
         if (!db.open()) {
             setStoreErr(error, trDev("Cannot reopen migrated development database: %1").arg(db.lastError().text().left(240)));
+            db = QSqlDatabase();
             close();
             return false;
         }
