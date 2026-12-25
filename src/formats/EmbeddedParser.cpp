@@ -1381,7 +1381,7 @@ bool parseCbfsContainer(ParseContext &ctx, const SourceView &view, int parent, i
             const SourceView fv = sliceView(view, f.dataOffset, f.dataLength,
                                             trEmbedded("CBFS file %1 at %2").arg(f.name, formatOffset(originalOffsetFor(view, f.dataOffset))));
             parseEmbeddedView(ctx, fv, fid, depth + 1);
-        } else if (f.compressionId == 1 || f.compressionId == 3) {
+        } else if (f.compressionId >= 1 && f.compressionId <= 3) {
             if (f.dataLength > ctx.limits->maxReadBytes) {
                 fn.warnings.append(trEmbedded("Compressed CBFS file %1 exceeds the bounded read size and was not decoded.").arg(f.name));
                 ctx.result->nodes[static_cast<size_t>(idx)].warnings.append(trEmbedded("Compressed CBFS file %1 exceeds the bounded read size and was not decoded.").arg(f.name));
@@ -1395,7 +1395,9 @@ bool parseCbfsContainer(ParseContext &ctx, const SourceView &view, int parent, i
                                                        ctx.limits->maxTotalDecompressedBytes > ctx.bytesDecompressed
                                                            ? ctx.limits->maxTotalDecompressedBytes - ctx.bytesDecompressed
                                                            : 0);
-            const CompressionKind ck = f.compressionId == 1 ? CompressionKind::LzmaAlone : CompressionKind::Zstd;
+            const CompressionKind ck = f.compressionId == 1   ? CompressionKind::LzmaAlone
+                                       : f.compressionId == 2 ? CompressionKind::Lz4Frame
+                                                              : CompressionKind::Zstd;
             if (!okRead || !decompressBounded(ck, Bytes(reinterpret_cast<const uint8_t *>(compressed.constData()), static_cast<size_t>(compressed.size())),
                                               decoded, maxOut, static_cast<double>(ctx.limits->maxDecompressionRatio), *ctx.token, &err)) {
                 fn.warnings.append(trEmbedded("CBFS compressed file %1 was not decoded: %2").arg(f.name, okRead ? err : trEmbedded("read bound")));

@@ -1206,6 +1206,14 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Unsupported UEFI compression algorithm version.</source>
             <translation>Versiune neacceptată a algoritmului de compresie UEFI.</translation>
         </message>
+        <message>
+            <source>LZ4 frame is malformed or truncated.</source>
+            <translation>Cadrul LZ4 este malformat sau trunchiat.</translation>
+        </message>
+        <message>
+            <source>LZ4 decompression exceeded the configured time limit (%1 ms).</source>
+            <translation>Decompresia LZ4 a depășit limita de timp configurată (%1 ms).</translation>
+        </message>
     </context>
     <context>
         <name>DisassemblyPage</name>
@@ -21090,6 +21098,10 @@ Fișier: %5 %6</translation>
         <message>
             <source>UBIFS superblock node with valid CRC-32, key format/hash, geometry, format version 4-5 and default compression id; filesystem metadata and lazy file data are parsed read-only.</source>
             <translation>Nod superbloc UBIFS cu CRC-32 valid, format/hash de cheie, geometrie, versiune de format 4-5 și id de compresie implicit; metadatele sistemului de fișiere și datele de fișier leneșe sunt analizate doar în citire.</translation>
+        </message>
+        <message>
+            <source>Compression algorithm is not supported by the linked decoders (bzip2).</source>
+            <translation>Algoritmul de compresie nu este suportat de decodoarele disponibile (bzip2).</translation>
         </message>
     </context>
     <context>

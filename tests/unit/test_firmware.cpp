@@ -3,6 +3,7 @@
 
 #include "comparison/Compare.h"
 #include "firmware/Depex.h"
+#include "firmware/Decompress.h"
 #include "firmware/FirmwareParser.h"
 #include "firmware/UefiDecompress.h"
 #include "reporting/Reporting.h"
@@ -647,6 +648,48 @@ TEST_CASE("RAW FFS files parse only exact section streams", "[firmware][raw-file
     REQUIRE(truncated->children.empty());
     REQUIRE(truncated->detail.contains(QStringLiteral("rawPayload")));
     REQUIRE(truncated->warnings.isEmpty());
+}
+
+TEST_CASE("LZ4 frames decode within their limits", "[firmware][decompress][lz4]")
+{
+    const auto decode = [](const QByteArray &frame, const DecompressLimits &limits = {}) {
+        return decompressLz4Frame(Bytes(reinterpret_cast<const uint8_t *>(frame.constData()), static_cast<size_t>(frame.size())), limits);
+    };
+    const auto text = [](const DecompressResult &r) { return QByteArray(reinterpret_cast<const char *>(r.data.data()), static_cast<qsizetype>(r.data.size())); };
+    const QByteArray header = QByteArray::fromHex("04224d18604000"); // version 1, independent 64 KiB blocks
+    const QByteArray end(4, '\0');
+    const auto block = [](const QByteArray &data, bool stored = false) {
+        QByteArray out(4, '\0');
+        putU32(out, 0, static_cast<quint32>(data.size()) | (stored ? 0x80000000u : 0u));
+        return out + data;
+    };
+
+    // "abc" followed by an overlapping match of nine bytes and the literal tail "XYZXY".
+    const QByteArray sequence = QByteArray::fromHex("35") + "abc" + QByteArray::fromHex("0300") + QByteArray::fromHex("50") + "XYZXY";
+    const DecompressResult ok = decode(header + block(sequence) + block("stored", true) + end);
+    REQUIRE(ok.ok);
+    REQUIRE(text(ok) == "abcabcabcabcXYZXYstored");
+    REQUIRE_FALSE(ok.trailingData);
+    REQUIRE(decode(header + block(sequence) + end + "tail").trailingData);
+
+    REQUIRE_FALSE(decode(header + block(sequence)).ok); // no end mark
+    REQUIRE_FALSE(decode(header.left(5)).ok);
+    REQUIRE_FALSE(decode(header + block(QByteArray::fromHex("35") + "abc" + QByteArray::fromHex("0400") + QByteArray::fromHex("50") + "XYZXY") + end).ok); // distance before the window
+    REQUIRE_FALSE(decode(header + block(QByteArray::fromHex("35") + "abc" + QByteArray::fromHex("0000") + QByteArray::fromHex("50") + "XYZXY") + end).ok); // zero distance
+    REQUIRE_FALSE(decode(header + block(QByteArray::fromHex("f0ff")) + end).ok); // unterminated length
+
+    // 1 literal and a match length of 15 + 4 + 200 * 255 bytes.
+    const QByteArray bomb = QByteArray::fromHex("1f61") + QByteArray::fromHex("0100") + QByteArray(200, '\xff') + QByteArray(1, '\0') + QByteArray::fromHex("50") + "XYZXY";
+    REQUIRE(decode(header + block(bomb) + end).data.size() == 1 + 19 + 200 * 255 + 5);
+    DecompressLimits small;
+    small.maxOutput = 1000;
+    const DecompressResult limited = decode(header + block(bomb) + end, small);
+    REQUIRE_FALSE(limited.ok);
+    REQUIRE(limited.limitExceeded);
+    REQUIRE(limited.data.empty());
+    DecompressLimits ratio;
+    ratio.maxRatio = 2;
+    REQUIRE(decode(header + block(bomb) + end, ratio).limitExceeded);
 }
 
 TEST_CASE("AMD ZLIB GUID-defined sections decode after header validation", "[firmware][amd-zlib]")

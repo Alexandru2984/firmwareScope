@@ -233,6 +233,7 @@ enum class CompressionKind {
     LzmaAlone,
     Zstd,
     Bzip2,
+    Lz4Frame,
 };
 
 [[nodiscard]] bool decompressBounded(CompressionKind kind, Bytes input, QByteArray &out, uint64_t maxOutput,

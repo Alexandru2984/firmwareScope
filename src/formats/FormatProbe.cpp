@@ -1164,8 +1164,22 @@ bool decompressStreaming(CompressionKind kind, Bytes input, QByteArray &out, uin
         ZSTD_freeDCtx(dctx);
         return true;
     }
+    if (kind == CompressionKind::Lz4Frame) {
+        DecompressLimits limits;
+        limits.maxInput = input.size();
+        limits.maxOutput = maxOutput;
+        limits.maxRatio = static_cast<uint64_t>(std::max(1.0, maxRatio));
+        const DecompressResult decoded = decompressLz4Frame(input, limits, token);
+        if (!decoded.ok) {
+            if (error)
+                *error = decoded.error;
+            return false;
+        }
+        out = QByteArray(reinterpret_cast<const char *>(decoded.data.data()), static_cast<qsizetype>(decoded.data.size()));
+        return true;
+    }
     if (error)
-        *error = trEmbedded("Compression algorithm is not supported by the linked decoders (bzip2/lz4).");
+        *error = trEmbedded("Compression algorithm is not supported by the linked decoders (bzip2).");
     return false;
 }
 

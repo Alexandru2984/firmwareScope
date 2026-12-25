@@ -35,4 +35,10 @@ struct DecompressResult {
 [[nodiscard]] DecompressResult decompressZlib(Bytes input, const DecompressLimits &limits,
                                               const CancellationToken &token = {});
 
+/// Decode one LZ4 frame (magic 0x184D2204, no dictionary) with strict input/output/ratio/time
+/// limits. Optional frame checksums are skipped, not verified.
+/// Never throws for malformed streams; throws Cancelled only when cancellation is requested.
+[[nodiscard]] DecompressResult decompressLz4Frame(Bytes input, const DecompressLimits &limits,
+                                                  const CancellationToken &token = {});
+
 } // namespace fs

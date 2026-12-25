@@ -736,10 +736,7 @@ bool parseCbfsAt(const ByteSource &source, uint64_t offset, uint64_t available, 
             if (cur != attrEnd)
                 entry.warnings.append(trEs("CBFS attribute area for %1 has %2 trailing unparsed bytes.").arg(entry.name).arg(attrEnd - cur));
         }
-        if (entry.compressionId == 2) {
-            entry.supported = true;
-            entry.warnings.append(trEs("CBFS file %1 uses LZ4 compression; no bounded LZ4 decoder is linked, so payload remains metadata/raw-only.").arg(entry.name));
-        } else if (entry.compressionId == 1 || entry.compressionId == 3) {
+        if (entry.compressionId >= 1 && entry.compressionId <= 3) {
             if (entry.decompressedSize > limits.maxSingleDecompressedBytes)
                 entry.warnings.append(trEs("CBFS file %1 declares decompressed size %2 beyond the configured single-stream bound.").arg(entry.name).arg(entry.decompressedSize));
         }

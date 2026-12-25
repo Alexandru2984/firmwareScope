@@ -1103,8 +1103,6 @@ EmbeddedResearchResult analyzeEmbeddedResearch(std::shared_ptr<const ByteSource>
                 c.entryPoint = trEr("load + 0x%1").arg(f.entryOffset, 0, 16);
             }
             c.limitations << trEr("CBFS file type: %1 (declared metadata).").arg(f.typeName);
-            if (f.compressionId == 2)
-                c.limitations << trEr("LZ4 compressed payload was not decoded by the linked bounded decoders.");
             addBootRelationship(parentId, fid, QString(), QStringLiteral("contains"), ResearchEvidence::Observed, true,
                                 QStringLiteral("LARCHIVE"), trEr("CBFS file entry is present at the declared aligned offset within the parsed CBFS view."));
         }
