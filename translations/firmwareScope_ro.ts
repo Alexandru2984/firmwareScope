@@ -7075,8 +7075,8 @@ Stare de ieșire: %4
             <translation>FLMAP2</translation>
         </message>
         <message>
-            <source>Component density encoding</source>
-            <translation>Densitate componentă</translation>
+            <source>Flash component count</source>
+            <translation>Număr de componente flash</translation>
         </message>
         <message>
             <source>%1 MiB</source>

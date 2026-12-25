@@ -1055,6 +1055,14 @@ TEST_CASE("Intel flash descriptor parser validates FLMAP bases, FLREG regions an
     const QJsonObject json = intelDescriptorToJson(info);
     REQUIRE(json.value(QStringLiteral("regions")).toArray().size() == 16);
 
+    // With FMBA directly after an eight-slot FLREG table, FLMSTR values are not decoded as regions.
+    QByteArray older = image;
+    putLe32(older, 0x14, 0x02040003u); // FCBA 0x30, FRBA 0x40
+    putLe32(older, 0x18, 0x12100206u); // FMBA 0x60
+    const IntelDescriptorInfo bounded = parseIntelDescriptor(VectorByteSource(older), 0, static_cast<uint64_t>(older.size()));
+    REQUIRE(bounded.ok);
+    REQUIRE(bounded.regions.size() == 8);
+
     QByteArray wrong = image;
     putLe32(wrong, 0x10, 0x11223344u);
     const IntelDescriptorInfo bad = parseIntelDescriptor(VectorByteSource(wrong), 0, static_cast<uint64_t>(wrong.size()));

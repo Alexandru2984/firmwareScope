@@ -140,7 +140,7 @@ This report summarizes all 0.2.0 work and verified results; environment blockers
 ## 2. Advanced structure explorer
 
 - Added bounded `src/firmware/StructureScanner.{h,cpp}`:
-  - **Intel flash descriptor**: signature `0x0FF0A55A` at 0x10; FLMAP0/1/2 and component-density field; FLREG region registers at 0x54+; decoded regions validated for reversed limits, beyond-image base, and clamped truncation; unsupported regions marked explicitly.
+  - **Intel flash descriptor**: signature `0x0FF0A55A` at 0x10; FLMAP0/1/2 and component count; FLREG region registers at FRBA; decoded regions validated for reversed limits, beyond-image base, and clamped truncation; unsupported regions marked explicitly.
   - **Intel microcode**: strong validation (header version 1, 1024-aligned total size, bounded data size, loader/mask/signature/date sanity, full-update 32-bit zero-sum checksum). Valid updates emit header/revision/date/signature/loader/platform/data/total/checksum fields; checksum-corrupt near-valid updates emit explicit unsupported entries. Scan is bounded to the first 64 MiB by default (warning emitted if image larger), max 256 entries, 16-byte aligned.
   - **AMD PSP directory**: conservative recognition of `$PSP`/`$PS2` signatures with header-size/entry-count/table-bounds checks and 32-bit zero-sum check; marked `probable`; vendor entry semantics are never interpreted (raw fields only), invalid bounds/checksums remain warnings/raw observations.
   - Chunked scanning reads 256 KiB spans once to avoid per-position virtual calls; tests confirm original gap/performance recovery.

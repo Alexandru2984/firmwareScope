@@ -356,7 +356,10 @@ IntelDescriptorInfo parseIntelDescriptor(const ByteSource &source, uint64_t offs
         out.error = trEs("FLREG region table base %1 is invalid or outside the image.").arg(hexOffset(out.regionBase));
         return out;
     }
-    for (int i = 0; i < 16; ++i) {
+    // Older platforms define fewer FLREG slots and place the FLMSTR table right after them; never
+    // decode master access registers as flash regions.
+    const uint64_t regionSlots = out.masterBase > out.regionBase ? std::min<uint64_t>(16, (out.masterBase - out.regionBase) / 4) : 16;
+    for (int i = 0; i < static_cast<int>(regionSlots); ++i) {
         token.throwIfCancelled();
         IntelFlashRegion r;
         r.index = i;

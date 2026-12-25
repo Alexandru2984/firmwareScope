@@ -1,5 +1,7 @@
 #include "firmware/StructureScanner.h"
 
+#include "formats/EmbeddedResearch.h"
+
 #include <QCoreApplication>
 
 #include <algorithm>
@@ -10,10 +12,7 @@ namespace fs {
 namespace {
 
 constexpr uint64_t kIntelFdSignatureOffset = 0x10;
-constexpr uint32_t kIntelFdSignature = 0x0FF0A55Au;
 constexpr uint64_t kIntelFdMinSize = 0x68;
-constexpr uint64_t kIntelFdRegionBase = 0x54;
-constexpr int kIntelRegionCount = 5;
 
 constexpr uint64_t kAmdPspMinSize = 0x10;
 constexpr uint32_t kAmdPspSignature = 0x50535024u; // bytes "$PSP"
@@ -73,30 +72,13 @@ void addWarning(FirmwareStructure &s, const QString &message)
         s.warnings.append(message);
 }
 
-const std::array<const char *, kIntelRegionCount> kRegionNames = {
-    "Descriptor / BIOS region",
-    "Intel Management Engine region",
-    "Gigabit Ethernet region",
-    "Platform Data region",
-    "Embedded Controller region",
-};
-
-const std::array<const char *, kIntelRegionCount> kRegionKeys = {
-    "bios",
-    "me",
-    "gbe",
-    "pdr",
-    "ec",
-};
-
 void parseIntelFlashDescriptor(const ByteSource &source, StructureScanResult &result, const CancellationToken &token)
 {
     if (source.size() < kIntelFdMinSize)
         return;
-    const Bytes sig = source.read(kIntelFdSignatureOffset, 4);
-    if (loadU32(sig.data(), Endian::Little) != kIntelFdSignature)
+    const IntelDescriptorInfo info = parseIntelDescriptor(source, 0, source.size(), token);
+    if (info.signatureOffset != kIntelFdSignatureOffset)
         return;
-    token.throwIfCancelled();
 
     FirmwareStructure descriptor;
     descriptor.kind = QStringLiteral("intel-flash-descriptor");
@@ -107,60 +89,38 @@ void parseIntelFlashDescriptor(const ByteSource &source, StructureScanResult &re
     descriptor.name = tr("Intel flash descriptor");
     descriptor.evidence = tr("Signature 0x0FF0A55A at offset 0x10; FLREG fields are decoded conservatively and bounds-checked against the image size.");
 
-    const Bytes map = source.read(0x14, 12);
-    const uint32_t flmap0 = loadU32(map.data(), Endian::Little);
-    const uint32_t flmap1 = loadU32(map.data() + 4, Endian::Little);
-    const uint32_t flmap2 = loadU32(map.data() + 8, Endian::Little);
-    addField(descriptor, tr("FLMAP0"), hex(flmap0, 8));
-    addField(descriptor, tr("FLMAP1"), hex(flmap1, 8));
-    addField(descriptor, tr("FLMAP2"), hex(flmap2, 8));
-    const uint32_t componentDensity = (flmap0 >> 8) & 0x3u;
-    if (componentDensity <= 4) {
-        const uint64_t densityMb = 1ULL << componentDensity;
-        addField(descriptor, tr("Component density encoding"), tr("%1 MiB").arg(densityMb));
-    }
-    if (flmap0 == 0xFFFFFFFFu || flmap1 == 0xFFFFFFFFu || flmap2 == 0xFFFFFFFFu)
+    addField(descriptor, tr("FLMAP0"), hex(info.flmap0, 8));
+    addField(descriptor, tr("FLMAP1"), hex(info.flmap1, 8));
+    addField(descriptor, tr("FLMAP2"), hex(info.flmap2, 8));
+    addField(descriptor, tr("Flash component count"), QString::number(((info.flmap0 >> 8) & 0x3u) + 1));
+    if (info.flmap0 == 0xFFFFFFFFu || info.flmap1 == 0xFFFFFFFFu || info.flmap2 == 0xFFFFFFFFu)
         addWarning(descriptor, tr("Flash descriptor map registers are erased (0xFFFFFFFF)."));
+    if (!info.error.isEmpty())
+        addWarning(descriptor, info.error);
     result.structures.push_back(std::move(descriptor));
     const QString descriptorKey = result.structures.back().key;
 
-    for (int i = 0; i < kIntelRegionCount; ++i) {
-        token.throwIfCancelled();
-        const uint64_t regOffset = kIntelFdRegionBase + static_cast<uint64_t>(i) * 4;
-        const uint32_t reg = loadU32(source.read(regOffset, 4).data(), Endian::Little);
-        if (reg == 0xFFFFFFFFu || reg == 0)
+    constexpr uint32_t kUnusedRegion = 0x00007FFFu; // documented "unused" encoding: maximum base, zero limit
+    for (const IntelFlashRegion &r : info.regions) {
+        if ((!r.used && !r.reversed) || r.flreg == kUnusedRegion)
             continue;
-        const uint64_t base = (static_cast<uint64_t>(reg) & 0x7FFFu) << 12;
-        const uint64_t limit = ((static_cast<uint64_t>(reg) >> 16) & 0x7FFFu) << 12 | 0xFFFu;
+        const uint64_t regOffset = info.regionBase + static_cast<uint64_t>(r.index) * 4;
         FirmwareStructure region;
         region.kind = QStringLiteral("intel-flash-region");
         region.key = keyPart(region.kind, regOffset);
         region.parentKey = descriptorKey;
-        region.name = tr("%1 (%2)").arg(tr(kRegionNames[static_cast<size_t>(i)]), QLatin1String(kRegionKeys[static_cast<size_t>(i)]));
-        region.physicalOffset = base;
-        region.size = limit >= base ? limit - base + 1 : 0;
-        region.confidence = QStringLiteral("confirmed");
+        region.name = tr("%1 (%2)").arg(r.name, r.key);
+        region.physicalOffset = r.base;
+        region.size = r.presentInImage ? r.accessibleSize : r.rawSize;
+        region.truncated = r.truncated;
+        region.supported = r.used && r.presentInImage;
+        region.confidence = region.supported ? QStringLiteral("confirmed") : QStringLiteral("unsupported");
         region.evidence = tr("Decoded from FLREG at %1; base=(reg & 0x7FFF)<<12, limit=((reg>>16) & 0x7FFF)<<12 | 0xFFF.").arg(hex(regOffset));
-        addField(region, tr("FLREG"), hex(reg, 8));
-        addField(region, tr("Raw region base"), hex(base));
-        addField(region, tr("Raw region limit"), hex(limit));
-        if (limit < base) {
-            region.supported = false;
-            region.confidence = QStringLiteral("unsupported");
-            region.size = 0;
-            addWarning(region, tr("Region limit is lower than its base; region bounds were not interpreted."));
-        } else if (base >= source.size()) {
-            region.supported = false;
-            region.confidence = QStringLiteral("unsupported");
-            addWarning(region, tr("Region starts at %1 beyond the %2-byte image; the region is not present in this dump.").arg(hex(base)).arg(source.size()));
-        } else {
-            const uint64_t available = source.size() - base;
-            if (region.size > available) {
-                region.size = available;
-                region.truncated = true;
-                addWarning(region, tr("Region extends beyond the end of the input image; its size was clamped to the available bytes."));
-            }
-        }
+        addField(region, tr("FLREG"), hex(r.flreg, 8));
+        addField(region, tr("Raw region base"), hex(r.base));
+        addField(region, tr("Raw region limit"), hex(r.rawLimit));
+        for (const QString &warning : r.warnings)
+            addWarning(region, warning);
         result.structures.push_back(std::move(region));
     }
 }

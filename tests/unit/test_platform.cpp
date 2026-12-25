@@ -30,13 +30,17 @@ QByteArray makeIntelDescriptor()
 {
     QByteArray image(0x20000, static_cast<char>(0xFF));
     putLe32(image, 0x10, 0x0FF0A55Au);
-    putLe32(image, 0x14, 0x00000003u); // component density encoding 3 => 8 MiB class
-    putLe32(image, 0x18, 0x00000000u);
-    putLe32(image, 0x1C, 0x00000000u);
-    // BIOS region 0..0xFFFF, GbE region 0x10000..0x13FFF.
-    putLe32(image, 0x54, 0x000F0000u);
-    putLe32(image, 0x58, 0xFFFFFFFFu); // erased/absent region
-    putLe32(image, 0x5C, 0x00130010u);
+    putLe32(image, 0x14, 0x02040103u); // FCBA 0x30, two flash components, FRBA 0x40
+    putLe32(image, 0x18, 0x12100206u); // FMBA 0x60
+    putLe32(image, 0x1C, 0x00000020u);
+    putLe32(image, 0x40, 0x00000000u); // descriptor 0x0..0xFFF
+    putLe32(image, 0x44, 0x001F0010u); // BIOS 0x10000..0x1FFFF
+    putLe32(image, 0x48, 0xFFFFFFFFu); // ME erased/absent
+    putLe32(image, 0x4C, 0x00020001u); // GbE 0x1000..0x2FFF
+    putLe32(image, 0x50, 0x00007FFFu); // platform data unused
+    putLe32(image, 0x60, 0x0A0B0000u); // FLMSTR1..3, not flash regions
+    putLe32(image, 0x64, 0x0C0D0000u);
+    putLe32(image, 0x68, 0x08080118u);
     return image;
 }
 
@@ -135,38 +139,47 @@ TEST_CASE("Intel flash descriptor and region metadata are bounded and conservati
     REQUIRE(fd->physicalOffset == 0);
     REQUIRE(fd->size == 0x68);
 
-    const FirmwareStructure *bios = findStructure(result, QStringLiteral("intel-flash-region"), 0);
+    const FirmwareStructure *own = findStructure(result, QStringLiteral("intel-flash-region"), 0);
+    REQUIRE(own != nullptr);
+    REQUIRE(own->name.contains(QStringLiteral("(fd)")));
+    REQUIRE(own->physicalOffset == 0);
+    REQUIRE(own->size == 0x1000);
+
+    const FirmwareStructure *bios = findStructure(result, QStringLiteral("intel-flash-region"), 1);
     REQUIRE(bios != nullptr);
     REQUIRE(bios->parentKey == fd->key);
     REQUIRE(bios->supported);
-    REQUIRE(bios->physicalOffset == 0);
+    REQUIRE(bios->name.contains(QStringLiteral("(bios)")));
+    REQUIRE(bios->physicalOffset == 0x10000);
     REQUIRE(bios->size == 0x10000);
     REQUIRE(bios->confidence == QStringLiteral("confirmed"));
 
-    // The erased FLREG1 slot is intentionally skipped.
-    const FirmwareStructure *gbe = findStructure(result, QStringLiteral("intel-flash-region"), 1);
+    // Erased and unused slots are intentionally skipped, and FLMSTR registers are never decoded.
+    REQUIRE(findStructure(result, QStringLiteral("intel-flash-region"), 3) == nullptr);
+    const FirmwareStructure *gbe = findStructure(result, QStringLiteral("intel-flash-region"), 2);
     REQUIRE(gbe != nullptr);
-    REQUIRE(gbe->physicalOffset == 0x10000);
-    REQUIRE(gbe->size == 0x4000);
+    REQUIRE(gbe->name.contains(QStringLiteral("(gbe)")));
+    REQUIRE(gbe->physicalOffset == 0x1000);
+    REQUIRE(gbe->size == 0x2000);
 
     // A region extending beyond the image is marked unsupported, not silently claimed.
     QByteArray beyond = image;
-    putLe32(beyond, 0x54, 0x00FF0000u); // base 0, limit field 0xFF => 0xFFFFF > 0x20000 file size
+    putLe32(beyond, 0x44, 0x00FF0010u); // limit field 0xFF => 0xFFFFF > 0x20000 file size
     auto beyondSource = std::make_shared<VectorByteSource>(beyond);
     const StructureScanResult clipped = scanFirmwareStructures(*beyondSource);
-    const FirmwareStructure *clippedBios = findStructure(clipped, QStringLiteral("intel-flash-region"), 0);
+    const FirmwareStructure *clippedBios = findStructure(clipped, QStringLiteral("intel-flash-region"), 1);
     REQUIRE(clippedBios != nullptr);
     REQUIRE(clippedBios->supported);
     REQUIRE(clippedBios->truncated);
-    REQUIRE(clippedBios->size == static_cast<uint64_t>(beyond.size()));
+    REQUIRE(clippedBios->size == static_cast<uint64_t>(beyond.size()) - 0x10000);
     REQUIRE_FALSE(clippedBios->warnings.isEmpty());
 
     // A reversed limit is explicitly unsupported.
     QByteArray reversed = image;
-    putLe32(reversed, 0x54, 0x00000010u); // limit field 0 < base field 0x10
+    putLe32(reversed, 0x44, 0x00000010u); // limit field 0 < base field 0x10
     auto reversedSource = std::make_shared<VectorByteSource>(reversed);
     const StructureScanResult bad = scanFirmwareStructures(*reversedSource);
-    const FirmwareStructure *badRegion = findStructure(bad, QStringLiteral("intel-flash-region"), 0);
+    const FirmwareStructure *badRegion = findStructure(bad, QStringLiteral("intel-flash-region"), 1);
     REQUIRE(badRegion != nullptr);
     REQUIRE_FALSE(badRegion->supported);
     REQUIRE(badRegion->confidence == QStringLiteral("unsupported"));
