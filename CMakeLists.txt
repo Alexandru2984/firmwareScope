@@ -302,6 +302,9 @@ if(FIRMWARESCOPE_BUILD_FUZZERS)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         message(FATAL_ERROR "FIRMWARESCOPE_BUILD_FUZZERS requires Clang for -fsanitize=fuzzer")
     endif()
+    # The parsers live in firmware_core: without instrumentation there libFuzzer receives no coverage
+    # feedback and AddressSanitizer cannot see out-of-bounds accesses.
+    target_compile_options(firmware_core PRIVATE -fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer -g)
     add_executable(fuzz_firmware tests/fuzz/fuzz_firmware.cpp)
     target_link_libraries(fuzz_firmware PRIVATE firmware_core)
     target_compile_options(fuzz_firmware PRIVATE -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer -g -O1)
