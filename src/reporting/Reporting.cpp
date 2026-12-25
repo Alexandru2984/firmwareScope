@@ -2161,7 +2161,7 @@ bool writeReportFile(const QString &path, const QByteArray &bytes, bool overwrit
     const QString dirPath = fi.absolutePath();
     const QByteArray dirEncoded = QFile::encodeName(dirPath);
     const QByteArray destEncoded = QFile::encodeName(fi.absoluteFilePath());
-    struct stat dirStat{};
+    struct stat dirStat {};
     if (::stat(dirEncoded.constData(), &dirStat) != 0 || !S_ISDIR(dirStat.st_mode)) {
         if (error)
             *error = tr("Output directory does not exist: %1").arg(dirPath);

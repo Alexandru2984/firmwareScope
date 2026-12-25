@@ -509,7 +509,7 @@ bool writeInvestigationBundleFile(const QString &path, const QByteArray &bytes, 
             *error = trBundle("No investigation bundle output path was provided.");
         return false;
     }
-    struct stat st{};
+    struct stat st {};
     if (::lstat(QFile::encodeName(fi.absoluteFilePath()).constData(), &st) == 0) {
         if (S_ISLNK(st.st_mode)) {
             if (error)

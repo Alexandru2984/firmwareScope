@@ -223,8 +223,9 @@ ChildProcessResult runChildProcess(const QString &program, const QStringList &ar
             continue;
         }
         if (killed) {
-            struct timespec ts{
-                0, 1000000};
+            struct timespec ts {
+                0, 1000000
+            };
             ::nanosleep(&ts, nullptr);
         } else {
             if (progress) {

@@ -645,26 +645,6 @@ QByteArray readFixture(const QString &relativePath)
     return f.readAll();
 }
 
-QByteArray makePeFixture()
-{
-    QByteArray image(0x200, '\0');
-    image[0] = 'M';
-    image[1] = 'Z';
-    putLe32(image, 0x3C, 0x40);
-    std::memcpy(image.data() + 0x40, "PE\0\0", 4);
-    putLe16(image, 0x44, 0x8664); // x86-64
-    putLe16(image, 0x46, 0);
-    putLe16(image, 0x54, 0xF0); // optional header size
-    putLe16(image, 0x56, 0x0022);
-    putLe16(image, 0x58, 0x20B); // PE32+
-    putLe32(image, 0x58 + 16, 0x1000); // entry RVA
-    putLe64(image, 0x58 + 24, 0x140000000ULL); // image base
-    putLe32(image, 0x58 + 56, 0x1000); // sizeOfImage
-    putLe32(image, 0x58 + 60, 0x200); // sizeOfHeaders
-    putLe16(image, 0x58 + 68, 2); // subsystem
-    return image;
-}
-
 } // namespace
 
 TEST_CASE("FDT parser validates header/blocks and decodes semantics conservatively", "[embedded][research][dt]")

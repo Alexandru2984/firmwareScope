@@ -153,7 +153,7 @@ ExtractionResult extractBytes(const ByteSource &source, uint64_t offset, uint64_
     }
 
     const QByteArray dirEncoded = QFile::encodeName(directory);
-    struct stat dirStat{};
+    struct stat dirStat {};
     if (::lstat(dirEncoded.constData(), &dirStat) != 0) {
         result.error = tr("Destination directory does not exist or cannot be inspected: %1").arg(QString::fromLocal8Bit(std::strerror(errno)));
         return result;
@@ -174,7 +174,7 @@ ExtractionResult extractBytes(const ByteSource &source, uint64_t offset, uint64_
 
     const QByteArray finalEncoded = QFile::encodeName(safeName);
     // Reject an existing destination early (and again atomically at link time).
-    struct stat existing{};
+    struct stat existing {};
     if (::fstatat(dirFd, finalEncoded.constData(), &existing, AT_SYMLINK_NOFOLLOW) == 0) {
         ::close(dirFd);
         result.error = tr("Destination file already exists; refusing to overwrite: %1").arg(safeName);

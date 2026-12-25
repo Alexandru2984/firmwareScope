@@ -85,7 +85,7 @@ bool sha256RegularFile(const QString &path, qint64 maxBytes, QString &shaOut, qi
     const int fd = ::open(encoded.constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
     if (fd < 0)
         return fail(error, trWorkspace("Cannot open regular file '%1': %2").arg(path, QString::fromLocal8Bit(std::strerror(errno))));
-    struct stat st{};
+    struct stat st {};
     if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
         ::close(fd);
         return fail(error, trWorkspace("Path is not a regular file: %1").arg(path));
@@ -174,7 +174,7 @@ bool copyRegularNoClobber(const QString &source, const QString &dest, qint64 max
     const int in = ::open(encodedSrc.constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
     if (in < 0)
         return fail(error, trWorkspace("Cannot open source file '%1': %2").arg(source, QString::fromLocal8Bit(std::strerror(errno))));
-    struct stat st{};
+    struct stat st {};
     if (::fstat(in, &st) != 0 || !S_ISREG(st.st_mode)) {
         ::close(in);
         return fail(error, trWorkspace("Source is not a regular file: %1").arg(source));

@@ -266,20 +266,6 @@ CorpusAddOptions revisionOptions(const QString &label, const QString &version, c
     return o;
 }
 
-CorpusArtifactRecord artifactRecord(const QString &sha, uint64_t size, QJsonObject metadata,
-                                    CorpusArtifactRecord *out = nullptr)
-{
-    CorpusArtifactRecord a;
-    a.sha256 = sha;
-    a.firmwareSha = sha.left(8) + QString(56, QLatin1Char('0'));
-    a.size = size;
-    a.kind = QStringLiteral("executable.elf");
-    a.metadata = std::move(metadata);
-    if (out)
-        *out = a;
-    return a;
-}
-
 QJsonObject section(const QString &name, const QString &sha, double size, bool executable = false, bool metadata = false)
 {
     return QJsonObject{{QStringLiteral("name"), name}, {QStringLiteral("sha256"), sha}, {QStringLiteral("size"), size}, {QStringLiteral("executable"), executable}, {QStringLiteral("metadata"), metadata}};

@@ -42,7 +42,7 @@ bool labReadRegularFile(const QString &path, qint64 maxBytes, QByteArray &out, Q
             *error = trLab("Cannot open regular file '%1': %2").arg(path.left(240), QString::fromLocal8Bit(std::strerror(errno)));
         return false;
     }
-    struct stat st{};
+    struct stat st {};
     if (::fstat(fd, &st) != 0) {
         const int saved = errno;
         ::close(fd);
@@ -114,7 +114,7 @@ bool labSha256File(const QString &path, qint64 maxBytes, QString &sha256Out, qin
             *error = trLab("Cannot open file '%1': %2").arg(path.left(240), QString::fromLocal8Bit(std::strerror(errno)));
         return false;
     }
-    struct stat st{};
+    struct stat st {};
     if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 || st.st_size > maxBytes) {
         ::close(fd);
         if (error)

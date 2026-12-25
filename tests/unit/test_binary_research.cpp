@@ -90,13 +90,6 @@ QByteArray makeCpio(const QVector<CpioEntry> &entries)
     return out;
 }
 
-QString fixturePath(const QString &name)
-{
-    const QFileInfo fi(QStringLiteral(FIRMWARESCOPE_TEST_FIXTURE_DIR) + QLatin1Char('/') + name);
-    REQUIRE(fi.isFile());
-    return fi.absoluteFilePath();
-}
-
 bool writeTempFile(const QString &path, const QByteArray &bytes)
 {
     QFile f(path);

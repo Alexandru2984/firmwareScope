@@ -89,7 +89,7 @@ bool removeTreeAt(int parentFd, const QString &name, int depth = 0)
         if (std::strcmp(de->d_name, ".") == 0 || std::strcmp(de->d_name, "..") == 0)
             continue;
         const QByteArray childName(de->d_name);
-        struct stat st{};
+        struct stat st {};
         if (::fstatat(fd, childName.constData(), &st, AT_SYMLINK_NOFOLLOW) != 0) {
             ok = false;
             continue;
@@ -445,7 +445,7 @@ EmbeddedExtractionResult extractEmbeddedFilesystem(const EmbeddedImageResult &im
     } else {
         finalName = sanitizeFileName(finalName, QStringLiteral("firmware.extracted"));
     }
-    struct stat existing{};
+    struct stat existing {};
     if (::fstatat(parentFd, QFile::encodeName(finalName).constData(), &existing, AT_SYMLINK_NOFOLLOW) == 0) {
         ::close(parentFd);
         result.error = trExtract("Destination '%1' already exists; refusing to overwrite or merge.").arg(QDir(parentCanonical).filePath(finalName));
