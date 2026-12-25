@@ -1305,36 +1305,50 @@ private:
             return;
         }
         const uint64_t totalItems = uint64_t(driverCount) + payloadCount;
-        const uint64_t tableBytes = 8 + totalItems * 4;
+        const uint64_t tableBytes = 8 + totalItems * 8; // UINT64 ItemOffsetList[]
         if (tableBytes > length || totalItems > 4096) {
             warn(capsule, tr("FMP capsule item offset table exceeds the capsule payload."), true);
             return;
         }
         const Bytes table = ctx.source->read(base, tableBytes);
-        std::vector<uint64_t> offsets;
-        offsets.reserve(static_cast<size_t>(totalItems));
+        struct Item {
+            uint64_t index;
+            uint64_t offset;
+        };
+        std::vector<Item> items;
+        items.reserve(static_cast<size_t>(totalItems));
         for (uint64_t i = 0; i < totalItems; ++i) {
-            const uint32_t off = loadU32(table.data() + 8 + i * 4, Endian::Little);
+            const uint64_t off = loadU64(table.data() + 8 + i * 8, Endian::Little);
             if (off < tableBytes || off >= length) {
                 warn(capsule, tr("FMP capsule item %1 offset 0x%2 is outside the capsule payload.").arg(i).arg(off, 0, 16), true);
                 continue;
             }
-            if (!offsets.empty() && off <= offsets.back()) {
+            if (!items.empty() && off <= items.back().offset) {
                 warn(capsule, tr("FMP capsule item %1 offset 0x%2 is not strictly increasing and was skipped.").arg(i).arg(off, 0, 16), true);
                 continue;
             }
-            offsets.push_back(off);
+            items.push_back({i, off});
         }
-        for (size_t idx = 0; idx < offsets.size(); ++idx) {
+        for (size_t pos = 0; pos < items.size(); ++pos) {
             token_.throwIfCancelled();
-            const uint64_t itemOff = offsets[idx];
-            const uint64_t nextOff = idx + 1 < offsets.size() ? offsets[idx + 1] : length;
-            if (nextOff <= itemOff)
+            const uint64_t idx = items[pos].index;
+            const uint64_t itemOff = items[pos].offset;
+            const uint64_t itemLen = (pos + 1 < items.size() ? items[pos + 1].offset : length) - itemOff;
+            if (idx < driverCount) {
+                // Optional drivers precede the payloads and are bare PE/COFF images without an item header.
+                FirmwareNode *driver = addNode(capsule, NodeType::FmpImage, ctx, base + itemOff, itemLen, 0, depth);
+                if (!driver)
+                    break;
+                driver->name = tr("FMP embedded driver %1").arg(idx);
+                driver->integrity = QStringLiteral("unverified");
+                driver->attributesText = tr("Embedded UEFI driver image; %1 bytes").arg(itemLen);
+                driver->detail = QStringLiteral("fmpItem=%1; embeddedDriver=yes").arg(idx);
                 continue;
-            const bool isDriver = idx < driverCount;
-            const uint64_t itemLen = nextOff - itemOff;
-            if (itemLen < 32)
+            }
+            if (itemLen < 32) {
+                warn(capsule, tr("FMP image item %1 is too short for its header.").arg(idx), true);
                 continue;
+            }
             const Bytes ih = ctx.source->read(base + itemOff, std::min<uint64_t>(itemLen, 48));
             const uint32_t imageHeaderVersion = loadU32(ih.data(), Endian::Little);
             const Guid imageTypeId = Guid::fromRaw(ih.data() + 4);
@@ -1346,7 +1360,7 @@ private:
                 imageHeaderSize = 40;
             if (imageHeaderVersion >= 3)
                 imageHeaderSize = 48;
-            if (imageHeaderVersion == 0 || imageHeaderVersion > 3 || imageHeaderVersion > 64) {
+            if (imageHeaderVersion == 0 || imageHeaderVersion > 3) {
                 warn(capsule, tr("FMP image item %1 has unsupported header version %2.").arg(idx).arg(imageHeaderVersion));
                 continue;
             }
@@ -1359,7 +1373,7 @@ private:
             if (!image)
                 break;
             image->guid = imageTypeId;
-            image->name = isDriver ? tr("FMP embedded driver %1").arg(idx) : tr("FMP firmware image %1").arg(idx - driverCount);
+            image->name = tr("FMP firmware image %1").arg(idx - driverCount);
             image->attributes = imageIndex;
             image->attributesText = tr("Image type ID %1; index %2; image header version %3; image size %4; vendor code %5 bytes")
                                         .arg(QString::fromStdString(imageTypeId.toString()))
@@ -1372,13 +1386,43 @@ private:
                                 .arg(imageHeaderVersion)
                                 .arg(updateImageSize)
                                 .arg(vendorCodeSize);
-            const uint64_t payloadAbs = base + itemOff + imageHeaderSize;
-            if (updateImageSize >= 0x38) {
-                const Bytes ph = ctx.source->read(payloadAbs, std::min<uint64_t>(updateImageSize, 0x38));
-                if (std::memcmp(ph.data() + 0x28, "_FVH", 4) == 0)
-                    parseFv(image, payloadAbs, updateImageSize, depth + 1, ctx, true);
+            parseFmpPayload(image, base + itemOff + imageHeaderSize, updateImageSize, depth + 1, ctx);
+        }
+    }
+
+    // Steps over the optional signature and version headers in front of an FMP update image. The
+    // signature is reported as present, never as trusted.
+    void parseFmpPayload(FirmwareNode *image, uint64_t payloadAbs, uint64_t length, int depth, const StreamCtx &ctx)
+    {
+        constexpr uint16_t kCertificateRevision = 0x0200;
+        constexpr uint16_t kCertificateTypeEfiGuid = 0x0EF1;
+        constexpr uint32_t kPayloadHeaderSignature = 0x3153534D; // "MSS1"
+        uint64_t rel = 0;
+        if (length >= 32) {
+            // UINT64 MonotonicCount followed by WIN_CERTIFICATE_UEFI_GUID.
+            const Bytes auth = ctx.source->read(payloadAbs, 32);
+            const uint64_t certificateLength = loadU32(auth.data() + 8, Endian::Little);
+            if (loadU16(auth.data() + 12, Endian::Little) == kCertificateRevision &&
+                loadU16(auth.data() + 14, Endian::Little) == kCertificateTypeEfiGuid && certificateLength >= 24 &&
+                certificateLength <= length - 8) {
+                rel = 8 + certificateLength;
+                const QString certificateType = QString::fromStdString(Guid::fromRaw(auth.data() + 16).toString());
+                image->attributesText += tr("; signature present (type %1, not verified)").arg(certificateType);
+                image->detail += QStringLiteral("; authenticationHeader=%1; certificateType=%2").arg(rel).arg(certificateType);
             }
         }
+        if (length - rel >= 16) {
+            const Bytes h = ctx.source->read(payloadAbs + rel, 16);
+            const uint32_t headerSize = loadU32(h.data() + 4, Endian::Little);
+            if (loadU32(h.data(), Endian::Little) == kPayloadHeaderSignature && headerSize >= 16 && headerSize <= length - rel) {
+                const uint32_t version = loadU32(h.data() + 8, Endian::Little);
+                const uint32_t lowest = loadU32(h.data() + 12, Endian::Little);
+                image->attributesText += tr("; firmware version 0x%1; lowest supported version 0x%2").arg(version, 0, 16).arg(lowest, 0, 16);
+                image->detail += QStringLiteral("; fwVersion=0x%1; lowestSupportedVersion=0x%2").arg(version, 0, 16).arg(lowest, 0, 16);
+                rel += headerSize;
+            }
+        }
+        parseEmbeddedContent(image, payloadAbs + rel, length - rel, depth, ctx, VolumeEvidence::HeaderChecksum);
     }
 
     std::shared_ptr<const ByteSource> source_;

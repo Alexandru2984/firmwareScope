@@ -505,6 +505,58 @@ TEST_CASE("empty, unknown and malformed inputs fail safely", "[firmware][malform
 
 namespace {
 
+// EFI_FIRMWARE_MANAGEMENT_CAPSULE_IMAGE_HEADER version 3 followed by the update image.
+QByteArray makeFmpItem(const QByteArray &payload)
+{
+    QByteArray item(48, '\0');
+    putU32(item, 0, 3);
+    item.replace(4, 16, guidBytes("11111111-2222-3333-4444-555555555555"));
+    item[20] = 1; // image index
+    putU32(item, 24, static_cast<quint32>(payload.size()));
+    return item + payload;
+}
+
+QByteArray makeFmpCapsule(const QList<QByteArray> &drivers, const QList<QByteArray> &items)
+{
+    const qsizetype count = drivers.size() + items.size();
+    QByteArray fmp(8 + count * 8, '\0');
+    putU32(fmp, 0, 1);
+    putU16(fmp, 4, static_cast<quint16>(drivers.size()));
+    putU16(fmp, 6, static_cast<quint16>(items.size()));
+    qsizetype slot = 8;
+    for (const QByteArray &part : drivers + items) {
+        putU64(fmp, slot, static_cast<quint64>(fmp.size())); // UINT64 ItemOffsetList[]
+        slot += 8;
+        fmp.append(part);
+    }
+    QByteArray capsule = guidBytes("6DCBD5ED-E82D-4C44-BDA1-7194199AD92A");
+    capsule.resize(28);
+    putU32(capsule, 16, 28);
+    putU32(capsule, 20, 0x00010000);
+    capsule.append(fmp);
+    putU32(capsule, 24, static_cast<quint32>(capsule.size())); // CapsuleImageSize includes the header
+    return capsule;
+}
+
+// EFI_FIRMWARE_IMAGE_AUTHENTICATION with an odd-sized certificate, then an FMP payload header.
+QByteArray makeAuthenticatedPayload(const QByteArray &image)
+{
+    const QByteArray certificate(33, 'c');
+    QByteArray out(32, '\0');
+    putU64(out, 0, 1);
+    putU32(out, 8, static_cast<quint32>(24 + certificate.size()));
+    putU16(out, 12, 0x0200);
+    putU16(out, 14, 0x0EF1);
+    out.replace(16, 16, guidBytes("4AAFD29D-68DF-49EE-8AA9-347D375665A7"));
+    out.append(certificate);
+    QByteArray header(16, '\0');
+    header.replace(0, 4, "MSS1");
+    putU32(header, 4, 16);
+    putU32(header, 8, 0x00010203);
+    putU32(header, 12, 0x00010000);
+    return out + header + image;
+}
+
 const FirmwareNode *findNode(const FirmwareNode *node, NodeType type)
 {
     if (node->type == type)
@@ -521,34 +573,14 @@ const FirmwareNode *findNode(const FirmwareNode *node, NodeType type)
 TEST_CASE("FMP capsule structure and nested firmware volume", "[firmware][capsule]")
 {
     const QByteArray innerFv = makeFirmwareVolume({makeFfsFile("81000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("CAPSULE FILE"))});
-    QByteArray fmp(12, '\0');
-    putU32(fmp, 0, 1); // version
-    putU16(fmp, 4, 0);
-    putU16(fmp, 6, 1);
-    putU32(fmp, 8, 12); // item offset relative to FMP header
-    QByteArray item(32, '\0');
-    putU32(item, 0, 1); // image header version
-    const QByteArray typeGuid = guidBytes("11111111-2222-3333-4444-555555555555");
-    for (int i = 0; i < 16; ++i)
-        item[4 + i] = typeGuid[i];
-    item[20] = 1; // image index
-    putU32(item, 24, static_cast<quint32>(innerFv.size()));
-    putU32(item, 28, 0);
-    fmp.append(item);
-    fmp.append(innerFv);
-    QByteArray capsule;
-    capsule.append(guidBytes("6DCBD5ED-E82D-4C44-BDA1-7194199AD92A"));
-    capsule.resize(28);
-    putU32(capsule, 16, 28);
-    putU32(capsule, 20, 0x00010000);
-    capsule.append(fmp);
-    putU32(capsule, 24, static_cast<quint32>(capsule.size())); // CapsuleImageSize includes the header
+    const QByteArray capsule = makeFmpCapsule({}, {makeFmpItem(innerFv)});
 
     auto img = parseFirmware(std::make_shared<VectorByteSource>(capsule));
     REQUIRE(img->detection.kind == FormatKind::FmpCapsule);
     const FirmwareNode *cap = img->root->children.front().get();
     REQUIRE(cap->type == NodeType::Capsule);
     REQUIRE(cap->guid.has_value());
+    REQUIRE(cap->warnings.isEmpty());
     REQUIRE(cap->children.size() == 1);
     const FirmwareNode *fmpImage = cap->children.front().get();
     REQUIRE(fmpImage->type == NodeType::FmpImage);
@@ -560,8 +592,34 @@ TEST_CASE("FMP capsule structure and nested firmware volume", "[firmware][capsul
 
     // A truncated FMP item must produce an invalid image or warning without crashing.
     QByteArray bad = capsule;
-    putU32(bad, 28 + 12 + 24, 0xFFFFFFF0u);
+    putU32(bad, 28 + 16 + 24, 0xFFFFFFF0u);
     REQUIRE_NOTHROW(parseFirmware(std::make_shared<VectorByteSource>(bad)));
+}
+
+TEST_CASE("FMP capsules keep every driver and payload item apart", "[firmware][capsule]")
+{
+    const QByteArray fvA = makeFirmwareVolume({makeFfsFile("81000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("FIRST"))});
+    const QByteArray fvB = makeFirmwareVolume({makeFfsFile("82000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("SECOND"))});
+    const QByteArray driver = makePe64();
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(makeFmpCapsule({driver}, {makeFmpItem(fvA), makeFmpItem(makeAuthenticatedPayload(fvB))})));
+    const FirmwareNode *cap = img->root->children.front().get();
+    REQUIRE(cap->warnings.isEmpty());
+    REQUIRE(cap->children.size() == 3);
+
+    const FirmwareNode *embedded = cap->children[0].get();
+    REQUIRE(embedded->detail.contains(QStringLiteral("embeddedDriver=yes")));
+    REQUIRE(embedded->size == static_cast<uint64_t>(driver.size()));
+    REQUIRE(embedded->source->read(embedded->sourceOffset, 2)[0] == 'M');
+
+    REQUIRE(cap->children[1]->children.size() == 1);
+    // The signature leaves the second volume at an offset that is not eight-byte aligned.
+    const FirmwareNode *signedImage = cap->children[2].get();
+    REQUIRE(signedImage->detail.contains(QStringLiteral("certificateType=4AAFD29D-68DF-49EE-8AA9-347D375665A7")));
+    REQUIRE(signedImage->detail.contains(QStringLiteral("fwVersion=0x10203")));
+    REQUIRE(signedImage->children.size() == 1);
+    REQUIRE(signedImage->children.front()->type == NodeType::FirmwareVolume);
+    REQUIRE(signedImage->children.front()->sourceOffset % 8 != 0);
+    REQUIRE(img->stats.fileCount == 2);
 }
 
 TEST_CASE("volumes after the first one and inside raw files are parsed", "[firmware][volume]")

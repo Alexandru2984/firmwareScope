@@ -44937,6 +44937,22 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>NVRAM variable volume</source>
             <translation>Volum de variabile NVRAM</translation>
         </message>
+        <message>
+            <source>; firmware version 0x%1; lowest supported version 0x%2</source>
+            <translation>; versiune firmware 0x%1; versiune minimă suportată 0x%2</translation>
+        </message>
+        <message>
+            <source>; signature present (type %1, not verified)</source>
+            <translation>; semnătură prezentă (tip %1, neverificată)</translation>
+        </message>
+        <message>
+            <source>Embedded UEFI driver image; %1 bytes</source>
+            <translation>Imagine de driver UEFI integrat; %1 octeți</translation>
+        </message>
+        <message>
+            <source>FMP image item %1 is too short for its header.</source>
+            <translation>Elementul de imagine FMP %1 este prea scurt pentru antetul său.</translation>
+        </message>
     </context>
     <context>
         <name>StructureScanner</name>
