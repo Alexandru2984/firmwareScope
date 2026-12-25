@@ -69,6 +69,20 @@ reference was left unchanged (no reset/rebase/force-push). No
   (machine-assisted, native review pending); tests/acceptance/docs updated.
 
 
+### Continuation: audit fixes
+
+- **Security:** text derived from firmware is rendered as plain text in every QML page, and the QML
+  engine refuses all network requests; previously crafted markup could trigger remote image loads.
+  The short QMP socket directory is created exclusively and is accessible only to the current user.
+- **Intel flash descriptor:** the structure scanner now uses the shared descriptor parser. Regions
+  come from FRBA instead of a fixed `0x54` offset and carry their correct names, FLMSTR registers
+  are no longer decoded as regions, and FLMAP0 reports the component count instead of a density.
+- **Correctness:** fixed a crash in `lab status` with unreadable experiment results, advisory and TPM
+  counters, `components`/`symbols` search scopes, long file name truncation, cancellation in embedded
+  extraction, an undefined shift in the SquashFS probe and CLI commands shadowed by local paths.
+- **Maintenance:** GUI sources are compiled once in a shared library, fuzzing builds instrument
+  `firmware_core`, and unused helpers and redundant branches were removed.
+
 ## [1.5.0-dev] — 2026-12-21
 
 Development increment on the existing `development/1.4.0` branch after the finalized 1.4.0-dev
