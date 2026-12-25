@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Create deterministic small seed files for the libFuzzer harness."""
 
+import lzma
 import pathlib
 import struct
 import sys
@@ -43,7 +44,7 @@ def ffs_file(guid, kind, payload):
     return bytes(header) + payload
 
 
-def firmware_volume(files):
+def firmware_volume(files, block=0x1000):
     header_len = 0x48
     cursor = header_len
     content = bytearray()
@@ -53,7 +54,6 @@ def firmware_volume(files):
         content += f
         while len(content) % 8 != 0:
             content.append(0)
-    block = 0x1000
     total = ((header_len + len(content) + block - 1) // block) * block
     image = bytearray(total)
     image[:header_len + len(content)] = bytes(header_len) + content
@@ -71,6 +71,37 @@ def firmware_volume(files):
     total16 = sum(image[i] | (image[i + 1] << 8) for i in range(0, header_len - 1, 2)) & 0xFFFF
     put16(image, 0x32, (0x10000 - total16) & 0xFFFF)
     return bytes(image)
+
+
+def lz4_frame(data):
+    """LZ4 frame with one block that encodes runs of a byte as overlapping matches."""
+    def length(value):
+        out = b""
+        while value >= 255:
+            out += b"\xff"
+            value -= 255
+        return out + bytes([value])
+
+    block = b""
+    start = pos = 0
+    while pos < len(data):
+        end = pos
+        while end < len(data) and data[end] == data[pos]:
+            end += 1
+        # The last five bytes of a block are always literals.
+        match = min(end, len(data) - 5) - pos - 1
+        if match >= 19:
+            literals = data[start:pos + 1]
+            block += bytes([(min(len(literals), 15) << 4) | 15])
+            block += (length(len(literals) - 15) if len(literals) >= 15 else b"") + literals
+            block += struct.pack("<H", 1) + length(match - 19)
+            start = pos = pos + 1 + match
+        else:
+            pos = end
+    literals = data[start:]
+    block += bytes([min(len(literals), 15) << 4])
+    block += (length(len(literals) - 15) if len(literals) >= 15 else b"") + literals
+    return bytes.fromhex("04224d18604000") + struct.pack("<I", len(block)) + block + bytes(4)
 
 
 def main():
@@ -111,6 +142,43 @@ def main():
     put32(cap, 24, 36)
     cap += bytes(36)
     seeds["capsule_minimal"] = bytes(cap)
+
+    # Volumes reached through an FMP capsule, a raw file, an LZMA section and coreboot files.
+    small = firmware_volume([ffs_file("EE000000-1111-2222-3333-444444444444", 0x07,
+                                      section(0x15, "IN".encode("utf-16le") + b"\x00\x00") + section(0x19, b"INNER"))], 0x200)
+    item = struct.pack("<I", 3) + guid_bytes("11111111-2222-3333-4444-555555555555") + struct.pack("<IIIQQ", 1, len(small), 0, 0, 0)
+    auth = struct.pack("<QIHH", 1, 57, 0x0200, 0x0EF1) + guid_bytes("4AAFD29D-68DF-49EE-8AA9-347D375665A7") + bytes(33)
+    signed = auth + b"MSS1" + struct.pack("<III", 16, 1, 1) + small
+    signed_item = item[:24] + struct.pack("<I", len(signed)) + item[28:]
+    parts = [b"DRIVER", item + small, signed_item + signed]
+    offsets = [8 + 8 * len(parts) + sum(len(p) for p in parts[:i]) for i in range(len(parts))]
+    fmp = struct.pack("<IHH", 1, 1, 2) + struct.pack("<3Q", *offsets) + b"".join(parts)
+    seeds["capsule_fmp"] = (guid_bytes("6DCBD5ED-E82D-4C44-BDA1-7194199AD92A") +
+                            struct.pack("<III", 28, 0x00010000, 28 + len(fmp)) + fmp)
+
+    lzma_small = lzma.compress(small, format=lzma.FORMAT_ALONE)
+    guided = guid_bytes("EE4E5898-3914-4259-9D6E-DC7BD79403CF") + struct.pack("<HH", 24, 1)
+    seeds["fv_nested"] = firmware_volume([
+        ffs_file("EF000000-1111-2222-3333-444444444444", 0x01, small),
+        ffs_file("F0000000-1111-2222-3333-444444444444", 0x0B,
+                 section(0x02, guided + lzma.compress(section(0x17, small), format=lzma.FORMAT_ALONE))),
+    ], 0x200)
+
+    def cbfs_compressed(name, kind, algorithm, stored, size):
+        padded = name.ljust(24, b"\x00")
+        attribute = b"BCZL" + struct.pack(">III", 16, algorithm, size)
+        return (b"LARCHIVE" + struct.pack(">IIII", len(stored), kind, 48, 64) + padded + attribute + stored)
+
+    def segment(kind, compression, offset, stored, size):
+        return kind + struct.pack(">IIQII", compression, offset, 0, stored, size)
+
+    table = (segment(b"CODE", 1, 84, len(lzma_small), len(small)) +
+             segment(b"DATA", 0, 84 + len(lzma_small), len(small), len(small)) + segment(b"ENTR", 0, 0, 0, 0))
+    payload = table + lzma_small + small
+    seeds["cbfs_volumes"] = (
+        small + cbfs_compressed(b"fsps.bin", 0x60, 2, lz4_frame(small), len(small)) +
+        cbfs_compressed(b"fspm.bin", 0x60, 1, lzma_small, len(small)) +
+        b"LARCHIVE" + struct.pack(">IIII", len(payload), 0x20, 0, 48) + b"fallback/payload".ljust(24, b"\x00") + payload)
 
     # ACPI RSDP and MADT-like records.
     rsdp = bytearray(36)
