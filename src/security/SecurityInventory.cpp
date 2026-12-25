@@ -806,7 +806,6 @@ SecurityInventoryResult buildSecurityInventory(const FirmwareImage &image, const
                 item.derived = pv.derived;
                 item.provenance = provenance;
                 item.fields << trSec("GUID: %1; payload offset: 0x%2").arg(QString::fromLatin1(pr.guid)).arg(found, 0, 16);
-                result.items.push_back(std::move(item));
                 ++result.detectedStructures;
                 if (item.category == QStringLiteral("tpm_reference"))
                     ++result.tpmReferenceCount;
@@ -814,6 +813,7 @@ SecurityInventoryResult buildSecurityInventory(const FirmwareImage &image, const
                     ++result.firmwareUpdateReferenceCount;
                 else
                     ++result.secureBootReferenceCount;
+                result.items.push_back(std::move(item));
                 startSearch = found + 16;
                 if (startSearch > bytes.size())
                     break;

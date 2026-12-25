@@ -16,6 +16,7 @@
 #include <QJsonObject>
 #include <QTemporaryDir>
 
+#include <algorithm>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -163,6 +164,11 @@ TEST_CASE("security inventory parses EFI_SIGNATURE_LIST/X.509 and keeps runtime/
     REQUIRE(inv.secureBootReferenceCount >= 1);
     REQUIRE(inv.tpmReferenceCount >= 1);
     REQUIRE(inv.firmwareUpdateReferenceCount >= 1);
+    const auto itemsIn = [&](const QString &category) {
+        return std::count_if(inv.items.begin(), inv.items.end(), [&](const SecurityInventoryItem &i) { return i.category == category; });
+    };
+    REQUIRE(inv.firmwareUpdateReferenceCount == itemsIn(QStringLiteral("firmware_update")));
+    REQUIRE(inv.tpmReferenceCount == itemsIn(QStringLiteral("tpm_reference")));
     REQUIRE(inv.executableSignatureMetadataCount == 1);
     REQUIRE(inv.cryptographicallyVerifiedCount == 0);
     REQUIRE(inv.trustEstablishedCount == 0);
@@ -297,6 +303,8 @@ TEST_CASE("component inventory identifies probable/confirmed components and matc
     }
     REQUIRE(unknownCount >= 1);
     REQUIRE(inv.advisories.size() == 2);
+    REQUIRE(inv.advisoryConfirmedVersionCount == 1);
+    REQUIRE(inv.advisoryPotentialCount == 1);
     bool confirmedAdvisory = false, potentialAdvisory = false;
     for (const AdvisoryMatch &a : inv.advisories) {
         if (a.advisoryId == QStringLiteral("LOCAL-ADV-0001")) {

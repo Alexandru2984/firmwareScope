@@ -621,7 +621,7 @@ ComponentInventoryResult analyzeComponents(const FirmwareImage &image, const Acp
                 if (!finding.advisoryIds.contains(advId))
                     finding.advisoryIds.append(advId);
                 result.advisories.push_back(std::move(m));
-                if (m.matchState == QStringLiteral("confirmed_version_match"))
+                if (confirmedMatch)
                     ++result.advisoryConfirmedVersionCount;
                 else
                     ++result.advisoryPotentialCount;
