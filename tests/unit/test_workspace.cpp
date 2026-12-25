@@ -727,6 +727,33 @@ TEST_CASE("global workspace search merges bounded metadata results with exact/su
     project.close();
 }
 
+TEST_CASE("global search component and symbol scopes exclude other corpus records", "[workspace][search]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const QString corpusDir = temp.filePath(QStringLiteral("corpus"));
+    QString err;
+    CorpusIndex corpus;
+    REQUIRE(corpus.createNew(corpusDir, &err));
+    REQUIRE(corpus.addFirmware(fixturePath(QStringLiteral("embedded/fixture.sqfs")), CorpusAddOptions{}, nullptr, nullptr, &err));
+    corpus.close();
+    const auto categories = [&](const QString &scope) {
+        GlobalSearchQuery q;
+        q.text = QStringLiteral("lib");
+        q.scope = scope;
+        q.limit = 200;
+        QSet<QString> found;
+        for (const QJsonValue &v : searchWorkspace(nullptr, corpusDir, q, &err).value(QStringLiteral("results")).toArray())
+            found.insert(v.toObject().value(QStringLiteral("category")).toString());
+        return found;
+    };
+    const QSet<QString> component{QStringLiteral("corpus_component")};
+    const QSet<QString> symbol{QStringLiteral("corpus_symbol")};
+    REQUIRE(categories(QStringLiteral("components")) == component);
+    REQUIRE(categories(QStringLiteral("symbols")) == symbol);
+    REQUIRE(categories(QStringLiteral("records")) == component + symbol + QSet<QString>{QStringLiteral("corpus_artifact")});
+}
+
 TEST_CASE("synthetic demo workspace generation is labelled, valid and non-destructive", "[workspace][demo]")
 {
     QTemporaryDir temp;

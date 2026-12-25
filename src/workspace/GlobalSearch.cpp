@@ -99,7 +99,11 @@ QJsonObject searchWorkspace(ProjectStore *project, const QString &corpusDir, con
     const bool wantCases = scope == QStringLiteral("all") || scope == QStringLiteral("corpus") || scope == QStringLiteral("cases") || scope == QStringLiteral("evidence");
     const bool wantCampaigns = scope == QStringLiteral("all") || scope == QStringLiteral("corpus") || scope == QStringLiteral("campaigns") || scope == QStringLiteral("laboratory");
     const bool wantLab = scope == QStringLiteral("all") || scope == QStringLiteral("corpus") || scope == QStringLiteral("laboratory");
-    const bool wantRecords = scope == QStringLiteral("all") || scope == QStringLiteral("corpus") || scope == QStringLiteral("records") || scope == QStringLiteral("components") || scope == QStringLiteral("symbols");
+    const bool wantArtifacts = scope == QStringLiteral("all") || scope == QStringLiteral("corpus") || scope == QStringLiteral("records");
+    const bool wantComponents = wantArtifacts || scope == QStringLiteral("components");
+    const bool wantSymbols = wantArtifacts || scope == QStringLiteral("symbols");
+    const bool wantRecords = wantComponents || wantSymbols;
+    const bool wantCorpus = wantObservations || wantCases || wantCampaigns || wantLab || wantRecords;
 
     QVector<Hit> hits;
     QStringList warnings;
@@ -179,7 +183,7 @@ QJsonObject searchWorkspace(ProjectStore *project, const QString &corpusDir, con
         }
     }
 
-    if ((wantObservations || wantCases || wantCampaigns || wantLab || wantRecords) && !corpusDir.trimmed().isEmpty()) {
+    if (wantCorpus && !corpusDir.trimmed().isEmpty()) {
         CorpusIndex corpus;
         QString cerr;
         if (!corpus.openReadOnly(corpusDir, &cerr))
@@ -244,7 +248,7 @@ QJsonObject searchWorkspace(ProjectStore *project, const QString &corpusDir, con
                 failResult(trGlobalSearch("Corpus %1 search failed: %2").arg(mode, cerr));
                 return false;
             };
-            if (wantRecords || scope == QStringLiteral("records") || scope == QStringLiteral("components")) {
+            if (wantComponents) {
                 CorpusQuery cq;
                 cq.mode = QStringLiteral("components");
                 cq.text = needle;
@@ -269,7 +273,7 @@ QJsonObject searchWorkspace(ProjectStore *project, const QString &corpusDir, con
                     }
                 }
             }
-            if (wantRecords || scope == QStringLiteral("records") || scope == QStringLiteral("symbols")) {
+            if (wantSymbols) {
                 CorpusQuery cq;
                 cq.mode = QStringLiteral("symbols");
                 cq.text = needle;
@@ -292,7 +296,7 @@ QJsonObject searchWorkspace(ProjectStore *project, const QString &corpusDir, con
                     }
                 }
             }
-            if (wantRecords || scope == QStringLiteral("records")) {
+            if (wantArtifacts) {
                 CorpusQuery cq;
                 cq.mode = QStringLiteral("artifacts");
                 cq.text = needle;
@@ -329,7 +333,7 @@ QJsonObject searchWorkspace(ProjectStore *project, const QString &corpusDir, con
                 appendHit(hits, o, QStringLiteral("laboratory_record"));
             }
         }
-    } else if ((scope == QStringLiteral("corpus") || scope == QStringLiteral("cases") || scope == QStringLiteral("observations") || scope == QStringLiteral("campaigns") || scope == QStringLiteral("laboratory")) && corpusDir.trimmed().isEmpty()) {
+    } else if (wantCorpus && scope != QStringLiteral("all")) {
         warnings.append(trGlobalSearch("No research corpus directory is selected; corpus-scoped results are unavailable."));
     }
 
@@ -374,7 +378,7 @@ QJsonObject searchWorkspace(ProjectStore *project, const QString &corpusDir, con
                        {QStringLiteral("limit"), limit},
                        {QStringLiteral("returned"), results.size()},
                        {QStringLiteral("hasMore"), hasMore},
-                       {QStringLiteral("exactMatches"), sourceBoundedHints > 0 ? exactCount : exactCount},
+                       {QStringLiteral("exactMatches"), exactCount},
                        {QStringLiteral("returnedExact"), returnedExact},
                        {QStringLiteral("approximateMatches"), approximateCount},
                        {QStringLiteral("projectSearched"), projectSearched},
