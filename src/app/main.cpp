@@ -35,47 +35,11 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationVersion(QString::fromLatin1(fs::kAppVersion));
     return fs::runCli(argc, argv);
 #else
-    const QStringList cliCommands = {
-        QStringLiteral("inspect"),
-        QStringLiteral("hash"),
-        QStringLiteral("strings"),
-        QStringLiteral("entropy"),
-        QStringLiteral("validate"),
-        QStringLiteral("compare"),
-        QStringLiteral("report"),
-        QStringLiteral("doctor"),
-        QStringLiteral("corpus"),
-        QStringLiteral("research"),
-        QStringLiteral("similar"),
-        QStringLiteral("function-compare"),
-        QStringLiteral("lineage"),
-        QStringLiteral("fs-diff"),
-        QStringLiteral("sbom-diff"),
-        QStringLiteral("source-match"),
-        QStringLiteral("graph"),
-        QStringLiteral("dossier"),
-        QStringLiteral("dev"),
-        QStringLiteral("intel"),
-        QStringLiteral("lab"),
-        QStringLiteral("interop"),
-        QStringLiteral("observation"),
-        QStringLiteral("platform"),
-        QStringLiteral("impact"),
-        QStringLiteral("case"),
-        QStringLiteral("campaign"),
-        QStringLiteral("evidence"),
-        QStringLiteral("workspace"),
-        QStringLiteral("search"),
-        QStringLiteral("help"),
-        QStringLiteral("version"),
-    };
     bool guiMode = true;
     QStringList startFiles;
     if (!raw.isEmpty()) {
         const QString first = raw.front();
-        if (cliCommands.contains(first) || first == QStringLiteral("--help") || first == QStringLiteral("-h") || first == QStringLiteral("--version"))
-            guiMode = false;
-        else if (first.startsWith(QLatin1Char('-')))
+        if (fs::cliCommandNames().contains(first) || first == QStringLiteral("help") || first == QStringLiteral("version") || first.startsWith(QLatin1Char('-')))
             guiMode = false;
         else if (QFileInfo(first).exists())
             startFiles = raw;

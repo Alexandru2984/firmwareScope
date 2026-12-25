@@ -2853,6 +2853,12 @@ CancellationToken cliCancellationToken()
     return gCliToken;
 }
 
+const QStringList &cliCommandNames()
+{
+    static const QStringList names = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "binary-features", "binary-similar", "binary-search", "binary-exact", "binary-deps", "advisory-match", "sbom-compare", "binary-eval", "supply-chain-eval", "dev", "intel", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
+    return names;
+}
+
 int runCli(int argc, char **argv)
 {
     gCliToken = CancellationToken{};
@@ -2877,8 +2883,7 @@ int runCli(int argc, char **argv)
         return kExitOk;
     }
 
-    const QStringList known = {"inspect", "hash", "strings", "entropy", "validate", "compare", "report", "acpi", "security", "sbom", "formats", "embedded", "extract-embedded", "embedded-analyze", "embedded-research", "layout", "bootchain", "dt", "compare-research", "compare-dt", "exe-profile", "verify", "compare-exec", "embedded-components", "component-diff", "deps", "bundle", "doctor", "corpus", "research", "similar", "function-compare", "lineage", "fs-diff", "sbom-diff", "source-match", "graph", "dossier", "binary-features", "binary-similar", "binary-search", "binary-exact", "binary-deps", "advisory-match", "sbom-compare", "binary-eval", "supply-chain-eval", "dev", "intel", "lab", "interop", "observation", "platform", "impact", "case", "campaign", "evidence", "workspace", "search"};
-    if (!known.contains(command)) {
+    if (!cliCommandNames().contains(command)) {
         printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
     }
