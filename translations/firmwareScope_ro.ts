@@ -44953,6 +44953,50 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>FMP image item %1 is too short for its header.</source>
             <translation>Elementul de imagine FMP %1 este prea scurt pentru antetul său.</translation>
         </message>
+        <message>
+            <source>%1 decompression failed: %2</source>
+            <translation>Decompresia %1 a eșuat: %2</translation>
+        </message>
+        <message>
+            <source>Compression %1; memory size %2 bytes</source>
+            <translation>Compresie %1; dimensiune în memorie %2 octeți</translation>
+        </message>
+        <message>
+            <source>Decoded segment is %1 bytes but its header declares %2 bytes.</source>
+            <translation>Segmentul decodat are %1 octeți, dar antetul său declară %2 octeți.</translation>
+        </message>
+        <message>
+            <source>File data</source>
+            <translation>Datele fișierului</translation>
+        </message>
+        <message>
+            <source>Intel FSP stored in CBFS</source>
+            <translation>Intel FSP stocat în CBFS</translation>
+        </message>
+        <message>
+            <source>Payload code segment</source>
+            <translation>Segment de cod al payload-ului</translation>
+        </message>
+        <message>
+            <source>Payload data segment</source>
+            <translation>Segment de date al payload-ului</translation>
+        </message>
+        <message>
+            <source>Raw CBFS file holding a firmware volume</source>
+            <translation>Fișier CBFS brut care conține un volum de firmware</translation>
+        </message>
+        <message>
+            <source>coreboot CBFS file</source>
+            <translation>Fișier CBFS coreboot</translation>
+        </message>
+        <message>
+            <source>coreboot file segment</source>
+            <translation>Segment de fișier coreboot</translation>
+        </message>
+        <message>
+            <source>coreboot payload; %1 segments</source>
+            <translation>payload coreboot; %1 segmente</translation>
+        </message>
     </context>
     <context>
         <name>StructureScanner</name>

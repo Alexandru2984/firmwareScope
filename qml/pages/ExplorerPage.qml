@@ -25,6 +25,8 @@ Item {
         case "padding": return "PAD"
         case "capsule": return "CAP"
         case "fmp-image": return "FMP"
+        case "cbfs-file": return "CBFS"
+        case "cbfs-segment": return "SEG"
         default: return "UNK"
         }
     }

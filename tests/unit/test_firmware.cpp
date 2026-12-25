@@ -557,6 +557,47 @@ QByteArray makeAuthenticatedPayload(const QByteArray &image)
     return out + header + image;
 }
 
+void putBe32(QByteArray &out, qsizetype offset, quint32 value)
+{
+    for (int i = 0; i < 4; ++i)
+        out[offset + i] = static_cast<char>((value >> (24 - 8 * i)) & 0xFF);
+}
+
+struct PayloadSegment {
+    QByteArray type;
+    quint32 compression;
+    QByteArray stored;
+    quint32 memorySize;
+};
+
+// A CBFS file of type 0x20: LARCHIVE header, name, big-endian segment table and segment data.
+QByteArray makeCorebootPayload(const QList<PayloadSegment> &segments)
+{
+    const QByteArray name = QByteArray("fallback/payload").leftJustified(24, '\0');
+    QByteArray table;
+    QByteArray body;
+    const qsizetype tableSize = (segments.size() + 1) * 28;
+    for (const PayloadSegment &s : segments) {
+        QByteArray h(28, '\0');
+        h.replace(0, 4, s.type);
+        putBe32(h, 4, s.compression);
+        putBe32(h, 8, static_cast<quint32>(tableSize + body.size()));
+        putBe32(h, 20, static_cast<quint32>(s.stored.size()));
+        putBe32(h, 24, s.memorySize);
+        table.append(h);
+        body.append(s.stored);
+    }
+    QByteArray entry(28, '\0');
+    entry.replace(0, 4, "ENTR");
+    const QByteArray data = table + entry + body;
+    QByteArray file(24, '\0');
+    file.replace(0, 8, "LARCHIVE");
+    putBe32(file, 8, static_cast<quint32>(data.size()));
+    putBe32(file, 12, 0x20);
+    putBe32(file, 20, static_cast<quint32>(24 + name.size()));
+    return file + name + data;
+}
+
 const FirmwareNode *findNode(const FirmwareNode *node, NodeType type)
 {
     if (node->type == type)
@@ -713,6 +754,73 @@ TEST_CASE("LZ4 frames decode within their limits", "[firmware][decompress][lz4]"
     DecompressLimits ratio;
     ratio.maxRatio = 2;
     REQUIRE(decode(header + block(bomb) + end, ratio).limitExceeded);
+}
+
+TEST_CASE("compressed CBFS files holding firmware volumes are decoded", "[firmware][cbfs]")
+{
+    const QByteArray boot = makeFirmwareVolume({makeFfsFile("8A000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("BOOT"))});
+    const QByteArray volume = makeFirmwareVolume({makeFfsFile("8E000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("SILICON"))});
+    const auto cbfsFile = [](quint32 type, const QByteArray &fileName, const QByteArray &content) {
+        const QByteArray stored = lzmaAloneCompress(content);
+        const QByteArray name = fileName.leftJustified(16, '\0');
+        QByteArray attribute(16, '\0');
+        attribute.replace(0, 4, "BCZL");
+        putBe32(attribute, 4, 16);
+        putBe32(attribute, 8, 1);
+        putBe32(attribute, 12, static_cast<quint32>(content.size()));
+        QByteArray header(24, '\0');
+        header.replace(0, 8, "LARCHIVE");
+        putBe32(header, 8, static_cast<quint32>(stored.size()));
+        putBe32(header, 12, type);
+        putBe32(header, 16, static_cast<quint32>(24 + name.size()));
+        putBe32(header, 20, static_cast<quint32>(24 + name.size() + attribute.size()));
+        return header + name + attribute + stored;
+    };
+
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(boot + cbfsFile(0x60, "fsps.bin", volume) + cbfsFile(0x50, "logo.bmp", QByteArray(4096, 'L')) + cbfsFile(0x50, "variables", volume)));
+    // The logo holds no volume, so it is not part of the UEFI tree.
+    REQUIRE(img->root->children.size() == 3);
+    REQUIRE(img->root->children[1]->name == QStringLiteral("fsps.bin"));
+    REQUIRE(img->root->children[2]->name == QStringLiteral("variables"));
+    for (size_t i = 1; i < 3; ++i) {
+        const FirmwareNode *cbfs = img->root->children[i].get();
+        REQUIRE(cbfs->type == NodeType::CbfsFile);
+        REQUIRE(cbfs->children.size() == 1);
+        REQUIRE(cbfs->children.front()->warnings.isEmpty());
+        REQUIRE(cbfs->children.front()->children.size() == 1);
+    }
+    REQUIRE(img->stats.firmwareVolumeCount == 3);
+}
+
+TEST_CASE("coreboot payload segments expose their firmware volumes", "[firmware][cbfs]")
+{
+    const QByteArray boot = makeFirmwareVolume({makeFfsFile("8A000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("BOOT"))});
+    const QByteArray inner = makeFirmwareVolume({makeFfsFile("8B000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("PAYLOAD"))});
+    const quint32 innerSize = static_cast<quint32>(inner.size());
+    const QByteArray payload = makeCorebootPayload({{"CODE", 1, lzmaAloneCompress(inner), innerSize}, {"DATA", 0, inner, innerSize}, {"CODE", 9, QByteArray(16, 'z'), 64}});
+
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(boot + payload));
+    const FirmwareNode *cbfs = findNode(img->root.get(), NodeType::CbfsFile);
+    REQUIRE(cbfs != nullptr);
+    REQUIRE(cbfs->name == QStringLiteral("fallback/payload"));
+    REQUIRE(cbfs->physicalOffset == static_cast<uint64_t>(boot.size()));
+    REQUIRE(cbfs->children.size() == 3);
+    const FirmwareNode *compressed = cbfs->children[0].get();
+    REQUIRE(compressed->decodedSize == innerSize);
+    REQUIRE(compressed->warnings.isEmpty());
+    REQUIRE(compressed->children.size() == 1);
+    REQUIRE(compressed->children.front()->derived);
+    REQUIRE(cbfs->children[1]->children.size() == 1);
+    REQUIRE_FALSE(cbfs->children[1]->children.front()->derived);
+    REQUIRE_FALSE(cbfs->children[2]->supported);
+    REQUIRE(img->stats.firmwareVolumeCount == 3);
+
+    // Segments pointing at the same bytes must not multiply nested parsing.
+    QByteArray overlapping = payload;
+    const qsizetype table = 24 + 24;
+    overlapping.replace(table + 28 + 8, 4, overlapping.mid(table + 8, 4));
+    auto rejected = parseFirmware(std::make_shared<VectorByteSource>(boot + overlapping));
+    REQUIRE(findNode(rejected->root.get(), NodeType::CbfsFile) == nullptr);
 }
 
 TEST_CASE("vendor capsule payload scans validated embedded firmware volumes", "[firmware][capsule]")

@@ -378,7 +378,7 @@ private:
         return offsets;
     }
 
-    // Parses the firmware volumes found in a range whose container format does not
+    // Parses the firmware volumes and coreboot files found in a range whose container format does not
     // describe where they are. Returns the number of structures added below `parent`.
     int parseEmbeddedContent(FirmwareNode *parent, uint64_t rangeAbs, uint64_t rangeLength, int depth,
                              const StreamCtx &ctx, VolumeEvidence evidence)
@@ -387,9 +387,21 @@ private:
             return 0;
         const uint64_t rangeEnd = rangeAbs + rangeLength;
         const std::vector<uint64_t> volumes = findFirmwareVolumes(ctx, rangeAbs, rangeEnd, evidence);
+        const std::vector<CbfsFile> cbfsFiles = findCbfsFiles(ctx, rangeAbs, rangeEnd);
         int parsed = 0;
         uint64_t lastEnd = rangeAbs;
+        auto cbfs = cbfsFiles.begin();
+        const auto parseCbfsFilesBefore = [&](uint64_t limit) {
+            for (; cbfs != cbfsFiles.end() && cbfs->offset < limit; ++cbfs) {
+                if (cbfs->offset < lastEnd)
+                    continue;
+                if (parseCbfsFile(parent, *cbfs, depth, ctx))
+                    ++parsed;
+                lastEnd = cbfs->dataOffset + cbfs->dataLength;
+            }
+        };
         for (uint64_t off : volumes) {
+            parseCbfsFilesBefore(off);
             if (off < lastEnd)
                 continue; // contained in the structure parsed before it
             const FirmwareNode *fv = parseFv(parent, off, rangeEnd - off, depth, ctx, false);
@@ -400,6 +412,7 @@ private:
                 addImageWarning(tr("Candidate firmware volume at %1 did not pass structural validation.").arg(formatOffset(off)));
             }
         }
+        parseCbfsFilesBefore(rangeEnd);
         if (volumes.size() >= options_.maxFirmwareVolumes) {
             const QString msg = tr("Firmware volume scan stopped at the configured limit (%1).").arg(options_.maxFirmwareVolumes);
             addImageWarning(msg);
@@ -407,6 +420,199 @@ private:
                 warn(parent, msg);
         }
         return parsed;
+    }
+
+    struct CbfsSegment {
+        uint32_t type = 0;
+        uint32_t compression = 0;
+        uint64_t offset = 0; // relative to the file data
+        uint64_t length = 0;
+        uint64_t memoryLength = 0;
+    };
+
+    struct CbfsFile {
+        uint64_t offset = 0;
+        uint64_t dataOffset = 0;
+        uint64_t dataLength = 0;
+        uint32_t type = 0;
+        QString name;
+        std::vector<CbfsSegment> segments;
+    };
+
+    static constexpr uint32_t kCbfsTypePayload = 0x20;
+    static constexpr uint32_t kCbfsTypeRaw = 0x50;
+    static constexpr uint32_t kCbfsTypeFsp = 0x60;
+    static constexpr uint32_t kSegmentCode = 0x434F4445; // "CODE"
+    static constexpr uint32_t kSegmentData = 0x44415441; // "DATA"
+
+    // coreboot keeps UEFI code in the payload, in the Intel FSP and sometimes in raw files. They are
+    // usually compressed, so they have to be decoded here to be analyzed at all. Every other CBFS
+    // file is left to the embedded structure inspector.
+    std::vector<CbfsFile> findCbfsFiles(const StreamCtx &ctx, uint64_t begin, uint64_t end)
+    {
+        constexpr uint64_t kFileHeader = 24;
+        constexpr size_t kMaxFiles = 256;
+        std::vector<CbfsFile> found;
+        uint64_t lastEnd = begin;
+        forEachMagic(ctx, begin, end, "LARCHIVE", [&](uint64_t off) {
+            if (off < lastEnd)
+                return true;
+            const uint64_t remaining = end - off;
+            if (remaining < kFileHeader)
+                return false;
+            const Bytes head = ctx.source->read(off, kFileHeader);
+            const uint64_t length = loadU32(head.data() + 8, Endian::Big);
+            const uint64_t attributes = loadU32(head.data() + 16, Endian::Big);
+            const uint64_t data = loadU32(head.data() + 20, Endian::Big);
+            const uint64_t nameEnd = attributes != 0 ? attributes : data;
+            CbfsFile file;
+            file.type = loadU32(head.data() + 12, Endian::Big);
+            if ((file.type != kCbfsTypePayload && file.type != kCbfsTypeFsp && file.type != kCbfsTypeRaw) || nameEnd <= kFileHeader || nameEnd > data ||
+                data > remaining || length == 0 || length > remaining - data)
+                return true;
+            file.offset = off;
+            file.dataOffset = off + data;
+            file.dataLength = length;
+            for (uint8_t c : ctx.source->read(off + kFileHeader, std::min<uint64_t>(nameEnd - kFileHeader, 256))) {
+                if (c == 0)
+                    break;
+                file.name.append(c >= 0x20 && c < 0x7F ? QLatin1Char(char(c)) : QLatin1Char('?'));
+            }
+            const bool valid = file.type == kCbfsTypePayload
+                                   ? readPayloadSegments(ctx, file)
+                                   : readFileCompression(ctx, file, attributes != 0 ? off + attributes : file.dataOffset);
+            if (!valid)
+                return true;
+            lastEnd = file.dataOffset + file.dataLength;
+            found.push_back(std::move(file));
+            return found.size() < kMaxFiles;
+        });
+        return found;
+    }
+
+    // Payloads start with a table of 28-byte big-endian segment headers ending in an entry point.
+    static bool readPayloadSegments(const StreamCtx &ctx, CbfsFile &file)
+    {
+        constexpr uint64_t kSegmentHeader = 28;
+        constexpr uint32_t kBss = 0x42535320; // "BSS "
+        constexpr uint32_t kParams = 0x50415241; // "PARA"
+        constexpr uint32_t kEntry = 0x454E5452; // "ENTR"
+        uint64_t previousEnd = 0;
+        for (uint64_t rel = 0; file.dataLength - rel >= kSegmentHeader && file.segments.size() < 64; rel += kSegmentHeader) {
+            const Bytes h = ctx.source->read(file.dataOffset + rel, kSegmentHeader);
+            const CbfsSegment s{loadU32(h.data(), Endian::Big), loadU32(h.data() + 4, Endian::Big), loadU32(h.data() + 8, Endian::Big),
+                                loadU32(h.data() + 20, Endian::Big), loadU32(h.data() + 24, Endian::Big)};
+            if (s.type == kEntry)
+                return !file.segments.empty();
+            if (s.type == kSegmentCode || s.type == kSegmentData) {
+                // Overlapping segments would let a small file multiply the amount of nested parsing.
+                if (s.offset < previousEnd || s.offset > file.dataLength || s.length > file.dataLength - s.offset)
+                    return false;
+                previousEnd = s.offset + s.length;
+            } else if (s.type != kBss && s.type != kParams) {
+                return false;
+            }
+            file.segments.push_back(s);
+        }
+        return false;
+    }
+
+    // Other files are one stream whose compression is described by an optional file attribute.
+    static bool readFileCompression(const StreamCtx &ctx, CbfsFile &file, uint64_t attributesAbs)
+    {
+        constexpr uint32_t kCompressionTag = 0x42435A4C; // "BCZL"
+        CbfsSegment whole{kSegmentCode, 0, 0, file.dataLength, file.dataLength};
+        uint64_t pos = attributesAbs;
+        while (file.dataOffset - pos >= 16) {
+            const Bytes a = ctx.source->read(pos, 16);
+            const uint64_t length = loadU32(a.data() + 4, Endian::Big);
+            if (length < 8 || length > file.dataOffset - pos)
+                break;
+            if (loadU32(a.data(), Endian::Big) == kCompressionTag && length >= 16) {
+                whole.compression = loadU32(a.data() + 8, Endian::Big);
+                whole.memoryLength = loadU32(a.data() + 12, Endian::Big);
+                break;
+            }
+            pos += length;
+        }
+        file.segments.push_back(whole);
+        return true;
+    }
+
+    bool parseCbfsFile(FirmwareNode *parent, const CbfsFile &cbfs, int depth, const StreamCtx &ctx)
+    {
+        if (!depthAllowed(parent, depth))
+            return false;
+        const auto decode = [&](const CbfsSegment &s) {
+            return decodeStream(s.compression == 1 ? decompressLzma : decompressLz4Frame, ctx, cbfs.dataOffset + s.offset, s.length);
+        };
+        std::optional<DecompressResult> rawContent;
+        if (cbfs.type == kCbfsTypeRaw) {
+            // Raw files hold arbitrary data; only those containing a firmware volume belong here.
+            const CbfsSegment &whole = cbfs.segments.front();
+            if (whole.compression == 0) {
+                if (findFirmwareVolumes(ctx, cbfs.dataOffset, cbfs.dataOffset + cbfs.dataLength, VolumeEvidence::HeaderChecksum).empty())
+                    return false;
+            } else {
+                if (whole.compression > 2)
+                    return false;
+                rawContent = decode(whole);
+                StreamCtx content;
+                content.source = std::make_shared<VectorByteSource>(rawContent->data, "CBFS raw file");
+                if (!rawContent->ok || findFirmwareVolumes(content, 0, rawContent->data.size(), VolumeEvidence::HeaderChecksum).empty()) {
+                    // Discarded output still counts against the image-wide decompression budget.
+                    image_->stats.decompressedBytes += rawContent->data.size();
+                    return false;
+                }
+            }
+        }
+        const uint64_t headerSize = cbfs.dataOffset - cbfs.offset;
+        FirmwareNode *file = addNode(parent, NodeType::CbfsFile, ctx, cbfs.offset, headerSize + cbfs.dataLength, headerSize, depth);
+        if (!file)
+            return false;
+        const bool payload = cbfs.type == kCbfsTypePayload;
+        file->name = cbfs.name;
+        file->integrity = QStringLiteral("unverified");
+        file->attributesText = payload                     ? tr("coreboot payload; %1 segments").arg(cbfs.segments.size())
+                               : cbfs.type == kCbfsTypeFsp ? tr("Intel FSP stored in CBFS")
+                                                           : tr("Raw CBFS file holding a firmware volume");
+        file->detail = QStringLiteral("cbfsType=0x%1; segments=%2").arg(cbfs.type, 0, 16).arg(cbfs.segments.size());
+        for (const CbfsSegment &s : cbfs.segments) {
+            token_.throwIfCancelled();
+            if ((s.type != kSegmentCode && s.type != kSegmentData) || s.length == 0)
+                continue;
+            const uint64_t segmentAbs = cbfs.dataOffset + s.offset;
+            FirmwareNode *node = addNode(file, NodeType::CbfsSegment, ctx, segmentAbs, s.length, 0, depth + 1);
+            if (!node)
+                break;
+            node->integrity = QStringLiteral("unverified");
+            node->name = !payload ? tr("File data") : s.type == kSegmentCode ? tr("Payload code segment")
+                                                                             : tr("Payload data segment");
+            node->attributes = s.compression;
+            node->attributesText = tr("Compression %1; memory size %2 bytes").arg(s.compression).arg(s.memoryLength);
+            node->detail = QStringLiteral("cbfsCompression=%1; memorySize=%2").arg(s.compression).arg(s.memoryLength);
+            if (s.compression == 0) {
+                parseEmbeddedContent(node, segmentAbs, s.length, depth + 2, ctx, VolumeEvidence::HeaderChecksum);
+            } else if (s.compression == 1 || s.compression == 2) {
+                const QString algorithm = s.compression == 1 ? QStringLiteral("LZMA") : QStringLiteral("LZ4");
+                DecompressResult decoded = rawContent ? std::move(*rawContent) : decode(s);
+                if (!decoded.ok) {
+                    markDecodeFailed(node, tr("%1 decompression failed: %2").arg(algorithm, decoded.error));
+                    continue;
+                }
+                if (decoded.data.size() != s.memoryLength)
+                    warn(node, tr("Decoded segment is %1 bytes but its header declares %2 bytes.").arg(decoded.data.size()).arg(s.memoryLength));
+                const StreamCtx derived = adoptDecodedStream(node, std::move(decoded.data), algorithm);
+                if (node->decodedSize > 0)
+                    parseEmbeddedContent(node, 0, node->decodedSize, depth + 2, derived, VolumeEvidence::HeaderChecksum);
+            } else {
+                node->supported = false;
+                node->integrity = QStringLiteral("unsupported");
+                warn(node, tr("Unsupported compression type %1. Raw compressed bytes remain available.").arg(s.compression));
+                ++image_->stats.unsupportedSectionCount;
+            }
+        }
+        return true;
     }
 
     FirmwareNode *parseFv(FirmwareNode *parent, uint64_t absOff, uint64_t available, int depth, const StreamCtx &ctx,
@@ -1445,6 +1651,8 @@ const char *nodeTypeKey(NodeType type) noexcept
     case NodeType::FirmwareVolume: return "firmware-volume";
     case NodeType::Capsule: return "capsule";
     case NodeType::FmpImage: return "fmp-image";
+    case NodeType::CbfsFile: return "cbfs-file";
+    case NodeType::CbfsSegment: return "cbfs-segment";
     case NodeType::FreeSpace: return "free-space";
     case NodeType::Padding: return "padding";
     case NodeType::File: return "file";
@@ -1463,6 +1671,8 @@ QString nodeTypeLabel(NodeType type)
     case NodeType::FirmwareVolume: return tr("Firmware Volume");
     case NodeType::Capsule: return tr("Capsule");
     case NodeType::FmpImage: return tr("FMP Image");
+    case NodeType::CbfsFile: return tr("coreboot CBFS file");
+    case NodeType::CbfsSegment: return tr("coreboot file segment");
     case NodeType::FreeSpace: return tr("Free Space");
     case NodeType::Padding: return tr("Padding");
     case NodeType::File: return tr("FFS File");

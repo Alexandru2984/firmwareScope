@@ -34,6 +34,8 @@ QString nodeKind(const FirmwareNode *node)
     case NodeType::FirmwareVolume: return QStringLiteral("firmware-volume");
     case NodeType::Capsule: return QStringLiteral("capsule");
     case NodeType::FmpImage: return QStringLiteral("fmp-image");
+    case NodeType::CbfsFile: return QStringLiteral("cbfs-file");
+    case NodeType::CbfsSegment: return QStringLiteral("cbfs-segment");
     case NodeType::File: return QStringLiteral("file");
     case NodeType::CompressedSection:
     case NodeType::GuidDefinedSection: return QStringLiteral("compressed-section");

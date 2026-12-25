@@ -24,6 +24,8 @@ enum class NodeType {
     FirmwareVolume,
     Capsule,
     FmpImage,
+    CbfsFile,
+    CbfsSegment,
     FreeSpace,
     Padding,
     File,
