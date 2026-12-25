@@ -701,6 +701,19 @@ TEST_CASE("a raw file holding sections may end without alignment padding", "[fir
     REQUIRE(img->stats.sectionCount == 2);
 }
 
+TEST_CASE("files are named after a UI section inside their compressed payload", "[firmware][sections]")
+{
+    const QByteArray sections = makeUiSection("Packed Driver") + makeSection(0x19, QByteArray("BODY"));
+    const QByteArray packed = makeFfsFile("8F000000-1111-2222-3333-444444444444", 0x07, 0x00, makeLzmaGuidSection(sections));
+    // The UI section of a file inside a nested volume must not name the file that contains the volume.
+    const QByteArray inner = makeFirmwareVolume({makeFfsFile("90000000-1111-2222-3333-444444444444", 0x07, 0x00, makeUiSection("Inner Driver"))});
+    const QByteArray container = makeFfsFile("91000000-1111-2222-3333-444444444444", 0x0B, 0x00, makeSection(0x17, inner));
+    auto img = parseFirmware(std::make_shared<VectorByteSource>(makeFirmwareVolume({packed, container})));
+    const auto &files = img->root->children.front()->children;
+    REQUIRE(files[0]->name == QStringLiteral("Packed Driver"));
+    REQUIRE(files[1]->name.isEmpty());
+}
+
 TEST_CASE("AMD compressed BIOS images decode to firmware volumes", "[firmware][amd-zlib]")
 {
     const QByteArray inner = makeFirmwareVolume({makeFfsFile("8C000000-1111-2222-3333-444444444444", 0x01, 0x00, QByteArray("PEI"))});

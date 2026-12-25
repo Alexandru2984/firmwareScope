@@ -950,10 +950,13 @@ private:
                 }
                 if (rawSectionStream)
                     file->detail += QStringLiteral("; rawSectionStream=yes");
-                if (parseAsSections)
+                if (parseAsSections) {
                     parseSections(file, payloadAbs, payloadSize, depth + 1, ctx, true, file);
-                else
+                    if (file->name.isEmpty())
+                        file->name = encapsulatedUiName(*file);
+                } else {
                     parseEmbeddedContent(file, payloadAbs, payloadSize, depth + 2, ctx, VolumeEvidence::HeaderChecksum);
+                }
             } else if (fileType == kFileRaw && payloadSize > 0) {
                 file->detail += QStringLiteral("; rawPayload=%1").arg(payloadSize);
                 parseEmbeddedContent(file, payloadAbs, payloadSize, depth + 2, ctx, VolumeEvidence::HeaderChecksum);
@@ -974,6 +977,24 @@ private:
                 rel = next;
             }
         }
+    }
+
+    // Compressed files keep their UI section inside the encapsulation section. Volumes nested in the
+    // file are skipped because their UI sections name other files.
+    static QString encapsulatedUiName(const FirmwareNode &node)
+    {
+        for (const auto &child : node.children) {
+            if (child->type == NodeType::Section && child->sectionType == kSectionUserInterface) {
+                if (child->name != sectionTypeLabel(kSectionUserInterface))
+                    return child->name;
+            } else if (child->type == NodeType::CompressedSection || child->type == NodeType::GuidDefinedSection ||
+                       (child->type == NodeType::Section && child->sectionType == kSectionDisposable)) {
+                const QString name = encapsulatedUiName(*child);
+                if (!name.isEmpty())
+                    return name;
+            }
+        }
+        return {};
     }
 
     // RAW FFS files normally hold opaque data, but vendors sometimes store a complete section
