@@ -224,8 +224,9 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/cli/Cli.cpp")
 endif()
 
 if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.cpp")
-    add_executable(firmwareScope
-        src/app/main.cpp
+    # Controllers, models, painted items and QML/translation resources are shared by the desktop
+    # application, the GUI tests and the screenshot tool.
+    add_library(firmware_app STATIC
         src/app/AppController.cpp
         src/app/ResearchController.cpp
         src/app/LabController.cpp
@@ -240,21 +241,25 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
         src/app/VisualItems.cpp
         src/app/SourceEditor.cpp
     )
-    target_link_libraries(firmwareScope PRIVATE firmware_core firmware_cli Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
-    target_compile_definitions(firmwareScope PRIVATE FIRMWARESCOPE_GUI_ENABLED=1)
-    target_compile_options(firmwareScope PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
-    set_target_properties(firmwareScope PROPERTIES WIN32_EXECUTABLE TRUE MACOSX_BUNDLE TRUE)
+    target_link_libraries(firmware_app PUBLIC firmware_core Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
+    target_compile_options(firmware_app PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
     file(GLOB_RECURSE FIRMWARESCOPE_QML_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "qml/*.qml")
-    qt_add_resources(firmwareScope "firmwareScope_qml"
+    qt_add_resources(firmware_app "firmwareScope_qml"
         PREFIX "/"
         BASE "${CMAKE_CURRENT_SOURCE_DIR}"
         FILES ${FIRMWARESCOPE_QML_FILES})
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/translations/firmwareScope_ro.qm")
-        qt_add_resources(firmwareScope "firmwareScope_i18n"
+        qt_add_resources(firmware_app "firmwareScope_i18n"
             PREFIX "/i18n"
             BASE "${CMAKE_CURRENT_SOURCE_DIR}/translations"
             FILES translations/firmwareScope_ro.qm)
     endif()
+
+    add_executable(firmwareScope src/app/main.cpp)
+    target_link_libraries(firmwareScope PRIVATE firmware_app firmware_cli)
+    target_compile_definitions(firmwareScope PRIVATE FIRMWARESCOPE_GUI_ENABLED=1)
+    target_compile_options(firmwareScope PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
+    set_target_properties(firmwareScope PROPERTIES WIN32_EXECUTABLE TRUE MACOSX_BUNDLE TRUE)
 elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.cpp")
     add_executable(firmwareScope src/app/main.cpp)
     target_link_libraries(firmwareScope PRIVATE firmware_cli firmware_core Qt6::Core)
