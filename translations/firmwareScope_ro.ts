@@ -1972,6 +1972,420 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>Ghidra cache entry is stale for the current artifact/tool/parser/schema configuration and was not reused.</source>
             <translation>Intrarea în cache a Ghidra este depășită pentru configurația curentă a artefactului/instrumentului/parserului/schemei și nu a fost reutilizată.</translation>
         </message>
+        <message>
+            <source>%1: field &apos;%2&apos; is not an array and was ignored.</source>
+            <translation>%1: câmpul &apos;%2&apos; nu este un array și a fost ignorat.</translation>
+        </message>
+        <message>
+            <source>%1: field &apos;%2&apos; exceeded %3 entries and was truncated.</source>
+            <translation>%1: câmpul &apos;%2&apos; a depășit %3 înregistrări și a fost tăiat.</translation>
+        </message>
+        <message>
+            <source>%1: entry %2 in &apos;%3&apos; is invalid or oversized and was skipped.</source>
+            <translation>%1: înregistrarea %2 în &apos;%3&apos; este invalidă sau prea mare și a fost omisă.</translation>
+        </message>
+        <message>
+            <source>Function %1</source>
+            <translation>Funcția %1</translation>
+        </message>
+        <message>
+            <source>%1 has an invalid or empty name.</source>
+            <translation>%1 are o nume invalidă sau goală.</translation>
+        </message>
+        <message>
+            <source>unnamed_%1</source>
+            <translation>nume_necunoscut_%1</translation>
+        </message>
+        <message>
+            <source>%1 has an invalid entry address and was skipped.</source>
+            <translation>%1 are o înregistrare adresă invalidă și a fost omisă.</translation>
+        </message>
+        <message>
+            <source>%1 decompiled text exceeded 256 KiB and was truncated.</source>
+            <translation>Textul decompilat %1 a depășit 256 KiB și a fost trunchiat.</translation>
+        </message>
+        <message>
+            <source>%1: instructions exceeded 5000 entries and were truncated.</source>
+            <translation>%1: instrucțiunile au depășit 5000 de intrări și au fost tăiate.</translation>
+        </message>
+        <message>
+            <source>%1: basic blocks exceeded 2000 entries and were truncated.</source>
+            <translation>%1: blocuri de bază au depășit 2000 de intrări și au fost tăiate.</translation>
+        </message>
+        <message>
+            <source>%1: &apos;%2&apos; exceeded 500 entries and was truncated.</source>
+            <translation>%1: &apos;%2&apos; a depășit 500 de intrări și a fost tăiat.</translation>
+        </message>
+        <message>
+            <source>Symbol identity</source>
+            <translation>Identitate simbol</translation>
+        </message>
+        <message>
+            <source>Normalized instruction sequence</source>
+            <translation>Secvență de instrucțiuni normalizată</translation>
+        </message>
+        <message>
+            <source>Approximate structural match</source>
+            <translation>Potrivire structurală aproximativă</translation>
+        </message>
+        <message>
+            <source>Ambiguous match</source>
+            <translation>Potrivire ambiguă</translation>
+        </message>
+        <message>
+            <source>Only in A</source>
+            <translation>Doar în A</translation>
+        </message>
+        <message>
+            <source>Only in B</source>
+            <translation>Doar în B</translation>
+        </message>
+        <message>
+            <source>Unknown</source>
+            <translation>Necunoscut</translation>
+        </message>
+        <message>
+            <source>Directory does not exist: %1</source>
+            <translation>Directorul nu există: %1</translation>
+        </message>
+        <message>
+            <source>Ghidra headless launcher was not found or is not executable: %1</source>
+            <translation>Launcher-ul Ghidra headless nu a fost găsit sau nu este executabil: %1</translation>
+        </message>
+        <message>
+            <source>Java was not found in PATH. Install a compatible JDK separately; FirmwareScope never installs Java automatically.</source>
+            <translation>Java nu a fost găsit în PATH. Instalați un JDK compatibil separat; FirmwareScope nu instalează niciodată Java automat.</translation>
+        </message>
+        <message>
+            <source>Java version validation failed or timed out.</source>
+            <translation>A eșuat validarea versiunii Java sau a expirat.</translation>
+        </message>
+        <message>
+            <source>Could not determine the installed Java version.</source>
+            <translation>Nu s-a putut determina versiunea Java instalată.</translation>
+        </message>
+        <message>
+            <source>Java %1 is too old for modern Ghidra versions (Java 11 or newer is required; 17 or 21 recommended).</source>
+            <translation>Java %1 este prea veche pentru versiunile moderne Ghidra (este necesară Java 11 sau mai nouă; se recomandă 17 sau 21)</translation>
+        </message>
+        <message>
+            <source>Could not determine the Ghidra release from Ghidra/application.properties; compatibility cannot be verified.</source>
+            <translation>Nu s-a putut determina versiunea Ghidra din application.properties; compatibilitatea nu poate fi verificată.</translation>
+        </message>
+        <message>
+            <source>Ghidra %1 is older than the supported minimum (Ghidra 10.4 or newer is required by the packaged export script).</source>
+            <translation>Ghidra %1 este mai veche decât minimul suportat (este necesară Ghidra 10.4 sau versiuni mai noi pentru scriptul de export ambalat)</translation>
+        </message>
+        <message>
+            <source>Ghidra %1 requires Java %2 or newer for compatibility; found Java %3. Install/select a compatible JDK or use a Ghidra release matching this Java runtime.</source>
+            <translation>Ghidra %1 necesită Java %2 sau mai nou pentru compatibilitate; găsit Java %3. Instalează/selectează un JDK compatibil sau folosește o versiune Ghidra care corespunde acestei rulări Java.</translation>
+        </message>
+        <message>
+            <source>Ghidra %1 with Java %2 (required minimum Java %3).</source>
+            <translation>Ghidează %1 cu Java %2 (necesară versiunea minimă Java %3).</translation>
+        </message>
+        <message>
+            <source>No Ghidra installation was found. Set GHIDRA_INSTALL_DIR or choose an installation directory in Settings.</source>
+            <translation>Nici o instalație Ghidra nu a fost găsită. Setați GHIDRA_INSTALL_DIR sau alegeți un director de instalare în Setări.</translation>
+        </message>
+        <message>
+            <source>The configured Ghidra installation is not usable: %1</source>
+            <translation>Instanța Ghidra configurată nu este utilizabilă: %1</translation>
+        </message>
+        <message>
+            <source>The Ghidra export is empty.</source>
+            <translation>Exportul Ghidra este gol.</translation>
+        </message>
+        <message>
+            <source>The Ghidra export exceeds the 64 MiB import bound.</source>
+            <translation>Exportul Ghidra depășește limita de importare de 64 MiB.</translation>
+        </message>
+        <message>
+            <source>The Ghidra export is not valid JSON: %1</source>
+            <translation>Exportul Ghidra nu este un fișier JSON valid: %1</translation>
+        </message>
+        <message>
+            <source>Unsupported Ghidra export schema (expected firmwarescope.ghidra.export.v1).</source>
+            <translation>Schema de export Ghidra nesuportată (așteptată firmwarescope.ghidra.export.v1).</translation>
+        </message>
+        <message>
+            <source>Unsupported Ghidra export generator: %1.</source>
+            <translation>Generatorul de export Ghidra nesuportat: %1.</translation>
+        </message>
+        <message>
+            <source>Ghidra export program.sha256 is not a 64-character hexadecimal SHA-256 digest.</source>
+            <translation>Hash-ul programului Ghidra.sha256 nu este un hash SHA-256 hexadecimal de 64 de caractere.</translation>
+        </message>
+        <message>
+            <source>Ghidra export program.sha256 could not be verified because the adapter context has no payload digest.</source>
+            <translation>Hash-ul programului Ghidra.sha256 nu putea fi verificat deoarece contextul adaptorului nu are digest al conținutului.</translation>
+        </message>
+        <message>
+            <source>Ghidra export provenance mismatch: program.sha256 does not match the selected executable payload.</source>
+            <translation>Divergență de proveniență a exportului Ghidra: program.sha256 nu corespunde executabilului selectat cu payload.</translation>
+        </message>
+        <message>
+            <source>Ghidra export did not include program.sha256; payload identity relies on the adapter context only.</source>
+            <translation>Exportul Ghidra nu a inclus program.sha256; identitatea payload-ului se bazează doar pe contextul adaptorului.</translation>
+        </message>
+        <message>
+            <source>Ghidra export program.md5 is malformed and was ignored.</source>
+            <translation>Hash-ul programului Ghidra.md5 este malformat și a fost ignorat.</translation>
+        </message>
+        <message>
+            <source>Ghidra export program.entryPoint is invalid and was ignored.</source>
+            <translation>Punctul de intrare al exportului Ghidra.entryPoint este invalid și a fost ignorat.</translation>
+        </message>
+        <message>
+            <source>Export warnings</source>
+            <translation>Avertismente de export</translation>
+        </message>
+        <message>
+            <source>Export errors</source>
+            <translation>Erori de export</translation>
+        </message>
+        <message>
+            <source>Section array exceeded 4096 entries and was truncated.</source>
+            <translation>Arborele de secțiuni a depășit 4096 înregistrări și a fost tăiat.</translation>
+        </message>
+        <message>
+            <source>Section entry %1 has invalid bounds and was skipped.</source>
+            <translation>Înregistrarea de secțiune %1 are limite invalide și a fost omisă.</translation>
+        </message>
+        <message>
+            <source>Section entry %1 has end before start and was skipped.</source>
+            <translation>Înregistrarea de secțiune %1 are sfârșit înainte de început și a fost omisă.</translation>
+        </message>
+        <message>
+            <source>Function array exceeded 10000 entries and was truncated.</source>
+            <translation>Arborele de funcții a depășit 10000 înregistrări și a fost tăiat.</translation>
+        </message>
+        <message>
+            <source>Function entry %1 is not an object and was skipped.</source>
+            <translation>Înregistrarea de funcție %1 nu este un obiect și a fost omisă.</translation>
+        </message>
+        <message>
+            <source>%1 symbol entries were malformed and skipped.</source>
+            <translation>%1 înregistrări de simboluri au fost malformate și omise.</translation>
+        </message>
+        <message>
+            <source>Symbol array exceeded 20000 entries and was truncated.</source>
+            <translation>Arborele de simboluri a depășit 20000 înregistrări și a fost tăiat.</translation>
+        </message>
+        <message>
+            <source>Data type array exceeded 5000 entries and was truncated.</source>
+            <translation>Arborele de tipuri de date a depășit 5000 înregistrări și a fost tăiat.</translation>
+        </message>
+        <message>
+            <source>There is no completed Ghidra analysis project to open.</source>
+            <translation>Nu există un proiect Ghidra complet pentru a fi deschis.</translation>
+        </message>
+        <message>
+            <source>The Ghidra launcher was not found or is not executable: %1</source>
+            <translation>Lansatorul Ghidra nu a fost găsit sau nu este executabil: %1</translation>
+        </message>
+        <message>
+            <source>The isolated Ghidra project directory no longer exists.</source>
+            <translation>Directorul proiectului Ghidra izolat nu mai există.</translation>
+        </message>
+        <message>
+            <source>Could not launch the Ghidra GUI process.</source>
+            <translation>Nu s-a putut lansa procesul GUI Ghidra.</translation>
+        </message>
+        <message>
+            <source>No executable payload bytes were supplied to Ghidra.</source>
+            <translation>Nu au fost furnizate octeți de payload executabil către Ghidra.</translation>
+        </message>
+        <message>
+            <source>The selected executable payload exceeds the 64 MiB Ghidra import bound.</source>
+            <translation>Payload-ul executabil selectat depășește limita de 64 MiB a Ghidrei pentru importuri.</translation>
+        </message>
+        <message>
+            <source>Ghidra analysis requires a validated PE32, PE32+ or ELF executable image.</source>
+            <translation>Analiza Ghidrei necesită o imagine executabilă PE32, PE32+ sau ELF validată.</translation>
+        </message>
+        <message>
+            <source>The Ghidra adapter does not implement headless import for %1 images. UEFI TE images remain available in the Capstone disassembly workspace.</source>
+            <translation>Adaptorul Ghidrei nu implementează import headless pentru %1 imagini. Imaginile TE UEFI rămân disponibile în spațiul de dezasamblare Capstone.</translation>
+        </message>
+        <message>
+            <source>Ghidra analysis was cancelled before it started.</source>
+            <translation>Analiza Ghidra a fost anulată înainte de a începe.</translation>
+        </message>
+        <message>
+            <source>The packaged Ghidra export script resource is missing from this build.</source>
+            <translation>Resursa scriptului de export Ghidra ambalat lipsește din această versiune.</translation>
+        </message>
+        <message>
+            <source>The packaged Ghidra export script is empty.</source>
+            <translation>Scriptul de export Ghidra ambalat este gol.</translation>
+        </message>
+        <message>
+            <source>No application data directory is available for isolated Ghidra projects.</source>
+            <translation>Nu este disponibil niciun director de date al aplicației pentru proiectele Ghidra izolate.</translation>
+        </message>
+        <message>
+            <source>Loaded from validated application-owned Ghidra cache (artifact hash, Ghidra version and analysis parameters matched).</source>
+            <translation>Încărcat din cache-ul validat al aplicației Ghidra (hash-ul artefactului, versiunea Ghidra și parametrii de analiză corespund).</translation>
+        </message>
+        <message>
+            <source>Cannot create application-owned Ghidra directory: %1</source>
+            <translation>Nu se poate crea directorul Ghidra deținut de aplicație: %1</translation>
+        </message>
+        <message>
+            <source>Application-owned Ghidra path is not a safe directory: %1</source>
+            <translation>Calea Ghidra deținută de aplicație nu este un director sigur: %1</translation>
+        </message>
+        <message>
+            <source>Cannot write the trusted Ghidra export script to the application data directory.</source>
+            <translation>Nu se poate scrie scriptul de export Ghidra de încredere în directorul de date al aplicației.</translation>
+        </message>
+        <message>
+            <source>Cannot create isolated executable payload file: %1</source>
+            <translation>Nu se poate crea fișierul executabil izolat: %1</translation>
+        </message>
+        <message>
+            <source>Writing the isolated executable payload failed.</source>
+            <translation>Scrierea fișierului executabil izolat a eșuat.</translation>
+        </message>
+        <message>
+            <source>Ghidra headless invocation
+Time (UTC): %1
+Command: %2
+Exit code: %3
+Exit status: %4
+
+--- stdout (tail) ---
+%5
+
+--- stderr (tail) ---
+%6
+</source>
+            <translation>Invocare Ghidra headless
+Timp (UTC): %1
+Comandă: %2
+Cod de ieșire: %3
+Stare de ieșire: %4
+
+--- stdout (final) ---
+%5
+
+--- stderr (final) ---
+%6
+</translation>
+        </message>
+        <message>
+            <source>Ghidra analysis was cancelled and the headless process was terminated.</source>
+            <translation>Analiza Ghidra a fost anulată și procesul headless a fost terminat.</translation>
+        </message>
+        <message>
+            <source>Ghidra headless analysis exceeded the %1 ms timeout and was terminated.</source>
+            <translation>Analiza Ghidra headless a depășit timpul de %1 ms și a fost întreruptă.</translation>
+        </message>
+        <message>
+            <source>Ghidra headless process could not start: %1</source>
+            <translation>Procesul Ghidra headless nu a putut începe: %1</translation>
+        </message>
+        <message>
+            <source>Ghidra headless analysis failed (exit code %1). %2</source>
+            <translation>Analiza Ghidra headless a eșuat (cod de ieșire %1). %2</translation>
+        </message>
+        <message>
+            <source>Ghidra finished without producing the expected structured export.</source>
+            <translation>Ghidra a terminat fără a produce exportul structurat așteptat.</translation>
+        </message>
+        <message>
+            <source>The Ghidra structured export exceeds the 64 MiB import bound.</source>
+            <translation>Exportul structurat Ghidra depășește limita de importare de 64 MiB.</translation>
+        </message>
+        <message>
+            <source>Cannot open the Ghidra structured export: %1</source>
+            <translation>Nu poate fi deschis exportul structurat Ghidra: %1</translation>
+        </message>
+        <message>
+            <source>Ghidra analysis succeeded, but its cache entry could not be stored: %1</source>
+            <translation>Analiza Ghidra a avut succes, dar intrarea din cache nu putea fi stocată: %1</translation>
+        </message>
+        <message>
+            <source>Both executable analyses must be complete before comparison.</source>
+            <translation>Ambele analize executabile trebuie să fie complete înainte de comparare.</translation>
+        </message>
+        <message>
+            <source>Neither analysis contains functions.</source>
+            <translation>Niciuna dintre analize nu conține funcții.</translation>
+        </message>
+        <message>
+            <source>Matched by unique non-generated symbol name &apos;%1&apos;.</source>
+            <translation>Potrivită pe baza numelui unic de simbol negenerat &apos;%1&apos;.</translation>
+        </message>
+        <message>
+            <source>Matched by identical entry address and symbol name with identical exported function content (disambiguates duplicate symbol names).</source>
+            <translation>Potrivit prin adresă de intrare și nume de simbol identice, cu conținut identic al funcției exportate (dezambiguizează numele duplicate de simboluri).</translation>
+        </message>
+        <message>
+            <source>Unique normalized instruction-sequence fingerprint match (hex immediates and auto-generated symbols normalized).</source>
+            <translation>Potrivire unică amprentă secvență de instrucțiuni normalizată (imediate hex și simboluri generate automat normalizate).</translation>
+        </message>
+        <message>
+            <source>Comparison entry limit (%1) reached; remaining functions were not paired.</source>
+            <translation>Limita de intrare pentru comparare (%1) a fost atinsă; funcțiile rămase nu au fost asociate.</translation>
+        </message>
+        <message>
+            <source>Approximate structural similarity %1; another candidate scored %2 (gap %3), so this pairing is ambiguous and is not a confirmed identity match.</source>
+            <translation>Similaritate structurală aproximativă %1; un candidat alternativ a obținut un scor de %2 (diferență %3), deci această potrivire este ambiguă și nu este o potrivire identică confirmată.</translation>
+        </message>
+        <message>
+            <source>Best structural similarity %1 (mnemonic histogram, size, call relationships and constants); heuristic pairing, second-best score %2.</source>
+            <translation>Similaritate structurală optimă %1 (histogramă mnemonică, dimensiune, relații de apel și constante); asociere euristică, cel mai bun scor alternativ %2.</translation>
+        </message>
+        <message>
+            <source>decompiled text differs</source>
+            <translation>Textul dezasamblat diferă</translation>
+        </message>
+        <message>
+            <source>instructions differ</source>
+            <translation>Instrucțiunile diferă</translation>
+        </message>
+        <message>
+            <source>referenced constants differ</source>
+            <translation>Constantele referite diferă</translation>
+        </message>
+        <message>
+            <source>call relationships differ</source>
+            <translation>Relațiile de apel diferă</translation>
+        </message>
+        <message>
+            <source>symbol identity</source>
+            <translation>Identitatea simbolului</translation>
+        </message>
+        <message>
+            <source>normalized sequence hash</source>
+            <translation>Hash secvențial normalizat</translation>
+        </message>
+        <message>
+            <source>structural similarity %1</source>
+            <translation>Similaritate structurală %1</translation>
+        </message>
+        <message>
+            <source>Evidence: %1.</source>
+            <translation>Dovezdi: %1.</translation>
+        </message>
+        <message>
+            <source>No differences were detected in the exported text, instructions, constants or call relationships.</source>
+            <translation>Nu au fost detectate diferențe în textul exportat, instrucțiunile, constantele sau relațiile de apel.</translation>
+        </message>
+        <message>
+            <source>Observed differences: %1.</source>
+            <translation>Diferențele observate: %1.</translation>
+        </message>
+        <message>
+            <source>No matching function was identified in image B.</source>
+            <translation>Nicio funcție potrivită nu a fost identificată în imaginea B.</translation>
+        </message>
+        <message>
+            <source>No matching function was identified in image A.</source>
+            <translation>Nu a fost identificată funcția corespunzătoare în imagine A.</translation>
+        </message>
     </context>
     <context>
         <name>GhidraPage</name>
@@ -9028,6 +9442,22 @@ Secțiunile de expresie de dependență DXE și MM sunt decodificate static; nu 
             <source>Restore target parent directory is a symbolic link: %1</source>
             <translation>Directorul țintă părinte este un link simbolic: %1</translation>
         </message>
+        <message>
+            <source>Cannot create file &apos;%1&apos;: %2</source>
+            <translation>Nu se poate crea fișierul &apos;%1&apos;: %2</translation>
+        </message>
+        <message>
+            <source>Cannot write file &apos;%1&apos;: %2</source>
+            <translation>Nu se poate scrie fișierul &apos;%1&apos;: %2</translation>
+        </message>
+        <message>
+            <source>Cannot flush file &apos;%1&apos;: %2</source>
+            <translation>Nu se poate face flush la fișierul &apos;%1&apos;: %2</translation>
+        </message>
+        <message>
+            <source>Backup destination directory does not exist or is a symbolic link: %1</source>
+            <translation>Directoriul de destinație pentru copie de siguranță nu există sau este un link simbolic: %1</translation>
+        </message>
     </context>
     <context>
         <name>fs::RelationshipGraphView</name>
@@ -15656,6 +16086,118 @@ Text (date neîncrezute din imagine): %4</translation>
             <source>Wrote deterministic forensic %1 report (%2 bytes) to %3.</source>
             <translation>Scris determinist forensic %1 raport (%2 octeți) la %3.</translation>
         </message>
+        <message>
+            <source>Inspecting local architecture capabilities, trusted toolchains, emulators and reference firmware (read-only)…</source>
+            <translation>Inspecting local arhitectură capabilities, de încredere toolchains, emulators și referință firmware (read-only)…</translation>
+        </message>
+        <message>
+            <source>Inspect architecture capabilities</source>
+            <translation>Inspectează capabilitățile de arhitectură</translation>
+        </message>
+        <message>
+            <source>Probing architecture compilers, emulators and firmware paths…</source>
+            <translation>Probing arhitectură compilers, emulators și firmware paths…</translation>
+        </message>
+        <message>
+            <source>Loading recorded build and validation matrices…</source>
+            <translation>Loading înregistrat build și validare matrices…</translation>
+        </message>
+        <message>
+            <source>Architecture capability inspection complete. Static format support, toolchain availability, platform readiness and recorded verification are reported independently.</source>
+            <translation>Inspectarea capabilităților de arhitectură complete. Static format support, toolchain availability, platformă readiness și înregistrat verification sunt reported independently.</translation>
+        </message>
+        <message>
+            <source>Architecture capability inspection did not complete.</source>
+            <translation>Inspectarea capabilităților de arhitectură did nu complete.</translation>
+        </message>
+        <message>
+            <source>Architecture capability inspection cancelled.</source>
+            <translation>Inspectarea capabilităților de arhitectură cancelled.</translation>
+        </message>
+        <message>
+            <source>Open a development workspace before planning a build matrix.</source>
+            <translation>Open a development spațiu de lucru before planning a matrice de build.</translation>
+        </message>
+        <message>
+            <source>Matrix item specification is not a valid JSON array: %1</source>
+            <translation>Matrix item specification este nu a valid JSON array: %1</translation>
+        </message>
+        <message>
+            <source>Planned build matrix %1: %2 item(s), ready %3, unavailable %4, unsupported %5. Unsupported/unavailable combinations are never executed.</source>
+            <translation>Planned matrice de build %1: %2 item(s), gata %3, indisponibil %4, neacceptat %5. Unsupported/unavailable combinations sunt niciodată executed.</translation>
+        </message>
+        <message>
+            <source>Open a development workspace and select a planned build matrix first.</source>
+            <translation>Open a development spațiu de lucru și select a planned matrice de build first.</translation>
+        </message>
+        <message>
+            <source>Running bounded build matrix %1 with concurrency %2; ready items only, cancellation and failure isolation enabled…</source>
+            <translation>Running bounded matrice de build %1 cu concurrency %2; gata items only, cancellation și eșec isolation enabled…</translation>
+        </message>
+        <message>
+            <source>Run build matrix</source>
+            <translation>Run matrice de build</translation>
+        </message>
+        <message>
+            <source>Build matrix %1 finished: state=%2, completed=%3, cacheHits=%4, unavailable=%5, unsupported=%6.</source>
+            <translation>Matrice de build %1 finished: state=%2, completed=%3, cacheHits=%4, unavailable=%5, unsupported=%6.</translation>
+        </message>
+        <message>
+            <source>Build matrix cancelled; active build processes were cleaned and completed results preserved.</source>
+            <translation>Matricea de build a fost anulată; active build processes were cleaned și finalizat results preserved.</translation>
+        </message>
+        <message>
+            <source>Open a development workspace before planning a validation matrix.</source>
+            <translation>Open a development spațiu de lucru before planning a matrice de validare.</translation>
+        </message>
+        <message>
+            <source>Validation matrix item specification is not a valid JSON array: %1</source>
+            <translation>Validation matrice item specification este nu a valid JSON array: %1</translation>
+        </message>
+        <message>
+            <source>Planned validation matrix %1: %2 item(s), ready %3, unavailable %4, unsupported %5.</source>
+            <translation>Planned matrice de validare %1: %2 item(s), gata %3, indisponibil %4, neacceptat %5.</translation>
+        </message>
+        <message>
+            <source>Open a development workspace and select a planned validation matrix first.</source>
+            <translation>Open a development spațiu de lucru și select a planned matrice de validare first.</translation>
+        </message>
+        <message>
+            <source>Running bounded isolated validation matrix %1 with concurrency %2; ready compatible items only…</source>
+            <translation>Running bounded isolated matrice de validare %1 cu concurrency %2; gata compatible items only…</translation>
+        </message>
+        <message>
+            <source>Run validation matrix</source>
+            <translation>Run matrice de validare</translation>
+        </message>
+        <message>
+            <source>Validation matrix %1 finished: state=%2, passed=%3, completed=%4, unavailable=%5, unsupported=%6.</source>
+            <translation>Validation matrice %1 finished: state=%2, passed=%3, completed=%4, unavailable=%5, unsupported=%6.</translation>
+        </message>
+        <message>
+            <source>Validation matrix cancelled; owned QEMU processes were cleaned and completed results preserved.</source>
+            <translation>Validation matrice cancelled; owned QEMU processes were cleaned și finalizat results preserved.</translation>
+        </message>
+        <message>
+            <source>Cannot open development workspace store for matrix comparison.</source>
+            <translation>Cannot open development spațiu de lucru store pentru matrice comparison.</translation>
+        </message>
+        <message>
+            <source>Build matrix comparison generated: %1</source>
+            <translation>Matrice de build comparație generated: %1</translation>
+        </message>
+        <message>
+            <source>Cannot open development workspace store for validation matrix comparison.</source>
+            <translation>Cannot open development spațiu de lucru store pentru matrice de validare comparison.</translation>
+        </message>
+        <message>
+            <source>Validation matrix comparison generated: %1</source>
+            <translation>Validation matrice comparație generated: %1</translation>
+        </message>
+        <message>
+            <source>Preview failed: %1</source>
+            <translation>Previzualizarea a eșuat: %1</translation>
+        </message>
     </context>
     <context>
         <name>ImageDocument</name>
@@ -18358,6 +18900,46 @@ Fișier: %5 %6</translation>
             <source>UBIFS zstd block decompression failed: %1</source>
             <translation>Decompresia blocului UBIFS zstd a eșuat: %1</translation>
         </message>
+        <message>
+            <source>empty or overlong UBIFS directory entry name</source>
+            <translation>nume de intrare de director UBIFS gol sau prea lung</translation>
+        </message>
+        <message>
+            <source>dot directory entry</source>
+            <translation>intrare de director punct</translation>
+        </message>
+        <message>
+            <source>name is not valid UTF-8 text</source>
+            <translation>numele nu este text UTF-8 valid</translation>
+        </message>
+        <message>
+            <source>adding UBIFS entry</source>
+            <translation>adăugarea unei intrări UBIFS</translation>
+        </message>
+        <message>
+            <source>scanning UBIFS LEBs</source>
+            <translation>scanarea LEB-urilor UBIFS</translation>
+        </message>
+        <message>
+            <source>scanning UBIFS nodes</source>
+            <translation>scanarea nodurilor UBIFS</translation>
+        </message>
+        <message>
+            <source>reading UBIFS inode node</source>
+            <translation>citirea nodului de inod UBIFS</translation>
+        </message>
+        <message>
+            <source>reading UBIFS directory entry</source>
+            <translation>citirea intrării de director UBIFS</translation>
+        </message>
+        <message>
+            <source>indexing UBIFS directory entries</source>
+            <translation>indexarea intrărilor de director UBIFS</translation>
+        </message>
+        <message>
+            <source>Repeated/cyclic UBIFS directory inode %1 was not descended again.</source>
+            <translation>Inodul de director UBIFS repetat/ciclic %1 nu a fost coborât din nou.</translation>
+        </message>
     </context>
     <context>
         <name>InvestigationBundle</name>
@@ -18869,6 +19451,486 @@ Fișier: %5 %6</translation>
         <message>
             <source>valid/partial</source>
             <translation>Valid/Parțial</translation>
+        </message>
+        <message>
+            <source>Firmware volume</source>
+            <translation>Volum firmware</translation>
+        </message>
+        <message>
+            <source>type 0x%1</source>
+            <translation>tip 0x%1</translation>
+        </message>
+        <message>
+            <source>size %1</source>
+            <translation>dimensiune %1</translation>
+        </message>
+        <message>
+            <source>derived/logical %1 (anchor %2)</source>
+            <translation>derivat/logic %1 (ancoră %2)</translation>
+        </message>
+        <message>
+            <source>physical %1</source>
+            <translation>fizic %1</translation>
+        </message>
+        <message>
+            <source>Derived/decoded stream</source>
+            <translation>Flux derivat/decodat</translation>
+        </message>
+        <message>
+            <source>Original image bytes</source>
+            <translation>Octeți imagine originală</translation>
+        </message>
+        <message>
+            <source>compressed/decoded content layer</source>
+            <translation>strat de conținut comprimat/decodat</translation>
+        </message>
+        <message>
+            <source>contains</source>
+            <translation>conține</translation>
+        </message>
+        <message>
+            <source>Firmware image</source>
+            <translation>Imagine de firmware</translation>
+        </message>
+        <message>
+            <source>Parsed firmware artifact</source>
+            <translation>Artefact firmware analizat</translation>
+        </message>
+        <message>
+            <source>SHA-256 %1</source>
+            <translation>SHA-256 %1</translation>
+        </message>
+        <message>
+            <source>Parsed artifact %1</source>
+            <translation>Artefact analizat %1</translation>
+        </message>
+        <message>
+            <source>+%1 more top-level entries (bounded rendering)</source>
+            <translation>+%1 intrări de nivel superior suplimentare (afișare limitată)</translation>
+        </message>
+        <message>
+            <source>Narrow the investigation or increase expansion bounds for more detail</source>
+            <translation>Îngustează investigația sau mărește limitele de extindere pentru mai multe detalii</translation>
+        </message>
+        <message>
+            <source>Graph rendering bound</source>
+            <translation>Limită de randare a graficului</translation>
+        </message>
+        <message>
+            <source>truncated children</source>
+            <translation>copii trunchiați</translation>
+        </message>
+        <message>
+            <source>+%1 more children (bounded rendering)</source>
+            <translation>+%1 copii suplimentari (afișare limitată)</translation>
+        </message>
+        <message>
+            <source>Graph expansion cap reached for this parent</source>
+            <translation>Limita de extindere a graficului atinsă pentru acest părinte</translation>
+        </message>
+        <message>
+            <source>User annotation</source>
+            <translation>Adnotare utilizator</translation>
+        </message>
+        <message>
+            <source>Project annotation (user-provided context, not analyzed firmware evidence)</source>
+            <translation>Adnotare de proiect (context furnizat de utilizator, nu dovadă firmware analizată)</translation>
+        </message>
+        <message>
+            <source>has user annotation</source>
+            <translation>are adnotare de utilizator</translation>
+        </message>
+        <message>
+            <source>Module GUID</source>
+            <translation>GUID modul</translation>
+        </message>
+        <message>
+            <source>FFS file GUID values observed on parsed files</source>
+            <translation>Valori GUID de fișier FFS observate pe fișierele analizate</translation>
+        </message>
+        <message>
+            <source>duplicate module GUID instance (structural observation)</source>
+            <translation>instanță duplicată de GUID de modul (observație structurală)</translation>
+        </message>
+        <message>
+            <source>Imported symbol</source>
+            <translation>Simbol importat</translation>
+        </message>
+        <message>
+            <source>Imported symbol · library %1</source>
+            <translation>Simbol importat · bibliotecă %1</translation>
+        </message>
+        <message>
+            <source>Parsed executable import directory from %1</source>
+            <translation>Director de import al executabilului analizat din %1</translation>
+        </message>
+        <message>
+            <source>imports symbol</source>
+            <translation>importă simbol</translation>
+        </message>
+        <message>
+            <source>Forwarded export: %1</source>
+            <translation>Export redirecționat: %1</translation>
+        </message>
+        <message>
+            <source>Exported symbol</source>
+            <translation>Simbol exportat</translation>
+        </message>
+        <message>
+            <source>Parsed executable export directory from %1</source>
+            <translation>Director de export al executabilului analizat din %1</translation>
+        </message>
+        <message>
+            <source>exports symbol</source>
+            <translation>exportă simbol</translation>
+        </message>
+        <message>
+            <source>Ghidra import artifact · %1 function(s)</source>
+            <translation>Artefact de import Ghidra · %1 funcție/funcții</translation>
+        </message>
+        <message>
+            <source>payload %1 · project %2 · %3</source>
+            <translation>payload %1 · proiect %2 · %3</translation>
+        </message>
+        <message>
+            <source>in-memory context</source>
+            <translation>context în memorie</translation>
+        </message>
+        <message>
+            <source>cache hit</source>
+            <translation>cache hit</translation>
+        </message>
+        <message>
+            <source>fresh import</source>
+            <translation>import proaspăt</translation>
+        </message>
+        <message>
+            <source>Isolated Ghidra headless import artifact; decompiler output is a tool interpretation and is never executed as firmware</source>
+            <translation>Artefact de import Ghidra headless izolat; ieșirea dezasamblatorului este o interpretare a uneltei și nu este niciodată executată ca firmware</translation>
+        </message>
+        <message>
+            <source>imported Ghidra artifact (tool interpretation)</source>
+            <translation>artefact Ghidra importat (interpretare a uneltei)</translation>
+        </message>
+        <message>
+            <source>Ghidra function @ %1 · %2</source>
+            <translation>Funcție Ghidra @ %1 · %2</translation>
+        </message>
+        <message>
+            <source>Imported Ghidra analysis (%1, %2); decompiler and symbol output are tool interpretations, not verified source</source>
+            <translation>Analiză Ghidra importată (%1, %2); ieșirea decompilatorului și a simbolurilor reprezintă interpretări ale instrumentului, nu sursă verificată</translation>
+        </message>
+        <message>
+            <source>version unavailable</source>
+            <translation>versiune indisponibilă</translation>
+        </message>
+        <message>
+            <source>module context</source>
+            <translation>context modul</translation>
+        </message>
+        <message>
+            <source>analyzed function (tool interpretation)</source>
+            <translation>funcție analizată (interpretare a instrumentului)</translation>
+        </message>
+        <message>
+            <source>calls (Ghidra reference interpretation)</source>
+            <translation>apeluri (interpretare a referințelor Ghidra)</translation>
+        </message>
+        <message>
+            <source>ACPI tables (%1)</source>
+            <translation>Tabele ACPI (%1)</translation>
+        </message>
+        <message>
+            <source>Tables discovered in original and decoded streams; checksum-validated structure</source>
+            <translation>Tabele descoperite în fluxurile originale și decodate; structură validată prin sumă de control</translation>
+        </message>
+        <message>
+            <source>ACPI scanner results</source>
+            <translation>Rezultatele scanării ACPI</translation>
+        </message>
+        <message>
+            <source>contains ACPI discovery group</source>
+            <translation>conține grupul de descoperire ACPI</translation>
+        </message>
+        <message>
+            <source>logical %1 · physical anchor %2 · %3</source>
+            <translation>logic %1 · ancoră fizică %2 · %3</translation>
+        </message>
+        <message>
+            <source>physical %1 · %2</source>
+            <translation>fizic %1 · %2</translation>
+        </message>
+        <message>
+            <source>discovered ACPI table</source>
+            <translation>tabel ACPI descoperit</translation>
+        </message>
+        <message>
+            <source>decoded stream anchored at this container</source>
+            <translation>flux decodat ancorat la acest container</translation>
+        </message>
+        <message>
+            <source>physical location</source>
+            <translation>locație fizică</translation>
+        </message>
+        <message>
+            <source>+%1 more ACPI tables (bounded rendering)</source>
+            <translation>+%1 tabele ACPI suplimentare (afișare limitată)</translation>
+        </message>
+        <message>
+            <source>Table rendering bound reached</source>
+            <translation>Limita de randare a tabelului atinsă</translation>
+        </message>
+        <message>
+            <source>truncated ACPI tables</source>
+            <translation>tabele ACPI trunchiate</translation>
+        </message>
+        <message>
+            <source>ACPI namespace objects (%1)</source>
+            <translation>Obiecte namespace ACPI (%1)</translation>
+        </message>
+        <message>
+            <source>Backend %1 · %2 disassembled · %3 fallback · %4 cross-reference(s)</source>
+            <translation>Backend %1 · %2 dezasamblate · %3 fallback · %4 referințe încrucișate</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>niciunul</translation>
+        </message>
+        <message>
+            <source>ACPICA iasl output takes precedence; internal heuristic objects remain explicitly labeled</source>
+            <translation>Ieșirea ACPICA iasl are prioritate; obiectele euristice interne rămân etichetate explicit</translation>
+        </message>
+        <message>
+            <source>contains AML namespace analysis</source>
+            <translation>conține analiza namespace-ului AML</translation>
+        </message>
+        <message>
+            <source>%1 · table %2 · AML %3%4</source>
+            <translation>%1 · tabel %2 · AML %3%4</translation>
+        </message>
+        <message>
+            <source>object</source>
+            <translation>obiect</translation>
+        </message>
+        <message>
+            <source>?</source>
+            <translation>?</translation>
+        </message>
+        <message>
+            <source> (approximate)</source>
+            <translation> (aproximativ)</translation>
+        </message>
+        <message>
+            <source>Static ACPI namespace object parsed from ASL produced by ACPICA iasl; never executed</source>
+            <translation>Obiect static din namespace ACPI parsat din ASL produs de ACPICA iasl; niciodată executat</translation>
+        </message>
+        <message>
+            <source>Static ACPI namespace candidate from bounded internal heuristic scan; not authoritative</source>
+            <translation>Candidat static din namespace ACPI din scanare euristică internă mărginită; nu este autoritativ</translation>
+        </message>
+        <message>
+            <source>namespace object</source>
+            <translation>obiect namespace</translation>
+        </message>
+        <message>
+            <source>declared in table</source>
+            <translation>declarat în tabel</translation>
+        </message>
+        <message>
+            <source>AML %1 reference (static namespace)</source>
+            <translation>referință AML %1 (namespace static)</translation>
+        </message>
+        <message>
+            <source>AML %1 reference (unresolved target)</source>
+            <translation>referință AML %1 (țintă nerezolvată)</translation>
+        </message>
+        <message>
+            <source>+%1 more namespace object(s) omitted</source>
+            <translation>+%1 obiect(e) namespace omise</translation>
+        </message>
+        <message>
+            <source>Bounded graph rendering limit reached</source>
+            <translation>Limita de redare mărginită a graficului a fost atinsă</translation>
+        </message>
+        <message>
+            <source>Bounded relationship graph rendering; full objects remain in the AML analysis model</source>
+            <translation>Redare mărginită a graficului de relații; obiectele complete rămân în modelul de analiză AML</translation>
+        </message>
+        <message>
+            <source>bounded AML object rendering</source>
+            <translation>redare mărginită a obiectelor AML</translation>
+        </message>
+        <message>
+            <source>Security evidence inventory (%1 item(s))</source>
+            <translation>Inventar de dovezi de securitate (%1 elemente)</translation>
+        </message>
+        <message>
+            <source>%1 signature list(s) · %2 certificate(s) · verified/trusted/runtime: %3/%4/%5</source>
+            <translation>%1 listă/liste de semnături · %2 certificat(e) · verificate/de încredere/runtime: %3/%4/%5</translation>
+        </message>
+        <message>
+            <source>Read-only structural scan of firmware security metadata; no signature, trust chain or runtime state verification</source>
+            <translation>Scanare structurală doar-citire a metadatelor de securitate ale firmware-ului; fără verificarea semnăturii, a lanțului de încredere sau a stării de runtime</translation>
+        </message>
+        <message>
+            <source>contains security evidence group</source>
+            <translation>conține grupul de dovezi de securitate</translation>
+        </message>
+        <message>
+            <source>Structural security inventory observation</source>
+            <translation>Observație structurală a inventarului de securitate</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>unclassified confidence</source>
+            <translation>încredere neclasificată</translation>
+        </message>
+        <message>
+            <source> · %1 (not verified)</source>
+            <translation> · %1 (neverificat)</translation>
+        </message>
+        <message>
+            <source>detected</source>
+            <translation>detectat</translation>
+        </message>
+        <message>
+            <source>security inventory item</source>
+            <translation>element din inventarul de securitate</translation>
+        </message>
+        <message>
+            <source>security metadata observed inside module payload</source>
+            <translation>metadate de securitate observate în payload-ul modulului</translation>
+        </message>
+        <message>
+            <source>+%1 more security item(s) omitted</source>
+            <translation>+%1 element(e) de securitate omise</translation>
+        </message>
+        <message>
+            <source>Bounded relationship graph rendering; full items remain in the security inventory</source>
+            <translation>Redare mărginită a graficului de relații; elementele complete rămân în inventarul de securitate</translation>
+        </message>
+        <message>
+            <source>bounded security item rendering</source>
+            <translation>redare mărginită a elementelor de securitate</translation>
+        </message>
+        <message>
+            <source>Component inventory (%1 finding(s))</source>
+            <translation>Inventar de componente (%1 constatări)</translation>
+        </message>
+        <message>
+            <source>%1 confirmed · %2 probable · %3 referenced · %4 advisory match(es)</source>
+            <translation>%1 confirmate · %2 probabile · %3 referințe · %4 potriviri de advisoare</translation>
+        </message>
+        <message>
+            <source>Offline component identification/corroboration; no versions or licenses are invented</source>
+            <translation>Identificare/coroborare offline a componentelor; nu sunt inventate versiuni sau licențe</translation>
+        </message>
+        <message>
+            <source>contains component inventory group</source>
+            <translation>conține grupul inventarului de componente</translation>
+        </message>
+        <message>
+            <source>vendor unknown</source>
+            <translation>vânzător necunoscut</translation>
+        </message>
+        <message>
+            <source> · version unknown</source>
+            <translation> · versiune necunoscută</translation>
+        </message>
+        <message>
+            <source>%1%2%3 · %4 evidence item(s)%5</source>
+            <translation>%1%2%3 · %4 element(e) dovezi%5</translation>
+        </message>
+        <message>
+            <source> · license notices observed</source>
+            <translation> · notițe de licență observate</translation>
+        </message>
+        <message>
+            <source>Component reference observation</source>
+            <translation>Observație de referință a componentei</translation>
+        </message>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
+        <message>
+            <source>reference</source>
+            <translation>referință</translation>
+        </message>
+        <message>
+            <source>identified or referenced component</source>
+            <translation>componentă identificată sau referită</translation>
+        </message>
+        <message>
+            <source>+%1 more component finding(s) omitted</source>
+            <translation>+%1 constatări de componente omise</translation>
+        </message>
+        <message>
+            <source>Bounded relationship graph rendering; full findings remain in the component inventory</source>
+            <translation>Redare mărginită a graficului de relații; constatările complete rămân în inventarul de componente</translation>
+        </message>
+        <message>
+            <source>bounded component rendering</source>
+            <translation>redare mărginită a componentelor</translation>
+        </message>
+        <message>
+            <source>Advisory match</source>
+            <translation>Potrivire advisare</translation>
+        </message>
+        <message>
+            <source>%1%2 · %3</source>
+            <translation>%1%2 · %3</translation>
+        </message>
+        <message>
+            <source>version match (advisory applicability not verified)</source>
+            <translation>potrivire de versiune (aplicabilitatea advisării nu a fost verificată)</translation>
+        </message>
+        <message>
+            <source>potential match (advisory applicability not verified)</source>
+            <translation>potrivire potențială (aplicabilitatea advisării nu a fost verificată)</translation>
+        </message>
+        <message>
+            <source>%1%2</source>
+            <translation>%1%2</translation>
+        </message>
+        <message>
+            <source>Imported offline advisory data</source>
+            <translation>Date de advisare offline importate</translation>
+        </message>
+        <message>
+            <source>advisory version match indicator; not a vulnerability confirmation</source>
+            <translation>indicator de potrivire a versiunii advisării; nu este o confirmare de vulnerabilitate</translation>
+        </message>
+        <message>
+            <source>imported advisory match indicator</source>
+            <translation>indicator importat de potrivire a advisării</translation>
+        </message>
+        <message>
+            <source>Revision B: %1</source>
+            <translation>Revizia B: %1</translation>
+        </message>
+        <message>
+            <source>Revision comparison counterpart; %1</source>
+            <translation>Corespondent de comparație între revizii; %1</translation>
+        </message>
+        <message>
+            <source>Removed in revision B</source>
+            <translation>Eliminat în revizia B</translation>
+        </message>
+        <message>
+            <source>Revision comparison removed entry</source>
+            <translation>Intrare eliminată în comparația reviziilor</translation>
+        </message>
+        <message>
+            <source>removed in comparison revision</source>
+            <translation>eliminat în revizia comparației</translation>
+        </message>
+        <message>
+            <source>No parsed firmware image is available.</source>
+            <translation>Nu este disponibilă nicio imagine firmware analizată.</translation>
         </message>
     </context>
     <context>
@@ -19992,6 +21054,42 @@ Fișier: %5 %6</translation>
         <message>
             <source>scanning UBIFS nodes</source>
             <translation>scanarea nodurilor UBIFS</translation>
+        </message>
+        <message>
+            <source>UBI volume table record</source>
+            <translation>Înregistrare a tabelei de volume UBI</translation>
+        </message>
+        <message>
+            <source>UBI volume data has no valid layout table record; its name and geometry are unavailable.</source>
+            <translation>Datele volumului UBI nu au o înregistrare validă în tabela de aspect; numele și geometria nu sunt disponibile.</translation>
+        </message>
+        <message>
+            <source>UBI volume update marker is set; the volume may be only partially written.</source>
+            <translation>Markerul de actualizare al volumului UBI este setat; volumul poate fi doar parțial scris.</translation>
+        </message>
+        <message>
+            <source>UBI volume has no mapped logical eraseblocks; no content was decoded.</source>
+            <translation>Volumul UBI nu are eraseblock-uri logice mapate; nu a fost decodat niciun conținut.</translation>
+        </message>
+        <message>
+            <source>UBI volume logical eraseblock numbers exceed parser bounds; content was not decoded.</source>
+            <translation>Numerele eraseblock-urilor logice ale volumului UBI depășesc limitele parserului; conținutul nu a fost decodat.</translation>
+        </message>
+        <message>
+            <source>UBI volume content is not decoded; no validated UBIFS superblock or supported nested filesystem was found at logical eraseblock 0.</source>
+            <translation>Conținutul volumului UBI nu este decodat; nu a fost găsit niciun superbloc UBIFS validat sau sistem de fișiere imbricat acceptat la eraseblock-ul logic 0.</translation>
+        </message>
+        <message>
+            <source>UBI volume &apos;%1&apos; (id %2) detected; no validated UBIFS superblock or supported nested filesystem was found, so the volume remains opaque metadata.</source>
+            <translation>Volum UBI &apos;%1&apos; (id %2) detectat; nu a fost găsit niciun superbloc UBIFS validat sau sistem de fișiere imbricat acceptat, deci volumul rămâne metadată opacă.</translation>
+        </message>
+        <message>
+            <source>UBI big-endian erase-counter header with version 1, valid header CRC-32 and plausible VID/data offsets; volumes are mapped read-only.</source>
+            <translation>Antet UBI big-endian de contor de ștergere versiunea 1, cu CRC-32 valid și decalaje VID/date plauzibile; volumele sunt mapate doar în citire.</translation>
+        </message>
+        <message>
+            <source>UBIFS superblock node with valid CRC-32, key format/hash, geometry, format version 4-5 and default compression id; filesystem metadata and lazy file data are parsed read-only.</source>
+            <translation>Nod superbloc UBIFS cu CRC-32 valid, format/hash de cheie, geometrie, versiune de format 4-5 și id de compresie implicit; metadatele sistemului de fișiere și datele de fișier leneșe sunt analizate doar în citire.</translation>
         </message>
     </context>
     <context>
@@ -31028,6 +32126,14 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Superblock, inode, dentry and data node CRC-32 values are checked; directory names are constrained and cycles are not descended twice.</source>
             <translation>Valorile CRC-32 ale superblocului, inodului, intrării de director și nodului de date sunt verificate; numele de directoare sunt constrânse, iar ciclurile nu sunt coborâte de două ori.</translation>
         </message>
+        <message>
+            <source>UBIFS volumes are decoded into bounded read-only filesystem trees; other volume contents remain opaque metadata.</source>
+            <translation>Volumele UBIFS sunt decodate în arbori de sistem de fișiere mărginiți doar în citire; alte conținuturi de volum rămân metadată opacă.</translation>
+        </message>
+        <message>
+            <source>UBIFS filesystem</source>
+            <translation>Sistem de fișiere UBIFS</translation>
+        </message>
     </context>
     <context>
         <name>Reporting</name>
@@ -32425,6 +33531,14 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Research evidence</source>
             <translation>Dovezi de cercetare</translation>
         </message>
+        <message>
+            <source>Case id</source>
+            <translation>ID-ul cazului</translation>
+        </message>
+        <message>
+            <source> · truncated</source>
+            <translation> · trunchiat</translation>
+        </message>
     </context>
     <context>
         <name>AdvisoryResearch</name>
@@ -33617,6 +34731,14 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>Versioned binary feature record (schema firmwarescope.binary-features.v1).</source>
             <translation>Înregistrare versionată de caracteristici binare (schema firmwarescope.binary-features.v1).</translation>
+        </message>
+        <message>
+            <source>Declared dependency research</source>
+            <translation>Declarată dependență cercetare</translation>
+        </message>
+        <message>
+            <source>Advisory version-match indicators</source>
+            <translation>Indicatori de potrivire a versiunii cu advisoare</translation>
         </message>
     </context>
     <context>
@@ -36523,6 +37645,78 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Build Matrix</source>
             <translation>Matrice de build</translation>
         </message>
+        <message>
+            <source>WORKSPACE</source>
+            <translation>LUCRĂRI</translation>
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>Reîncarcă</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>Error: %1</source>
+            <translation>Eroare: %1</translation>
+        </message>
+        <message>
+            <source>Packages</source>
+            <translation>Pachete</translation>
+        </message>
+        <message>
+            <source>Modules</source>
+            <translation>Module-uri</translation>
+        </message>
+        <message>
+            <source>Artifacts</source>
+            <translation>Obiecte</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>Da</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source> (truncated)</source>
+            <translation>(truncat)</translation>
+        </message>
+        <message>
+            <source>Next</source>
+            <translation>Următor</translation>
+        </message>
+        <message>
+            <source>Previous</source>
+            <translation>Anterior</translation>
+        </message>
+        <message>
+            <source>Limitation: %1</source>
+            <translation>Limitare: %1</translation>
+        </message>
+        <message>
+            <source>Profile id</source>
+            <translation>ID-ul profilului</translation>
+        </message>
+        <message>
+            <source>Profile name</source>
+            <translation>Numele profilului</translation>
+        </message>
+        <message>
+            <source>Timeout ms</source>
+            <translation>Timeout ms</translation>
+        </message>
+        <message>
+            <source>Overwrite</source>
+            <translation>Suprascriere</translation>
+        </message>
+        <message>
+            <source>Existing research corpus directory</source>
+            <translation>Directorul corpului de cercetare existent</translation>
+        </message>
     </context>
     <context>
         <name>ArchitecturePage</name>
@@ -36665,6 +37859,34 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>yes (static)</source>
             <translation>yes (static)</translation>
+        </message>
+        <message>
+            <source>Development Studio</source>
+            <translation>Development Studio</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>available</source>
+            <translation>disponibil</translation>
+        </message>
+        <message>
+            <source>unavailable</source>
+            <translation>indisponibil</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>Da</translation>
+        </message>
+        <message>
+            <source>Inspect tools</source>
+            <translation>Inspectează instrumentele</translation>
+        </message>
+        <message>
+            <source>Toolchain id</source>
+            <translation>Id lanț de instrumente</translation>
         </message>
     </context>
     <context>
@@ -36865,6 +38087,18 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>validation=%1 · state=%2 · observedMarkers=%3 · missing=%4 · validations=%5 · duration=%6 ms</source>
             <translation>validation=%1 · state=%2 · observedMarkers=%3 · missing=%4 · validations=%5 · duration=%6 ms</translation>
         </message>
+        <message>
+            <source>Concurrency</source>
+            <translation>Concurență</translation>
+        </message>
+        <message>
+            <source>Select</source>
+            <translation>Selectează</translation>
+        </message>
+        <message>
+            <source>Artifacts</source>
+            <translation>Obiecte</translation>
+        </message>
     </context>
     <context>
         <name>DevelopmentCapabilities</name>
@@ -36995,6 +38229,10 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>Virtual observations are bounded software-emulation evidence, not physical hardware behavior or proof of general behavioral equivalence.</source>
             <translation>Virtual observații sunt bounded software-emulation evidence, nu physical hardware behavior sau dovadă al general behavioral equivalence.</translation>
+        </message>
+        <message>
+            <source>Unsupported build backend &apos;%1&apos; (allowed: trusted_local_freestanding_uefi, registered_edk2_tree).</source>
+            <translation>Backend de build neacceptat &apos;%1&apos; (permise: trusted_local_freestanding_uefi, registered_edk2_tree).</translation>
         </message>
     </context>
     <context>
@@ -37230,6 +38468,22 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>Workspace is not explicitly authorized for isolated validation.</source>
             <translation>Workspace este nu explicitly authorized pentru isolated validation.</translation>
+        </message>
+        <message>
+            <source>Cannot open development workspace.</source>
+            <translation>Nu se poate deschide spațiul de lucru de dezvoltare.</translation>
+        </message>
+        <message>
+            <source>Build profile &apos;%1&apos; is not registered in this workspace store.</source>
+            <translation>Profilul de build &apos;%1&apos; nu este înregistrat în depozitul acestui spațiu de lucru.</translation>
+        </message>
+        <message>
+            <source>Registered toolchain &apos;%1&apos; was not found in this workspace store.</source>
+            <translation>Lanțul de instrumente înregistrat &apos;%1&apos; nu a fost găsit în depozitul acestui spațiu de lucru.</translation>
+        </message>
+        <message>
+            <source>backend not ready</source>
+            <translation>backend nu este gata</translation>
         </message>
     </context>
     <context>
@@ -39404,6 +40658,30 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>headerVersion=%1; exact parsed token: %2; cmdline is bounded declared header metadata</source>
             <translation>headerVersion=%1; exact parsat token: %2; cmdline este limitat declarat antet metadate</translation>
         </message>
+        <message>
+            <source>unavailable</source>
+            <translation>indisponibil</translation>
+        </message>
+        <message>
+            <source>format %1 -&gt; %2</source>
+            <translation>format %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>architecture %1 -&gt; %2</source>
+            <translation>arhitectură %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>entry point 0x%1 -&gt; 0x%2</source>
+            <translation>punct de intrare 0x%1 -&gt; 0x%2</translation>
+        </message>
+        <message>
+            <source>unknown</source>
+            <translation>necunoscut</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>niciunul</translation>
+        </message>
     </context>
     <context>
         <name>IntelligencePage</name>
@@ -39875,6 +41153,46 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Section entropy: %1</source>
             <translation>Secțiune entropie: %1</translation>
         </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>Relationship Graph</source>
+            <translation>Grafic de relații</translation>
+        </message>
+        <message>
+            <source>Development Studio</source>
+            <translation>Development Studio</translation>
+        </message>
+        <message>
+            <source>Select</source>
+            <translation>Selectează</translation>
+        </message>
+        <message>
+            <source>Error: %1</source>
+            <translation>Eroare: %1</translation>
+        </message>
+        <message>
+            <source>Warning: %1</source>
+            <translation>Avertisment: %1</translation>
+        </message>
+        <message>
+            <source>Limitations: %1</source>
+            <translation>Limitations: %1</translation>
+        </message>
+        <message>
+            <source>Provenance: %1</source>
+            <translation>Proveniență: %1</translation>
+        </message>
+        <message>
+            <source>Export report</source>
+            <translation>Exportă raportul</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>niciunul</translation>
+        </message>
     </context>
     <context>
         <name>IntelligenceForensicsTab</name>
@@ -40013,6 +41331,14 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>updated %1 · evidence links %2</source>
             <translation>actualizat %1 · dovezi links %2</translation>
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>Reîncarcă</translation>
+        </message>
+        <message>
+            <source>Allow overwrite</source>
+            <translation>Permite suprascrierea</translation>
         </message>
     </context>
     <context>
@@ -40481,6 +41807,34 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>verified by tool</source>
             <translation>verificat de instrument</translation>
         </message>
+        <message>
+            <source>unspecified</source>
+            <translation>necunoscut</translation>
+        </message>
+        <message>
+            <source>Firmware image</source>
+            <translation>Imagine de firmware</translation>
+        </message>
+        <message>
+            <source>unknown</source>
+            <translation>necunoscut</translation>
+        </message>
+        <message>
+            <source>%1%2</source>
+            <translation>%1%2</translation>
+        </message>
+        <message>
+            <source>vendor unknown</source>
+            <translation>vânzător necunoscut</translation>
+        </message>
+        <message>
+            <source>%1 · %2 · %3 · %4</source>
+            <translation> %1 · %2 · %3 · %4</translation>
+        </message>
+        <message>
+            <source>%1: %2</source>
+            <translation>%1: %2</translation>
+        </message>
     </context>
     <context>
         <name>IntelligenceGhidraTab</name>
@@ -40575,6 +41929,30 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>not confirmed</source>
             <translation>nu confirmat</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>unknown</source>
+            <translation>necunoscut</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>Da</translation>
+        </message>
+        <message>
+            <source>hit</source>
+            <translation>hit</translation>
+        </message>
+        <message>
+            <source>miss</source>
+            <translation>miss</translation>
+        </message>
+        <message>
+            <source>Warning: %1</source>
+            <translation>Avertisment: %1</translation>
         </message>
     </context>
     <context>
@@ -40762,6 +42140,18 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>original image bytes</source>
             <translation>original imagine octeți</translation>
+        </message>
+        <message>
+            <source>Cannot create intelligence workspace directory: %1</source>
+            <translation>Nu poate create inteligență spațiu de lucru director: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create intelligence workspace metadata directory.</source>
+            <translation>Nu poate create inteligență spațiu de lucru metadate director.</translation>
+        </message>
+        <message>
+            <source>Ghidra headless analysis failed.</source>
+            <translation>Analiza Ghidra headless a eșuat.</translation>
         </message>
     </context>
     <context>
@@ -41202,6 +42592,26 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>uncertain heuristic match</source>
             <translation>incert euristic potrivire</translation>
         </message>
+        <message>
+            <source>Baseline and target analyses used different security rule sets/datasets; finding differences are not directly comparable.</source>
+            <translation>Referință și țintă analize used different securitate regulă sets/datasets; constatare differences sunt nu directly comparable.</translation>
+        </message>
+        <message>
+            <source>unavailable</source>
+            <translation>indisponibil</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>Da</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>unknown</source>
+            <translation>necunoscut</translation>
+        </message>
     </context>
     <context>
         <name>IntelligenceUefiTab</name>
@@ -41357,6 +42767,46 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>warnings: %1</source>
             <translation>avertismente: %1</translation>
         </message>
+        <message>
+            <source>unknown</source>
+            <translation>necunoscut</translation>
+        </message>
+        <message>
+            <source>Inspect</source>
+            <translation>Inspectează</translation>
+        </message>
+        <message>
+            <source>Analyze with Ghidra</source>
+            <translation>Analizează cu Ghidra</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>Da</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>SHA-256 %1</source>
+            <translation>SHA-256 %1</translation>
+        </message>
+        <message>
+            <source>unavailable</source>
+            <translation>indisponibil</translation>
+        </message>
+        <message>
+            <source>not observed</source>
+            <translation>nu a fost observat</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>niciunul</translation>
+        </message>
+        <message>
+            <source>Warning: %1</source>
+            <translation>Avertisment: %1</translation>
+        </message>
     </context>
     <context>
         <name>UefiIntelligence</name>
@@ -41500,6 +42950,18 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Vendor structure scan reached its bounded scan range.</source>
             <translation>Furnizor structură scanare atins său limitat scanare range.</translation>
         </message>
+        <message>
+            <source>yes</source>
+            <translation>Da</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>Combined PEIM/Driver</source>
+            <translation>PEIM Combinat/Driver</translation>
+        </message>
     </context>
     <context>
         <name>IntelligenceGraphTab</name>
@@ -41594,6 +43056,2151 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>provenance: %1</source>
             <translation>proveniență: %1</translation>
+        </message>
+        <message>
+            <source>Fit view</source>
+            <translation>Potrivește vederea</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Anulează</translation>
+        </message>
+        <message>
+            <source>yes</source>
+            <translation>Da</translation>
+        </message>
+        <message>
+            <source>no</source>
+            <translation>nu</translation>
+        </message>
+        <message>
+            <source>Allow overwrite</source>
+            <translation>Permite suprascrierea</translation>
+        </message>
+        <message>
+            <source>Select</source>
+            <translation>Selectează</translation>
+        </message>
+        <message>
+            <source>Warning: %1</source>
+            <translation>Avertisment: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>Acpi</name>
+        <message>
+            <source>AML payload bytes</source>
+            <translation>Octeți conținut AML</translation>
+        </message>
+        <message>
+            <source>AML structural scan</source>
+            <translation>Scanare structurală AML</translation>
+        </message>
+        <message>
+            <source>Static byte scan only; AML is never executed or fully decompiled. Candidate counts: %1 name, %2 method, %3 device/processor/power/thermal, %4 scope, %5 operation region%6.</source>
+            <translation>Doar scanare statică de octeți; AML-ul nu este niciodată executat sau decompilat complet. Număr candidați: %1 nume, %2 metode, %3 dispozitiv/procesor/alimentare/termic, %4 domenii, %5 regiuni de operare%6.</translation>
+        </message>
+        <message>
+            <source>; scan/candidate cap reached (truncated)</source>
+            <translation>; limita de scanare/candidați atinsă (trunchiat)</translation>
+        </message>
+        <message>
+            <source>AML namespace/container candidates (heuristic)</source>
+            <translation>Candidați de spațiu de nume/container AML (euristic)</translation>
+        </message>
+        <message>
+            <source>none found by bounded static scan</source>
+            <translation>niciunul găsit prin scanare statică limitată</translation>
+        </message>
+        <message>
+            <source>Original image bytes</source>
+            <translation>Octeți imagine originală</translation>
+        </message>
+        <message>
+            <source>Signature</source>
+            <translation>Semnătură</translation>
+        </message>
+        <message>
+            <source>Length</source>
+            <translation>Lungime</translation>
+        </message>
+        <message>
+            <source>Revision</source>
+            <translation>Revizie</translation>
+        </message>
+        <message>
+            <source>Checksum</source>
+            <translation>Sumă de control</translation>
+        </message>
+        <message>
+            <source>valid</source>
+            <translation>valid</translation>
+        </message>
+        <message>
+            <source>not verifiable (truncated)</source>
+            <translation>nu poate fi verificat (trunchiat)</translation>
+        </message>
+        <message>
+            <source>mismatch</source>
+            <translation>inconcordanță</translation>
+        </message>
+        <message>
+            <source>OEM ID</source>
+            <translation>ID OEM</translation>
+        </message>
+        <message>
+            <source>OEM Table ID</source>
+            <translation>ID Tabel OEM</translation>
+        </message>
+        <message>
+            <source>OEM Revision</source>
+            <translation>Revizie OEM</translation>
+        </message>
+        <message>
+            <source>Creator ID</source>
+            <translation>ID Creator</translation>
+        </message>
+        <message>
+            <source>Creator Revision</source>
+            <translation>Revizie Creator</translation>
+        </message>
+        <message>
+            <source>Source region</source>
+            <translation>Regiune sursă</translation>
+        </message>
+        <message>
+            <source>%1 bytes available in source</source>
+            <translation>%1 octeți disponibili în sursă</translation>
+        </message>
+        <message>
+            <source>Declared table length %1 exceeds the available %2 bytes.</source>
+            <translation>Lungimea declarată a tabelului %1 depășește octeții disponibili %2.</translation>
+        </message>
+        <message>
+            <source>ACPI table checksum mismatch across the declared %1-byte table.</source>
+            <translation>Sumă de control ACPI nepotrivită pe parcursul tabelului declarat de %1 octeți.</translation>
+        </message>
+        <message>
+            <source>FADT is shorter than the ACPI 1.0 fixed fields (116 bytes).</source>
+            <translation>FADT este mai scurt decât câmpurile fixe de 1.0 ACPI (116 octeți).</translation>
+        </message>
+        <message>
+            <source>Fixed ACPI Description Table (truncated)</source>
+            <translation>Descrierea ACPI a fost reparată (trunchiată)</translation>
+        </message>
+        <message>
+            <source>Fixed ACPI Description Table</source>
+            <translation>Descrierea ACPI a fost reparată</translation>
+        </message>
+        <message>
+            <source>DSDT address (32-bit)</source>
+            <translation>Adresa DSDT (32-bit)</translation>
+        </message>
+        <message>
+            <source>Preferred PM profile</source>
+            <translation>Profilul PM preferat</translation>
+        </message>
+        <message>
+            <source>SCI interrupt</source>
+            <translation>Întrerupere SCI</translation>
+        </message>
+        <message>
+            <source>SMI command port</source>
+            <translation>Port de comandă SMI</translation>
+        </message>
+        <message>
+            <source>ACPI enable / disable values</source>
+            <translation>Valori de activare/dezactivare ACPI</translation>
+        </message>
+        <message>
+            <source>PM1a event block</source>
+            <translation>Bloc eveniment PM1a</translation>
+        </message>
+        <message>
+            <source>PM1a control block</source>
+            <translation>Bloc control PM1a</translation>
+        </message>
+        <message>
+            <source>PM timer block</source>
+            <translation>Bloc temporizator PM</translation>
+        </message>
+        <message>
+            <source>GPE0 block</source>
+            <translation>Bloc GPE0</translation>
+        </message>
+        <message>
+            <source>FADT flags</source>
+            <translation>Drapele FADT</translation>
+        </message>
+        <message>
+            <source>X_FIRMWARE_CTRL</source>
+            <translation>Controlul Firmware</translation>
+        </message>
+        <message>
+            <source>X_DSDT</source>
+            <translation>DSDT</translation>
+        </message>
+        <message>
+            <source>Multiple APIC Description Table</source>
+            <translation>Tabel Multipl APIC de Descriere</translation>
+        </message>
+        <message>
+            <source>MADT is shorter than its 44-byte header.</source>
+            <translation>Tabelul MADT este mai scurt decât header-ul său de 44 de octeți.</translation>
+        </message>
+        <message>
+            <source>Multiple APIC Description Table (truncated)</source>
+            <translation>Tabel Multipl APIC de Descriere (truncat)</translation>
+        </message>
+        <message>
+            <source>Local APIC address</source>
+            <translation>Adresa Locală a APIC</translation>
+        </message>
+        <message>
+            <source>PCAT compatibility flags</source>
+            <translation>Steaguri de compatibilitate PCAT</translation>
+        </message>
+        <message>
+            <source>MADT entry %1 at table offset %2 has invalid length %3.</source>
+            <translation>Intrarea MADT %1 la offset-ul tabelului %2 are o lungime invalidă %3.</translation>
+        </message>
+        <message>
+            <source>MADT entries</source>
+            <translation>Intrări MADT</translation>
+        </message>
+        <message>
+            <source>Processor Local APIC entries</source>
+            <translation>Intrări pentru APIC Local al Procesorului</translation>
+        </message>
+        <message>
+            <source>Processors enabled by entry flags</source>
+            <translation>Procesoare activate prin flag-urile intrării</translation>
+        </message>
+        <message>
+            <source>I/O APIC entries</source>
+            <translation>Intrări I/O APIC</translation>
+        </message>
+        <message>
+            <source>Interrupt source overrides</source>
+            <translation>Suprascriere surse de întrerupere</translation>
+        </message>
+        <message>
+            <source>x2APIC entries</source>
+            <translation>Intrări x2APIC</translation>
+        </message>
+        <message>
+            <source>Local APIC NMI / address override entries</source>
+            <translation>Intrări APIC local NMI / suprascriere adresă</translation>
+        </message>
+        <message>
+            <source>%1 trailing byte(s) follow the last complete MADT entry.</source>
+            <translation>%1 octet(s) rămas(uri) urmează ultima intrare MADT completă.</translation>
+        </message>
+        <message>
+            <source>PCI Express Memory-Mapped Configuration Space</source>
+            <translation>Spațiul de configurare PCI Express Memory-Mapped</translation>
+        </message>
+        <message>
+            <source>MCFG table is shorter than its 44-byte header.</source>
+            <translation>Tabelul MCFG este mai scurt decât header-ul său de 44 de octeți.</translation>
+        </message>
+        <message>
+            <source>Reserved field</source>
+            <translation>Câmp rezervat</translation>
+        </message>
+        <message>
+            <source>Configuration space entries</source>
+            <translation>Intrări spațiu de configurare</translation>
+        </message>
+        <message>
+            <source>MCFG payload has %1 trailing byte(s) that do not form a complete allocation entry.</source>
+            <translation>Payload-ul MCFG are %1 octet(s) rămas(uri) care nu formează o intrare de alocare completă.</translation>
+        </message>
+        <message>
+            <source>Entry %1</source>
+            <translation>Intrarea %1</translation>
+        </message>
+        <message>
+            <source>base %1, segment %2, bus %3..%4</source>
+            <translation>baza %1, segmentul %2, busul %3..%4</translation>
+        </message>
+        <message>
+            <source>Additional entries</source>
+            <translation>Intrări suplimentare</translation>
+        </message>
+        <message>
+            <source>%1 more entries not expanded</source>
+            <translation>%1 înregistrări suplimentare nu au fost expandate</translation>
+        </message>
+        <message>
+            <source>System Resource Affinity Table</source>
+            <translation>Tabelul de Afinitate a Resurselor Sistemului</translation>
+        </message>
+        <message>
+            <source>SRAT table is shorter than its 48-byte header.</source>
+            <translation>Tabelul SRAT este mai scurt decât antetul său de 48 de octeți.</translation>
+        </message>
+        <message>
+            <source>SRAT entry %1 at table offset %2 has invalid length %3.</source>
+            <translation>Înregistrarea SRAT %1 la offsetul tabelului %2 are o lungime invalidă %3.</translation>
+        </message>
+        <message>
+            <source>SRAT entries</source>
+            <translation>Înregistrări SRAT</translation>
+        </message>
+        <message>
+            <source>Processor Local APIC affinity entries</source>
+            <translation>Entrări de Afinitate Locală a Procesorului APIC</translation>
+        </message>
+        <message>
+            <source>Processor x2APIC affinity entries</source>
+            <translation>Entrări de Afinitate x2APIC ale Procesorului</translation>
+        </message>
+        <message>
+            <source>Memory affinity entries</source>
+            <translation>Entrări de Afinitate a Memoriei</translation>
+        </message>
+        <message>
+            <source>%1 trailing byte(s) follow the last complete SRAT entry.</source>
+            <translation>%1 octet(s) rămas(uri) urmează ultima înregistrare SRAT completă.</translation>
+        </message>
+        <message>
+            <source>System Locality Distance Information Table</source>
+            <translation>Tabelul de Informații despre Distanța de Localitate a Sistemului</translation>
+        </message>
+        <message>
+            <source>SLIT table is shorter than its 44-byte header.</source>
+            <translation>Tabelul SLIT este mai scurt decât antetul său de 44 de octeți.</translation>
+        </message>
+        <message>
+            <source>Locality count</source>
+            <translation>Număr de localizare</translation>
+        </message>
+        <message>
+            <source>SLIT locality count %1 is outside the supported validation range (1..256).</source>
+            <translation>Numărul de localitate SLIT %1 este în afara intervalului de validare suportat (1..256).</translation>
+        </message>
+        <message>
+            <source>SLIT distance matrix (%1 x %1 bytes) exceeds the table length.</source>
+            <translation>Matricea de distanță SLIT (%1 x %1 octeți) depășește lungimea tabelei.</translation>
+        </message>
+        <message>
+            <source>Relative distance range</source>
+            <translation>Intervalul de distanță relativ</translation>
+        </message>
+        <message>
+            <source>Distance matrix bytes</source>
+            <translation>Octeți matrice de distanță</translation>
+        </message>
+        <message>
+            <source>Differentiated System Description Table</source>
+            <translation>Tabel Descriere Sistem Diferențiat</translation>
+        </message>
+        <message>
+            <source>Secondary System Description Table</source>
+            <translation>Tabel Descriere Sistem Secundar</translation>
+        </message>
+        <message>
+            <source>AML decoding</source>
+            <translation>Decodare AML</translation>
+        </message>
+        <message>
+            <source>AML is never executed; bounded static structural metadata only (not a complete namespace or decompilation).</source>
+            <translation>AML-ul nu este niciodată executat; doar metadate structurale statice limitate (nu un spațiu de nume complet sau o decompilare).</translation>
+        </message>
+        <message>
+            <source>Root System Description Table</source>
+            <translation>Tabel Descriere Sistem Principal</translation>
+        </message>
+        <message>
+            <source>Extended System Description Table</source>
+            <translation>Tabelul de Descriere Extinsă a Sistemului</translation>
+        </message>
+        <message>
+            <source>Entry count</source>
+            <translation>Număr de intrări</translation>
+        </message>
+        <message>
+            <source>Entry width</source>
+            <translation>Lățime intrare</translation>
+        </message>
+        <message>
+            <source>%1 bytes</source>
+            <translation>%1 octeți</translation>
+        </message>
+        <message>
+            <source>Entry targets</source>
+            <translation>Ținte intrare</translation>
+        </message>
+        <message>
+            <source>Physical addresses are not dereferenced in offline file mode.</source>
+            <translation>Adresele fizice nu sunt dereferențiate în modul offline fișier.</translation>
+        </message>
+        <message>
+            <source>DMA Remapping Reporting Table</source>
+            <translation>Tabelul de Raportare a Remapping-ului DMA</translation>
+        </message>
+        <message>
+            <source>Host address width</source>
+            <translation>Lățimea adresei gazdă</translation>
+        </message>
+        <message>
+            <source>Flags</source>
+            <translation>Drepte</translation>
+        </message>
+        <message>
+            <source>DMAR remapping structure %1 at offset %2 has invalid length %3.</source>
+            <translation>Structura de remapping DMAR %1 la offset %2 are o lungime invalidă %3.</translation>
+        </message>
+        <message>
+            <source>Remapping structures</source>
+            <translation>Structuri de remapping</translation>
+        </message>
+        <message>
+            <source>High Precision Event Timer Table</source>
+            <translation>Tabelul de Temporizator Precis de Înaltă Precizie</translation>
+        </message>
+        <message>
+            <source>Event timer block ID</source>
+            <translation>ID bloc temporizator de evenimente</translation>
+        </message>
+        <message>
+            <source>Base address</source>
+            <translation>Adresa de bază</translation>
+        </message>
+        <message>
+            <source>Sequence</source>
+            <translation>Secvență</translation>
+        </message>
+        <message>
+            <source>Minimum clock tick</source>
+            <translation>Timpul minim al tic-ului</translation>
+        </message>
+        <message>
+            <source>HPET table is shorter than its 56-byte structure.</source>
+            <translation>Tabelul HPET este mai scurt decât structura sa de 56 de octeți.</translation>
+        </message>
+        <message>
+            <source>%1 table (generic header validation)</source>
+            <translation>%1 tabel (validare header generic)</translation>
+        </message>
+        <message>
+            <source>Payload size</source>
+            <translation>Dimensiunea payload-ului</translation>
+        </message>
+        <message>
+            <source>ACPI Root System Description Pointer</source>
+            <translation>Punctor RSD PTR semnătură</translation>
+        </message>
+        <message>
+            <source>RSDT address</source>
+            <translation>Adresa RSDT</translation>
+        </message>
+        <message>
+            <source>XSDT address</source>
+            <translation>Adresa XSDT</translation>
+        </message>
+        <message>
+            <source>Table targets</source>
+            <translation>Țintele tabelelor</translation>
+        </message>
+        <message>
+            <source>RSDP checksum validation failed.</source>
+            <translation>Validarea hash-ului RSDP a eșuat.</translation>
+        </message>
+        <message>
+            <source>ACPI table scan stopped at the table limit (%1).</source>
+            <translation>Scanarea tabelelor ACPI s-a oprit la limita tabelei (%1).</translation>
+        </message>
+        <message>
+            <source>%1; %2-decoded stream from %3 at logical offset %4 (physical anchor %5)</source>
+            <translation>%1; flux decodat %2 din %3 la offset logic %4 (ancoră fizică %5)</translation>
+        </message>
+        <message>
+            <source>Derived stream</source>
+            <translation>Flux derivat</translation>
+        </message>
+        <message>
+            <source>section</source>
+            <translation>secțiune</translation>
+        </message>
+        <message>
+            <source>Derived ACPI scan stopped at the decoded-stream limit (%1).</source>
+            <translation>Scanarea ACPI derivată s-a oprit la limita de fluxuri decodate (%1).</translation>
+        </message>
+        <message>
+            <source>Derived ACPI scan stopped at the total table limit (%1).</source>
+            <translation>Scanarea ACPI derivată s-a oprit la limita totală de tabele (%1).</translation>
+        </message>
+    </context>
+    <context>
+        <name>Ai</name>
+        <message>
+            <source>The AI endpoint URL is not valid.</source>
+            <translation>URL-ul punctului final AI nu este valid.</translation>
+        </message>
+        <message>
+            <source>Only local HTTP endpoints are supported (http or https on a loopback address).</source>
+            <translation>Doar endpoint-uri HTTP locale sunt suportate (http sau https pe o adresă de buclă inversă).</translation>
+        </message>
+        <message>
+            <source>AI endpoints must not contain credentials in the URL.</source>
+            <translation>Endpoint-urile AI nu trebuie să conțină credentiale în URL.</translation>
+        </message>
+        <message>
+            <source>AI endpoint URLs must not contain a query string or fragment.</source>
+            <translation>Endpoint-urile AI nu trebuie să conțină o șir de interogare sau un fragment.</translation>
+        </message>
+        <message>
+            <source>The AI endpoint URL has no host name.</source>
+            <translation>Endpoint-ul AI nu are nume de gazdă.</translation>
+        </message>
+        <message>
+            <source>AI endpoints are restricted to loopback addresses (127.0.0.0/8, ::1 or localhost). Remote endpoints are not allowed.</source>
+            <translation>Endpoint-urile AI sunt restricționate la adrese de buclă inversă (127.0.0.0/8, ::1 sau localhost). Endpoint-urile remote nu sunt permise.</translation>
+        </message>
+        <message>
+            <source>The AI endpoint port is invalid.</source>
+            <translation>Portul endpoint-ului AI este invalid.</translation>
+        </message>
+        <message>
+            <source>Unsupported local AI provider &apos;%1&apos;. Use &apos;ollama&apos; or &apos;llamacpp&apos;.</source>
+            <translation>Furnizorul AI local nesuportat &apos;%1&apos;. Folosiți &apos;ollama&apos; sau &apos;llamacpp&apos;.</translation>
+        </message>
+        <message>
+            <source>Maximum generated tokens must be between 1 and 8192.</source>
+            <translation>Numărul maxim de tokeni generați trebuie să fie între 1 și 8192.</translation>
+        </message>
+        <message>
+            <source>Context budget must be between 64 and 32768 tokens.</source>
+            <translation>Bugetul de context trebuie să fie între 64 și 32768 de tokeni.</translation>
+        </message>
+        <message>
+            <source>Temperature must be between 0.0 and 2.0.</source>
+            <translation>Temperatura trebuie să fie între 0.0 și 2.0.</translation>
+        </message>
+        <message>
+            <source>Request timeout must be between 1000 and 600000 milliseconds.</source>
+            <translation>Timpul de așteptare cerut trebuie să fie între 1000 și 600000 milisecunde.</translation>
+        </message>
+        <message>
+            <source>Model identifier is too long.</source>
+            <translation>Identificatorul modelului este prea lung.</translation>
+        </message>
+        <message>
+            <source>Another local AI request is already in progress.</source>
+            <translation>O cerere AI locală este deja în desfășurare.</translation>
+        </message>
+        <message>
+            <source>A model-list request is in progress. Try again when it completes.</source>
+            <translation>O cerere de listă a modelelor este în desfășurare. Încercați din nou când se termină.</translation>
+        </message>
+        <message>
+            <source>The AI request contains no messages.</source>
+            <translation>Cererea AI nu conține mesaje.</translation>
+        </message>
+        <message>
+            <source>Select a local model before sending a request.</source>
+            <translation>Selectați un model local înainte de a trimite o cerere.</translation>
+        </message>
+        <message>
+            <source>Request temperature must be between 0.0 and 2.0.</source>
+            <translation>Temperatura cererii trebuie să fie între 0,0 și 2,0.</translation>
+        </message>
+        <message>
+            <source>The request contains an invalid or oversized message.</source>
+            <translation>Cererea conține un mesaj invalid sau prea mare.</translation>
+        </message>
+        <message>
+            <source>The AI request exceeds the 8 MiB local request bound. Reduce the context budget.</source>
+            <translation>Cererea AI depășește limita locală de cerere de 8 MiB. Reduce bugetul de context.</translation>
+        </message>
+        <message>
+            <source>The local provider response exceeded the 2 MiB bound.</source>
+            <translation>Răspunsul furnizorului local a depășit limita de 2 MiB.</translation>
+        </message>
+        <message>
+            <source>The Ollama-compatible provider returned invalid JSON: %1</source>
+            <translation>Furnizorul compatibil cu Ollama a returnat JSON invalid: %1</translation>
+        </message>
+        <message>
+            <source>Local provider error: %1</source>
+            <translation>Eroare furnizor local: %1</translation>
+        </message>
+        <message>
+            <source>The generated response exceeded the 2 MiB bound.</source>
+            <translation>Răspunsul generat a depășit limita de 2 MiB.</translation>
+        </message>
+        <message>
+            <source>The llama.cpp-compatible provider returned invalid JSON: %1</source>
+            <translation>Furnizorul compatibil cu llama.cpp a returnat JSON invalid: %1</translation>
+        </message>
+        <message>
+            <source>The local provider attempted an HTTP redirect (%1); redirects are refused to keep requests on loopback.</source>
+            <translation>Furnizorul local a încercat un redirecționare HTTP (%1); redirecționările sunt refuzate pentru a menține cererile în buclă locală.</translation>
+        </message>
+        <message>
+            <source>Local provider returned HTTP status %1: %2</source>
+            <translation>Furnizorul local a returnat codul de stare HTTP %1: %2</translation>
+        </message>
+        <message>
+            <source>Local provider network error: %1</source>
+            <translation>Eroare de rețea a furnizorului local: %1</translation>
+        </message>
+        <message>
+            <source>Local provider returned HTTP status %1%2</source>
+            <translation>Furnizorul local a returnat codul de stare HTTP %1%2</translation>
+        </message>
+        <message>
+            <source>The local provider returned an empty response.</source>
+            <translation>Furnizorul local a returnat un răspuns gol.</translation>
+        </message>
+        <message>
+            <source>Request cancelled.</source>
+            <translation>Cererea a fost anulată.</translation>
+        </message>
+        <message>
+            <source>The local AI request timed out after %1 ms.</source>
+            <translation>Cererea AI locală a expirat după %1 ms.</translation>
+        </message>
+        <message>
+            <source>Another AI request is already in progress.</source>
+            <translation>O altă cerere AI este deja în desfășurare.</translation>
+        </message>
+        <message>
+            <source>Model list response exceeded 1 MiB.</source>
+            <translation>Răspunsul listei de modele a depășit 1 MiB.</translation>
+        </message>
+        <message>
+            <source>The model-list request timed out.</source>
+            <translation>Cererea de listă de modele a expirat.</translation>
+        </message>
+        <message>
+            <source>Model-list request attempted HTTP redirect (%1); redirects are refused.</source>
+            <translation>Cererea de listă de modele a încercat un redirecționare HTTP (%1); redirecționările sunt refuzate.</translation>
+        </message>
+        <message>
+            <source>Model-list request returned HTTP status %1: %2</source>
+            <translation>Cererea de listă de modele a returnat codul de stare HTTP %1: %2</translation>
+        </message>
+        <message>
+            <source>Model-list network error: %1</source>
+            <translation>Eroare de rețea pentru cererea de listă de modele: %1</translation>
+        </message>
+        <message>
+            <source>Model-list request returned HTTP status %1.</source>
+            <translation>Cererea de listă de modele a returnat codul de stare HTTP %1.</translation>
+        </message>
+        <message>
+            <source>Model list is not valid JSON: %1</source>
+            <translation>Lista de modele nu este JSON valid: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>Analysis</name>
+        <message>
+            <source>Entropy window size must be between 16 bytes and 16 MiB.</source>
+            <translation>Dimensiunea ferestrei de entropie trebuie să fie între 16 octeți și 16 MiB.</translation>
+        </message>
+        <message>
+            <source>The input is empty; there is no data for entropy analysis.</source>
+            <translation>Intrarea este goală; nu există date pentru analiza entropiei.</translation>
+        </message>
+        <message>
+            <source>The selected window would produce %1 windows; the bounded maximum is 200000. Increase the window size.</source>
+            <translation>Ferestrele selectate ar produce %1 ferestre; limita maximă este 200000. Crește dimensiunea ferestrei.</translation>
+        </message>
+        <message>
+            <source>MZ stub, PE signature, %1 sections, machine 0x%2, optional header magic 0x%3.</source>
+            <translation>Stub MZ, semnătură PE, %1 secțiuni, mașină 0x%2, antet magic opțional 0x%3.</translation>
+        </message>
+        <message>
+            <source>VZ signature, %1 sections, machine 0x%2.</source>
+            <translation>Semnătură VZ, %1 secțiuni, mașină 0x%2.</translation>
+        </message>
+        <message>
+            <source>ELF%1 header, %2 endian, type %3, machine %4.</source>
+            <translation>Antet ELF%1, endianness %2, tip %3, mașină %4.</translation>
+        </message>
+        <message>
+            <source>_FVH signature, validated block map and header checksum, file-system GUID %1.</source>
+            <translation>_FVH semnătură, harta de bloc validată și suma de control a headerului, GUID al sistemului de fișiere %1.</translation>
+        </message>
+        <message>
+            <source>RSD PTR signature with valid checksum(s), revision %1.</source>
+            <translation>Semnătură RSD PTR cu sume de control valide, revizie %1.</translation>
+        </message>
+        <message>
+            <source>ACPI table %1</source>
+            <translation>Tabel ACPI %1</translation>
+        </message>
+        <message>
+            <source>Recognized signature, in-bounds length %1 and valid table checksum.</source>
+            <translation>Recunoscută semnătură, lungime validă în interiorul fișierului %1 și sumă de control a tabelei validă.</translation>
+        </message>
+        <message>
+            <source>Bytes 1F 8B 08 match a GZIP stream header; data was not decompressed.</source>
+            <translation>Octeții 1F 8B 08 corespund cu un header GZIP; datele nu au fost decompressate.</translation>
+        </message>
+        <message>
+            <source>Bytes FD 37 7A 58 5A 00 match an XZ stream header; data was not decompressed.</source>
+            <translation>Octeții FD 37 7A 58 5A 00 corespund cu un header XZ; datele nu au fost decompressate.</translation>
+        </message>
+        <message>
+            <source>Bytes 28 B5 2F FD match a Zstandard frame magic; data was not decompressed.</source>
+            <translation>Octeții 28 B5 2F FD corespund cu un magic frame Zstandard; datele nu au fost decompressate.</translation>
+        </message>
+        <message>
+            <source>Bytes 04 22 4D 18 match an LZ4 frame magic; data was not decompressed.</source>
+            <translation>Octeții 04 22 4D 18 corespund cu un magic frame LZ4; datele nu au fost decompressate.</translation>
+        </message>
+        <message>
+            <source>Exact 16-byte GUID pattern. This identifies only the byte pattern, not a validated structure.</source>
+            <translation>Modelul exact de 16 octeți GUID. Aceasta identifică doar modelul de octeți, nu o structură validată.</translation>
+        </message>
+        <message>
+            <source>Offset</source>
+            <translation>Offset</translation>
+        </message>
+        <message>
+            <source>Length</source>
+            <translation>Lungime</translation>
+        </message>
+        <message>
+            <source>%1 byte(s)</source>
+            <translation>%1 octet(s)</translation>
+        </message>
+        <message>
+            <source>Bytes (first %1)</source>
+            <translation>Octeții (primii %1)</translation>
+        </message>
+        <message>
+            <source>ASCII</source>
+            <translation>ASCII</translation>
+        </message>
+        <message>
+            <source>Unsigned 8-bit</source>
+            <translation>8-bit fără semn</translation>
+        </message>
+        <message>
+            <source>Signed 8-bit</source>
+            <translation>8-bit cu semn</translation>
+        </message>
+        <message>
+            <source>Unsigned 16-bit LE / BE</source>
+            <translation>16 biți nesemnați LE / BE</translation>
+        </message>
+        <message>
+            <source>Signed 16-bit LE / BE</source>
+            <translation>16 biți semnați LE / BE</translation>
+        </message>
+        <message>
+            <source>Unsigned 32-bit LE / BE</source>
+            <translation>32 biți nesemnați LE / BE</translation>
+        </message>
+        <message>
+            <source>Signed 32-bit LE / BE</source>
+            <translation>32 biți semnați LE / BE</translation>
+        </message>
+        <message>
+            <source>Float32 LE</source>
+            <translation>Float32 LE</translation>
+        </message>
+        <message>
+            <source>Unsigned 64-bit LE / BE</source>
+            <translation>64 biți nesemnați LE / BE</translation>
+        </message>
+        <message>
+            <source>Signed 64-bit LE / BE</source>
+            <translation>64 biți semnați LE / BE</translation>
+        </message>
+        <message>
+            <source>Float64 LE</source>
+            <translation>Float64 LE</translation>
+        </message>
+        <message>
+            <source>GUID (EFI mixed-endian)</source>
+            <translation>GUID (EFI amestecat endian)</translation>
+        </message>
+        <message>
+            <source>Bits (first %1 byte(s), MSB first)</source>
+            <translation>Biți (primele %1 octeți, MSB primul)</translation>
+        </message>
+        <message>
+            <source>UTF-16LE</source>
+            <translation>UTF-16LE</translation>
+        </message>
+        <message>
+            <source>UTF-8</source>
+            <translation>UTF-8</translation>
+        </message>
+        <message>
+            <source>SHA-256 of selection</source>
+            <translation>Hash-ul selecției</translation>
+        </message>
+    </context>
+    <context>
+        <name>Compare</name>
+        <message>
+            <source>Equal</source>
+            <translation>Egal</translation>
+        </message>
+        <message>
+            <source>Changed</source>
+            <translation>Modificat</translation>
+        </message>
+        <message>
+            <source>Only in A (removed)</source>
+            <translation>Doar în A (eliminat)</translation>
+        </message>
+        <message>
+            <source>Only in B (inserted)</source>
+            <translation>Doar în B (inserat)</translation>
+        </message>
+        <message>
+            <source>Byte-exact comparison with bounded lookahead and 32-byte rolling-window resynchronization. Regions without a resynchronization match inside the lookahead are reported as replaced blocks.</source>
+            <translation>Comparare exactă la octeți cu o fereastră rulantă de 32 de biți și reasincronizare. Zonele fără o potrivire de reasincronizare în interiorul lookahead-ului sunt raportate ca blocuri înlocuite.</translation>
+        </message>
+        <message>
+            <source>Cannot access comparison inputs: %1</source>
+            <translation>Nu se poate accesa intrările de comparare: %1</translation>
+        </message>
+        <message>
+            <source>Added</source>
+            <translation>Adăugat</translation>
+        </message>
+        <message>
+            <source>Removed</source>
+            <translation>Eliminat</translation>
+        </message>
+        <message>
+            <source>Content changed</source>
+            <translation>Conținut modificat</translation>
+        </message>
+        <message>
+            <source>Metadata changed</source>
+            <translation>Metadate modificate</translation>
+        </message>
+        <message>
+            <source>Moved / relocated content</source>
+            <translation>Conținut mutat / relocat</translation>
+        </message>
+        <message>
+            <source>Firmware volume</source>
+            <translation>Volum firmware</translation>
+        </message>
+        <message>
+            <source>attributes 0x%1 -&gt; 0x%2</source>
+            <translation>atribute 0x%1 -&gt; 0x%2</translation>
+        </message>
+        <message>
+            <source>header size %1 -&gt; %2</source>
+            <translation>dimensiunea antetului %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>size %1 -&gt; %2</source>
+            <translation>dimensiune %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>integrity %1 -&gt; %2</source>
+            <translation>integritate %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>parser warnings changed</source>
+            <translation>avertismentele parser-ului au fost modificate</translation>
+        </message>
+        <message>
+            <source>file type 0x%1 -&gt; 0x%2</source>
+            <translation>tipul fișierului 0x%1 -&gt; 0x%2</translation>
+        </message>
+        <message>
+            <source>architecture %1 -&gt; %2</source>
+            <translation>arhitectură %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>entry point 0x%1 -&gt; 0x%2</source>
+            <translation>punct de intrare 0x%1 -&gt; 0x%2</translation>
+        </message>
+        <message>
+            <source>section count %1 -&gt; %2</source>
+            <translation>număr secțiuni %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>import count %1 -&gt; %2</source>
+            <translation>număr importuri %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>export count %1 -&gt; %2</source>
+            <translation>număr exporturi %1 -&gt; %2</translation>
+        </message>
+        <message>
+            <source>relocation metadata %1 entries/%2 blocks -&gt; %3 entries/%4 blocks</source>
+            <translation>metadate relocare %1 înregistrări/%2 blocuri -&gt; %3 înregistrări/%4 blocuri</translation>
+        </message>
+        <message>
+            <source>executable validity changed (old: %1, new: %2)</source>
+            <translation>validitatea executabilului a fost modificată (anterior: %1, ulterior: %2)</translation>
+        </message>
+        <message>
+            <source>valid</source>
+            <translation>valid</translation>
+        </message>
+        <message>
+            <source>%1/%2</source>
+            <translation>%1/%2</translation>
+        </message>
+        <message>
+            <source>not valid</source>
+            <translation>invalid</translation>
+        </message>
+        <message>
+            <source>Both images must be parsed before a structural comparison.</source>
+            <translation>Ambele imagini trebuie analizate înainte de o comparație structurală.</translation>
+        </message>
+        <message>
+            <source>At least one image contains no parsed firmware volumes; no structural module comparison was possible. Use raw binary comparison for arbitrary data.</source>
+            <translation>Cel puțin una dintre imagini nu conține volume de firmware parse-ate; nu a fost posibilă o comparație modulară structurală. Utilizați compararea binară brută pentru date arbitrare.</translation>
+        </message>
+        <message>
+            <source>Firmware volume is present only in image B.</source>
+            <translation>Volumul de firmware este prezent doar în imaginea B.</translation>
+        </message>
+        <message>
+            <source>Firmware volume is present only in image A.</source>
+            <translation>Volumul de firmware este prezent doar în imaginea A.</translation>
+        </message>
+        <message>
+            <source>File is inside a firmware volume added in image B.</source>
+            <translation>Fișierul se află într-un volum de firmware adăugat în imaginea B.</translation>
+        </message>
+        <message>
+            <source>File is inside a firmware volume removed from image B.</source>
+            <translation>Fișierul se află într-un volum de firmware eliminat din imaginea B.</translation>
+        </message>
+        <message>
+            <source>Firmware volume metadata changed: %1.</source>
+            <translation>Metadatele volumului de firmware au fost modificate: %1.</translation>
+        </message>
+        <message>
+            <source> Physical offset changed from 0x%1 to 0x%2.</source>
+            <translation>Offset-ul fizic a fost modificat din 0x%1 la 0x%2.</translation>
+        </message>
+        <message>
+            <source>Firmware volume with the same file-system GUID is at a different physical offset (0x%1 -&gt; 0x%2).</source>
+            <translation>Volumul de firmware cu același GUID al sistemului de fișiere se află la un offset fizic diferit (0x%1 -&gt; 0x%2).</translation>
+        </message>
+        <message>
+            <source>File content is identical, but metadata changed: %1.</source>
+            <translation>Conținutul fișierului este identic, dar metadatele au fost modificate: %1.</translation>
+        </message>
+        <message>
+            <source>File content hash changed (SHA-256 old %1..., new %2...).</source>
+            <translation>Hash-ul conținutului fișierului a fost modificat (SHA-256 vechi %1..., nou %2...).</translation>
+        </message>
+        <message>
+            <source> Padding-only change: bytes differ only in alignment/padding gaps outside the validated file header and parsed section ranges; section bytes are identical.</source>
+            <translation>Modificarea doar a umpluturii: octeții diferă doar în golurile de aliniere/umplutură din afara intervalelor validate ale antetului fișierului și ale secțiunilor analizate; octeții secțiunii sunt identici.</translation>
+        </message>
+        <message>
+            <source>Inside %1: section &apos;%2&apos; payload changed (%3 -&gt; %4 bytes).</source>
+            <translation>În %1: secțiunea &apos;%2&apos; a fost modificată payload-ul (%3 -&gt; %4 octeți).</translation>
+        </message>
+        <message>
+            <source>Inside %1: compressed section &apos;%2&apos; raw bytes differ, but decoded content is byte-identical (SHA-256 %3...). This is a compression/container change, not a decoded content change.</source>
+            <translation>În %1: secțiunea comprimată &apos;%2&apos; octeții brutali diferă, dar conținutul decodat este identic (hash SHA-256 %3...). Aceasta este o modificare compresie/container, nu o modificare a conținutului decodat.</translation>
+        </message>
+        <message>
+            <source>%1 (compression-only)</source>
+            <translation>%1 (doar compresie)</translation>
+        </message>
+        <message>
+            <source> Decoded content also differs (decoded SHA-256 old %1..., new %2...).</source>
+            <translation>Conținutul decodat diferă de asemenea (hash decodat anterior %1..., ulterior %2...).</translation>
+        </message>
+        <message>
+            <source> Executable metadata changed: %1.</source>
+            <translation>Metadatele executabilului au fost modificate: %1.</translation>
+        </message>
+        <message>
+            <source> Relocation metadata changed and raw bytes differ; relocation-only equivalence is not claimed.</source>
+            <translation>Metadatele de relocare au fost modificate și octeții brutali diferă; nu se pretinde o echivalență doar a relocării.</translation>
+        </message>
+        <message>
+            <source> Executable payload changed; format, architecture, entry point and inspected metadata are unchanged.</source>
+            <translation>Payload-ul executabilului a fost modificat; formatul, arhitectura, punctul de intrare și metadatele inspectate neschimbate.</translation>
+        </message>
+        <message>
+            <source>%1 (%2)</source>
+            <translation>%1 (%2)</translation>
+        </message>
+        <message>
+            <source>section &apos;%1&apos; in %2</source>
+            <translation>secțiunea &apos;%1&apos; în %2</translation>
+        </message>
+        <message>
+            <source>Inside %1: nested section &apos;%2&apos; was removed.</source>
+            <translation>În interiorul %1: secțiunea imbricată &apos;%2&apos; a fost eliminată.</translation>
+        </message>
+        <message>
+            <source>Inside %1: nested section &apos;%2&apos; was added.</source>
+            <translation>În interiorul %1: secțiunea imbricată &apos;%2&apos; a fost adăugată.</translation>
+        </message>
+        <message>
+            <source>file %1</source>
+            <translation>fișierul %1</translation>
+        </message>
+        <message>
+            <source>Inside changed file %1: section &apos;%2&apos; was removed.</source>
+            <translation>Secțiunea &apos;%2&apos; a fost eliminată din fișierul %1:</translation>
+        </message>
+        <message>
+            <source>%1 removed</source>
+            <translation>%1 eliminat</translation>
+        </message>
+        <message>
+            <source>Inside changed file %1: section &apos;%2&apos; was added.</source>
+            <translation>Secțiunea &apos;%2&apos; a fost adăugată în fișierul %1:</translation>
+        </message>
+        <message>
+            <source>%1 added</source>
+            <translation>%1 adăugat</translation>
+        </message>
+        <message>
+            <source> Changed sections: %1.</source>
+            <translation>Secțiuni modificate: %1.</translation>
+        </message>
+        <message>
+            <source> No direct section payload difference explains the change (file header, padding or layout bytes differ).</source>
+            <translation>Nicio diferență directă a payload-ului secțiunii nu explică modificarea (antetul fișierului, octeții de umplere sau bytes-urile de layout diferă).</translation>
+        </message>
+        <message>
+            <source>Content is byte-identical (SHA-256 %1...) but the file identity or containing volume changed: %2 at %3 -&gt; %4 at %5.</source>
+            <translation>Conținutul este identic la nivel de octeți (hash SHA-256 %1...) dar identitatea fișierului sau volumul conținător s-a schimbat: %2 la offset %3 -&gt; %4 la offset %5.</translation>
+        </message>
+        <message>
+            <source>File is present only in image A (inside firmware volume %1).</source>
+            <translation>Fișierul este prezent doar în imagine A (în volumul de firmware %1).</translation>
+        </message>
+        <message>
+            <source>File is present only in image B (inside firmware volume %1).</source>
+            <translation>Fișierul este prezent doar în imagine B (în volumul de firmware %1).</translation>
+        </message>
+        <message>
+            <source>Structural difference list reached the %1-entry cap; summary counts include entries that were not stored.</source>
+            <translation>Lista de diferențe structurale a atins limita de %1 înregistrări; numărătoarele rezumate includ înregistrările care nu au fost stocate.</translation>
+        </message>
+        <message>
+            <source>Both parsed firmware images are required for revision comparison.</source>
+            <translation>Ambele imagini de firmware parsite sunt necesare pentru compararea reviziilor.</translation>
+        </message>
+        <message>
+            <source>String-set comparison was bounded or sample lists were capped; counts refer to unique extracted strings within the scan limits.</source>
+            <translation>Compararea seturilor de stringuri a fost limitată sau listele de eșantion au fost restricționate; numărătoarele se referă la stringurile unice extrase în limitele de scanare.</translation>
+        </message>
+        <message>
+            <source>String comparison requires extracted string results for both images; it was skipped.</source>
+            <translation>Compararea șirurilor necesită rezultate extrase din ambele imagini; a fost omisă.</translation>
+        </message>
+        <message>
+            <source>Imported function comparison requires successful Ghidra analyses for both images; it was skipped.</source>
+            <translation>Compararea funcțiilor importate necesită analize Ghidra reușite pentru ambele imagini; a fost omisă.</translation>
+        </message>
+        <message>
+            <source>Imported function comparison requires Ghidra analyses for both images; it was skipped.</source>
+            <translation>Compararea funcțiilor importate necesită analize Ghidra pentru ambele imagini; a fost omisă.</translation>
+        </message>
+        <message>
+            <source>image A</source>
+            <translation>Imaginează-ți imaginea</translation>
+        </message>
+        <message>
+            <source>image B</source>
+            <translation>Imagine B</translation>
+        </message>
+        <message>
+            <source>Observed between %1 and %2: %3 added, %4 removed, %5 content-modified, %6 metadata-modified, %7 moved/relocated structural entries.</source>
+            <translation>Observat între %1 și %2: %3 adăugat, %4 eliminat, %5 conținut modificat, %6 metadate modificate, %7 structuri relocate.</translation>
+        </message>
+        <message>
+            <source>Executable-category changes: %1; relocation-metadata changes: %2; padding-only: %3; compression-only: %4.</source>
+            <translation>Modificări de categorie executabil: %1; modificări ale metadatelor de relocare: %2; doar umplere: %3; doar compresie: %4.</translation>
+        </message>
+        <message>
+            <source>Unique extracted strings: %1 in A, %2 in B, %3 common, %4 only in A, %5 only in B. String comparison is set membership over heuristic extraction, not proof of behavior.</source>
+            <translation>%1 în A, %2 în B, %3 comun, %4 doar în A, %5 doar în B. Compararea șirurilor este suprapunere de seturi peste extracție heuristica, nu dovadă a comportamentului.</translation>
+        </message>
+        <message>
+            <source>Extracted string set comparison was not performed.</source>
+            <translation>Compararea seturilor extrase nu a fost efectuată.</translation>
+        </message>
+        <message>
+            <source>Imported function comparison: %1 symbol-identity, %2 normalized-sequence, %3 approximate, %4 ambiguous, %5 only in A, %6 only in B. Only symbol identity is a confirmed name match; approximate/ambiguous pairings are heuristic.</source>
+            <translation>Compararea funcțiilor importate: %1 identitate prin simbol, %2 secvență normalizată, %3 aproximativă, %4 ambiguă, %5 doar în A, %6 doar în B. Doar identitatea prin simbol este o potrivire de nume confirmată; potrivirile aproximative/ambigue sunt euristice.</translation>
+        </message>
+        <message>
+            <source>Imported function comparison was not performed (requires completed Ghidra analysis for both revisions).</source>
+            <translation>Compararea funcțiilor importate nu a fost efectuată (necesită analiza completă Ghidra pentru ambele revizii).</translation>
+        </message>
+        <message>
+            <source>Identical region hashes alone are not claimed as semantic equivalence; relocation-only equivalence and decompiled-code equivalence are not inferred.</source>
+            <translation>Hash-uri identice ale regiunii nu sunt considerate echivalență semantică; echivalența doar cu relocări și echivalența cu cod dezasamblat nu sunt deduse.</translation>
+        </message>
+    </context>
+    <context>
+        <name>Disassembler</name>
+        <message>
+            <source>Unsupported or unspecified architecture &apos;%1&apos;. Select x86-16, x86-32, x64, arm, thumb or arm64.</source>
+            <translation>Arhitectura nesuportată sau nepecificată &apos;%1&apos;. Selectați x86-16, x86-32, x64, arm, thumb sau arm64.</translation>
+        </message>
+        <message>
+            <source>No bytes are available for disassembly.</source>
+            <translation>Nu sunt disponibile octeți pentru dezasamblare.</translation>
+        </message>
+        <message>
+            <source>Disassembly offset 0x%1 lies outside the selected byte range (%2 bytes).</source>
+            <translation>Offsetul de dezasamblare 0x%1 se află în afara intervalului de octeți selectat (%2 octeți).</translation>
+        </message>
+        <message>
+            <source>The selected disassembly range is empty.</source>
+            <translation>Intervalul de dezasamblare selectat este gol.</translation>
+        </message>
+        <message>
+            <source>Capstone could not initialize %1 support (error %2).</source>
+            <translation>Capstone nu a putut inițializa suportul pentru %1 (eroare %2).</translation>
+        </message>
+        <message>
+            <source>Capstone instruction allocation failed.</source>
+            <translation>Alocarea instrucțiunilor Capstone a eșuat.</translation>
+        </message>
+        <message>
+            <source>Capstone could not decode any instruction at this offset with the selected architecture.</source>
+            <translation>Capstone nu a putut decoda nicio instrucțiune la acest offset cu arhitectura selectată.</translation>
+        </message>
+        <message>
+            <source>Instruction limit (%1) reached with %2 byte(s) left undecoded.</source>
+            <translation>Limita de instrucțiuni (%1) a fost atinsă cu %2 octeți neprocesați rămași.</translation>
+        </message>
+        <message>
+            <source>Decoding stopped after %1 byte(s): the remaining %2 byte(s) could not be decoded as %3 instructions.</source>
+            <translation>Decodarea s-a oprit după %1 octeți: cei %2 octeți rămași nu au putut fi decodați ca %3 instrucțiuni.</translation>
+        </message>
+    </context>
+    <context>
+        <name>Extraction</name>
+        <message>
+            <source>No extraction directory was selected.</source>
+            <translation>Niciun director de extragere nu a fost selectat.</translation>
+        </message>
+        <message>
+            <source>Extraction would write %1 bytes, exceeding the configured limit of %2 bytes.</source>
+            <translation>Extragerea ar scrie %1 octeți, depășind limita configurată de %2 octeți.</translation>
+        </message>
+        <message>
+            <source>Source range starting at %1 with length %2 lies outside the available data.</source>
+            <translation>Intervalul sursă care începe la %1 cu lungimea %2 se află în afara datelor disponibile.</translation>
+        </message>
+        <message>
+            <source>The extraction filename could not be sanitized safely.</source>
+            <translation>Numele fișierului de extragere nu a putut fi curățat în siguranță.</translation>
+        </message>
+        <message>
+            <source>Destination directory does not exist or cannot be inspected: %1</source>
+            <translation>Directorul de destinație nu există sau nu poate fi inspectat: %1</translation>
+        </message>
+        <message>
+            <source>The destination directory is a symbolic link; refusing to extract through it.</source>
+            <translation>Directorul de destinație este un link simbolic; refuză să extragă prin el.</translation>
+        </message>
+        <message>
+            <source>The selected extraction destination is not a directory.</source>
+            <translation>Destinația de extragere selectată nu este un director.</translation>
+        </message>
+        <message>
+            <source>Cannot open destination directory safely: %1</source>
+            <translation>Nu se poate deschide directorul de destinație în siguranță: %1</translation>
+        </message>
+        <message>
+            <source>Destination file already exists; refusing to overwrite: %1</source>
+            <translation>Fișierul de destinație există deja; refuz să suprascriu: %1</translation>
+        </message>
+        <message>
+            <source>Cannot create temporary extraction file: %1</source>
+            <translation>Nu se poate crea fișier temporar de extragere: %1</translation>
+        </message>
+        <message>
+            <source>Cannot allocate a unique temporary file in the destination directory.</source>
+            <translation>Nu se poate aloca un fișier temporar unic în directorul de destinație.</translation>
+        </message>
+        <message>
+            <source>Writing extracted data failed: %1</source>
+            <translation>Eșec la scrierea datelor extrase: %1</translation>
+        </message>
+        <message>
+            <source>Flushing extracted data to disk failed: %1</source>
+            <translation>Eșec la curățarea datelor extrase pe disc: %1</translation>
+        </message>
+        <message>
+            <source>Extraction was cancelled.</source>
+            <translation>Extragerea a fost anulată.</translation>
+        </message>
+        <message>
+            <source>Extraction failed: %1</source>
+            <translation>Extragerea a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Could not publish extracted file without overwriting: %1</source>
+            <translation>Nu s-a putut publica fișierul extras fără a suprascrie: %1</translation>
+        </message>
+        <message>
+            <source>The selected node has no backing byte source.</source>
+            <translation>Nodul selectat nu are o sursă de octeți de sprijin.</translation>
+        </message>
+        <message>
+            <source>The node header size exceeds the node size.</source>
+            <translation>Dimensiunea antetului nodului depășește dimensiunea nodului.</translation>
+        </message>
+        <message>
+            <source>This node has no decoded payload. Supported decoded data is available only for successfully decoded compressed or GUID-defined sections.</source>
+            <translation>Acest nod nu are un conținut decodat. Datele decodificate suportate sunt disponibile doar pentru secțiuni comprimat cu succes sau definite de GUID.</translation>
+        </message>
+    </context>
+    <context>
+        <name>Depex</name>
+        <message>
+            <source>BEFORE/AFTER opcode appears inside an expression at byte offset %1.</source>
+            <translation>Operația BEFORE/AFTER apare în interiorul unei expresii la offset-ul octetului %1.</translation>
+        </message>
+        <message>
+            <source>Truncated BEFORE/AFTER GUID at byte offset %1.</source>
+            <translation>GUID trunchiat la offset-ul octetului %1.</translation>
+        </message>
+        <message>
+            <source>Truncated PUSH GUID at byte offset %1.</source>
+            <translation>PUSH GUID trunchiat la offset-ul octetului %1.</translation>
+        </message>
+        <message>
+            <source>Depex stack underflow for binary operator 0x%1 at byte offset %2.</source>
+            <translation>Subflux al stivei Depex pentru operatorul binar 0x%1 la offset-ul octetului %2.</translation>
+        </message>
+        <message>
+            <source>Depex stack underflow for NOT at byte offset %1.</source>
+            <translation>Subflux al stivei Depex pentru NOT la offset-ul octetului %1.</translation>
+        </message>
+        <message>
+            <source>Unknown dependency opcode 0x%1 at byte offset %2; expression parsing stopped.</source>
+            <translation>Opcode necunoscut 0x%1 la offset-ul octetului %2; parsarea expresiei a fost oprită.</translation>
+        </message>
+        <message>
+            <source>Dependency expression stack depth limit (%1) exceeded.</source>
+            <translation>Limita adâncimii stivei de expresii de dependență (%1) a fost depășită.</translation>
+        </message>
+        <message>
+            <source>Dependency expression token limit (%1) exceeded.</source>
+            <translation>Limita tokenurilor de expresie de dependență (%1) a fost depășită.</translation>
+        </message>
+        <message>
+            <source>Dependency expression is not terminated by an END opcode.</source>
+            <translation>Expresia de dependență nu este terminată cu operația END.</translation>
+        </message>
+        <message>
+            <source>Dependency expression ended with %1 value(s) on the stack instead of one.</source>
+            <translation>Expresia de dependență s-a terminat cu %1 valoare(s) pe stivă în loc de una.</translation>
+        </message>
+        <message>
+            <source>Dependency expression section is empty.</source>
+            <translation>Secțiunea expresiei de dependență este goală.</translation>
+        </message>
+        <message>
+            <source>Dependency expression count limit (%1) exceeded.</source>
+            <translation>Limita numărului de expresii de dependență (%1) a fost depășită.</translation>
+        </message>
+    </context>
+    <context>
+        <name>FirmwareParser</name>
+        <message>
+            <source>Firmware image</source>
+            <translation>Imagine de firmware</translation>
+        </message>
+        <message>
+            <source>Original image bytes</source>
+            <translation>Octeți imagine originală</translation>
+        </message>
+        <message>
+            <source>Node limit (%1) reached; remaining structures were not expanded.</source>
+            <translation>Limita nodului (%1) a fost atinsă; structurile rămase nu au fost expandate.</translation>
+        </message>
+        <message>
+            <source>Maximum nesting depth (%1) reached; nested structures were not expanded.</source>
+            <translation>Adâncimea maximă de imbricare (%1) a fost atinsă; structurile imbricate nu au fost expandate.</translation>
+        </message>
+        <message>
+            <source>Candidate firmware volume at %1 did not pass structural validation.</source>
+            <translation>Volumul de firmware candidat la %1 nu a trecut prin validarea structurală.</translation>
+        </message>
+        <message>
+            <source>Firmware volume scan stopped at the configured limit (%1).</source>
+            <translation>Scanarea volumului de firmware s-a oprit la limita configurată (%1).</translation>
+        </message>
+        <message>
+            <source>Unsupported compression type %1. Raw compressed bytes remain available.</source>
+            <translation>Tip de compresie nesuportat %1. Octeții comprimați brutali rămân disponibili.</translation>
+        </message>
+        <message>
+            <source>Truncated firmware volume</source>
+            <translation>Volumul de firmware tăiat</translation>
+        </message>
+        <message>
+            <source>Firmware volume header is truncated (%1 bytes available).</source>
+            <translation>Antetul volumului de firmware este tăiat (%1 octeți disponibili).</translation>
+        </message>
+        <message>
+            <source>Invalid firmware volume image</source>
+            <translation>Imagine de firmware invalidă</translation>
+        </message>
+        <message>
+            <source>Expected _FVH signature at offset 0x28 was not found.</source>
+            <translation>Semnătura _FVH așteptată la offset 0x28 nu a fost găsită.</translation>
+        </message>
+        <message>
+            <source>Firmware volume (invalid header)</source>
+            <translation>Volumul de firmware (antet invalid)</translation>
+        </message>
+        <message>
+            <source>Attributes=0x%1, declared length=%2, header length=%3</source>
+            <translation>Atribute=0x%1, lungime declarată=%2, lungimea antetului=%3</translation>
+        </message>
+        <message>
+            <source>Firmware volume length fields are inconsistent (volume length %1, header length %2, available %3).</source>
+            <translation>Câmpurile de lungime ale volumului de firmware sunt inconsistente (lungimea volumului %1, lungimea antetului %2, disponibil %3).</translation>
+        </message>
+        <message>
+            <source>Firmware volume</source>
+            <translation>Volum firmware</translation>
+        </message>
+        <message>
+            <source>Revision %1</source>
+            <translation>Revizia %1</translation>
+        </message>
+        <message>
+            <source>Block map covers %1 bytes</source>
+            <translation>Harta blocurilor acoperă %1 octeți</translation>
+        </message>
+        <message>
+            <source>Header=%1 bytes</source>
+            <translation>Antet = %1 octeți</translation>
+        </message>
+        <message>
+            <source>Declared firmware volume length %1 exceeds available bytes %2; parsing was clamped to the available range.</source>
+            <translation>Lungimea declarată a volumului de firmware %1 depășește octeții disponibili %2; parsarea a fost limitată la intervalul disponibil.</translation>
+        </message>
+        <message>
+            <source>truncated</source>
+            <translation>tăiat</translation>
+        </message>
+        <message>
+            <source>Firmware volume block map is missing, malformed or not terminated.</source>
+            <translation>Harta blocurilor volumului de firmware lipsește, este defectuoasă sau nu este terminată.</translation>
+        </message>
+        <message>
+            <source>Firmware volume block map covers %1 bytes but the header declares %2 bytes.</source>
+            <translation>Harta blocurilor volumului de firmware acoperă %1 octeți, dar antetul declară %2 octeți.</translation>
+        </message>
+        <message>
+            <source>Firmware volume header checksum mismatch (stored 0x%1).</source>
+            <translation>Incongruență a sumei de control a antetului volumului de firmware (stocată 0x%1).</translation>
+        </message>
+        <message>
+            <source>Firmware volume header revision is %1 (revision 2 is expected by the PI specification).</source>
+            <translation>Revizia antetului volumului de firmware este %1 (se așteaptă reviziunea 2 conform specificației PI).</translation>
+        </message>
+        <message>
+            <source>Extended header %1 (%2 bytes)</source>
+            <translation>Antet extins %1 (%2 octeți)</translation>
+        </message>
+        <message>
+            <source>Extended firmware volume header size %1 is invalid or exceeds the volume.</source>
+            <translation>Dimensiunea invalidă sau depășită a antetului extins al volumului de firmware %1.</translation>
+        </message>
+        <message>
+            <source>Extended firmware volume header offset 0x%1 is outside the volume.</source>
+            <translation>Offsetul headerului volumului de firmware extins 0x%1 este în afara volumului.</translation>
+        </message>
+        <message>
+            <source>Attributes=0x%1; %2</source>
+            <translation>Atribute=0x%1; %2</translation>
+        </message>
+        <message>
+            <source>Firmware volume header ends beyond the volume length; no file area is available.</source>
+            <translation>Headerul volumului de firmware se termină dincolo de lungimea volumului; nu există spațiu de fișier disponibil.</translation>
+        </message>
+        <message>
+            <source>File limit (%1) reached in this firmware volume.</source>
+            <translation>Limita fișierelor (%1) a fost atinsă în acest volum de firmware.</translation>
+        </message>
+        <message>
+            <source>File limit reached in firmware volume at %1.</source>
+            <translation>Limita fișierelor a fost atinsă în volumul de firmware la %1.</translation>
+        </message>
+        <message>
+            <source>Trailing bytes</source>
+            <translation>Octeți rămase</translation>
+        </message>
+        <message>
+            <source>Remainder smaller than an FFS file header.</source>
+            <translation>Restul mai mic decât un header FFS.</translation>
+        </message>
+        <message>
+            <source>Free space (erased)</source>
+            <translation>Spațiu liber (șters)</translation>
+        </message>
+        <message>
+            <source>Erased flash region (all 0xFF bytes).</source>
+            <translation>Regiunea flash șterasă (toți octetii 0xFF).</translation>
+        </message>
+        <message>
+            <source>Truncated extended FFS header</source>
+            <translation>Header FFS extins tăiat</translation>
+        </message>
+        <message>
+            <source>Large-file FFS header is truncated.</source>
+            <translation>Headerul FFS mare este tăiat.</translation>
+        </message>
+        <message>
+            <source>Invalid FFS file header</source>
+            <translation>Fișier FFS invalid header</translation>
+        </message>
+        <message>
+            <source>FFS file at %1 declares an invalid size (%2 bytes); the remainder of this volume was not parsed.</source>
+            <translation>Fișier FFS la %1 declară o dimensiune invalidă (%2 octeți); restul acestui volum nu a fost parsat.</translation>
+        </message>
+        <message>
+            <source>Type=%1 (%2)</source>
+            <translation>Tip=%1 (%2)</translation>
+        </message>
+        <message>
+            <source>Module role=%1 (%2)</source>
+            <translation>Rolul modulei=%1 (%2)</translation>
+        </message>
+        <message>
+            <source>large file</source>
+            <translation>fișier mare</translation>
+        </message>
+        <message>
+            <source>fixed location</source>
+            <translation>locație fixă</translation>
+        </message>
+        <message>
+            <source>data checksum</source>
+            <translation>suma de control a datelor</translation>
+        </message>
+        <message>
+            <source>data alignment code %1</source>
+            <translation>cod de aliniere a datelor %1</translation>
+        </message>
+        <message>
+            <source>State=0x%1</source>
+            <translation>Stare=0x%1</translation>
+        </message>
+        <message>
+            <source>FFS file declares %1 bytes but only %2 bytes remain in the firmware volume; parsing was clamped.</source>
+            <translation>Fișier FFS declară %1 octeți, dar rămân doar %2 octeți în volumul firmware; parsarea a fost limitată.</translation>
+        </message>
+        <message>
+            <source>FFS file header checksum mismatch (stored 0x%1).</source>
+            <translation>Eroare: Incompatibilitate hash fișier FFS (stocat 0x%1).</translation>
+        </message>
+        <message>
+            <source>FFS file data checksum mismatch (stored 0x%1).</source>
+            <translation>Eroare: Incompatibilitate hash date FFS (stocat 0x%1).</translation>
+        </message>
+        <message>
+            <source>FFS file integrity check byte is 0x%1 but 0xAA is required when the checksum attribute is clear.</source>
+            <translation>Verificarea integrității fișierului FFS are valoarea 0x%1, dar este necesar 0xAA când atributul checksum este dezactivat.</translation>
+        </message>
+        <message>
+            <source>; raw freeform payload (not a section stream)</source>
+            <translation>; conținut brut liber (nu este un flux de secțiuni)</translation>
+        </message>
+        <message>
+            <source>File alignment did not advance; parsing stopped to avoid a loop.</source>
+            <translation>Alinierea fișierului nu a avansat; parse-ul s-a oprit pentru a evita o buclă.</translation>
+        </message>
+        <message>
+            <source>Section area lies outside its source byte stream.</source>
+            <translation>Zona secțiunii se află în afara fluxului său de octeți sursă.</translation>
+        </message>
+        <message>
+            <source>Section iteration limit reached.</source>
+            <translation>Limita de iterație a secțiunii a fost atinsă.</translation>
+        </message>
+        <message>
+            <source>Section padding</source>
+            <translation>Umplutură a secțiunii</translation>
+        </message>
+        <message>
+            <source>Erased section padding</source>
+            <translation>Eliminarea umpleri a secțiunii</translation>
+        </message>
+        <message>
+            <source>Truncated extended section header</source>
+            <translation>Antetul extins al secțiunii a fost tăiat</translation>
+        </message>
+        <message>
+            <source>Extended section header is truncated.</source>
+            <translation>Antetul extins al secțiunii este tăiat</translation>
+        </message>
+        <message>
+            <source>Invalid section header</source>
+            <translation>Antet invalid al secțiunii</translation>
+        </message>
+        <message>
+            <source>Section at %1 declares an invalid size (%2 bytes); the remaining section stream was not parsed.</source>
+            <translation>Secțiunea la offset(%1) declară o dimensiune invalidă (%2 octeți); fluxul rămas al secțiunii nu a fost parse-at.</translation>
+        </message>
+        <message>
+            <source>Section type 0x%1 (%2); header %3 bytes</source>
+            <translation>Tipul secțiunii 0x%1 (%2); antet %3 octeți</translation>
+        </message>
+        <message>
+            <source>Section declares %1 bytes but only %2 bytes remain in its parent; parsing was clamped.</source>
+            <translation>Secțiunea declară %1 octeți, dar rămân doar %2 octeți în părinte; parse-ul a fost limitat.</translation>
+        </message>
+        <message>
+            <source>Section at %1 is truncated; the remainder of the section stream was not parsed.</source>
+            <translation>Secțiunea la %1 este tăiată; restul fluxului secțiunii nu a fost parsat.</translation>
+        </message>
+        <message>
+            <source>Section alignment did not advance; parsing stopped to avoid a loop.</source>
+            <translation>Alinierea secțiunii nu a avansat; parsearea s-a oprit pentru a evita o buclă.</translation>
+        </message>
+        <message>
+            <source>%1-decoded stream from section at %2</source>
+            <translation>%1-decodat din secțiunea la %2</translation>
+        </message>
+        <message>
+            <source>Freeform subtype GUID section is shorter than a GUID.</source>
+            <translation>Secțiunea de subtip liber GUID este mai scurtă decât un GUID.</translation>
+        </message>
+        <message>
+            <source>Version %1</source>
+            <translation>Versiunea %1</translation>
+        </message>
+        <message>
+            <source>Compression section is too short for its compression header.</source>
+            <translation>Secțiunea de compresie este prea scurtă pentru antetul său de compresie.</translation>
+        </message>
+        <message>
+            <source>; compressionType=%1; declared uncompressed length=%2</source>
+            <translation>; tipCompresie=%1; lungimea declarată necomprimată=%2</translation>
+        </message>
+        <message>
+            <source>Uncompressed section declares length %1 but contains %2 bytes of section data.</source>
+            <translation>Secțiunea necomprimată declară o lungime de %1, dar conține %2 octeți de date ale secțiunii.</translation>
+        </message>
+        <message>
+            <source>UEFI standard decompression failed: %1</source>
+            <translation>Eșecul standard UEFI de decompresare: %1</translation>
+        </message>
+        <message>
+            <source>UEFI standard compressed-stream header output size (%1) does not match the section&apos;s declared uncompressed length (%2).</source>
+            <translation>Dimensiunea de ieșire a antetului comprimat standard UEFI (%1) nu corespunde cu lungimea declarată necomprimată a secțiunii (%2).</translation>
+        </message>
+        <message>
+            <source>UEFI standard</source>
+            <translation>Standard UEFI</translation>
+        </message>
+        <message>
+            <source>GUID-defined section is too short for its header.</source>
+            <translation>Secțiunea definită prin GUID este prea scurtă pentru antetul său.</translation>
+        </message>
+        <message>
+            <source>Definition GUID %1</source>
+            <translation>GUID definit pentru definiție %1</translation>
+        </message>
+        <message>
+            <source>Data offset 0x%1</source>
+            <translation>Offsetul datului 0x%1</translation>
+        </message>
+        <message>
+            <source>Attributes=0x%1</source>
+            <translation>Atribute=0x%1</translation>
+        </message>
+        <message>
+            <source>processing required</source>
+            <translation>procesare necesară</translation>
+        </message>
+        <message>
+            <source>auth status valid</source>
+            <translation>starea de autentificare validă</translation>
+        </message>
+        <message>
+            <source>dataOffset=%1</source>
+            <translation>offsetul datului=%1</translation>
+        </message>
+        <message>
+            <source>GUID-defined section data offset (%1) is invalid for a %2-byte section.</source>
+            <translation>Offsetul secțiunii definite prin GUID (%1) este invalid pentru o secțiune de %2 octeți.</translation>
+        </message>
+        <message>
+            <source>LZMA GUID-defined section</source>
+            <translation>LZMA secțiunea definită prin GUID</translation>
+        </message>
+        <message>
+            <source>LZMA decompression failed: %1</source>
+            <translation>Eșec la decompressia LZMA: %1</translation>
+        </message>
+        <message>
+            <source>AMD ZLIB GUID-defined section</source>
+            <translation>Secțiune AMD ZLIB definită prin GUID</translation>
+        </message>
+        <message>
+            <source>AMD ZLIB GUID-defined section is too short for its %1-byte header.</source>
+            <translation>Secțiunea AMD ZLIB definită prin GUID este prea scurtă pentru antetul său de %1 octeți.</translation>
+        </message>
+        <message>
+            <source>AMD ZLIB header compressed size (%1) does not match the %2 payload bytes available.</source>
+            <translation>Dimensiunea comprimată din antetul AMD ZLIB (%1) nu corespunde celor %2 octeți de conținut disponibili.</translation>
+        </message>
+        <message>
+            <source>AMD ZLIB decompression failed: %1</source>
+            <translation>Decompresia AMD ZLIB a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Tiano GUID-defined section</source>
+            <translation>Secțiunea GUID Tiano</translation>
+        </message>
+        <message>
+            <source>Tiano decompression failed: %1</source>
+            <translation>Eșec la decompressia Tiano: %1</translation>
+        </message>
+        <message>
+            <source>GUID-defined section (unsupported processing)</source>
+            <translation>Marcaj definit de GUID (procesare nesuportată)</translation>
+        </message>
+        <message>
+            <source>Unsupported GUID-defined section processing. The raw payload remains available, but its structure was not interpreted.</source>
+            <translation>Procesarea marcajului definit de GUID este nesupornită. Fiul brut rămâne disponibil, dar structura sa nu a fost interpretată.</translation>
+        </message>
+        <message>
+            <source>FMP capsule</source>
+            <translation>Capsulă FMP</translation>
+        </message>
+        <message>
+            <source>UEFI capsule</source>
+            <translation>Capsulă UEFI</translation>
+        </message>
+        <message>
+            <source>Capsule GUID %1; header size %2 bytes; flags 0x%3; image size %4 bytes</source>
+            <translation>Dimensiunea capsei GUID %1; dimensiunea antetului %2 octeți; flaguri 0x%3; dimensiunea imaginii %4 octeți</translation>
+        </message>
+        <message>
+            <source>Vendor capsule layout was not interpreted; no validated embedded firmware volume was found in its payload.</source>
+            <translation>Aspectul capsulei furnizorului nu a fost interpretat; nu a fost găsit niciun volum de firmware încorporat validat în conținutul său.</translation>
+        </message>
+        <message>
+            <source>FMP capsule payload is shorter than its header.</source>
+            <translation>Fiul capsulei FMP este mai scurt decât antetul său.</translation>
+        </message>
+        <message>
+            <source>FMP capsule header version is %1 (version 1 is supported).</source>
+            <translation>Versiunea antetului capsulei FMP este %1 (versiune 1 este suportată).</translation>
+        </message>
+        <message>
+            <source>FMP capsule item counts are implausible (drivers=%1, payloads=%2).</source>
+            <translation>Numărul de elemente din capsula FMP este imprecis (drivere=%1, fiule= %2).</translation>
+        </message>
+        <message>
+            <source>FMP capsule item offset table exceeds the capsule payload.</source>
+            <translation>Tabelul de offseturi al elementelor capsulei FMP depășește conținutul capsulei.</translation>
+        </message>
+        <message>
+            <source>FMP capsule item %1 offset 0x%2 is outside the capsule payload.</source>
+            <translation>Offsetul elementului capsulei FMP %1 0x%2 se află în afara conținutului capsulei.</translation>
+        </message>
+        <message>
+            <source>FMP capsule item %1 offset 0x%2 is not strictly increasing and was skipped.</source>
+            <translation>Offsetul elementului capsulei FMP %1 0x%2 nu este strict crescător și a fost omis.</translation>
+        </message>
+        <message>
+            <source>FMP embedded driver %1</source>
+            <translation>Driverul FMP integrat %1</translation>
+        </message>
+        <message>
+            <source>FMP image item %1 has unsupported header version %2.</source>
+            <translation>Fișierul FMP cu elementul %1 are o versiune invalidă de antet %2.</translation>
+        </message>
+        <message>
+            <source>FMP image item %1 declares sizes that exceed its item bounds.</source>
+            <translation>Fișierul FMP cu elementul %1 declară dimensiuni care depășesc limitele itemului său.</translation>
+        </message>
+        <message>
+            <source>FMP firmware image %1</source>
+            <translation>Imaginea firmware FMP %1</translation>
+        </message>
+        <message>
+            <source>Image type ID %1; index %2; image header version %3; image size %4; vendor code %5 bytes</source>
+            <translation>ID-ul tipului de imagine %1; indexul %2; versiunea antetului de imagine %3; dimensiunea imaginii %4; codul vendor %5 octeți</translation>
+        </message>
+        <message>
+            <source>Image</source>
+            <translation>Imagine</translation>
+        </message>
+        <message>
+            <source>Firmware Volume</source>
+            <translation>Volumul firmware-ului</translation>
+        </message>
+        <message>
+            <source>Capsule</source>
+            <translation>Capsulă</translation>
+        </message>
+        <message>
+            <source>FMP Image</source>
+            <translation>Imagine FMP</translation>
+        </message>
+        <message>
+            <source>Free Space</source>
+            <translation>Spațiu liber</translation>
+        </message>
+        <message>
+            <source>Padding</source>
+            <translation>Umplutură</translation>
+        </message>
+        <message>
+            <source>FFS File</source>
+            <translation>Fișier FFS</translation>
+        </message>
+        <message>
+            <source>Section</source>
+            <translation>Secțiune</translation>
+        </message>
+        <message>
+            <source>Compressed Section</source>
+            <translation>Secțiune comprimată</translation>
+        </message>
+        <message>
+            <source>GUID-defined Section</source>
+            <translation>Secțiune definită prin GUID</translation>
+        </message>
+        <message>
+            <source>Invalid / Unknown</source>
+            <translation>Invalid / Necunoscut</translation>
+        </message>
+        <message>
+            <source>Unknown</source>
+            <translation>Necunoscut</translation>
+        </message>
+        <message>
+            <source>Compression</source>
+            <translation>Compresie</translation>
+        </message>
+        <message>
+            <source>GUID-defined</source>
+            <translation>Definit de GUID</translation>
+        </message>
+        <message>
+            <source>Disposable</source>
+            <translation>Disponibil</translation>
+        </message>
+        <message>
+            <source>PE32 image</source>
+            <translation>Imagine PE32</translation>
+        </message>
+        <message>
+            <source>PIC</source>
+            <translation>PIC</translation>
+        </message>
+        <message>
+            <source>TE image</source>
+            <translation>Imagine TE</translation>
+        </message>
+        <message>
+            <source>DXE dependency expression</source>
+            <translation>Expresia de dependență DXE</translation>
+        </message>
+        <message>
+            <source>Version</source>
+            <translation>Versiune</translation>
+        </message>
+        <message>
+            <source>User interface name</source>
+            <translation>Nume interfață utilizator</translation>
+        </message>
+        <message>
+            <source>16-bit compatibility</source>
+            <translation>Compatibilitate 16 biți</translation>
+        </message>
+        <message>
+            <source>Firmware volume image</source>
+            <translation>Imagine volum firmware</translation>
+        </message>
+        <message>
+            <source>Freeform subtype GUID</source>
+            <translation>GUID de tip subcategorie liber</translation>
+        </message>
+        <message>
+            <source>Raw</source>
+            <translation>Necomprimat</translation>
+        </message>
+        <message>
+            <source>PEI dependency expression</source>
+            <translation>Expresie de dependență PEI</translation>
+        </message>
+        <message>
+            <source>MM dependency expression</source>
+            <translation>Expresie de dependență MM</translation>
+        </message>
+        <message>
+            <source>Unknown section 0x%1</source>
+            <translation>Secțiune necunoscută 0x%1</translation>
+        </message>
+        <message>
+            <source>RAW</source>
+            <translation>RAW</translation>
+        </message>
+        <message>
+            <source>Freeform</source>
+            <translation>Liber</translation>
+        </message>
+        <message>
+            <source>Security Core</source>
+            <translation>Nucleul Security Core</translation>
+        </message>
+        <message>
+            <source>PEI Core</source>
+            <translation>Nucleul PEI</translation>
+        </message>
+        <message>
+            <source>DXE Core</source>
+            <translation>Nucleul DXE</translation>
+        </message>
+        <message>
+            <source>PEIM</source>
+            <translation>PEIM</translation>
+        </message>
+        <message>
+            <source>Driver</source>
+            <translation>Driver</translation>
+        </message>
+        <message>
+            <source>Combined PEIM/Driver</source>
+            <translation>PEIM Combinat/Driver</translation>
+        </message>
+        <message>
+            <source>Application</source>
+            <translation>Aplicație</translation>
+        </message>
+        <message>
+            <source>SMM</source>
+            <translation>SMM</translation>
+        </message>
+        <message>
+            <source>Firmware Volume Image</source>
+            <translation>Imagine de Volum Firmware</translation>
+        </message>
+        <message>
+            <source>Combined SMM/DXE</source>
+            <translation>SMM Combinat/DXE</translation>
+        </message>
+        <message>
+            <source>SMM Core</source>
+            <translation>Nucleul SMM</translation>
+        </message>
+        <message>
+            <source>MM</source>
+            <translation>MM</translation>
+        </message>
+        <message>
+            <source>MM Core</source>
+            <translation>MM Core</translation>
+        </message>
+        <message>
+            <source>Padding file</source>
+            <translation>Fișier de umplutură</translation>
+        </message>
+        <message>
+            <source>Unknown file type 0x%1</source>
+            <translation>Tipul fișierului necunoscut 0x%1</translation>
+        </message>
+    </context>
+    <context>
+        <name>StructureScanner</name>
+        <message>
+            <source>Intel flash descriptor</source>
+            <translation>Intel descriere flash</translation>
+        </message>
+        <message>
+            <source>Signature 0x0FF0A55A at offset 0x10; FLREG fields are decoded conservatively and bounds-checked against the image size.</source>
+            <translation>Semnătură 0x0FF0A55A la offset 0x10; Câmpurile FLREG sunt decodificate conservator și verificate în limitele dimensiunii imaginii.</translation>
+        </message>
+        <message>
+            <source>FLMAP0</source>
+            <translation>FLMAP0</translation>
+        </message>
+        <message>
+            <source>FLMAP1</source>
+            <translation>FLMAP1</translation>
+        </message>
+        <message>
+            <source>FLMAP2</source>
+            <translation>FLMAP2</translation>
+        </message>
+        <message>
+            <source>Flash component count</source>
+            <translation>Număr de componente flash</translation>
+        </message>
+        <message>
+            <source>Flash descriptor map registers are erased (0xFFFFFFFF).</source>
+            <translation>Descrierea descriptorilor flash sunt șterse (0xFFFFFFFF).</translation>
+        </message>
+        <message>
+            <source>%1 (%2)</source>
+            <translation>%1 (%2)</translation>
+        </message>
+        <message>
+            <source>Decoded from FLREG at %1; base=(reg &amp; 0x7FFF)&lt;&lt;12, limit=((reg&gt;&gt;16) &amp; 0x7FFF)&lt;&lt;12 | 0xFFF.</source>
+            <translation>Decodat din FLREG la %1; baza=(reg &amp; 0x7FFF)&lt;&lt;12, limita=((reg&gt;&gt;16) &amp; 0x7FFF)&lt;&lt;12 | 0xFFF.</translation>
+        </message>
+        <message>
+            <source>FLREG</source>
+            <translation>FLREG</translation>
+        </message>
+        <message>
+            <source>Raw region base</source>
+            <translation>Baza regiunii brută</translation>
+        </message>
+        <message>
+            <source>Raw region limit</source>
+            <translation>Limitul regiunii brute</translation>
+        </message>
+        <message>
+            <source>Microcode candidate at %1 failed the 32-bit checksum (stored %2).</source>
+            <translation>Candidat microcod la %1 eșuat verificarea checksum 32-biți (stocat %2).</translation>
+        </message>
+        <message>
+            <source>Microcode signature scan was bounded to the first %1 bytes of the image.</source>
+            <translation>Scanarea semnăturii microcodului a fost limitată la primii %1 octeți ai imaginii.</translation>
+        </message>
+        <message>
+            <source>Intel microcode update (checksum mismatch)</source>
+            <translation>Actualizare microcod Intel (incompatibilitate checksum)</translation>
+        </message>
+        <message>
+            <source>Intel microcode update</source>
+            <translation>Actualizare microcod Intel</translation>
+        </message>
+        <message>
+            <source>Header version 1, 1024-byte-aligned total size, bounded data size and zero 32-bit word checksum over the complete update.</source>
+            <translation>Versiunea header-ului 1, dimensiune totală aliniată la 1024 de octeți, dimensiunea datelor limitată și sumă de control de 32 de biți fără zecimală peste întregul update.</translation>
+        </message>
+        <message>
+            <source>Header version</source>
+            <translation>Versiune capabilitate</translation>
+        </message>
+        <message>
+            <source>Revision</source>
+            <translation>Revizie</translation>
+        </message>
+        <message>
+            <source>Date (packed)</source>
+            <translation>Data împachetată</translation>
+        </message>
+        <message>
+            <source>Processor signature</source>
+            <translation>Semnătură procesor</translation>
+        </message>
+        <message>
+            <source>Loader revision</source>
+            <translation>Revizie încărcător</translation>
+        </message>
+        <message>
+            <source>Platform mask</source>
+            <translation>Mască de platformă</translation>
+        </message>
+        <message>
+            <source>Data size</source>
+            <translation>Dimensiunea datelor</translation>
+        </message>
+        <message>
+            <source>Total size</source>
+            <translation>Dimensiunea totală</translation>
+        </message>
+        <message>
+            <source>Checksum</source>
+            <translation>Sumă de control</translation>
+        </message>
+        <message>
+            <source>valid (32-bit sum is zero)</source>
+            <translation>valid (suma de 32 biți este zero)</translation>
+        </message>
+        <message>
+            <source>Microcode scan stopped at the configured limit (%1).</source>
+            <translation>Scanarea microcodului s-a oprit la limita configurată (%1).</translation>
+        </message>
+        <message>
+            <source>Recognized AMD directory cookie but the header is truncated.</source>
+            <translation>Cookie de director AMD recunoscut, dar antetul este trunchiat.</translation>
+        </message>
+        <message>
+            <source>AMD directory candidate at %1 is truncated.</source>
+            <translation>Candidatul de director AMD la %1 este trunchiat.</translation>
+        </message>
+        <message>
+            <source>Signature</source>
+            <translation>Semnătură</translation>
+        </message>
+        <message>
+            <source>Stored checksum</source>
+            <translation>Suma de control stocată</translation>
+        </message>
+        <message>
+            <source>Entry count</source>
+            <translation>Număr de intrări</translation>
+        </message>
+        <message>
+            <source>Additional info raw</source>
+            <translation>Informații suplimentare brute</translation>
+        </message>
+        <message>
+            <source>Directory header version</source>
+            <translation>Versiune antet director</translation>
+        </message>
+        <message>
+            <source>Dir size raw</source>
+            <translation>Dimensiune director brută</translation>
+        </message>
+        <message>
+            <source>SPI block size raw</source>
+            <translation>Dimensiune bloc SPI brută</translation>
+        </message>
+        <message>
+            <source>DirHeaderSize raw</source>
+            <translation>DirHeaderSize brut</translation>
+        </message>
+        <message>
+            <source>Address mode raw</source>
+            <translation>Mod adresare brut</translation>
+        </message>
+        <message>
+            <source>Base address raw</source>
+            <translation>Adresă de bază brută</translation>
+        </message>
+        <message>
+            <source>Signature matched a known AMD directory cookie but header-size/entry-count/table bounds are not plausible; fields were not interpreted as a directory.</source>
+            <translation>Semnătura a corespuns unui cookie cunoscut de director AMD, dar dimensiunea antetului/numărul de intrări/limitele tabelului nu sunt plauzibile; câmpurile nu au fost interpretate ca director.</translation>
+        </message>
+        <message>
+            <source>AMD directory candidate at %1 failed conservative header/table bounds validation.</source>
+            <translation>Director AMD candidat la %1 eșuat validare conservatoare limite header/tabel.</translation>
+        </message>
+        <message>
+            <source>Recognized AMD directory cookie plus documented common-header, version-dependent header-size, entry-count, table-bounds and Fletcher32 checksum validation. Entry fields are reported as raw observations and are not followed or assigned vendor semantics.</source>
+            <translation>Cookie de director AMD recunoscut plus validare documentată a antetului comun, dimensiunii antetului în funcție de versiune, numărului de intrări, limitelor tabelului și sumei de control Fletcher32. Câmpurile intrărilor sunt raportate ca observații brute și nu sunt urmărite sau asociate cu semantici de furnizor.</translation>
+        </message>
+        <message>
+            <source>Header size</source>
+            <translation>Dimensiunea capului</translation>
+        </message>
+        <message>
+            <source>Entry size</source>
+            <translation>Dimensiune intrare</translation>
+        </message>
+        <message>
+            <source>Calculated Fletcher32 checksum</source>
+            <translation>Suma de control Fletcher32 calculată</translation>
+        </message>
+        <message>
+            <source>Table checksum</source>
+            <translation>Checksum tabelă</translation>
+        </message>
+        <message>
+            <source>Fletcher32 passed</source>
+            <translation>Fletcher32 a trecut</translation>
+        </message>
+        <message>
+            <source>AMD directory table Fletcher32 checksum mismatch (stored %1, calculated %2); entry fields are reported as raw observations only.</source>
+            <translation>Suma de control Fletcher32 a tabelului de director AMD nu corespunde (stocată %1, calculată %2); câmpurile intrărilor sunt raportate doar ca observații brute.</translation>
+        </message>
+        <message>
+            <source>Entry %1</source>
+            <translation>Intrarea %1</translation>
+        </message>
+        <message>
+            <source>idSel=%1 id=%2 l2Address=%3 reserved=%4 (raw fields; not followed)</source>
+            <translation>idSel=%1 id=%2 l2Address=%3 rezervat=%4 (câmpuri brute; neurmărite)</translation>
+        </message>
+        <message>
+            <source>type=%1 regionType=%2 flags=%3 size=%4 address=%5 destination=%6 (raw fields; not followed)</source>
+            <translation>type=%1 regionType=%2 flags=%3 size=%4 address=%5 destination=%6 (câmpuri brute; neurmărite)</translation>
+        </message>
+        <message>
+            <source>type=%1 subProgram=%2 flags=%3 romId=%4 writable=%5 instance=%6 size=%7 address raw=%8 addrMode=%9 (raw fields; not followed)</source>
+            <translation>type=%1 subProgram=%2 flags=%3 romId=%4 writable=%5 instance=%6 size=%7 adresă brută=%8 addrMode=%9 (câmpuri brute; neurmărite)</translation>
+        </message>
+        <message>
+            <source>Additional entries</source>
+            <translation>Intrări suplimentare</translation>
+        </message>
+        <message>
+            <source>%1 more entries not expanded</source>
+            <translation>%1 înregistrări suplimentare nu au fost expandate</translation>
+        </message>
+        <message>
+            <source>Structure scan failed: %1</source>
+            <translation>Scanare eșuată: %1</translation>
+        </message>
+    </context>
+    <context>
+        <name>Knowledge</name>
+        <message>
+            <source>String at %1</source>
+            <translation>Valoare la %1</translation>
+        </message>
+        <message>
+            <source>Ghidra function names, boundaries and decompiled text are tool-generated interpretations, not deterministic parser facts.</source>
+            <translation>Funcția Ghidra este o interpretare generată de instrument, nu un fapt determinist al parserului.</translation>
+        </message>
+        <message>
+            <source>Cross-reference %1 -&gt; %2 (%3)</source>
+            <translation>Verificare încrucișată %1 -&gt; %2 (%3)</translation>
+        </message>
+        <message>
+            <source>No parsed firmware image is available for knowledge indexing.</source>
+            <translation>Imagine dragă, că nu avem imaginea firmware-ului parsată pentru indexare.</translation>
+        </message>
+        <message>
+            <source>Knowledge indexing requires a 64-character image SHA-256 identifier.</source>
+            <translation>Indexarea cunoștințelor necesită un identificator SHA-256 de 64 de caractere.</translation>
+        </message>
+        <message>
+            <source>Firmware image</source>
+            <translation>Imagine de firmware</translation>
+        </message>
+    </context>
+    <context>
+        <name>Search</name>
+        <message>
+            <source>Invalid character &apos;%1&apos; in hexadecimal pattern. Use hex digits and &apos;?&apos; wildcards.</source>
+            <translation>Caracter invalid &apos;%1&apos; în modelul hexadecimal. Folosiți cifre hex și caracterele wildcard &apos;?&apos;.</translation>
+        </message>
+        <message>
+            <source>Enter a hexadecimal byte pattern, for example: 4D 5A ?? ?? 50 45.</source>
+            <translation>Introduceți un model hexadecimal de octeți, de exemplu: 4D 5A ?? ?? 50 45.</translation>
+        </message>
+        <message>
+            <source>Hexadecimal pattern must contain a whole number of bytes (two digits per byte).</source>
+            <translation>Modelul hexadecimal trebuie să conțină un număr întreg de octeți (două cifre pe octet).</translation>
+        </message>
+        <message>
+            <source>Hexadecimal pattern is too long (maximum 256 bytes).</source>
+            <translation>Modelul hexadecimal este prea lung (maxim 256 de octeți).</translation>
+        </message>
+        <message>
+            <source>Pattern contains only wildcards and would match every position.</source>
+            <translation>Modelul conține doar caractere wildcard și ar corespunde cu fiecare poziție.</translation>
+        </message>
+        <message>
+            <source>The byte pattern is invalid.</source>
+            <translation>Modelul de octeți este invalid.</translation>
         </message>
     </context>
 </TS>
