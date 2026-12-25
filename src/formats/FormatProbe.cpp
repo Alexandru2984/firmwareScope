@@ -401,7 +401,7 @@ bool probeSquashFs(const ByteSource &source, uint64_t offset, uint64_t &length, 
     const uint64_t lookupTable = loadU64(h.data() + 88, e);
     if (major != 4 || minor != 0)
         return false;
-    if (blockSize < 4096 || blockSize > 1024 * 1024 || (blockSize & (blockSize - 1)) != 0 || (1u << blockLog) != blockSize)
+    if (blockSize < 4096 || blockSize > 1024 * 1024 || (blockSize & (blockSize - 1)) != 0 || blockLog > 20 || (1u << blockLog) != blockSize)
         return false;
     if (inodes == 0 || bytesUsed < 96 || bytesUsed > source.size() - offset)
         return false;

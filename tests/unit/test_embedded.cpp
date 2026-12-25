@@ -778,6 +778,16 @@ TEST_CASE("CPIO newc and CRC archives preserve paths, links, devices and reject 
     QByteArray badCrc = makeCpio({entries[3]}, true);
     const qsizetype checkPos = 6 + 12 * 8;
     badCrc[checkPos] = 'f';
+TEST_CASE("SquashFS superblocks with an out-of-range block log are rejected", "[embedded][filesystems]")
+{
+    QByteArray image = readAll(fixturePath(QStringLiteral("embedded/fixture.sqfs")));
+    REQUIRE(fs::detail::probeFormatAt(VectorByteSource(image), 0, EmbeddedLimits{}, CancellationToken{}).format == EmbeddedFormat::SquashFs);
+    // 4353 is congruent to a small shift modulo 32, so an unchecked shift is undefined and may even match.
+    image[22] = static_cast<char>(0x01);
+    image[23] = static_cast<char>(0x11);
+    REQUIRE(fs::detail::probeFormatAt(VectorByteSource(image), 0, EmbeddedLimits{}, CancellationToken{}).format != EmbeddedFormat::SquashFs);
+}
+
     badCrc[checkPos + 1] = 'f';
     auto br = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(badCrc));
     REQUIRE(br.ok);
