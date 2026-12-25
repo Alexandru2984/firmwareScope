@@ -107,7 +107,7 @@ bool removeTreeAt(int parentFd, const QString &name, int depth = 0)
         if (std::strcmp(de->d_name, ".") == 0 || std::strcmp(de->d_name, "..") == 0)
             continue;
         const QByteArray childName(de->d_name);
-        struct stat st {};
+        struct stat st{};
         if (::fstatat(fd, childName.constData(), &st, AT_SYMLINK_NOFOLLOW) != 0) {
             ok = false;
             continue;
@@ -326,7 +326,8 @@ bool extractNode(ExtractState &st, int parentFd, int fsRootFd, int nodeIndex, co
         return false;
     if (++st.processed > st.options.limits.maxExtractFiles) {
         st.result.truncated = true;
-        st.result.warnings.append(trExtract("Extraction file/entry count bound reached; remaining entries were not extracted."));
+        if (st.processed == st.options.limits.maxExtractFiles + 1)
+            st.result.warnings.append(trExtract("Extraction file/entry count bound reached; remaining entries were not extracted."));
         return true;
     }
     st.token.throwIfCancelled();
@@ -462,7 +463,7 @@ EmbeddedExtractionResult extractEmbeddedFilesystem(const EmbeddedImageResult &im
     } else {
         finalName = sanitizeFileName(finalName, QStringLiteral("firmware.extracted"));
     }
-    struct stat existing {};
+    struct stat existing{};
     if (::fstatat(parentFd, QFile::encodeName(finalName).constData(), &existing, AT_SYMLINK_NOFOLLOW) == 0) {
         ::close(parentFd);
         result.error = trExtract("Destination '%1' already exists; refusing to overwrite or merge.").arg(QDir(parentCanonical).filePath(finalName));
@@ -500,8 +501,7 @@ EmbeddedExtractionResult extractEmbeddedFilesystem(const EmbeddedImageResult &im
             QHash<QString, int> fsNameCount;
             int fsOrdinal = 0;
             for (int fsIdx : fsNodes) {
-                if (!token.cancelled())
-                    token.throwIfCancelled();
+                token.throwIfCancelled();
                 const EmbeddedNode &fsNode = image.nodes[static_cast<size_t>(fsIdx)];
                 const QString base = sanitizeFileName(fsNode.formatId.section(QLatin1Char('.'), -1), QStringLiteral("fs"));
                 const int count = fsNameCount.value(base) + 1;

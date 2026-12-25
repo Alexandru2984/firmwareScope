@@ -1343,7 +1343,7 @@ TEST_CASE("embedded extraction is bounded, no-clobber and never materializes sym
     REQUIRE(ex.skippedSymlinks >= 1);
     REQUIRE(ex.destination == QDir(temp.path()).filePath(QStringLiteral("out")));
     REQUIRE(QFileInfo::exists(ex.metadataPath));
-    struct stat st {};
+    struct stat st{};
     REQUIRE(::lstat(QFile::encodeName(QDir(ex.destination).filePath(QStringLiteral("squashfs/bin/sh"))).constData(), &st) != 0); // metadata only
     REQUIRE(::lstat(QFile::encodeName(QDir(ex.destination).filePath(QStringLiteral("squashfs/bin/sample"))).constData(), &st) == 0);
     REQUIRE(S_ISREG(st.st_mode));
@@ -1394,6 +1394,7 @@ TEST_CASE("embedded extraction is bounded, no-clobber and never materializes sym
     REQUIRE(limEx.ok);
     REQUIRE(limEx.truncated);
     REQUIRE(limEx.filesWritten <= 2);
+    REQUIRE(limEx.warnings.filter(QStringLiteral("count bound reached")).size() == 1);
 }
 
 TEST_CASE("extraction creates safe hardlinks and rejects unsafe CPIO names", "[embedded][extract]")
@@ -1408,8 +1409,7 @@ TEST_CASE("extraction creates safe hardlinks and rejects unsafe CPIO names", "[e
     REQUIRE(ex.ok);
     INFO(ex.error.toStdString());
     REQUIRE(ex.hardlinksCreated == 1);
-    struct stat a {
-    }, b{};
+    struct stat a{}, b{};
     const QString aPath = QDir(ex.destination).filePath(QStringLiteral("cpio-newc/a.txt"));
     const QString bPath = QDir(ex.destination).filePath(QStringLiteral("cpio-newc/b.txt"));
     REQUIRE(::lstat(QFile::encodeName(aPath).constData(), &a) == 0);
