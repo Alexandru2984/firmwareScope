@@ -523,6 +523,11 @@ TEST_CASE("safe extraction filenames and publication", "[core][extraction]")
     REQUIRE(sanitizeFileName(QStringLiteral("bad\x01name?.bin")) == "bad_name_.bin");
     REQUIRE(sanitizeFileName(".hidden") == "hidden");
     REQUIRE_FALSE(sanitizeFileName(QString(300, QLatin1Char('A'))).size() > 120);
+    // A dot early in a hostile long name must not defeat truncation; short extensions survive it.
+    REQUIRE(sanitizeFileName(QString(40, QLatin1Char('A')) + QLatin1Char('.') + QString(900, QLatin1Char('B'))).size() == 120);
+    const QString longWithExtension = sanitizeFileName(QString(300, QLatin1Char('A')) + QStringLiteral(".efi"));
+    REQUIRE(longWithExtension.size() == 120);
+    REQUIRE(longWithExtension.endsWith(QStringLiteral(".efi")));
 
     QTemporaryDir temp;
     REQUIRE(temp.isValid());

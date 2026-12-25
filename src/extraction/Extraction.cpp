@@ -107,11 +107,10 @@ QString sanitizeFileName(const QString &untrusted, const QString &fallback)
     // Keep filenames comfortably below common 255-byte component limits.
     constexpr qsizetype maxNameLength = 120;
     if (out.size() > maxNameLength) {
-        const qsizetype dot = out.lastIndexOf(QLatin1Char('.'), maxNameLength);
-        if (dot > 16)
-            out = out.left(dot).left(maxNameLength - (out.size() - dot)) + out.mid(dot);
-        else
-            out = out.left(maxNameLength);
+        // Keep a genuine short extension; anything longer after the last dot is part of the name.
+        const qsizetype dot = out.lastIndexOf(QLatin1Char('.'));
+        const QString extension = dot > 0 && out.size() - dot <= 16 ? out.mid(dot) : QString();
+        out = out.left(maxNameLength - extension.size()) + extension;
     }
     if (out.isEmpty())
         out = fallback;
