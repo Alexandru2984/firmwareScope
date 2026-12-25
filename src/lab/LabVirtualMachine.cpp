@@ -1416,14 +1416,15 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
     const QString serialPath = workDir + QStringLiteral("/serial.log");
     const QString stdoutPath = workDir + QStringLiteral("/qemu-stdout.log");
     const QString stderrPath = workDir + QStringLiteral("/qemu-stderr.log");
-    QString qmpPath = options.qmpSocketPath.trimmed().isEmpty() ? (workDir + QStringLiteral("/qmp.sock")) : options.qmpSocketPath.trimmed();
+    QString qmpPath = workDir + QStringLiteral("/qmp.sock");
     QString shortQmpDir;
-    if (options.qmpSocketPath.trimmed().isEmpty() && qmpPath.toUtf8().size() > 100) {
+    if (qmpPath.toUtf8().size() > 100) {
         // Unix-domain socket paths are bounded to ~107 bytes; deep owned workspaces use a
         // tiny single-use short socket directory cleaned automatically after this run.
         shortQmpDir = QDir::tempPath() + QStringLiteral("/fslq-") + r.experimentId;
-        QFileInfo sq(shortQmpDir);
-        if (sq.exists() || !QDir().mkpath(shortQmpDir) || QFileInfo(shortQmpDir).isSymLink())
+        // The temp directory is shared and QMP controls the VM: create the directory exclusively
+        // and private to this user so nobody else can pre-create it or reach the socket.
+        if (pathHasUnsafeQemuChars(shortQmpDir) || ::mkdir(QFile::encodeName(shortQmpDir).constData(), 0700) != 0)
             return fail(QStringLiteral("failed"), trLab("Cannot prepare bounded short QMP socket directory."));
         qmpPath = shortQmpDir + QStringLiteral("/q.sock");
     }
@@ -1475,7 +1476,7 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
          << QStringLiteral("-display") << QStringLiteral("none") << QStringLiteral("-nodefaults") << QStringLiteral("-no-user-config") << QStringLiteral("-no-reboot")
          << QStringLiteral("-monitor") << QStringLiteral("none") << QStringLiteral("-parallel") << QStringLiteral("none") << QStringLiteral("-nic") << QStringLiteral("none")
          << QStringLiteral("-drive") << QStringLiteral("if=pflash,format=raw,unit=0,readonly=on,file=%1").arg(codeCopy)
-         << QStringLiteral("-drive") << QStringLiteral("if=pflash,format=raw,unit=1,format=raw,file=%1").arg(varsCopy)
+         << QStringLiteral("-drive") << QStringLiteral("if=pflash,format=raw,unit=1,file=%1").arg(varsCopy)
          << QStringLiteral("-drive") << QStringLiteral("if=none,id=labesp,format=raw,readonly=on,file=%1").arg(espPath)
          << QStringLiteral("-device") << QStringLiteral("virtio-blk-pci,drive=labesp")
          << QStringLiteral("-chardev") << QStringLiteral("file,id=labserial,path=%1").arg(serialPath)

@@ -18,7 +18,6 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QScopeGuard>
 #include <QRegularExpression>
 #include <QSet>
 #include <QUuid>
@@ -554,14 +553,6 @@ DevelopmentValidationResult runDevelopmentValidation(const QString &workspaceDir
     runOpts.allowExplicitUserFirmware = false;
     runOpts.startupTimeoutMs = 12000;
     runOpts.maxSerialLines = 8000;
-    // Unix QMP socket paths are limited to ~107 bytes; deep owned workspaces can exceed this.
-    // Use a tiny single-use short socket directory cleaned immediately after the run; bounded
-    // experiment logs/state remain in the project-local workspace.
-    const QString shortSocketDir = QDir::tempPath() + QStringLiteral("/fsv-") + QUuid::createUuid().toString(QUuid::Id128).left(10);
-    if (!QDir().mkpath(shortSocketDir) || QFileInfo(shortSocketDir).isSymLink() || !QFileInfo(shortSocketDir).isDir())
-        return finishError(QStringLiteral("error"), trDev("Cannot create bounded short QMP socket directory."), QStringLiteral("preflight"), QStringLiteral("preflight_validation_socket"));
-    const auto shortSocketGuard = qScopeGuard([shortSocketDir]() { QDir(shortSocketDir).removeRecursively(); });
-    runOpts.qmpSocketPath = shortSocketDir + QStringLiteral("/q.sock");
     if (QFileInfo(validationWorkspace).isSymLink())
         return finishError(QStringLiteral("error"), trDev("Validation workspace path is a symbolic link."), QStringLiteral("preflight"), QStringLiteral("preflight_workspace_link"));
     const LabExperimentResult exp = runLabExperiment(lab, runOpts, token, [&](const LabRunProgress &p) {
