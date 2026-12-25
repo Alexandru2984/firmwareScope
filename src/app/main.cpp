@@ -5,6 +5,7 @@
 #include "app/SourceEditor.h"
 #include "app/HexView.h"
 #include "app/Models.h"
+#include "app/OfflineNetwork.h"
 #include "app/VisualItems.h"
 #endif
 
@@ -110,7 +111,9 @@ int main(int argc, char **argv)
     qmlRegisterType<fs::SourceCodeHighlighter>("FirmwareScope", 1, 0, "SourceCodeHighlighter");
 
     fs::AppController controller;
+    fs::OfflineNetworkAccessManagerFactory offlineNetwork;
     QQmlApplicationEngine engine;
+    engine.setNetworkAccessManagerFactory(&offlineNetwork);
     engine.rootContext()->setContextProperty(QStringLiteral("app"), &controller);
 
     auto reload = [&engine]() -> bool {

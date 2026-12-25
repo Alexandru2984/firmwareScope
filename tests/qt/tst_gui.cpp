@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <QApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QQmlApplicationEngine>
@@ -16,11 +17,16 @@
 #include <QElapsedTimer>
 #include <QJsonDocument>
 #include <QSet>
+#include <QQmlComponent>
+#include <QQuickItem>
+#include <QTcpServer>
+#include <QTcpSocket>
 
 #include "app/AppController.h"
 #include "app/SourceEditor.h"
 #include "app/HexView.h"
 #include "app/Models.h"
+#include "app/OfflineNetwork.h"
 #include "app/VisualItems.h"
 #include "core/Version.h"
 #include "fixtures/Fixtures.h"
@@ -302,6 +308,7 @@ class GuiTests : public QObject {
 private:
     std::unique_ptr<GuiScratch> temp_;
     std::unique_ptr<AppController> app_;
+    OfflineNetworkAccessManagerFactory offlineNetwork_;
     std::unique_ptr<QQmlApplicationEngine> engine_;
 
     void reloadEngine()
@@ -345,6 +352,7 @@ private slots:
 
         app_ = std::make_unique<AppController>();
         engine_ = std::make_unique<QQmlApplicationEngine>();
+        engine_->setNetworkAccessManagerFactory(&offlineNetwork_);
         engine_->rootContext()->setContextProperty(QStringLiteral("app"), app_.get());
         QObject::connect(app_.get(), &AppController::languageChangeRequested, this, [this]() {
             QTimer::singleShot(0, this, [this]() { reloadEngine(); });
@@ -364,6 +372,63 @@ private slots:
             app_->setCurrentPage(p);
             checkQml(qPrintable(QStringLiteral("empty page %1").arg(p)));
         }
+    }
+
+    void firmwareTextNeverTriggersNetworkAccess()
+    {
+        // Strings recovered from hostile images may contain markup. They must neither be rendered as
+        // rich text nor make the offline application fetch remote resources.
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        int connections = 0;
+        QObject::connect(&server, &QTcpServer::newConnection, this, [&]() {
+            while (QTcpSocket *socket = server.nextPendingConnection()) {
+                ++connections;
+                socket->disconnectFromHost();
+            }
+        });
+        const QString markup = QStringLiteral("<img src='http://127.0.0.1:%1/beacon'>").arg(server.serverPort());
+        const auto show = [&](QQmlEngine &engine, const QByteArray &type) {
+            QQmlComponent component(&engine);
+            component.setData("import QtQuick\nimport \"qrc:/qml/components\"\n" + type, QUrl(QStringLiteral("qrc:/qml/NetworkProbe.qml")));
+            std::unique_ptr<QObject> object(component.create());
+            if (!object)
+                return false;
+            object->setProperty("text", markup);
+            QTest::qWait(400);
+            return true;
+        };
+        QQmlEngine unrestricted;
+        QVERIFY(show(unrestricted, "Text {}"));
+        QVERIFY2(connections > 0, "control: default Text formatting is expected to fetch image sources");
+        connections = 0;
+        QVERIFY(show(unrestricted, "PlainText {}"));
+        QCOMPARE(connections, 0);
+        QQmlEngine offline;
+        offline.setNetworkAccessManagerFactory(&offlineNetwork_);
+        QVERIFY(show(offline, "Text {}"));
+        QVERIFY(show(offline, "Text { textFormat: Text.RichText }"));
+        QCOMPARE(connections, 0);
+        gQmlWarnings.clear();
+    }
+
+    void qmlUsesPlainTextForDynamicStrings()
+    {
+        // A bare Text item defaults to AutoText; only explicitly escaped rich text may use it.
+        static const QRegularExpression bareText(QStringLiteral("(?<![\\w.])Text\\s*\\{([^{}]*)"));
+        QDirIterator it(QStringLiteral(":/qml"), {QStringLiteral("*.qml")}, QDir::Files, QDirIterator::Subdirectories);
+        int files = 0;
+        while (it.hasNext()) {
+            QFile file(it.next());
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            ++files;
+            const QString source = QString::fromUtf8(file.readAll());
+            auto matches = bareText.globalMatch(source);
+            while (matches.hasNext())
+                QVERIFY2(matches.next().captured(1).contains(QStringLiteral("textFormat:")),
+                         qPrintable(QStringLiteral("%1 uses Text without an explicit textFormat; use PlainText").arg(file.fileName())));
+        }
+        QVERIFY(files > 30);
     }
 
     void opensFirmwareAndShowsActualTree()

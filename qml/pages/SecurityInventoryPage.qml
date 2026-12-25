@@ -43,15 +43,15 @@ Item {
                     TechButton { text: qsTr("Cancel verification"); danger: true; visible: app.cryptoInfo.state === "running"; onClicked: app.cancelCryptoVerification() }
                     TechButton { text: qsTr("Explain with Assistant"); enabled: !!page.doc; onClicked: app.askAssistant("summary") }
                     Item { Layout.fillWidth: true }
-                    Text { text: page.doc ? qsTr("State: %1").arg(page.info.state || "idle") : qsTr("No image open"); color: page.info.state === "failed" ? app.theme.danger : app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    PlainText { text: page.doc ? qsTr("State: %1").arg(page.info.state || "idle") : qsTr("No image open"); color: page.info.state === "failed" ? app.theme.danger : app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: (page.info.summary || "").length > 0 ? page.info.summary : (page.info.state === "running" ? qsTr("Scanning bounded firmware payloads in a background job…") : qsTr("Run the inventory to inspect EFI_SIGNATURE_LIST entries, X.509 certificate metadata, capsule/FMP structures and references. Payload scan limits are 4,096 payloads / 96 MiB; limits are reported explicitly."))
                     color: page.info.state === "failed" ? app.theme.danger : app.theme.muted
                     font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
                 }
-                Text {
+                PlainText {
                     visible: (app.cryptoInfo.summary || "").length > 0 || app.cryptoInfo.state === "running"
                     Layout.fillWidth: true
                     text: app.cryptoInfo.state === "running" ? qsTr("Verifying certificate signatures and chains against explicit trust anchors in a background worker…") : (app.cryptoInfo.summary || "")
@@ -76,7 +76,7 @@ Item {
                         Rectangle {
                             height: 22; radius: 3; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                             implicitWidth: chipText.implicitWidth + 16
-                            Text { id: chipText; anchors.centerIn: parent; text: modelData.label + ": " + modelData.value; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { id: chipText; anchors.centerIn: parent; text: modelData.label + ": " + modelData.value; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                     }
                 }
@@ -110,7 +110,7 @@ Item {
                                 onActivated: { page.categoryFilter = page.categoryKeys[index]; app.securityInventoryFilter = page.categoryFilter; }
                                 font.family: app.theme.uiFont; font.pixelSize: 10
                             }
-                            Text { text: app.securityInventoryProxy ? (" " + app.securityInventoryProxy.count + " / " + app.securityInventoryModel.count) : "0"; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { text: app.securityInventoryProxy ? (" " + app.securityInventoryProxy.count + " / " + app.securityInventoryModel.count) : "0"; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                     }
                     ListView {
@@ -126,17 +126,17 @@ Item {
                             MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { page.selectedRow = model.index; page.selectedItem = { category: model.category, label: model.label, detail: model.detail, parseState: model.parseState, confidence: model.confidence, fileGuid: model.fileGuid, fileName: model.fileName, provenance: model.provenance, offset: model.offset, sourceOffset: model.sourceOffset, length: model.length, fields: model.fields } } }
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
-                                Text { text: model.category || ""; color: model.category === "certificate" ? app.theme.secondary : model.category === "signature_list" ? app.theme.success : model.category === "security_module" ? app.theme.warning : app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 180; elide: Text.ElideRight }
+                                PlainText { text: model.category || ""; color: model.category === "certificate" ? app.theme.secondary : model.category === "signature_list" ? app.theme.success : model.category === "security_module" ? app.theme.warning : app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 180; elide: Text.ElideRight }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 0
-                                    Text { Layout.fillWidth: true; text: model.label || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: (model.parseState || "") + " · " + (model.confidence || "") + " · " + (model.detail || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: model.label || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: (model.parseState || "") + " · " + (model.confidence || "") + " · " + (model.detail || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 }
-                                Text { text: (model.offset || "") + "\n" + (model.sourceOffset || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; horizontalAlignment: Text.AlignRight }
+                                PlainText { text: (model.offset || "") + "\n" + (model.sourceOffset || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; horizontalAlignment: Text.AlignRight }
                             }
                         }
                     }
-                    Text { visible: app.securityInventoryModel.count === 0; Layout.alignment: Qt.AlignHCenter; Layout.fillWidth: true; Layout.maximumWidth: 560; horizontalAlignment: Text.AlignHCenter; text: page.info.state === "running" ? qsTr("Security inventory is running…") : qsTr("No security evidence inventory items yet. Open an image and run the inventory. Absence of items is not a security certification."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap }
+                    PlainText { visible: app.securityInventoryModel.count === 0; Layout.alignment: Qt.AlignHCenter; Layout.fillWidth: true; Layout.maximumWidth: 560; horizontalAlignment: Text.AlignHCenter; text: page.info.state === "running" ? qsTr("Security inventory is running…") : qsTr("No security evidence inventory items yet. Open an image and run the inventory. Absence of items is not a security certification."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap }
                 }
             }
 
@@ -148,19 +148,19 @@ Item {
                     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                     ColumnLayout {
                         width: parent.width - 6; spacing: 6
-                        Text { text: qsTr("EVIDENCE DETAIL"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                        Text { visible: page.selectedItem === null; Layout.fillWidth: true; text: qsTr("Select an inventory row to inspect its evidence fields, provenance, original/source offsets and explicit confidence/verification states. Inventory stores only bounded metadata; raw firmware is never modified."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        PlainText { text: qsTr("EVIDENCE DETAIL"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                        PlainText { visible: page.selectedItem === null; Layout.fillWidth: true; text: qsTr("Select an inventory row to inspect its evidence fields, provenance, original/source offsets and explicit confidence/verification states. Inventory stores only bounded metadata; raw firmware is never modified."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
                         ColumnLayout {
                             visible: page.selectedItem !== null
                             Layout.fillWidth: true; spacing: 4
-                            Text { Layout.fillWidth: true; text: page.selectedItem ? (page.selectedItem.label || "") : ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: page.selectedItem ? (page.selectedItem.category + " · " + page.selectedItem.parseState + " · " + page.selectedItem.confidence) : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: page.selectedItem ? (page.selectedItem.detail || "") : ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: page.selectedItem ? qsTr("Offset: %1 · source offset: %2 · length: %3 bytes\nProvenance: %4\nFile: %5 %6").arg(page.selectedItem.offset || "").arg(page.selectedItem.sourceOffset || "").arg(page.selectedItem.length || 0).arg(page.selectedItem.provenance || "").arg(page.selectedItem.fileGuid || "").arg(page.selectedItem.fileName || "") : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: page.selectedItem ? (page.selectedItem.label || "") : ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: page.selectedItem ? (page.selectedItem.category + " · " + page.selectedItem.parseState + " · " + page.selectedItem.confidence) : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: page.selectedItem ? (page.selectedItem.detail || "") : ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: page.selectedItem ? qsTr("Offset: %1 · source offset: %2 · length: %3 bytes\nProvenance: %4\nFile: %5 %6").arg(page.selectedItem.offset || "").arg(page.selectedItem.sourceOffset || "").arg(page.selectedItem.length || 0).arg(page.selectedItem.provenance || "").arg(page.selectedItem.fileGuid || "").arg(page.selectedItem.fileName || "") : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { Layout.fillWidth: true; text: page.selectedItem ? (page.selectedItem.fields || "") : ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
+                            PlainText { Layout.fillWidth: true; text: page.selectedItem ? (page.selectedItem.fields || "") : ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
                         }
-                        Text { Layout.fillWidth: true; text: qsTr("Honest boundaries: parsed X.509 metadata does not establish trust or signature validity; certificate-table presence does not authenticate an executable; protocol/variable references and security-related names do not prove runtime configuration or enabled protections. Cryptographic verification is intentionally not claimed."); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { Layout.fillWidth: true; text: qsTr("Honest boundaries: parsed X.509 metadata does not establish trust or signature validity; certificate-table presence does not authenticate an executable; protocol/variable references and security-related names do not prove runtime configuration or enabled protections. Cryptographic verification is intentionally not claimed."); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                     }
                 }
             }

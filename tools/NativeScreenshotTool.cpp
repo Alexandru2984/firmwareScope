@@ -4,6 +4,7 @@
 
 #include "app/AppController.h"
 #include "app/Models.h"
+#include "app/OfflineNetwork.h"
 #include "app/HexView.h"
 #include "app/SourceEditor.h"
 #include "app/VisualItems.h"
@@ -176,7 +177,9 @@ int main(int argc, char **argv)
     qmlRegisterType<SourceCodeHighlighter>("FirmwareScope", 1, 0, "SourceCodeHighlighter");
 
     AppController controller;
+    OfflineNetworkAccessManagerFactory offlineNetwork;
     QQmlApplicationEngine engine;
+    engine.setNetworkAccessManagerFactory(&offlineNetwork);
     engine.rootContext()->setContextProperty(QStringLiteral("app"), &controller);
     engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     if (engine.rootObjects().isEmpty()) {

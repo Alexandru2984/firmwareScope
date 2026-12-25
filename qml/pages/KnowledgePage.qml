@@ -113,13 +113,13 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         text: app.knowledgeStatus
                         color: app.knowledgeStatus.toLowerCase().indexOf("failed") >= 0 ? app.theme.danger : app.theme.muted
                         font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight
                     }
-                    Text {
+                    PlainText {
                         visible: app.projectOpen
                         text: qsTr("Schema v%1 · %2 total entities").arg(app.projectInfo.schemaVersion || 0).arg(Math.round(page.summary.total || 0))
                         color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9
@@ -135,14 +135,14 @@ Item {
                         Rectangle {
                             height: 20; radius: 3; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                             implicitWidth: kindText.implicitWidth + 14
-                            Text { id: kindText; anchors.centerIn: parent; text: modelData.kind + ": " + modelData.count; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { id: kindText; anchors.centerIn: parent; text: modelData.kind + ": " + modelData.count; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                     }
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
-                    Text { text: qsTr("RECENT SEARCHES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 116 }
-                    Text { visible: app.knowledgeHistory.length === 0; text: qsTr("No searches yet in this session"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                    PlainText { text: qsTr("RECENT SEARCHES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 116 }
+                    PlainText { visible: app.knowledgeHistory.length === 0; text: qsTr("No searches yet in this session"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9 }
                     Flow {
                         Layout.fillWidth: true; spacing: 5
                         Repeater {
@@ -158,7 +158,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
                     visible: app.projectOpen
-                    Text { text: qsTr("SAVED QUERIES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 116 }
+                    PlainText { text: qsTr("SAVED QUERIES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 116 }
                     TextField {
                         Layout.fillWidth: true
                         placeholderText: qsTr("Optional saved search name for the current query")
@@ -186,7 +186,7 @@ Item {
                             RowLayout {
                                 id: savedRow
                                 anchors.centerIn: parent; spacing: 5
-                                Text { text: model.name + " [" + model.mode + "]"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                                PlainText { text: model.name + " [" + model.mode + "]"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9 }
                                 TechButton { small: true; text: qsTr("Apply"); onClicked: app.applySavedSearch(model.index) }
                                 TechButton { small: true; text: qsTr("×"); danger: true; onClicked: app.removeSavedSearch(model.index) }
                             }
@@ -205,7 +205,7 @@ Item {
                 spacing: 6
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Text { text: qsTr("CROSS-PROJECT SEARCH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("CROSS-PROJECT SEARCH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                     TextField {
                         id: crossField
                         Layout.fillWidth: true
@@ -218,7 +218,7 @@ Item {
                     TechButton { small: true; text: qsTr("Search all projects"); primary: true; onClicked: app.searchAcrossProjects(crossField.text) }
                     TechButton { small: true; text: qsTr("Clear"); onClicked: app.clearCrossProjectSearch() }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: app.crossProjectSearchInfo.status || qsTr("Search indexed knowledge in every open project tab. Each project keeps its own database and independent analysis jobs.")
                     color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight
@@ -235,9 +235,9 @@ Item {
                         MouseArea { id: crossMouse; anchors.fill: parent; hoverEnabled: true; onClicked: app.openCrossProjectSearchHit(model.index) }
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; spacing: 8
-                            Text { text: model.projectName || ""; color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 140; elide: Text.ElideRight }
-                            Text { text: model.kind || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 90; elide: Text.ElideRight }
-                            Text { Layout.fillWidth: true; text: (model.name || "") + " · " + (model.preview || ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
+                            PlainText { text: model.projectName || ""; color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 140; elide: Text.ElideRight }
+                            PlainText { text: model.kind || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 90; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: (model.name || "") + " · " + (model.preview || ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
                         }
                     }
                 }
@@ -254,9 +254,9 @@ Item {
                     Layout.fillWidth: true; Layout.preferredHeight: 27; color: app.theme.surface2
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                        Text { text: qsTr("KIND"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 56 }
-                        Text { text: qsTr("ENTITY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                        Text { text: qsTr("IMAGE / PROVENANCE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 210 }
+                        PlainText { text: qsTr("KIND"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 56 }
+                        PlainText { text: qsTr("ENTITY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                        PlainText { text: qsTr("IMAGE / PROVENANCE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.preferredWidth: 210 }
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                 }
@@ -281,17 +281,17 @@ Item {
                             Rectangle {
                                 Layout.preferredWidth: 46; height: 18; radius: 2
                                 color: Qt.rgba(page.kindColor(model.kind).r, page.kindColor(model.kind).g, page.kindColor(model.kind).b, 0.17)
-                                Text { anchors.centerIn: parent; text: page.kindCode(model.kind); color: page.kindColor(model.kind); font.family: app.theme.monoFont; font.pixelSize: 8; font.weight: Font.DemiBold }
+                                PlainText { anchors.centerIn: parent; text: page.kindCode(model.kind); color: page.kindColor(model.kind); font.family: app.theme.monoFont; font.pixelSize: 8; font.weight: Font.DemiBold }
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 0
-                                Text { Layout.fillWidth: true; text: model.name; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: model.preview; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: model.name; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: model.preview; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                             }
                             ColumnLayout {
                                 Layout.preferredWidth: 210; spacing: 0
-                                Text { Layout.fillWidth: true; text: model.kind + " · " + model.shortSha; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle }
-                                Text { Layout.fillWidth: true; text: model.navTarget || qsTr("metadata only"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideMiddle }
+                                PlainText { Layout.fillWidth: true; text: model.kind + " · " + model.shortSha; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle }
+                                PlainText { Layout.fillWidth: true; text: model.navTarget || qsTr("metadata only"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideMiddle }
                             }
                         }
                     }
@@ -303,12 +303,12 @@ Item {
                     anchors.leftMargin: 24; anchors.rightMargin: 24
                     spacing: 8
                     Item { Layout.fillHeight: true }
-                    Text {
+                    PlainText {
                         Layout.alignment: Qt.AlignHCenter
                         text: !app.projectOpen ? qsTr("No project open") : qsTr("No indexed knowledge entities to display")
                         color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 18; font.weight: Font.DemiBold
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
                         text: !app.projectOpen
                               ? qsTr("Create or open a FirmwareScope project, add an image, then build the metadata index. Firmware payloads are never copied into the knowledge database.")

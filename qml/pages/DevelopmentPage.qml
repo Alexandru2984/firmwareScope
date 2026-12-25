@@ -325,7 +325,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     spacing: 8
-                    Text { text: qsTr("WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     TextField {
                         id: workspaceField
                         objectName: "devWorkspaceField"
@@ -348,7 +348,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     spacing: 6
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: page.info.message ? page.info.message : qsTr("Open or create an original development workspace to inspect EDK II descriptors, edit source, run controlled builds and validate artifacts.")
@@ -357,7 +357,7 @@ Item {
                     }
                     TechButton { objectName: "devCancelButton"; text: qsTr("Cancel"); danger: true; small: true; enabled: page.info.state === "running"; onClicked: app.devCancel() }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     visible: (app.devWorkspace || "").length > 0
@@ -372,7 +372,7 @@ Item {
                         .arg(page.info.storeSchemaVersion || 0)
                     color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     visible: (page.info.error || "").length > 0
@@ -429,7 +429,7 @@ Item {
                         ColumnLayout {
                             width: parent.width
                             spacing: 8
-                            Text { text: qsTr("ORIGINAL BENIGN PROJECT TEMPLATES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("ORIGINAL BENIGN PROJECT TEMPLATES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             RowLayout {
                                 Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
                                 ComboBox {
@@ -462,20 +462,20 @@ Item {
                                 Layout.fillWidth: true; spacing: 6
                                 TechButton { objectName: "devPreviewButton"; text: qsTr("Preview files"); small: true; enabled: page.createDir.length > 0 && page.createTemplate.length > 0; onClicked: app.devPreviewProject(page.createTemplate, page.createProjectId, page.createProjectName, page.createArchitecture) }
                                 TechButton { objectName: "devCreateButton"; text: qsTr("Create original project"); primary: true; small: true; enabled: page.createDir.length > 0 && page.createTemplate.length > 0 && page.createProjectId.length > 0 && page.createProjectName.length > 0; onClicked: app.devCreateProject(page.createDir, page.createTemplate, page.createProjectId, page.createProjectName, page.createArchitecture) }
-                                Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("Creation is atomic, refuses overwrite/traversal/symlinks, builds start unauthorized and no build script is executed."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                                PlainText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("Creation is atomic, refuses overwrite/traversal/symlinks, builds start unauthorized and no build script is executed."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                             }
                             Rectangle {
                                 Layout.fillWidth: true; visible: (page.preview.files || []).length > 0; implicitHeight: previewCol.implicitHeight + 16; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                                 ColumnLayout { id: previewCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8; spacing: 2
-                                    Text { text: qsTr("Template preview: %1 file(s), default buildAuthorized=%2").arg((page.preview.files || []).length).arg(page.preview.buildAuthorized ? qsTr("yes") : qsTr("no")); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9 }
-                                    Repeater { model: page.preview.files || []; Text { text: "  " + (modelData.path || modelData); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 } }
+                                    PlainText { text: qsTr("Template preview: %1 file(s), default buildAuthorized=%2").arg((page.preview.files || []).length).arg(page.preview.buildAuthorized ? qsTr("yes") : qsTr("no")); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                                    Repeater { model: page.preview.files || []; PlainText { text: "  " + (modelData.path || modelData); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 } }
                                 }
                             }
-                            Text { Layout.fillWidth: true; text: page.createTemplate.length > 0 ? qsTr("Selected template: %1 · %2").arg(page.createTemplate).arg(page.clip((app.devTemplates || []).filter(function(t) { return t.id === page.createTemplate })[0] ? (app.devTemplates || []).filter(function(t) { return t.id === page.createTemplate })[0].description || "" : "", 240)) : ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: page.createTemplate.length > 0 ? qsTr("Selected template: %1 · %2").arg(page.createTemplate).arg(page.clip((app.devTemplates || []).filter(function(t) { return t.id === page.createTemplate })[0] ? (app.devTemplates || []).filter(function(t) { return t.id === page.createTemplate })[0].description || "" : "", 240)) : ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
 
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("TRUST BOUNDARY & CONTROLLED BUILD AUTHORIZATION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                            Text {
+                            PlainText { text: qsTr("TRUST BOUNDARY & CONTROLLED BUILD AUTHORIZATION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText {
                                 Layout.fillWidth: true
                                 text: page.info.trustDescription ? page.info.trustDescription : qsTr("Original repository templates are benign, self-contained source projects. Imported or unknown source can be inspected read-only but cannot be built until it is explicitly authorized by its owner and remains separated from proprietary firmware analysis.")
                                 color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
@@ -488,7 +488,7 @@ Item {
                             }
 
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("REGISTERED LOCAL TOOLCHAINS (NO INSTALLATION, NO SYSTEM CHANGES)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("REGISTERED LOCAL TOOLCHAINS (NO INSTALLATION, NO SYSTEM CHANGES)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             RowLayout {
                                 Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
                                 TextField { Layout.fillWidth: true; Layout.minimumWidth: 90; text: page.toolExplicitDir; placeholderText: qsTr("Optional explicit tool directory (empty = PATH discovery)"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.toolExplicitDir = text }
@@ -501,7 +501,7 @@ Item {
                                 TextField { Layout.fillWidth: true; Layout.minimumWidth: 100; text: page.toolName; placeholderText: qsTr("Toolchain display name"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.toolName = text }
                                 TechButton { objectName: "devRegisterToolchainButton"; text: qsTr("Register trusted local toolchain"); primary: true; small: true; enabled: (app.devWorkspace || "").length > 0 && page.toolId.length > 0 && page.toolName.length > 0 && page.info.state !== "running"; onClicked: app.devRegisterToolchain(page.toolId, page.toolName, page.toolExplicitDir, page.toolEdk2Source) }
                             }
-                            Text {
+                            PlainText {
                                 Layout.fillWidth: true
                                 visible: Object.keys(app.devToolInspection || ({})).length > 0
                                 text: qsTr("Discovery inspection: local freestanding UEFI build ready=%1 · EDK II BaseTools build ready=%2 · state=%3 · missing for local=%4 · missing for EDK II=%5")
@@ -520,8 +520,8 @@ Item {
                                         width: parent.width; height: 44; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         RowLayout { anchors.fill: parent; anchors.margins: 5; spacing: 6
                                             ColumnLayout { Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 1
-                                                Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.name || "") + " · " + (modelData.kind || "") + " · validated " + page.clip(modelData.validatedAt || "", 19); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                                Text { Layout.fillWidth: true; text: "localUefiBuildReady=" + (modelData.localUefiBuildReady ? "yes" : "no") + " · edk2BuildReady=" + (modelData.edk2BuildReady ? "yes" : "no") + " · " + page.clip(modelData.sourceRoot || "", 80); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.name || "") + " · " + (modelData.kind || "") + " · validated " + page.clip(modelData.validatedAt || "", 19); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: "localUefiBuildReady=" + (modelData.localUefiBuildReady ? "yes" : "no") + " · edk2BuildReady=" + (modelData.edk2BuildReady ? "yes" : "no") + " · " + page.clip(modelData.sourceRoot || "", 80); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                             TechButton { text: qsTr("Validate hashes"); small: true; enabled: page.info.state !== "running"; onClicked: app.devValidateToolchain(modelData.id || "") }
                                         }
@@ -539,7 +539,7 @@ Item {
                             Layout.preferredWidth: Math.min(260, Math.max(200, page.width * 0.22))
                             Layout.fillHeight: true; color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 4; clip: true
                             ColumnLayout { anchors.fill: parent; anchors.margins: 7; spacing: 5
-                                Text { text: qsTr("WORKSPACE FILES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("WORKSPACE FILES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 TextField { objectName: "devFileFilterField"; Layout.fillWidth: true; text: page.fileFilter; placeholderText: qsTr("Filter files"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.fileFilter = text }
                                 ListView {
                                     id: fileList
@@ -554,25 +554,25 @@ Item {
                                         color: app.devSourcePath === modelData.path ? app.theme.selection : (fileMouse.containsMouse ? app.theme.surface3 : app.theme.surface)
                                         border.width: 1; border.color: app.theme.border
                                         ColumnLayout { anchors.fill: parent; anchors.margins: 4; spacing: 0
-                                            Text { Layout.fillWidth: true; text: modelData.name || modelData.path || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                            Text { Layout.fillWidth: true; text: page.clip(modelData.path || "", 46) + " · " + (modelData.kind || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 7; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: modelData.name || modelData.path || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: page.clip(modelData.path || "", 46) + " · " + (modelData.kind || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 7; elide: Text.ElideRight }
                                         }
                                         MouseArea { id: fileMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { app.devOpenSourceFile(modelData.path || ""); page.forceSyncEditor() } }
                                     }
                                 }
                                 Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                                Text { text: qsTr("BOUNDED SOURCE SEARCH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("BOUNDED SOURCE SEARCH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout { Layout.fillWidth: true; spacing: 4
                                     TextField { objectName: "devSourceSearchField"; Layout.fillWidth: true; text: page.sourceSearchQuery; placeholderText: qsTr("Search text"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.sourceSearchQuery = text }
                                     TechButton { objectName: "devSourceSearchButton"; text: qsTr("Find"); small: true; enabled: page.sourceSearchQuery.length > 0 && (app.devWorkspace || "").length > 0; onClicked: app.devSearchSources(page.sourceSearchQuery) }
                                 }
-                                Text { Layout.fillWidth: true; text: app.devSearchInfo && Object.keys(app.devSearchInfo).length > 0 ? qsTr("%1 hit(s) in %2 file(s)%3").arg(app.devSearchInfo.hits || 0).arg(app.devSearchInfo.scannedFiles || 0).arg(app.devSearchInfo.truncated ? qsTr(" (truncated)") : "") : qsTr("Search text files within the workspace bounds."); color: app.devSearchInfo && app.devSearchInfo.ok === false ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                PlainText { Layout.fillWidth: true; text: app.devSearchInfo && Object.keys(app.devSearchInfo).length > 0 ? qsTr("%1 hit(s) in %2 file(s)%3").arg(app.devSearchInfo.hits || 0).arg(app.devSearchInfo.scannedFiles || 0).arg(app.devSearchInfo.truncated ? qsTr(" (truncated)") : "") : qsTr("Search text files within the workspace bounds."); color: app.devSearchInfo && app.devSearchInfo.ok === false ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                                 ListView {
                                     Layout.fillWidth: true; Layout.preferredHeight: 120; clip: true; spacing: 2
                                     model: app.devSearchHits || []
                                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                                     delegate: Rectangle { width: ListView.view.width; height: 30; radius: 3; color: app.theme.surface; border.width: 1; border.color: app.theme.border
-                                        Text { anchors.fill: parent; anchors.margins: 3; text: (modelData.path || "") + ":" + (modelData.line || 0) + " · " + page.clip(modelData.excerpt || "", 70); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                        PlainText { anchors.fill: parent; anchors.margins: 3; text: (modelData.path || "") + ":" + (modelData.line || 0) + " · " + page.clip(modelData.excerpt || "", 70); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { if (app.devOpenSourceFile(modelData.path || "")) { page.forceSyncEditor(); page.gotoLine(modelData.line || 1) } } }
                                     }
                                 }
@@ -584,12 +584,12 @@ Item {
                             ColumnLayout { anchors.fill: parent; anchors.margins: 7; spacing: 5
                                 RowLayout {
                                     Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 5
-                                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: (app.devSourcePath || qsTr("No source file open")); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideMiddle }
+                                    PlainText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: (app.devSourcePath || qsTr("No source file open")); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideMiddle }
                                     Rectangle { visible: page.bufferDirty; implicitWidth: modifiedLabel.implicitWidth + 10; implicitHeight: 20; radius: 3; color: Qt.rgba(app.theme.warning.r, app.theme.warning.g, app.theme.warning.b, 0.18); border.width: 1; border.color: app.theme.warning
-                                        Text { id: modifiedLabel; anchors.centerIn: parent; text: qsTr("MODIFIED"); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 8; font.weight: Font.DemiBold }
+                                        PlainText { id: modifiedLabel; anchors.centerIn: parent; text: qsTr("MODIFIED"); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 8; font.weight: Font.DemiBold }
                                     }
-                                    Text { text: qsTr("read-only") ; visible: app.devSourceReadOnly; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 8 }
-                                    Text { text: page.clip(app.devSourceLanguage || "plain", 12); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8 }
+                                    PlainText { text: qsTr("read-only") ; visible: app.devSourceReadOnly; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 8 }
+                                    PlainText { text: page.clip(app.devSourceLanguage || "plain", 12); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8 }
                                     TechButton { objectName: "devSaveButton"; text: qsTr("Save"); primary: true; small: true; enabled: (app.devSourcePath || "").length > 0 && !app.devSourceReadOnly; onClicked: { app.devSaveSourceFile(editor.text) } }
                                     TechButton { objectName: "devReloadButton"; text: qsTr("Reload"); small: true; enabled: (app.devSourcePath || "").length > 0; onClicked: { if (app.devReloadSourceFile()) page.forceSyncEditor() } }
                                     TechButton { objectName: "devUndoButton"; text: qsTr("Undo"); small: true; enabled: (app.devSourcePath || "").length > 0; onClicked: editor.undo() }
@@ -606,7 +606,7 @@ Item {
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 5
-                                    Text { text: qsTr("Go to line"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                                    PlainText { text: qsTr("Go to line"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9 }
                                     TextField { objectName: "devGotoLineField"; Layout.preferredWidth: 64; text: page.gotoLineText; validator: IntValidator { bottom: 1; top: 1000000 }
                                         font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.gotoLineText = text }
                                     TechButton { objectName: "devGotoLineButton"; text: qsTr("Go"); small: true; onClicked: page.gotoLine(page.gotoLineText) }
@@ -614,7 +614,7 @@ Item {
                                     TextField { objectName: "devNewFilePathField"; Layout.preferredWidth: 190; text: page.newFilePath; placeholderText: qsTr("New workspace-relative file path"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.newFilePath = text }
                                     TechButton { objectName: "devNewFileButton"; text: qsTr("New text file"); small: true; enabled: (app.devWorkspace || "").length > 0 && page.newFilePath.length > 0; onClicked: { if (app.devCreateSourceFile(page.newFilePath, "")) page.forceSyncEditor() } }
                                 }
-                                Text { Layout.fillWidth: true; visible: (app.devSourceError || "").length > 0; text: qsTr("Editor: %1").arg(page.clip(app.devSourceError || "", 300)); color: app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                                PlainText { Layout.fillWidth: true; visible: (app.devSourceError || "").length > 0; text: qsTr("Editor: %1").arg(page.clip(app.devSourceError || "", 300)); color: app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0
                                     color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 3
@@ -668,17 +668,17 @@ Item {
                     ScrollView {
                         clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                         ColumnLayout { width: parent.width; spacing: 6
-                            Text { text: qsTr("PARSED PACKAGE & PLATFORM DESCRIPTOR DECLARATIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                            Text { Layout.fillWidth: true; text: qsTr("Bounded declaration-level INF/DEC/DSC/FDF parsing only. Macros, conditionals, expressions, PCD databases, library resolution and final EDK II build semantics are not evaluated; declared missing references are not proven absent from external packages."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: qsTr("Counts: %1 file(s) · %2 package(s) · %3 module(s) · %4 platform(s) · %5 flash definition(s) · %6 source file(s)").arg((inspection.counts || {}).files || 0).arg((inspection.counts || {}).packages || 0).arg((inspection.counts || {}).modules || 0).arg((inspection.counts || {}).platforms || 0).arg((inspection.counts || {}).flashDefinitions || 0).arg((inspection.counts || {}).sourceFiles || 0); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { text: qsTr("PARSED PACKAGE & PLATFORM DESCRIPTOR DECLARATIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Bounded declaration-level INF/DEC/DSC/FDF parsing only. Macros, conditionals, expressions, PCD databases, library resolution and final EDK II build semantics are not evaluated; declared missing references are not proven absent from external packages."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Counts: %1 file(s) · %2 package(s) · %3 module(s) · %4 platform(s) · %5 flash definition(s) · %6 source file(s)").arg((inspection.counts || {}).files || 0).arg((inspection.counts || {}).packages || 0).arg((inspection.counts || {}).modules || 0).arg((inspection.counts || {}).platforms || 0).arg((inspection.counts || {}).flashDefinitions || 0).arg((inspection.counts || {}).sourceFiles || 0); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                             Column { Layout.fillWidth: true; spacing: 6
                                 Repeater {
                                     model: page.descriptorEntries()
                                     Rectangle {
                                         width: parent.width; implicitHeight: descCol.implicitHeight + 14; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         ColumnLayout { id: descCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 7; spacing: 2
-                                            Text { Layout.fillWidth: true; text: (modelData.d.kind || "") + " · " + modelData.path + " · " + (modelData.d.ok ? qsTr("parsed") : qsTr("parse issue")) + " · " + page.clip(modelData.d.sha256 || "", 16); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                            Text {
+                                            PlainText { Layout.fillWidth: true; text: (modelData.d.kind || "") + " · " + modelData.path + " · " + (modelData.d.ok ? qsTr("parsed") : qsTr("parse issue")) + " · " + page.clip(modelData.d.sha256 || "", 16); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                            PlainText {
                                                 Layout.fillWidth: true
                                                 text: {
                                                     var d = modelData.d || {}
@@ -694,16 +694,16 @@ Item {
                                                 }
                                                 color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap
                                             }
-                                            Text { Layout.fillWidth: true; visible: (modelData.d.limitations || []).length > 0; text: qsTr("Limitation: %1").arg(page.clip((modelData.d.limitations || [])[0] || "", 240)); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                            PlainText { Layout.fillWidth: true; visible: (modelData.d.limitations || []).length > 0; text: qsTr("Limitation: %1").arg(page.clip((modelData.d.limitations || [])[0] || "", 240)); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                                             RowLayout { spacing: 4
                                                 TechButton { text: qsTr("Open in editor"); small: true; onClicked: { app.devOpenSourceFile(modelData.path); page.forceSyncEditor() } }
-                                                Text { text: qsTr("sections: %1 · unsupported: %2 · conditionals: %3").arg((modelData.d.sectionsSeen || []).length).arg((modelData.d.unsupportedSections || []).length).arg((modelData.d.conditionalDirectives || []).length); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8 }
+                                                PlainText { text: qsTr("sections: %1 · unsupported: %2 · conditionals: %3").arg((modelData.d.sectionsSeen || []).length).arg((modelData.d.unsupportedSections || []).length).arg((modelData.d.conditionalDirectives || []).length); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8 }
                                             }
                                         }
                                     }
                                 }
                             }
-                            Text { Layout.fillWidth: true; visible: page.descriptorEntries().length === 0; text: qsTr("No descriptor declarations are loaded. Open an original development workspace to inspect INF, DEC, DSC and FDF files."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                            PlainText { Layout.fillWidth: true; visible: page.descriptorEntries().length === 0; text: qsTr("No descriptor declarations are loaded. Open an original development workspace to inspect INF, DEC, DSC and FDF files."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10 }
                         }
                     }
 
@@ -712,29 +712,29 @@ Item {
                     ScrollView {
                         clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                         ColumnLayout { width: parent.width; spacing: 6
-                            Text { text: qsTr("DECLARED DEPENDENCY GRAPH & COMPONENT INVENTORY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                            Text { Layout.fillWidth: true; text: qsTr("Nodes and edges are extracted from parsed descriptor declarations only. They represent declared relationships, not evaluated EDK II build resolution or proven runtime dependencies."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                            Text { text: qsTr("Nodes (%1)").arg(page.nodeEntries().length); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("DECLARED DEPENDENCY GRAPH & COMPONENT INVENTORY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Nodes and edges are extracted from parsed descriptor declarations only. They represent declared relationships, not evaluated EDK II build resolution or proven runtime dependencies."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { text: qsTr("Nodes (%1)").arg(page.nodeEntries().length); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                             Column { Layout.fillWidth: true; spacing: 3
                                 Repeater {
                                     model: page.nodeEntries()
                                     Rectangle { width: parent.width; height: 34; radius: 3; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         ColumnLayout { anchors.fill: parent; anchors.margins: 4; spacing: 0
-                                            Text { Layout.fillWidth: true; text: modelData.kind + " · " + modelData.name + " · state=" + modelData.state; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                            Text { Layout.fillWidth: true; text: page.clip(modelData.path || "", 110) + (modelData.location ? " · " + modelData.location : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: modelData.kind + " · " + modelData.name + " · state=" + modelData.state; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: page.clip(modelData.path || "", 110) + (modelData.location ? " · " + modelData.location : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                         }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { if ((modelData.path || "").length > 0) { app.devOpenSourceFile(modelData.path); page.forceSyncEditor() } } }
                                     }
                                 }
                             }
-                            Text { text: qsTr("Edges (%1)").arg(page.edgeEntries().length); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("Edges (%1)").arg(page.edgeEntries().length); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                             Column { Layout.fillWidth: true; spacing: 3
                                 Repeater {
                                     model: page.edgeEntries()
                                     Rectangle { width: parent.width; height: 32; radius: 3; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         ColumnLayout { anchors.fill: parent; anchors.margins: 4; spacing: 0
-                                            Text { Layout.fillWidth: true; text: (modelData.from || "") + " --[" + (modelData.relation || "") + "]--> " + (modelData.to || "") + " · " + (modelData.state || ""); color: modelData.state === "missing" ? app.theme.warning : app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideMiddle }
-                                            Text { Layout.fillWidth: true; text: page.clip(modelData.note || "", 150); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: (modelData.from || "") + " --[" + (modelData.relation || "") + "]--> " + (modelData.to || "") + " · " + (modelData.state || ""); color: modelData.state === "missing" ? app.theme.warning : app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideMiddle }
+                                            PlainText { Layout.fillWidth: true; text: page.clip(modelData.note || "", 150); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                         }
                                     }
                                 }
@@ -747,7 +747,7 @@ Item {
                     ScrollView {
                         clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                         ColumnLayout { width: parent.width; spacing: 6
-                            Text { text: qsTr("VALIDATED STRUCTURED BUILD PROFILE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("VALIDATED STRUCTURED BUILD PROFILE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             GridLayout { Layout.fillWidth: true; columns: 4; columnSpacing: 6; rowSpacing: 4
                                 TextField { Layout.fillWidth: true; text: page.profileId; placeholderText: qsTr("Profile id"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.profileId = text }
                                 TextField { Layout.fillWidth: true; text: page.profileName; placeholderText: qsTr("Profile name"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.profileName = text }
@@ -764,17 +764,17 @@ Item {
                             }
                             RowLayout { Layout.fillWidth: true; spacing: 6
                                 TechButton { objectName: "devSaveProfileButton"; text: qsTr("Save validated profile"); primary: true; small: true; enabled: (app.devWorkspace || "").length > 0 && page.profileId.length > 0 && page.profileToolchainId.length > 0; onClicked: app.devSaveBuildProfile(page.profileId, page.profileName, page.profileToolchainId, page.profileBackend, page.profileTarget, page.profileOptimization, page.profileReproducible, page.profileTimeoutMs, page.profileDebugInfo) }
-                                Text { Layout.fillWidth: true; text: qsTr("Controlled builds require explicit workspace authorization, a registered trusted local toolchain whose hashes still validate and a structured profile. Arbitrary commands, shell scripts, injected compiler defines and imported build scripts are rejected."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                                PlainText { Layout.fillWidth: true; text: qsTr("Controlled builds require explicit workspace authorization, a registered trusted local toolchain whose hashes still validate and a structured profile. Arbitrary commands, shell scripts, injected compiler defines and imported build scripts are rejected."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                             }
-                            Text { text: qsTr("SAVED PROFILES (%1)").arg((app.devBuildProfiles || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("SAVED PROFILES (%1)").arg((app.devBuildProfiles || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             Column { Layout.fillWidth: true; spacing: 4
                                 Repeater {
                                     model: app.devBuildProfiles || []
                                     Rectangle { width: parent.width; height: 42; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         RowLayout { anchors.fill: parent; anchors.margins: 5; spacing: 6
                                             ColumnLayout { Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 0
-                                                Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.name || "") + " · " + ((modelData.profile || {}).backend || "") + " · " + ((modelData.profile || {}).target || "") + "/" + ((modelData.profile || {}).optimization || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                                Text { Layout.fillWidth: true; text: "toolchain=" + ((modelData.profile || {}).toolchainId || "") + " · profileHash=" + page.clip(modelData.profileHash || "", 24); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.name || "") + " · " + ((modelData.profile || {}).backend || "") + " · " + ((modelData.profile || {}).target || "") + "/" + ((modelData.profile || {}).optimization || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: "toolchain=" + ((modelData.profile || {}).toolchainId || "") + " · profileHash=" + page.clip(modelData.profileHash || "", 24); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                             TechButton { objectName: "devRunBuildButton"; text: page.info.buildAuthorized ? qsTr("Run controlled build") : qsTr("Authorize before build"); primary: true; small: true; enabled: (app.devWorkspace || "").length > 0 && page.info.buildAuthorized === true && page.info.state !== "running"; onClicked: app.devRunBuild(modelData.id || "") }
                                         }
@@ -782,8 +782,8 @@ Item {
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("SELECTED BUILD DETAILS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                            Text {
+                            PlainText { text: qsTr("SELECTED BUILD DETAILS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText {
                                 Layout.fillWidth: true
                                 text: (selectedBuild.buildId || "").length > 0
                                       ? qsTr("Build %1 · profile %2 · state %3 · backend %4 · source digest %5 · profile hash %6 · duration %7 ms · artifacts %8 · diagnostics %9")
@@ -802,10 +802,10 @@ Item {
                             Rectangle {
                                 Layout.fillWidth: true; implicitHeight: 150; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                                 ScrollView { anchors.fill: parent; anchors.margins: 6; clip: true
-                                    Text { width: parent.width; text: (selectedBuild.logExcerpt || (selectedBuild.summary || "")).length > 0 ? (selectedBuild.logExcerpt || selectedBuild.summary || "") : qsTr("Bounded build log excerpt appears here after a controlled build."); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                                    PlainText { width: parent.width; text: (selectedBuild.logExcerpt || (selectedBuild.summary || "")).length > 0 ? (selectedBuild.logExcerpt || selectedBuild.summary || "") : qsTr("Bounded build log excerpt appears here after a controlled build."); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                                 }
                             }
-                            Text { Layout.fillWidth: true; text: qsTr("Build limitations: %1").arg(page.clip((selectedBuild.limitations || []).length > 0 ? selectedBuild.limitations.join(" ") : qsTr("Original freestanding templates use a minimal documented UEFI header and the repository-owned freestanding PE/COFF build backend; full upstream EDK II BaseTools project builds are not claimed unless a registered trusted EDK II tree backend is validated."), 300)); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Build limitations: %1").arg(page.clip((selectedBuild.limitations || []).length > 0 ? selectedBuild.limitations.join(" ") : qsTr("Original freestanding templates use a minimal documented UEFI header and the repository-owned freestanding PE/COFF build backend; full upstream EDK II BaseTools project builds are not claimed unless a registered trusted EDK II tree backend is validated."), 300)); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                         }
                     }
 
@@ -814,31 +814,31 @@ Item {
                     ScrollView {
                         clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                         ColumnLayout { width: parent.width; spacing: 6
-                            Text { text: qsTr("STRUCTURED DIAGNOSTICS (PARSER, PREFLIGHT, COMPILER, LINKER)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                            Text { Layout.fillWidth: true; text: qsTr("Application-side preflight failures are distinguished from actual compiler/linker output by category. Click a diagnostic with a source location to open that file and line."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                            Text { text: qsTr("Selected build diagnostics (%1)").arg(page.selectedBuildDiagnostics().length); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("STRUCTURED DIAGNOSTICS (PARSER, PREFLIGHT, COMPILER, LINKER)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Application-side preflight failures are distinguished from actual compiler/linker output by category. Click a diagnostic with a source location to open that file and line."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { text: qsTr("Selected build diagnostics (%1)").arg(page.selectedBuildDiagnostics().length); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                             Column { Layout.fillWidth: true; spacing: 4
                                 Repeater {
                                     model: page.selectedBuildDiagnostics()
                                     Rectangle { width: parent.width; implicitHeight: 44; radius: 4; color: modelData.severity === "error" ? Qt.rgba(app.theme.danger.r, app.theme.danger.g, app.theme.danger.b, 0.10) : app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         ColumnLayout { anchors.fill: parent; anchors.margins: 5; spacing: 1
-                                            Text { Layout.fillWidth: true; text: "[" + (modelData.severity || "") + "] " + (modelData.category || "") + " · " + (modelData.code || "") + " · " + page.clip(modelData.message || "", 180); color: modelData.severity === "error" ? app.theme.danger : app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                            Text { Layout.fillWidth: true; text: ((modelData.location || {}).path || "") + (((modelData.location || {}).line || 0) > 0 ? ":" + modelData.location.line : "") + (((modelData.location || {}).column || 0) > 0 ? ":" + modelData.location.column : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: "[" + (modelData.severity || "") + "] " + (modelData.category || "") + " · " + (modelData.code || "") + " · " + page.clip(modelData.message || "", 180); color: modelData.severity === "error" ? app.theme.danger : app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: ((modelData.location || {}).path || "") + (((modelData.location || {}).line || 0) > 0 ? ":" + modelData.location.line : "") + (((modelData.location || {}).column || 0) > 0 ? ":" + modelData.location.column : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                         }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { var loc = modelData.location || {}; if ((loc.path || "").length > 0 && (loc.line || 0) > 0) { if (app.devOpenSourceFile(loc.path)) { page.forceSyncEditor(); page.gotoLine(loc.line) } } } }
                                     }
                                 }
                             }
-                            Text { Layout.fillWidth: true; visible: page.selectedBuildDiagnostics().length === 0; text: qsTr("No diagnostics are recorded for the selected build."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                            PlainText { Layout.fillWidth: true; visible: page.selectedBuildDiagnostics().length === 0; text: qsTr("No diagnostics are recorded for the selected build."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("Workspace descriptor diagnostics (%1)").arg(page.workspaceDiagnostics().length); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("Workspace descriptor diagnostics (%1)").arg(page.workspaceDiagnostics().length); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                             Column { Layout.fillWidth: true; spacing: 4
                                 Repeater {
                                     model: page.workspaceDiagnostics()
                                     Rectangle { width: parent.width; implicitHeight: 40; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         ColumnLayout { anchors.fill: parent; anchors.margins: 5; spacing: 1
-                                            Text { Layout.fillWidth: true; text: "[" + (modelData.severity || "") + "] " + (modelData.code || "") + " · " + page.clip(modelData.message || "", 200); color: modelData.severity === "error" ? app.theme.danger : app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                            Text { Layout.fillWidth: true; text: ((modelData.location || {}).path || "") + (((modelData.location || {}).line || 0) > 0 ? ":" + modelData.location.line : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: "[" + (modelData.severity || "") + "] " + (modelData.code || "") + " · " + page.clip(modelData.message || "", 200); color: modelData.severity === "error" ? app.theme.danger : app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: ((modelData.location || {}).path || "") + (((modelData.location || {}).line || 0) > 0 ? ":" + modelData.location.line : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                         }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { var loc = modelData.location || {}; if ((loc.path || "").length > 0) { if (app.devOpenSourceFile(loc.path)) { page.forceSyncEditor(); if ((loc.line || 0) > 0) page.gotoLine(loc.line) } } } }
                                     }
@@ -852,16 +852,16 @@ Item {
                     ScrollView {
                         clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                         ColumnLayout { width: parent.width; spacing: 6
-                            Text { text: qsTr("BUILD ARTIFACTS & SOURCE-TO-ARTIFACT PROVENANCE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                            Text { Layout.fillWidth: true; text: qsTr("Artifacts are bounded original build outputs. Provenance links declared module sources and staged source hashes to the produced artifact in the same build manifest; it is not statement-to-instruction mapping, source reconstruction or proof of runtime behavior. Opening an artifact in the analyzer is read-only."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { text: qsTr("BUILD ARTIFACTS & SOURCE-TO-ARTIFACT PROVENANCE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Artifacts are bounded original build outputs. Provenance links declared module sources and staged source hashes to the produced artifact in the same build manifest; it is not statement-to-instruction mapping, source reconstruction or proof of runtime behavior. Opening an artifact in the analyzer is read-only."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                             Column { Layout.fillWidth: true; spacing: 4
                                 Repeater {
                                     model: page.artifactEntries()
                                     Rectangle { width: parent.width; height: 46; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         RowLayout { anchors.fill: parent; anchors.margins: 5; spacing: 6
                                             ColumnLayout { Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 0
-                                                Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.kind || "") + " · " + (modelData.size || 0) + " bytes"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                                Text { Layout.fillWidth: true; text: "sha256=" + page.clip(modelData.sha256 || "", 34) + " · " + page.clip(modelData.relativePath || "", 70); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.kind || "") + " · " + (modelData.size || 0) + " bytes"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: "sha256=" + page.clip(modelData.sha256 || "", 34) + " · " + page.clip(modelData.relativePath || "", 70); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                             TechButton { text: qsTr("Inspect"); small: true; enabled: (selectedBuild.buildId || "").length > 0; onClicked: app.devSelectArtifact(selectedBuild.buildId || "", modelData.id || "") }
                                             TechButton { text: qsTr("Open in analyzer"); small: true; enabled: (selectedBuild.buildId || "").length > 0; onClicked: app.devOpenArtifactInAnalyzer(selectedBuild.buildId || "", modelData.id || "") }
@@ -869,10 +869,10 @@ Item {
                                     }
                                 }
                             }
-                            Text { Layout.fillWidth: true; visible: page.artifactEntries().length === 0; text: qsTr("No build artifacts are selected. Run a controlled build or select a recorded build in History."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                            PlainText { Layout.fillWidth: true; visible: page.artifactEntries().length === 0; text: qsTr("No build artifacts are selected. Run a controlled build or select a recorded build in History."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("SELECTED ARTIFACT INSPECTION REPORT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                            Text {
+                            PlainText { text: qsTr("SELECTED ARTIFACT INSPECTION REPORT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText {
                                 Layout.fillWidth: true
                                 text: Object.keys(artifactInspection).length > 0
                                       ? qsTr("%1 · kind=%2 · sha256=%3 · verifiedCurrent=%4 · size=%5 · path=%6")
@@ -885,10 +885,10 @@ Item {
                                       : qsTr("Select an artifact above to load its recorded metadata and static PE/COFF inspection.")
                                 color: artifactInspection.verifiedCurrent === false ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap
                             }
-                            Text { Layout.fillWidth: true; visible: Object.keys(artifactInspection).length > 0; text: qsTr("Static PE analysis: format=%1 · architecture=%2 · subsystem=%3 · entryRva=%4 · sectionCount=%5 · evidence=%6").arg(page.clip((artifactInspection.artifactAnalysis || {}).formatKey || "", 30)).arg(page.clip((artifactInspection.artifactAnalysis || {}).architectureKey || (artifactInspection.artifactAnalysis || {}).architecture || "", 24)).arg(page.clip((artifactInspection.artifactAnalysis || {}).subsystem || "", 40)).arg((artifactInspection.artifactAnalysis || {}).entryPointRva || (artifactInspection.artifactAnalysis || {}).entryRva || 0).arg(((artifactInspection.artifactAnalysis || {}).sections || []).length).arg(page.clip((artifactInspection.artifactAnalysis || {}).evidenceClass || "", 90)); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; visible: Object.keys(artifactInspection).length > 0; text: qsTr("Provenance limitation: %1").arg(page.clip(artifactInspection.limitation || "", 300)); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; visible: Object.keys(artifactInspection).length > 0; text: qsTr("Static PE analysis: format=%1 · architecture=%2 · subsystem=%3 · entryRva=%4 · sectionCount=%5 · evidence=%6").arg(page.clip((artifactInspection.artifactAnalysis || {}).formatKey || "", 30)).arg(page.clip((artifactInspection.artifactAnalysis || {}).architectureKey || (artifactInspection.artifactAnalysis || {}).architecture || "", 24)).arg(page.clip((artifactInspection.artifactAnalysis || {}).subsystem || "", 40)).arg((artifactInspection.artifactAnalysis || {}).entryPointRva || (artifactInspection.artifactAnalysis || {}).entryRva || 0).arg(((artifactInspection.artifactAnalysis || {}).sections || []).length).arg(page.clip((artifactInspection.artifactAnalysis || {}).evidenceClass || "", 90)); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; visible: Object.keys(artifactInspection).length > 0; text: qsTr("Provenance limitation: %1").arg(page.clip(artifactInspection.limitation || "", 300)); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("METADATA-ONLY REPORT, CORPUS & INVESTIGATION CASE EVIDENCE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("METADATA-ONLY REPORT, CORPUS & INVESTIGATION CASE EVIDENCE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             RowLayout { Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
                                 ComboBox { model: ["json", "markdown"]; currentIndex: page.exportFormat === "markdown" ? 1 : 0; onActivated: page.exportFormat = model[index]; font.family: app.theme.monoFont; font.pixelSize: 9 }
                                 TextField { objectName: "devExportPathField"; Layout.fillWidth: true; Layout.minimumWidth: 100; text: page.exportPath; placeholderText: qsTr("Explicit development report output path"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.exportPath = text }
@@ -905,7 +905,7 @@ Item {
                                 TextField { Layout.fillWidth: true; Layout.minimumWidth: 100; text: page.caseEvidenceTitle; placeholderText: qsTr("Deliberate evidence title"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.caseEvidenceTitle = text }
                                 TechButton { objectName: "devRecordEvidenceButton"; text: qsTr("Record case evidence"); small: true; enabled: (app.devWorkspace || "").length > 0 && page.corpusDir.length > 0 && page.caseId.length > 0; onClicked: app.devRecordEvidence(page.corpusDir, page.caseId, page.caseEvidenceKind, page.caseEvidenceTitle) }
                             }
-                            Text { Layout.fillWidth: true; text: qsTr("Corpus indexing stores metadata-only records (project, source revision, build, artifact, validation, comparison) in existing lab record kinds; source trees and executable payloads are never copied. Case evidence requires this deliberate action and never creates findings automatically."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Corpus indexing stores metadata-only records (project, source revision, build, artifact, validation, comparison) in existing lab record kinds; source trees and executable payloads are never copied. Case evidence requires this deliberate action and never creates findings automatically."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                         }
                     }
 
@@ -914,7 +914,7 @@ Item {
                     ScrollView {
                         clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                         ColumnLayout { width: parent.width; spacing: 6
-                            Text { text: qsTr("STRUCTURED ISOLATED VIRTUAL VALIDATION PROFILE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("STRUCTURED ISOLATED VIRTUAL VALIDATION PROFILE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             GridLayout { Layout.fillWidth: true; columns: 3; columnSpacing: 6; rowSpacing: 4
                                 TextField { Layout.fillWidth: true; text: page.valProfileId; placeholderText: qsTr("Validation profile id"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.valProfileId = text }
                                 TextField { Layout.fillWidth: true; text: page.valProfileName; placeholderText: qsTr("Validation profile name"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.valProfileName = text }
@@ -924,26 +924,26 @@ Item {
                                 TextField { Layout.fillWidth: true; text: page.valProfileSerial; placeholderText: qsTr("Expected serial text fragment(s), comma-separated"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.valProfileSerial = text }
                                 TextField { Layout.fillWidth: true; text: page.valProfileCompletion; placeholderText: qsTr("Completion marker"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.valProfileCompletion = text }
                             }
-                            Text { Layout.fillWidth: true; text: qsTr("Validation runs only the exact registered build artifact (hash-verified bridge manifest) inside isolated trusted-system-OVMF QEMU software emulation with bounded serial marker assertions. No guest network, host sharing, passthrough or raw devices are used; virtual observations are not physical hardware behavior."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Validation runs only the exact registered build artifact (hash-verified bridge manifest) inside isolated trusted-system-OVMF QEMU software emulation with bounded serial marker assertions. No guest network, host sharing, passthrough or raw devices are used; virtual observations are not physical hardware behavior."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                             RowLayout { Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
                                 TechButton { objectName: "devSaveValidationProfileButton"; text: qsTr("Save validation profile"); small: true; enabled: (app.devWorkspace || "").length > 0 && page.valProfileId.length > 0 && page.valProfileMarkers.length > 0; onClicked: app.devSaveValidationProfile(page.valProfileId, page.valProfileName, (app.devInfo || {}).projectId || "", page.valProfileMarkers, page.valProfileSerial, page.valProfileCompletion, page.valProfileTimeoutMs) }
                             }
-                            Text { text: qsTr("SAVED VALIDATION PROFILES (%1)").arg((app.devValidationProfiles || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("SAVED VALIDATION PROFILES (%1)").arg((app.devValidationProfiles || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             Column { Layout.fillWidth: true; spacing: 4
                                 Repeater {
                                     model: app.devValidationProfiles || []
                                     Rectangle { width: parent.width; height: 38; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         RowLayout { anchors.fill: parent; anchors.margins: 5; spacing: 6
-                                            Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.name || "") + " · markers: " + ((modelData.expectedMarkers || []).join(", ")); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                            PlainText { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.name || "") + " · markers: " + ((modelData.expectedMarkers || []).join(", ")); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                                             TechButton { objectName: "devRunValidationButton"; text: qsTr("Run isolated validation"); primary: true; small: true; enabled: (app.devWorkspace || "").length > 0 && (selectedBuild.buildId || "").length > 0 && page.info.state !== "running"; onClicked: app.devRunValidation(selectedBuild.buildId || "", modelData.id || "") }
                                         }
                                     }
                                 }
                             }
-                            Text { Layout.fillWidth: true; text: qsTr("Selected build for validation: %1").arg((selectedBuild.buildId || "").length > 0 ? page.clip(selectedBuild.buildId || "", 60) : qsTr("none (select a build in History first)")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Selected build for validation: %1").arg((selectedBuild.buildId || "").length > 0 ? page.clip(selectedBuild.buildId || "", 60) : qsTr("none (select a build in History first)")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("SELECTED ISOLATED VALIDATION RESULT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                            Text {
+                            PlainText { text: qsTr("SELECTED ISOLATED VALIDATION RESULT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText {
                                 Layout.fillWidth: true
                                 text: Object.keys(validationResult).length > 0
                                       ? qsTr("Validation %1 · state %2 · build %3 · profile %4 · sourceChangedSinceBuild=%5 · assertions=%6 · missing=%7 · markers=%8 · duration=%9 ms")
@@ -963,11 +963,11 @@ Item {
                                 Repeater {
                                     model: validationResult.assertions || []
                                     Rectangle { width: parent.width; height: 30; radius: 3; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
-                                        Text { anchors.fill: parent; anchors.margins: 4; text: (modelData.kind || "") + " · expected=" + page.clip(modelData.expected || "", 90) + " · observed=" + (modelData.observed ? qsTr("yes") : qsTr("NO")) + (modelData.detail ? " · " + page.clip(modelData.detail, 100) : ""); color: modelData.observed ? app.theme.text : app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                        PlainText { anchors.fill: parent; anchors.margins: 4; text: (modelData.kind || "") + " · expected=" + page.clip(modelData.expected || "", 90) + " · observed=" + (modelData.observed ? qsTr("yes") : qsTr("NO")) + (modelData.detail ? " · " + page.clip(modelData.detail, 100) : ""); color: modelData.observed ? app.theme.text : app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                     }
                                 }
                             }
-                            Text { Layout.fillWidth: true; visible: Object.keys(validationResult).length > 0; text: qsTr("Validation limitation: %1").arg(page.clip((validationResult.limitation || ((validationResult.limitations || [])[0]) || ""), 280)); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; visible: Object.keys(validationResult).length > 0; text: qsTr("Validation limitation: %1").arg(page.clip((validationResult.limitation || ((validationResult.limitations || [])[0]) || ""), 280)); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                         }
                     }
 
@@ -976,15 +976,15 @@ Item {
                     ScrollView {
                         clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                         ColumnLayout { width: parent.width; spacing: 6
-                            Text { text: qsTr("RECORDED BUILD HISTORY (%1)").arg((app.devBuilds || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("RECORDED BUILD HISTORY (%1)").arg((app.devBuilds || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             Column { Layout.fillWidth: true; spacing: 4
                                 Repeater {
                                     model: app.devBuilds || []
                                     Rectangle { width: parent.width; height: 44; radius: 4; color: (selectedBuild.buildId || "") === (modelData.id || "") ? app.theme.selection : app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         RowLayout { anchors.fill: parent; anchors.margins: 5; spacing: 6
                                             ColumnLayout { Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 0
-                                                Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.profileId || "") + " · " + (modelData.state || "") + " · " + (modelData.durationMs || 0) + " ms"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                                Text { Layout.fillWidth: true; text: "source=" + page.clip(modelData.sourceDigest || "", 20) + " · target=" + (modelData.target || "") + "/" + (modelData.optimization || "") + " · artifact=" + page.clip(modelData.primaryArtifactSha256 || "", 20) + " · " + page.clip(modelData.startedAt || "", 19); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.profileId || "") + " · " + (modelData.state || "") + " · " + (modelData.durationMs || 0) + " ms"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: "source=" + page.clip(modelData.sourceDigest || "", 20) + " · target=" + (modelData.target || "") + "/" + (modelData.optimization || "") + " · artifact=" + page.clip(modelData.primaryArtifactSha256 || "", 20) + " · " + page.clip(modelData.startedAt || "", 19); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                             TechButton { text: qsTr("Select"); small: true; onClicked: app.devSelectBuild(modelData.id || "") }
                                         }
@@ -992,22 +992,22 @@ Item {
                                     }
                                 }
                             }
-                            Text { Layout.fillWidth: true; visible: (app.devBuilds || []).length === 0; text: qsTr("No controlled builds recorded in this workspace."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                            PlainText { Layout.fillWidth: true; visible: (app.devBuilds || []).length === 0; text: qsTr("No controlled builds recorded in this workspace."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("BUILD & VALIDATION COMPARISON / REGRESSION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("BUILD & VALIDATION COMPARISON / REGRESSION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             RowLayout { Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
-                                Text { text: qsTr("Builds"); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                                PlainText { text: qsTr("Builds"); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                                 ComboBox { Layout.fillWidth: true; Layout.minimumWidth: 80; model: page.buildIds(); currentIndex: { var ids = page.buildIds(); return Math.max(0, ids.indexOf(page.compareLeftBuild)) } onActivated: { var ids = page.buildIds(); if (index >= 0 && index < ids.length) page.compareLeftBuild = ids[index] } font.family: app.theme.monoFont; font.pixelSize: 8 }
                                 ComboBox { Layout.fillWidth: true; Layout.minimumWidth: 80; model: page.buildIds(); currentIndex: { var ids = page.buildIds(); return Math.max(0, ids.indexOf(page.compareRightBuild)) } onActivated: { var ids = page.buildIds(); if (index >= 0 && index < ids.length) page.compareRightBuild = ids[index] } font.family: app.theme.monoFont; font.pixelSize: 8 }
                                 TechButton { objectName: "devCompareBuildsButton"; text: qsTr("Compare builds"); small: true; enabled: page.compareLeftBuild.length > 0 && page.compareRightBuild.length > 0; onClicked: app.devCompareBuilds(page.compareLeftBuild, page.compareRightBuild) }
                             }
                             RowLayout { Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
-                                Text { text: qsTr("Validations"); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                                PlainText { text: qsTr("Validations"); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                                 ComboBox { Layout.fillWidth: true; Layout.minimumWidth: 80; model: page.validationIds(); currentIndex: { var ids = page.validationIds(); return Math.max(0, ids.indexOf(page.compareLeftValidation)) } onActivated: { var ids = page.validationIds(); if (index >= 0 && index < ids.length) page.compareLeftValidation = ids[index] } font.family: app.theme.monoFont; font.pixelSize: 8 }
                                 ComboBox { Layout.fillWidth: true; Layout.minimumWidth: 80; model: page.validationIds(); currentIndex: { var ids = page.validationIds(); return Math.max(0, ids.indexOf(page.compareRightValidation)) } onActivated: { var ids = page.validationIds(); if (index >= 0 && index < ids.length) page.compareRightValidation = ids[index] } font.family: app.theme.monoFont; font.pixelSize: 8 }
                                 TechButton { objectName: "devCompareValidationsButton"; text: qsTr("Compare validations"); small: true; enabled: page.compareLeftValidation.length > 0 && page.compareRightValidation.length > 0; onClicked: app.devCompareValidations(page.compareLeftValidation, page.compareRightValidation) }
                             }
-                            Text {
+                            PlainText {
                                 Layout.fillWidth: true
                                 text: Object.keys(comparison).length > 0
                                       ? qsTr("Comparison %1: %2").arg(page.clip(comparison.schema || "", 60)).arg(page.clip(comparison.conclusion || "", 360))
@@ -1015,22 +1015,22 @@ Item {
                                 color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap
                             }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("VALIDATION HISTORY (%1)").arg((app.devValidations || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("VALIDATION HISTORY (%1)").arg((app.devValidations || []).length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                             Column { Layout.fillWidth: true; spacing: 4
                                 Repeater {
                                     model: app.devValidations || []
                                     Rectangle { width: parent.width; height: 38; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                         RowLayout { anchors.fill: parent; anchors.margins: 5; spacing: 6
                                             ColumnLayout { Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 0
-                                                Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.profileId || "") + " · " + (modelData.state || "") + " · build=" + page.clip(modelData.buildId || "", 40); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                                Text { Layout.fillWidth: true; text: "missing=" + (modelData.missingAssertions || []).length + " · " + page.clip(modelData.createdAt || "", 19); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.profileId || "") + " · " + (modelData.state || "") + " · build=" + page.clip(modelData.buildId || "", 40); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: "missing=" + (modelData.missingAssertions || []).length + " · " + page.clip(modelData.createdAt || "", 19); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                             TechButton { text: qsTr("Show result"); small: true; onClicked: app.devSelectValidation(modelData.id || "") }
                                         }
                                     }
                                 }
                             }
-                            Text { Layout.fillWidth: true; visible: (app.devValidations || []).length === 0; text: qsTr("No isolated validation records recorded in this workspace."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                            PlainText { Layout.fillWidth: true; visible: (app.devValidations || []).length === 0; text: qsTr("No isolated validation records recorded in this workspace."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                         }
                     }
                 }

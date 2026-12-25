@@ -90,7 +90,7 @@ Item {
             color: app.theme.surface; border.width: 1; border.color: app.theme.border; radius: 6
             RowLayout {
                 anchors.fill: parent; anchors.margins: 8; spacing: 6
-                Text { text: qsTr("CORPUS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                PlainText { text: qsTr("CORPUS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                 TextField {
                     Layout.fillWidth: true; text: page.corpusPath
                     placeholderText: qsTr("Existing research corpus directory (metadata-only SQLite v3)")
@@ -101,7 +101,7 @@ Item {
                 TechButton { text: qsTr("Select corpus"); small: true; onClicked: app.investigationSetCorpus(page.corpusPath) }
                 TechButton { text: qsTr("Refresh"); primary: true; small: true; enabled: page.info.state !== "running"; onClicked: app.investigationRefresh("", "") }
                 TechButton { text: qsTr("Prepare knowledge graph"); small: true; onClicked: app.currentPage = "research" }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: page.info.state === "running" ? qsTr("Working: %1").arg(page.clip(page.info.message || "", 160))
                                                          : (page.info.error && page.info.error.length > 0 ? qsTr("Error: %1").arg(page.clip(page.info.error, 200))
@@ -132,8 +132,8 @@ Item {
 
                     RowLayout {
                         Layout.fillWidth: true; spacing: 6
-                        Text { text: qsTr("CASES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                        Text { Layout.fillWidth: true; text: qsTr("%1 case(s) in corpus").arg(page.cases.length); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                        PlainText { text: qsTr("CASES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                        PlainText { Layout.fillWidth: true; text: qsTr("%1 case(s) in corpus").arg(page.cases.length); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                     }
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 128; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
@@ -145,7 +145,7 @@ Item {
                                 width: ListView.view.width; height: 34; radius: 3; color: page.caseInfo.case && page.caseInfo.case.id === modelData.id ? app.theme.selection : app.theme.surface2
                                 RowLayout {
                                     anchors.fill: parent; anchors.margins: 4; spacing: 6
-                                    Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.title || "") + " [" + (modelData.status || "") + "]"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.title || "") + " [" + (modelData.status || "") + "]"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                                     TechButton { text: qsTr("Open"); small: true; onClicked: app.investigationOpenCase(modelData.id) }
                                 }
                             }
@@ -153,7 +153,7 @@ Item {
                     }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 6
-                        Text { text: qsTr("CASE TEMPLATE (GUIDANCE ONLY; NEVER FABRICATES FINDINGS)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                        PlainText { text: qsTr("CASE TEMPLATE (GUIDANCE ONLY; NEVER FABRICATES FINDINGS)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                         ComboBox {
                             Layout.preferredWidth: 280
                             model: app.investigationTemplates
@@ -162,7 +162,7 @@ Item {
                             onActivated: { page.templateId = model[index].id || "blank"; if (page.caseDescription.length === 0) page.caseDescription = model[index].description || "" }
                             Accessible.name: qsTr("Investigation template")
                         }
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Templates add a checklist and suggested questions to case metadata only; evidence, hypotheses and findings remain analyst-authored."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                        PlainText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Templates add a checklist and suggested questions to case metadata only; evidence, hypotheses and findings remain analyst-authored."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                     }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 4
@@ -174,8 +174,8 @@ Item {
                     }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("CASE OVERVIEW"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                    Text {
+                    PlainText { text: qsTr("CASE OVERVIEW"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: {
                             if (!page.caseInfo.case) return qsTr("No case opened. Create or select a case above. Cases store metadata/evidence references only and never alter source firmware.")
@@ -191,11 +191,11 @@ Item {
                         Layout.fillWidth: true; spacing: 6
                         ComboBox { id: caseStatusBox; model: ["open", "active", "on_hold", "resolved", "closed", "archived"]; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         TechButton { text: qsTr("Update status"); small: true; enabled: page.caseInfo.case !== undefined && page.info.state !== "running"; onClicked: app.investigationUpdateCaseStatus(page.caseInfo.case.id, caseStatusBox.currentText) }
-                        Text { Layout.fillWidth: true; text: qsTr("Evidence availability is evaluated against this corpus; missing/moved/redacted/superseded references are not silently resolved."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { Layout.fillWidth: true; text: qsTr("Evidence availability is evaluated against this corpus; missing/moved/redacted/superseded references are not silently resolved."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                     }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("EVIDENCE BROWSER"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("EVIDENCE BROWSER"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 128; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                         ListView {
@@ -204,7 +204,7 @@ Item {
                             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                             delegate: Rectangle {
                                 width: ListView.view.width; height: 32; radius: 3; color: app.theme.surface2
-                                Text {
+                                PlainText {
                                     anchors.fill: parent; anchors.margins: 4; verticalAlignment: Text.AlignVCenter
                                     text: (modelData.id || "") + " · " + (modelData.kind || "") + " · " + (modelData.observationDomain || "") + " · " + (modelData.availability || "") + (modelData.resolvedInCorpus ? " (resolved)" : " (not resolved)") + " · " + page.clip(modelData.title || "", 100) + " · " + (modelData.sha256 || "").substring(0, 16)
                                     color: modelData.availability === "available" && modelData.resolvedInCorpus ? app.theme.text : app.theme.muted
@@ -225,7 +225,7 @@ Item {
                     }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("HYPOTHESES, FINDINGS & EVIDENCE LINKS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("HYPOTHESES, FINDINGS & EVIDENCE LINKS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 4
                         TextField { Layout.preferredWidth: 70; text: page.hypothesisId; placeholderText: qsTr("Hyp id"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.hypothesisId = text }
@@ -251,7 +251,7 @@ Item {
                         TextField { Layout.fillWidth: true; text: page.linkNote; placeholderText: qsTr("Analyst note (untrusted text)"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.linkNote = text }
                         TechButton { text: qsTr("Link evidence"); small: true; enabled: page.caseInfo.case !== undefined && page.info.state !== "running"; onClicked: app.investigationLinkEvidence(page.linkSubjectKind, page.linkSubjectId, page.linkEvidence, page.linkRelation, page.linkNote) }
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: {
                             var out = []
@@ -265,7 +265,7 @@ Item {
                         }
                         color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: {
                             var tl = page.caseInfo.timeline || []
@@ -278,7 +278,7 @@ Item {
                     }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("DETERMINISTIC CASE REPORT & AI CONTEXT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("DETERMINISTIC CASE REPORT & AI CONTEXT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 6
                         ComboBox { model: ["json", "markdown", "html"]; onActivated: page.reportFormat = model[index]; font.family: app.theme.monoFont; font.pixelSize: 9 }
@@ -287,7 +287,7 @@ Item {
                         TechButton { text: qsTr("Generate report"); primary: true; small: true; enabled: page.caseInfo.case !== undefined && page.info.state !== "running"; onClicked: app.investigationGenerateReport(page.caseInfo.case.id, page.reportFormat, page.reportOutput, page.reportOverwrite) }
                         TechButton { text: qsTr("Explain with Assistant"); small: true; enabled: !app.aiBusy; onClicked: app.askAssistant("investigation") }
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: (page.reportInfo && page.reportInfo.ok === true) ? qsTr("Report generated (%1): %2 finding(s), %3 hypothesis(es), %4 missing-information item(s). Output: %5").arg(page.reportInfo.format || "").arg((page.reportInfo.findings || []).length).arg((page.reportInfo.hypotheses || []).length).arg((page.reportInfo.missingInformation || []).length).arg(page.reportInfo.output || "(not written)")
                               : qsTr("Reports include scope, evidence identities/provenance/availability, platform comparisons, change-impact projection, hypotheses/findings with supporting and contradicting evidence, verification history, missing data and limitations. HTML escapes untrusted fields.")
@@ -302,7 +302,7 @@ Item {
                 ColumnLayout {
                     width: parent.width; spacing: 6
 
-                    Text { text: qsTr("IMPORTED OBSERVATIONS (METADATA-ONLY EXCHANGE v1)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("IMPORTED OBSERVATIONS (METADATA-ONLY EXCHANGE v1)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 6
                         TextField { Layout.fillWidth: true; text: page.observationPath; placeholderText: qsTr("Exchange document JSON (platform_inventory, incident, telemetry, benchmark, virtual_laboratory_observation…)"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.observationPath = text }
@@ -317,7 +317,7 @@ Item {
                             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                             delegate: Rectangle {
                                 width: ListView.view.width; height: 30; radius: 3; color: app.theme.surface2
-                                Text {
+                                PlainText {
                                     anchors.fill: parent; anchors.margins: 4; verticalAlignment: Text.AlignVCenter
                                     text: (modelData.sha256 || "").substring(0, 16) + " · " + (modelData.documentType || "") + " · " + (modelData.observationDomain || "") + " · " + page.clip(modelData.productName || modelData.documentId || "", 80) + " · " + (modelData.observedAt || "") + (modelData.synthetic ? " · SYNTHETIC" : "")
                                     color: modelData.synthetic ? app.theme.warning : app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight
@@ -325,21 +325,21 @@ Item {
                             }
                         }
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: page.observations.length === 0 ? qsTr("No observations imported into this corpus. Imported metadata is validated (bounds, schema, capabilities, domains) before insertion and deduplicated by canonical digest; invalid documents create no partial records.") : qsTr("%1 observation document(s) stored as metadata only; duplicate imports are deduplicated by canonical digest. Source domains remain explicit.").arg(page.observations.length)
                         color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9
                     }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("PLATFORM IDENTITY & DISCREPANCY MATRIX"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("PLATFORM IDENTITY & DISCREPANCY MATRIX"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 6
                         TextField { Layout.fillWidth: true; text: page.compareLeft; placeholderText: qsTr("Left source spec: firmware:PATH | experiment:RESULT.json | observation:FILE | observation-sha:SHA | corpus-firmware:SHA"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.compareLeft = text }
                         TextField { Layout.fillWidth: true; text: page.compareRight; placeholderText: qsTr("Right source spec"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.compareRight = text }
                         TechButton { text: qsTr("Compare domains"); primary: true; small: true; enabled: page.compareLeft.length > 0 && page.compareRight.length > 0 && page.info.state !== "running"; onClicked: app.investigationComparePlatform(page.compareLeft, page.compareRight) }
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: {
                             if (!page.comparison || page.comparison.ok !== true) return qsTr("No platform comparison loaded. Physical hardware observations, virtual laboratory observations, static firmware metadata and synthetic fixtures are compared only with explicit domain separation; differences are observations, not defects.")
@@ -352,7 +352,7 @@ Item {
                         }
                         color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: {
                             var rows = page.comparison.rows || []
@@ -367,13 +367,13 @@ Item {
                     }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("FIRMWARE CHANGE-IMPACT PROJECTION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("FIRMWARE CHANGE-IMPACT PROJECTION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 6
                         TextField { Layout.fillWidth: true; text: page.semanticPath; placeholderText: qsTr("Semantic comparison JSON (from 'compare --structural --json')"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.semanticPath = text }
                         TechButton { text: qsTr("Build change impact"); small: true; enabled: page.semanticPath.length > 0 && page.info.state !== "running"; onClicked: app.investigationBuildImpact(page.semanticPath) }
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: {
                             if (!page.impact || page.impact.ok !== true) return qsTr("No change-impact projection loaded. Structural changes are separated from potential functional relevance; no vulnerability, performance, security-fix or vendor-intent conclusion is inferred.")
@@ -386,7 +386,7 @@ Item {
                     }
 
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("PORTABLE CASE BUNDLE · INTEGRITY · SIGNATURE · REDACTION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("PORTABLE CASE BUNDLE · INTEGRITY · SIGNATURE · REDACTION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 4
                         TextField { Layout.fillWidth: true; text: page.bundleOutput; placeholderText: qsTr("Bundle output JSON path"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.bundleOutput = text }
@@ -407,7 +407,7 @@ Item {
                         TextField { Layout.preferredWidth: 180; text: page.bundleTrustedKey; placeholderText: qsTr("Trusted public-key SHA-256 (optional)"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.bundleTrustedKey = text }
                         TechButton { text: qsTr("Verify bundle"); small: true; enabled: page.bundleVerifyPath.length > 0 && page.info.state !== "running"; onClicked: app.investigationVerifyBundle(page.bundleVerifyPath, page.bundleTrustedKey) }
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: {
                             if (!page.verification || Object.keys(page.verification).length === 0) return qsTr("No bundle verification result loaded. Manifest integrity, signature validity, signer trust and factual correctness are distinct states; redaction is applied before digest/signature generation.")
@@ -422,7 +422,7 @@ Item {
                         color: (page.verification && page.verification.ok === false) ? app.theme.danger : app.theme.text
                         font.family: app.theme.monoFont; font.pixelSize: 9
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
                         text: qsTr("Privacy: default exports contain metadata/evidence references only and never embed firmware bytes, raw serial logs, NVRAM values or private keys. Redaction replaces selected fields with explicit [REDACTED:<category>] markers before manifest hashing and optional signing. Verification is structural and does not prove factual correctness.")
                         color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9

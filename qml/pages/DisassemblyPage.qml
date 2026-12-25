@@ -34,7 +34,7 @@ Item {
                 spacing: 8
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Text { text: qsTr("Architecture"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: qsTr("Architecture"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                     ComboBox {
                         id: archCombo
                         Layout.preferredWidth: 208
@@ -42,7 +42,7 @@ Item {
                         currentIndex: 0
                         font.family: app.theme.uiFont; font.pixelSize: 11
                     }
-                    Text { text: qsTr("Offset in payload"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: qsTr("Offset in payload"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                     TextField {
                         id: offsetField
                         Layout.preferredWidth: 82
@@ -50,7 +50,7 @@ Item {
                         font.family: app.theme.monoFont; font.pixelSize: 11; color: app.theme.text
                         background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: offsetField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
                     }
-                    Text { text: qsTr("Length (bytes)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: qsTr("Length (bytes)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                     TextField {
                         id: lengthField
                         Layout.preferredWidth: 74
@@ -58,7 +58,7 @@ Item {
                         font.family: app.theme.monoFont; font.pixelSize: 11; color: app.theme.text
                         background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: lengthField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
                     }
-                    Text { text: qsTr("Base address"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: qsTr("Base address"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                     TextField {
                         id: baseField
                         Layout.preferredWidth: 112
@@ -80,7 +80,7 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         text: qsTr("Byte source: selected executable payload when one is selected; otherwise the whole active image. Length is clamped to 65,536 bytes and 4,096 instructions. Manual architecture choice is always authoritative for the selected bytes.")
                         color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap
@@ -99,8 +99,8 @@ Item {
             border.color: app.disasmState === "failed" ? app.theme.danger : app.theme.border
             RowLayout {
                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 14
-                Text { text: qsTr("RESULT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                Text {
+                PlainText { text: qsTr("RESULT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                PlainText {
                     Layout.fillWidth: true
                     text: {
                         if (app.disasmState === "failed") return app.disasmError
@@ -127,12 +127,12 @@ Item {
                     Layout.fillWidth: true; Layout.preferredHeight: 27; color: app.theme.surface2
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
-                        Text { text: qsTr("ADDRESS"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 112 }
-                        Text { text: qsTr("BYTES"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 204 }
-                        Text { text: qsTr("MNEMONIC"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 86 }
-                        Text { text: qsTr("OPERANDS"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true }
-                        Text { text: qsTr("CONTROL FLOW"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 190 }
-                        Text { text: qsTr("PAYLOAD OFFSET"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 98; horizontalAlignment: Text.AlignRight }
+                        PlainText { text: qsTr("ADDRESS"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 112 }
+                        PlainText { text: qsTr("BYTES"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 204 }
+                        PlainText { text: qsTr("MNEMONIC"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 86 }
+                        PlainText { text: qsTr("OPERANDS"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true }
+                        PlainText { text: qsTr("CONTROL FLOW"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 190 }
+                        PlainText { text: qsTr("PAYLOAD OFFSET"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 98; horizontalAlignment: Text.AlignRight }
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                 }
@@ -149,12 +149,12 @@ Item {
                         MouseArea { id: insnMouse; anchors.fill: parent; hoverEnabled: true; onClicked: app.selectDisasmRow(model.index) }
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
-                            Text { text: model.address; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 11; Layout.preferredWidth: 112 }
-                            Text { text: model.bytes; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 204; elide: Text.ElideRight }
-                            Text { text: model.mnemonic; color: model.call || model.branch ? app.theme.accent : (model.annotation === "return" ? app.theme.derived : app.theme.text); font.family: app.theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold; Layout.preferredWidth: 86; elide: Text.ElideRight }
-                            Text { text: model.operands; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
-                            Text { text: model.target.length > 0 ? model.target : model.annotation; color: model.indirect ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 190; elide: Text.ElideRight }
-                            Text { text: model.offset; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 98; horizontalAlignment: Text.AlignRight }
+                            PlainText { text: model.address; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 11; Layout.preferredWidth: 112 }
+                            PlainText { text: model.bytes; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 204; elide: Text.ElideRight }
+                            PlainText { text: model.mnemonic; color: model.call || model.branch ? app.theme.accent : (model.annotation === "return" ? app.theme.derived : app.theme.text); font.family: app.theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold; Layout.preferredWidth: 86; elide: Text.ElideRight }
+                            PlainText { text: model.operands; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
+                            PlainText { text: model.target.length > 0 ? model.target : model.annotation; color: model.indirect ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 190; elide: Text.ElideRight }
+                            PlainText { text: model.offset; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 98; horizontalAlignment: Text.AlignRight }
                         }
                     }
                 }
@@ -163,8 +163,8 @@ Item {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     spacing: 8
                     Item { Layout.fillHeight: true }
-                    Text { Layout.alignment: Qt.AlignHCenter; text: app.disasmState === "failed" ? qsTr("Disassembly could not be completed") : qsTr("No instructions to display"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 17; font.weight: Font.DemiBold }
-                    Text {
+                    PlainText { Layout.alignment: Qt.AlignHCenter; text: app.disasmState === "failed" ? qsTr("Disassembly could not be completed") : qsTr("No instructions to display"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 17; font.weight: Font.DemiBold }
+                    PlainText {
                         Layout.preferredWidth: Math.min(640, page.width - 120); Layout.alignment: Qt.AlignHCenter
                         horizontalAlignment: Text.AlignHCenter
                         text: app.disasmState === "failed" ? app.disasmError : qsTr("Select an executable in the Executables workspace and press “Entry of selected executable”, or enter a byte range manually. Capstone support in this build: %1.").arg("x86-16, x86-32, x64, ARM, Thumb, AArch64 (subject to linked Capstone)")
@@ -175,7 +175,7 @@ Item {
                 }
             }
         }
-        Text {
+        PlainText {
             Layout.fillWidth: true
             text: qsTr("Select an instruction to inspect bytes and operands in the Inspector, view its raw bytes in Hex Viewer, or explain the range with the grounded local Assistant. Relative and absolute targets are reported where Capstone resolves them; indirect branches are marked.")
             color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap

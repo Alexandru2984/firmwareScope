@@ -35,7 +35,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Text {
+            PlainText {
                 text: qsTr("INSPECTOR")
                 color: app.theme.faint
                 font.family: app.theme.monoFont
@@ -51,7 +51,7 @@ Rectangle {
                 color: Qt.rgba(root.badgeColor.r, root.badgeColor.g, root.badgeColor.b, 0.16)
                 border.width: 1
                 border.color: Qt.rgba(root.badgeColor.r, root.badgeColor.g, root.badgeColor.b, 0.45)
-                Text {
+                PlainText {
                     id: badgeLabel
                     anchors.centerIn: parent
                     text: root.badge.toUpperCase()
@@ -63,7 +63,7 @@ Rectangle {
             }
         }
 
-        Text {
+        PlainText {
             Layout.fillWidth: true
             text: root.title.length > 0 ? root.title : qsTr("Nothing selected")
             color: app.theme.text
@@ -74,7 +74,7 @@ Rectangle {
             maximumLineCount: 3
             elide: Text.ElideRight
         }
-        Text {
+        PlainText {
             Layout.fillWidth: true
             visible: root.subtitle.length > 0
             text: root.subtitle
@@ -106,7 +106,7 @@ Rectangle {
                             width: root.width - 34
                             spacing: 2
                             visible: (modelData.value !== undefined && ("" + modelData.value).length > 0)
-                            Text {
+                            PlainText {
                                 text: ("" + modelData.name).toUpperCase()
                                 color: app.theme.faint
                                 font.family: app.theme.uiFont
@@ -114,7 +114,7 @@ Rectangle {
                                 font.letterSpacing: 0.8
                                 width: parent.width
                             }
-                            Text {
+                            PlainText {
                                 width: parent.width
                                 text: modelData.value !== undefined ? ("" + modelData.value) : ""
                                 color: app.theme.text
@@ -150,14 +150,14 @@ Rectangle {
                     Layout.fillWidth: true
                     spacing: 6
                     visible: root.noteEditor
-                    Text {
+                    PlainText {
                         text: qsTr("PROJECT NOTE")
                         color: app.theme.faint
                         font.family: app.theme.uiFont
                         font.pixelSize: 9
                         font.letterSpacing: 0.8
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         text: root.noteHint
                         color: app.theme.muted
@@ -189,7 +189,7 @@ Rectangle {
                         onClicked: app.saveInspectorNote(noteEdit.text)
                     }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     visible: !root.noteEditor && root.noteHint.length > 820
                     text: root.noteHint

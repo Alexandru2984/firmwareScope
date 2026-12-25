@@ -43,7 +43,7 @@ Item {
                         color: hexView.derivedStream ? Qt.rgba(app.theme.derived.r, app.theme.derived.g, app.theme.derived.b, 0.18) : Qt.rgba(app.theme.secondary.r, app.theme.secondary.g, app.theme.secondary.b, 0.14)
                         border.width: 1
                         border.color: hexView.derivedStream ? app.theme.derived : app.theme.secondary
-                        Text {
+                        PlainText {
                             id: provText
                             anchors.centerIn: parent
                             text: hexView.derivedStream ? qsTr("DERIVED / DECODED STREAM · LOGICAL OFFSETS") : qsTr("ORIGINAL IMAGE · PHYSICAL OFFSETS")
@@ -54,7 +54,7 @@ Item {
                             font.letterSpacing: 0.4
                         }
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         text: hexView.provenance.length > 0 ? hexView.provenance : qsTr("No byte stream")
                         color: app.theme.muted
@@ -62,7 +62,7 @@ Item {
                         font.pixelSize: 10
                         elide: Text.ElideMiddle
                     }
-                    Text { text: qsTr("Bytes / row"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: qsTr("Bytes / row"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                     ComboBox {
                         id: bprCombo
                         Layout.preferredWidth: 64
@@ -70,7 +70,7 @@ Item {
                         currentIndex: app.bytesPerRow === 8 ? 0 : (app.bytesPerRow === 32 ? 2 : 1)
                         onActivated: app.bytesPerRow = model[index]
                     }
-                    Text { text: qsTr("Group"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: qsTr("Group"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                     ComboBox {
                         id: groupCombo
                         Layout.preferredWidth: 60
@@ -111,7 +111,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         text: app.hexSearchStatus.length > 0 ? app.hexSearchStatus : qsTr("Searches are bounded to 2,000 hits. Wildcards: ?? = any byte, A? / ?F = nibble wildcards.")
                         color: app.hexSearchStatus.toLowerCase().indexOf("no match") >= 0 || app.hexSearchStatus.toLowerCase().indexOf("failed") >= 0 ? app.theme.warning : app.theme.muted
@@ -126,9 +126,9 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Text { text: qsTr("OFFSET"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 92; horizontalAlignment: Text.AlignLeft }
-            Text { text: qsTr("HEXADECIMAL BYTES"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true }
-            Text { text: qsTr("ASCII"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 190; horizontalAlignment: Text.AlignRight }
+            PlainText { text: qsTr("OFFSET"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 92; horizontalAlignment: Text.AlignLeft }
+            PlainText { text: qsTr("HEXADECIMAL BYTES"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true }
+            PlainText { text: qsTr("ASCII"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 190; horizontalAlignment: Text.AlignRight }
         }
 
         Rectangle {
@@ -174,8 +174,8 @@ Item {
                 visible: !page.doc
                 anchors.centerIn: parent
                 spacing: 8
-                Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("No image loaded"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 19; font.weight: Font.DemiBold }
-                Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Open an image, or select a firmware node in Firmware Explorer, to inspect raw bytes here."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12 }
+                PlainText { Layout.alignment: Qt.AlignHCenter; text: qsTr("No image loaded"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 19; font.weight: Font.DemiBold }
+                PlainText { Layout.alignment: Qt.AlignHCenter; text: qsTr("Open an image, or select a firmware node in Firmware Explorer, to inspect raw bytes here."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12 }
                 TechButton { Layout.alignment: Qt.AlignHCenter; text: qsTr("Open image"); primary: true; onClicked: app.openImageDialog() }
             }
         }
@@ -183,8 +183,8 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Text { text: qsTr("Click + drag: select bytes  ·  Shift+click/arrows: extend  ·  PgUp/PgDn: scroll  ·  Ctrl+A: all  ·  Ctrl+C: copy hex"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
-            Text { text: qsTr("Read-only · firmware bytes are never modified"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+            PlainText { text: qsTr("Click + drag: select bytes  ·  Shift+click/arrows: extend  ·  PgUp/PgDn: scroll  ·  Ctrl+A: all  ·  Ctrl+C: copy hex"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
+            PlainText { text: qsTr("Read-only · firmware bytes are never modified"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
         }
     }
 }

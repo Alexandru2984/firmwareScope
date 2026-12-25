@@ -11,7 +11,7 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         spacing: 2
-        Text {
+        PlainText {
             visible: root.eyebrow.length > 0
             text: root.eyebrow.toUpperCase()
             color: app.theme.secondary
@@ -20,7 +20,7 @@ Item {
             font.letterSpacing: 1.4
             font.weight: Font.DemiBold
         }
-        Text {
+        PlainText {
             text: root.title
             color: app.theme.text
             font.family: app.theme.uiFont
@@ -29,7 +29,7 @@ Item {
             elide: Text.ElideRight
             Layout.fillWidth: true
         }
-        Text {
+        PlainText {
             visible: root.subtitle.length > 0
             text: root.subtitle
             color: app.theme.muted

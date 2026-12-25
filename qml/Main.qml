@@ -186,7 +186,7 @@ ApplicationWindow {
                         width: 34; height: 34; radius: 5
                         color: app.theme.bg
                         border.width: 1; border.color: app.theme.accent
-                        Text {
+                        PlainText {
                             anchors.centerIn: parent
                             text: "F" + "\u0332"
                             color: app.theme.accent
@@ -198,14 +198,14 @@ ApplicationWindow {
                     }
                     ColumnLayout {
                         spacing: -1
-                        Text {
+                        PlainText {
                             text: "FirmwareScope"
                             color: app.theme.text
                             font.family: app.theme.uiFont
                             font.pixelSize: 16
                             font.weight: Font.DemiBold
                         }
-                        Text {
+                        PlainText {
                             text: qsTr("OFFLINE FIRMWARE STUDIO")
                             color: app.theme.faint
                             font.family: app.theme.monoFont
@@ -262,7 +262,7 @@ ApplicationWindow {
                                 anchors.leftMargin: 12
                                 anchors.rightMargin: 8
                                 spacing: 10
-                                Text {
+                                PlainText {
                                     text: modelData.code
                                     color: parent.parent.parent.active ? app.theme.accent : app.theme.faint
                                     font.family: app.theme.monoFont
@@ -270,7 +270,7 @@ ApplicationWindow {
                                     font.weight: Font.DemiBold
                                     Layout.preferredWidth: 28
                                 }
-                                Text {
+                                PlainText {
                                     text: modelData.label
                                     color: parent.parent.parent.active ? app.theme.text : app.theme.muted
                                     font.family: app.theme.uiFont
@@ -303,7 +303,7 @@ ApplicationWindow {
                     RowLayout {
                         spacing: 6
                         Rectangle { width: 6; height: 6; radius: 3; color: app.busy ? app.theme.accent : app.theme.success }
-                        Text {
+                        PlainText {
                             text: app.busy ? qsTr("BACKGROUND ANALYSIS ACTIVE") : qsTr("READ-ONLY · OFFLINE")
                             color: app.busy ? app.theme.accent : app.theme.muted
                             font.family: app.theme.monoFont
@@ -311,7 +311,7 @@ ApplicationWindow {
                             font.letterSpacing: 0.5
                         }
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         text: app.projectOpen ? qsTr("Project · %1 image(s)").arg(app.projectImagesModel.count) : qsTr("No project open")
                         color: app.theme.faint
@@ -332,7 +332,7 @@ ApplicationWindow {
                             onClicked: app.language = (app.language === "ro" ? "en" : "ro")
                         }
                         Item { Layout.fillWidth: true }
-                        Text {
+                        PlainText {
                             text: "v" + app.appVersion
                             color: app.theme.faint
                             font.family: app.theme.monoFont
@@ -363,7 +363,7 @@ ApplicationWindow {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
                     spacing: 6
-                    Text {
+                    PlainText {
                         text: qsTr("PROJECT TABS")
                         color: app.theme.faint
                         font.family: app.theme.uiFont
@@ -384,7 +384,7 @@ ApplicationWindow {
                                 color: modelData.active ? app.theme.surface2 : app.theme.surface
                                 border.width: 1
                                 border.color: modelData.active ? app.theme.accent : app.theme.border
-                                Text {
+                                PlainText {
                                     id: projectTabLabel
                                     anchors.left: parent.left; anchors.leftMargin: 8; anchors.right: projectClose.left; anchors.rightMargin: 2
                                     anchors.verticalCenter: parent.verticalCenter
@@ -398,7 +398,7 @@ ApplicationWindow {
                                     id: projectClose
                                     anchors.right: parent.right
                                     width: 20; height: parent.height
-                                    Text {
+                                    PlainText {
                                         anchors.centerIn: parent
                                         text: "×"
                                         color: projectCloseMouse.containsMouse ? app.theme.danger : app.theme.faint
@@ -422,7 +422,7 @@ ApplicationWindow {
                     TechButton { small: true; text: qsTr("+ Project"); onClicked: app.newProjectDialog() }
                     TechButton { small: true; text: qsTr("Open project"); onClicked: app.openProjectDialog() }
                     Item { Layout.fillWidth: true }
-                    Text {
+                    PlainText {
                         Layout.maximumWidth: 420
                         text: app.projectStatusText
                         color: app.theme.faint
@@ -477,7 +477,7 @@ ApplicationWindow {
                                 anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
                                 height: 2; color: app.theme.accent
                             }
-                            Text {
+                            PlainText {
                                 id: tabLabel
                                 anchors.left: parent.left
                                 anchors.leftMargin: 11
@@ -500,7 +500,7 @@ ApplicationWindow {
                                 id: closeArea
                                 anchors.right: parent.right
                                 width: 24; height: parent.height
-                                Text {
+                                PlainText {
                                     anchors.centerIn: parent
                                     text: "×"
                                     color: closeMouse.containsMouse ? app.theme.danger : app.theme.faint
@@ -516,7 +516,7 @@ ApplicationWindow {
                             }
                         }
                     }
-                    Text {
+                    PlainText {
                         visible: app.imageCount === 0
                         Layout.fillWidth: true
                         text: qsTr("No images open · Open a firmware or binary image to begin")
@@ -525,7 +525,7 @@ ApplicationWindow {
                         font.pixelSize: 12
                         elide: Text.ElideRight
                     }
-                    Text {
+                    PlainText {
                         Layout.maximumWidth: 330
                         text: app.statusText
                         color: app.theme.muted
@@ -645,7 +645,7 @@ ApplicationWindow {
                                 Accessible.name: dockLabel.text
                                 Accessible.focusable: true
                                 color: win.dockTab === index && win.dockOpen ? app.theme.selection : (dockTabMouse.containsMouse ? app.theme.surface2 : "transparent")
-                                Text {
+                                PlainText {
                                     id: dockLabel
                                     anchors.centerIn: parent
                                     text: index === 0
@@ -671,13 +671,13 @@ ApplicationWindow {
                             }
                         }
                         Item { Layout.fillWidth: true }
-                        Text {
+                        PlainText {
                             text: app.busy ? qsTr("Workers active") : qsTr("Idle")
                             color: app.busy ? app.theme.accent : app.theme.faint
                             font.family: app.theme.monoFont
                             font.pixelSize: 9
                         }
-                        Text {
+                        PlainText {
                             text: win.dockOpen ? "▾" : "▴"
                             color: app.theme.muted
                             font.pixelSize: 13
@@ -722,7 +722,7 @@ ApplicationWindow {
                                     onActivated: app.jobFilterState = keys[index]
                                     font.family: app.theme.uiFont; font.pixelSize: 10
                                 }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true
                                     text: qsTr("%1 job record(s) matching filter (completed history bounded to 128)").arg(app.jobs.length)
                                     color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight
@@ -742,12 +742,12 @@ ApplicationWindow {
                                 width: parent.width
                                 height: 24
                                 spacing: 8
-                                Text {
+                                PlainText {
                                     text: modelData.state === "running" ? "●" : modelData.state === "done" ? "✓" : modelData.state === "failed" ? "!" : modelData.state === "cancelled" ? "×" : "…"
                                     color: modelData.state === "running" ? app.theme.accent : modelData.state === "done" ? app.theme.success : modelData.state === "failed" ? app.theme.danger : app.theme.faint
                                     font.pixelSize: 11
                                 }
-                                Text {
+                                PlainText {
                                     text: modelData.title
                                     color: app.theme.text
                                     font.family: app.theme.uiFont
@@ -764,7 +764,7 @@ ApplicationWindow {
                                         color: modelData.state === "failed" ? app.theme.danger : modelData.state === "cancelled" ? app.theme.warning : modelData.state === "done" ? app.theme.success : app.theme.secondary
                                     }
                                 }
-                                Text {
+                                PlainText {
                                     text: ("" + Math.round(modelData.progress || 0)) + "%"
                                     color: app.theme.faint
                                     font.family: app.theme.monoFont
@@ -772,7 +772,7 @@ ApplicationWindow {
                                     Layout.preferredWidth: 34
                                     horizontalAlignment: Text.AlignRight
                                 }
-                                Text {
+                                PlainText {
                                     text: modelData.message
                                     color: modelData.state === "failed" ? app.theme.danger : app.theme.muted
                                     font.family: app.theme.monoFont
@@ -802,21 +802,21 @@ ApplicationWindow {
                                 width: parent.width
                                 height: 21
                                 spacing: 8
-                                Text {
+                                PlainText {
                                     text: modelData.time
                                     color: app.theme.faint
                                     font.family: app.theme.monoFont
                                     font.pixelSize: 9
                                     Layout.preferredWidth: 62
                                 }
-                                Text {
+                                PlainText {
                                     text: modelData.level.toUpperCase()
                                     color: modelData.level === "error" ? app.theme.danger : modelData.level === "warning" ? app.theme.warning : modelData.level === "info" ? app.theme.secondary : app.theme.muted
                                     font.family: app.theme.monoFont
                                     font.pixelSize: 9
                                     Layout.preferredWidth: 58
                                 }
-                                Text {
+                                PlainText {
                                     text: modelData.text
                                     color: app.theme.text
                                     font.family: app.theme.uiFont
@@ -833,7 +833,7 @@ ApplicationWindow {
                             anchors.margins: 12
                             visible: win.dockTab === 2
                             spacing: 10
-                            Text {
+                            PlainText {
                                 visible: !app.activeDocument
                                 text: qsTr("Open an image to review integrity findings.")
                                 color: app.theme.muted
@@ -853,12 +853,12 @@ ApplicationWindow {
                                     }
                                     property string severityLabel: index === 0 ? qsTr("HIGH") : index === 1 ? qsTr("MEDIUM") : index === 2 ? qsTr("LOW") : qsTr("INFO")
                                     ColumnLayout { anchors.centerIn: parent; spacing: 1
-                                        Text { text: parent.parent.severityCount; color: parent.parent.severityColor; font.family: app.theme.monoFont; font.pixelSize: 19; font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
-                                        Text { text: parent.parent.severityLabel; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.7; Layout.alignment: Qt.AlignHCenter }
+                                        PlainText { text: parent.parent.severityCount; color: parent.parent.severityColor; font.family: app.theme.monoFont; font.pixelSize: 19; font.weight: Font.Bold; Layout.alignment: Qt.AlignHCenter }
+                                        PlainText { text: parent.parent.severityLabel; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.7; Layout.alignment: Qt.AlignHCenter }
                                     }
                                 }
                             }
-                            Text {
+                            PlainText {
                                 visible: !!app.activeDocument
                                 Layout.fillWidth: true
                                 text: qsTr("Evidence-based offline observations. Signature verification is not performed. Open Security Review for descriptions, evidence and guidance.")

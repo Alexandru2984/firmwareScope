@@ -85,7 +85,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    Text { text: "A"; color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold }
+                    PlainText { text: "A"; color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold }
                     ComboBox {
                         id: comboA
                         Layout.fillWidth: true
@@ -97,7 +97,7 @@ Item {
                         font.pixelSize: 11
                         onActivated: app.compareAIndex = index
                     }
-                    Text { text: "B"; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold }
+                    PlainText { text: "B"; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.Bold }
                     ComboBox {
                         id: comboB
                         Layout.fillWidth: true
@@ -115,7 +115,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         text: app.compareAIndex < 0 || app.compareBIndex < 0 ? qsTr("Open at least two images. Select A and B to enable comparisons; comparing an image with itself yields no differences.") : qsTr("A: %1  ·  B: %2").arg(app.images[app.compareAIndex].sha256).arg(app.images[app.compareBIndex].sha256)
                         color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideMiddle
@@ -129,12 +129,12 @@ Item {
                     Layout.fillWidth: true
                     spacing: 8
                     visible: page.detail.mode === "structural" || page.detail.mode === "raw"
-                    Text { text: qsTr("EVIDENCE NAVIGATION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("EVIDENCE NAVIGATION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                     TechButton { small: true; text: qsTr("Reveal A in tree"); visible: page.detail.mode === "structural"; enabled: !!(page.detail.oldStableKey && page.detail.oldStableKey.length > 0); onClicked: app.navigateComparisonToTree("A") }
                     TechButton { small: true; text: qsTr("Reveal B in tree"); visible: page.detail.mode === "structural"; enabled: !!(page.detail.newStableKey && page.detail.newStableKey.length > 0); onClicked: app.navigateComparisonToTree("B") }
                     TechButton { small: true; text: qsTr("Hex A"); enabled: page.detail.mode === "raw" || !!(page.detail.oldStableKey && page.detail.oldStableKey.length > 0); onClicked: app.navigateComparisonToHex("A") }
                     TechButton { small: true; text: qsTr("Hex B"); enabled: page.detail.mode === "raw" || !!(page.detail.newStableKey && page.detail.newStableKey.length > 0); onClicked: app.navigateComparisonToHex("B") }
-                    Text { Layout.fillWidth: true; text: page.detail.mode === "structural" ? qsTr("Category: %1 · depth %2").arg(page.detail.category || "content").arg(page.detail.depth || 0) : qsTr("Selected raw segment"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                    PlainText { Layout.fillWidth: true; text: page.detail.mode === "structural" ? qsTr("Category: %1 · depth %2").arg(page.detail.category || "content").arg(page.detail.depth || 0) : qsTr("Selected raw segment"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                 }
             }
         }
@@ -149,10 +149,10 @@ Item {
             border.color: app.rawCompareState === "failed" ? app.theme.danger : app.theme.border
             RowLayout {
                 anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 14
-                Text { text: qsTr("RAW BYTE DIFF"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                Text { visible: app.rawCompareState === "running"; text: qsTr("Comparing bytes in background…"); color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 11 }
-                Text { visible: app.rawCompareState === "failed"; Layout.fillWidth: true; text: app.rawCompareError; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
-                Text { visible: app.rawCompareState === "idle"; Layout.fillWidth: true; text: qsTr("Choose A and B and run a raw comparison. Identical regions, changed bytes, insertions and deletions are reported."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                PlainText { text: qsTr("RAW BYTE DIFF"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                PlainText { visible: app.rawCompareState === "running"; text: qsTr("Comparing bytes in background…"); color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 11 }
+                PlainText { visible: app.rawCompareState === "failed"; Layout.fillWidth: true; text: app.rawCompareError; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                PlainText { visible: app.rawCompareState === "idle"; Layout.fillWidth: true; text: qsTr("Choose A and B and run a raw comparison. Identical regions, changed bytes, insertions and deletions are reported."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
                 // Constant repeater models keep layout-owned delegates alive while comparison
                 // results and tab data update (avoids Qt 6.4 layout-engine stale items).
                 Repeater {
@@ -161,8 +161,8 @@ Item {
                         id: rawStat
                         visible: page.rawCompareState === "done"
                         spacing: 5
-                        Text { text: page.rawStatKey(index); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; font.letterSpacing: 0.4 }
-                        Text { text: "" + page.rawStatValue(index); color: page.rawStatColor(index); font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        PlainText { text: page.rawStatKey(index); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; font.letterSpacing: 0.4 }
+                        PlainText { text: "" + page.rawStatValue(index); color: page.rawStatColor(index); font.family: app.theme.monoFont; font.pixelSize: 12; font.weight: Font.DemiBold }
                     }
                 }
             }
@@ -186,8 +186,8 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 26; color: app.theme.surface2
                         RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-                            Text { text: qsTr("DIFF SEGMENTS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                            Text { text: app.rawCompareState === "done" ? qsTr("%1 list / %2 total").arg(app.rawDiffModel.count).arg(page.rawSummary.segmentCount || 0) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { text: qsTr("DIFF SEGMENTS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                            PlainText { text: app.rawCompareState === "done" ? qsTr("%1 list / %2 total").arg(app.rawDiffModel.count).arg(page.rawSummary.segmentCount || 0) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                     }
@@ -204,12 +204,12 @@ Item {
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 6
                                 Rectangle { width: 3; height: 16; radius: 1; color: page.kindColor(model.kind) }
-                                Text { text: model.kindLabel; color: page.kindColor(model.kind); font.family: app.theme.uiFont; font.pixelSize: 10; Layout.preferredWidth: 128; elide: Text.ElideRight }
-                                Text { text: "A " + model.offsetA + "  B " + model.offsetB; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.fillWidth: true }
+                                PlainText { text: model.kindLabel; color: page.kindColor(model.kind); font.family: app.theme.uiFont; font.pixelSize: 10; Layout.preferredWidth: 128; elide: Text.ElideRight }
+                                PlainText { text: "A " + model.offsetA + "  B " + model.offsetB; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.fillWidth: true }
                             }
                         }
                     }
-                    Text {
+                    PlainText {
                         visible: app.rawCompareState !== "done" || app.rawDiffModel.count === 0
                         Layout.fillWidth: true; Layout.preferredHeight: 84
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
@@ -229,14 +229,14 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 26; color: app.theme.surface2
                         RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-                            Text { text: page.detail.mode === "raw" ? qsTr("SIDE-BY-SIDE HEX CONTEXT · %1").arg(page.detail.kindLabel) : qsTr("SIDE-BY-SIDE HEX CONTEXT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                            Text { visible: page.detail.mode === "raw"; text: page.detail.summary || ""; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 420 }
+                            PlainText { text: page.detail.mode === "raw" ? qsTr("SIDE-BY-SIDE HEX CONTEXT · %1").arg(page.detail.kindLabel) : qsTr("SIDE-BY-SIDE HEX CONTEXT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                            PlainText { visible: page.detail.mode === "raw"; text: page.detail.summary || ""; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 420 }
                         }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                     }
                     Item {
                         Layout.fillWidth: true; Layout.fillHeight: true
-                        Text {
+                        PlainText {
                             visible: page.detail.mode !== "raw"
                             anchors.centerIn: parent
                             width: parent.width - 60
@@ -259,7 +259,7 @@ Item {
                                     ColumnLayout {
                                         visible: page.detail.mode === "raw"
                                         spacing: 4
-                                        Text { text: page.detailPaneTitle(index); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold }
+                                        PlainText { text: page.detailPaneTitle(index); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold }
                                         Rectangle {
                                             width: Math.min(590, Math.max(430, excerptText.implicitWidth + 16))
                                             height: excerptText.implicitHeight + 14
@@ -283,7 +283,7 @@ Item {
                     Rectangle {
                         visible: app.rawCompareState === "done" && page.rawSummary.algorithmNote !== undefined
                         Layout.fillWidth: true; Layout.preferredHeight: 24; color: app.theme.surface2
-                        Text { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: Text.AlignVCenter; text: page.rawSummary.algorithmNote || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                        PlainText { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: Text.AlignVCenter; text: page.rawSummary.algorithmNote || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                     }
                 }
             }
@@ -299,11 +299,11 @@ Item {
                 spacing: 8
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Text { text: qsTr("STRUCTURAL FIRMWARE DIFF"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                    Text { visible: app.structCompareState === "running"; text: qsTr("Parsing and comparing firmware volumes…"); color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 10 }
-                    Text { visible: app.structCompareState === "failed"; Layout.fillWidth: true; text: app.structCompareError; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                    PlainText { text: qsTr("STRUCTURAL FIRMWARE DIFF"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                    PlainText { visible: app.structCompareState === "running"; text: qsTr("Parsing and comparing firmware volumes…"); color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    PlainText { visible: app.structCompareState === "failed"; Layout.fillWidth: true; text: app.structCompareError; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
                     Item { Layout.fillWidth: true; visible: app.structCompareState !== "failed" }
-                    Text { visible: app.structCompareState === "done"; text: qsTr("Total entries: %1%2").arg(page.structSummary.entriesTotal || 0).arg(page.structSummary.truncated ? qsTr(" (entry cap reached)") : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    PlainText { visible: app.structCompareState === "done"; text: qsTr("Total entries: %1%2").arg(page.structSummary.entriesTotal || 0).arg(page.structSummary.truncated ? qsTr(" (entry cap reached)") : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                 }
                 RowLayout {
                     visible: app.structCompareState === "done"
@@ -314,8 +314,8 @@ Item {
                         Rectangle {
                             Layout.fillWidth: true; height: 46; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                             ColumnLayout { anchors.centerIn: parent; spacing: 0
-                                Text { text: "" + page.structStatValue(index); color: page.structStatColor(index); font.family: app.theme.monoFont; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
-                                Text { text: page.structStatKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.5; Layout.alignment: Qt.AlignHCenter }
+                                PlainText { text: "" + page.structStatValue(index); color: page.structStatColor(index); font.family: app.theme.monoFont; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
+                                PlainText { text: page.structStatKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.5; Layout.alignment: Qt.AlignHCenter }
                             }
                         }
                     }
@@ -323,7 +323,7 @@ Item {
                 RowLayout {
                     visible: app.structCompareState === "done"
                     Layout.fillWidth: true; spacing: 6
-                    Text { text: qsTr("Filter:"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: qsTr("Filter:"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                     TextField {
                         id: structSearch
                         Layout.preferredWidth: 250
@@ -338,14 +338,14 @@ Item {
                         property var kinds: ["", "added", "removed", "content-changed", "metadata-changed", "moved"]
                         onActivated: app.structDiffProxy.filterKind = kinds[index]
                     }
-                    Text { Layout.fillWidth: true; text: page.structCompareState === "done" ? qsTr("%1 row(s) shown").arg(app.structDiffProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
-                    Text { visible: app.structCompareState === "done" && page.structSummary.comparable === false; text: qsTr("No parsed UEFI firmware volumes were available for structural matching — use raw comparison."); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { Layout.fillWidth: true; text: page.structCompareState === "done" ? qsTr("%1 row(s) shown").arg(app.structDiffProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    PlainText { visible: app.structCompareState === "done" && page.structSummary.comparable === false; text: qsTr("No parsed UEFI firmware volumes were available for structural matching — use raw comparison."); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 10 }
                 }
                 RowLayout {
                     visible: app.structCompareState === "done"
                     Layout.fillWidth: true; spacing: 12
-                    Text { text: qsTr("EVIDENCE SUMMARY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
-                    Text {
+                    PlainText { text: qsTr("EVIDENCE SUMMARY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                    PlainText {
                         Layout.fillWidth: true
                         text: page.structSummary.evidenceSummary || qsTr("No comparison evidence summary is available.")
                         color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
@@ -361,10 +361,10 @@ Item {
                         Rectangle {
                             Layout.fillWidth: true; Layout.preferredHeight: 25; color: app.theme.surface2
                             RowLayout { anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
-                                Text { text: qsTr("CHANGE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.preferredWidth: 96 }
-                                Text { text: qsTr("NODE / NAME / DETAILS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.fillWidth: true }
-                                Text { text: qsTr("OFFSETS A → B"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.preferredWidth: 172 }
-                                Text { text: qsTr("CONFIDENCE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.preferredWidth: 70 }
+                                PlainText { text: qsTr("CHANGE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.preferredWidth: 96 }
+                                PlainText { text: qsTr("NODE / NAME / DETAILS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.fillWidth: true }
+                                PlainText { text: qsTr("OFFSETS A → B"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.preferredWidth: 172 }
+                                PlainText { text: qsTr("CONFIDENCE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; Layout.preferredWidth: 70 }
                             }
                         }
                         ListView {
@@ -381,16 +381,16 @@ Item {
                                 RowLayout {
                                     anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
                                     Rectangle { Layout.preferredWidth: 88; height: 17; radius: 2; color: Qt.rgba(page.kindColor(model.kind).r, page.kindColor(model.kind).g, page.kindColor(model.kind).b, 0.16)
-                                        Text { anchors.centerIn: parent; text: model.kindLabel; color: page.kindColor(model.kind); font.family: app.theme.monoFont; font.pixelSize: 8; font.weight: Font.DemiBold }
+                                        PlainText { anchors.centerIn: parent; text: model.kindLabel; color: page.kindColor(model.kind); font.family: app.theme.monoFont; font.pixelSize: 8; font.weight: Font.DemiBold }
                                     }
-                                    Text { Layout.fillWidth: true; text: model.nodeType + " · " + (model.name.length > 0 ? model.name : "-") + (model.guid.length > 0 ? " [" + model.guid + "]" : ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                    Text { Layout.preferredWidth: 172; text: model.oldOffset + " → " + model.newOffset; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                    Text { Layout.preferredWidth: 70; text: model.confidence; color: model.confidence === "uncertain" || model.confidence === "ambiguous" ? app.theme.warning : app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: model.nodeType + " · " + (model.name.length > 0 ? model.name : "-") + (model.guid.length > 0 ? " [" + model.guid + "]" : ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                    PlainText { Layout.preferredWidth: 172; text: model.oldOffset + " → " + model.newOffset; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.preferredWidth: 70; text: model.confidence; color: model.confidence === "uncertain" || model.confidence === "ambiguous" ? app.theme.warning : app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 }
                             }
                         }
                     }
-                    Text { visible: app.structDiffProxy.count === 0; anchors.centerIn: parent; text: qsTr("No structural differences match the current filter."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11 }
+                    PlainText { visible: app.structDiffProxy.count === 0; anchors.centerIn: parent; text: qsTr("No structural differences match the current filter."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11 }
                 }
                 Rectangle {
                     visible: page.detail.mode === "structural" && (page.detail.leftHtml || "").length > 0
@@ -400,7 +400,7 @@ Item {
                         anchors.fill: parent; spacing: 0
                         Rectangle {
                             Layout.fillWidth: true; Layout.preferredHeight: 24; color: app.theme.surface2
-                            Text { anchors.fill: parent; anchors.leftMargin: 10; verticalAlignment: Text.AlignVCenter; text: page.detail.summary || qsTr("SIDE-BY-SIDE HEX CONTEXT"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                            PlainText { anchors.fill: parent; anchors.leftMargin: 10; verticalAlignment: Text.AlignVCenter; text: page.detail.summary || qsTr("SIDE-BY-SIDE HEX CONTEXT"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                         }
                         ScrollView {
                             Layout.fillWidth: true; Layout.fillHeight: true
@@ -414,7 +414,7 @@ Item {
                                     model: 2
                                     ColumnLayout {
                                         spacing: 3
-                                        Text { text: page.detailPaneTitle(index); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                        PlainText { text: page.detailPaneTitle(index); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                                         Rectangle {
                                             width: Math.min(480, Math.max(360, sideText.implicitWidth + 14))
                                             height: sideText.implicitHeight + 12
@@ -427,7 +427,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                PlainText {
                     visible: app.structCompareState === "done" && page.structSummary.warnings !== undefined && page.structSummary.warnings.length > 0
                     Layout.fillWidth: true
                     text: app.structCompareState === "done" ? (page.structSummary.warnings || []).join("  ·  ") : ""
@@ -442,12 +442,12 @@ Item {
                         anchors.fill: parent; anchors.margins: 8; spacing: 5
                         RowLayout {
                             Layout.fillWidth: true; spacing: 6
-                            Text { text: qsTr("SEMANTIC FIRMWARE COMPARISON"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("SEMANTIC FIRMWARE COMPARISON"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                             Item { Layout.fillWidth: true }
                             TechButton { small: true; text: qsTr("Export semantic JSON"); onClicked: app.exportSemanticComparisonDialog("json") }
                             TechButton { small: true; text: qsTr("Export semantic HTML"); onClicked: app.exportSemanticComparisonDialog("html") }
                         }
-                        Text {
+                        PlainText {
                             Layout.fillWidth: true; text: app.semanticSummary.summary || ""
                             color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                         }
@@ -462,7 +462,7 @@ Item {
                                 font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint
                                 background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: semanticSearch.activeFocus ? app.theme.accent : app.theme.border; radius: 3 }
                             }
-                            Text { Layout.fillWidth: true; text: qsTr("%1 semantic entries · %2 potential functional changes require further investigation; matching metadata/hashes never prove behavioral equivalence.").arg(app.semanticProxy ? app.semanticProxy.count : 0).arg(app.semanticSummary.potentialFunctionalChanges || 0); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: qsTr("%1 semantic entries · %2 potential functional changes require further investigation; matching metadata/hashes never prove behavioral equivalence.").arg(app.semanticProxy ? app.semanticProxy.count : 0).arg(app.semanticSummary.potentialFunctionalChanges || 0); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
                         }
                         ListView {
                             id: semanticList
@@ -477,9 +477,9 @@ Item {
                                 MouseArea { id: semanticMouse; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: app.navigateSemanticEntry(model.index, "A") }
                                 RowLayout {
                                     anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; spacing: 6
-                                    Text { text: model.changeClass || ""; color: model.changeClass === "potential_functional_change" ? app.theme.warning : model.changeClass === "added" ? app.theme.success : model.changeClass === "removed" ? app.theme.danger : model.changeClass === "recompressed_equivalent" ? app.theme.derived : app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 155; elide: Text.ElideRight }
-                                    Text { text: model.layer || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 115; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: (model.name || model.guid || "") + " · " + (model.details || ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { text: model.changeClass || ""; color: model.changeClass === "potential_functional_change" ? app.theme.warning : model.changeClass === "added" ? app.theme.success : model.changeClass === "removed" ? app.theme.danger : model.changeClass === "recompressed_equivalent" ? app.theme.derived : app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 155; elide: Text.ElideRight }
+                                    PlainText { text: model.layer || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 115; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: (model.name || model.guid || "") + " · " + (model.details || ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
                                     TechButton { small: true; text: "A"; enabled: (model.oldStableKey || "").length > 0; onClicked: app.navigateSemanticEntry(model.index, "A") }
                                     TechButton { small: true; text: "B"; enabled: (model.newStableKey || "").length > 0; onClicked: app.navigateSemanticEntry(model.index, "B") }
                                 }
@@ -487,7 +487,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                PlainText {
                     visible: app.structCompareState !== "done"
                     Layout.fillWidth: true
                     text: qsTr("Structural comparison pairs firmware volumes/files by GUID/type with deterministic duplicate handling, matches nested/decoded sections, and distinguishes padding-only, compression-only, relocation-metadata and content changes. Content-identical moves are labelled probable, not certain. Unsupported compressed payloads are compared as raw bytes.")

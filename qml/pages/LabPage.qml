@@ -134,7 +134,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     spacing: 8
-                    Text { text: qsTr("WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     TextField {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 120
@@ -176,15 +176,15 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 10
                     spacing: 6
-                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("LABORATORY STATUS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Text {
+                    PlainText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("LABORATORY STATUS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    PlainText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: page.info.message ? page.info.message : qsTr("No laboratory operation yet. Refresh tools to discover QEMU, OVMF and the EDK II toolchain.")
                         color: page.info.state === "failed" ? app.theme.danger : app.theme.muted
                         font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         visible: (page.info.error || "").length > 0
@@ -192,8 +192,8 @@ Item {
                         color: app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("MANAGED TOOL CAPABILITIES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Text {
+                    PlainText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("MANAGED TOOL CAPABILITIES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    PlainText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: page.tools.found === true
@@ -208,25 +208,25 @@ Item {
                         color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("ISOLATION POLICY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    Text {
+                    PlainText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("ISOLATION POLICY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    PlainText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: qsTr("No guest network, no physical/USB passthrough, no host block devices, no host filesystem sharing, no host EFI variable access, no privileged QEMU. Only trusted OVMF and owner-authored workspace-built applications are allowed. Virtualization is not presented as an absolute boundary.")
                         color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("ARCHITECTURE-QUALIFIED VIRTUAL PLATFORMS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    PlainText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("ARCHITECTURE-QUALIFIED VIRTUAL PLATFORMS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     Column {
                         Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 2
                         Repeater {
                             model: app.devVirtualPlatforms || []
-                            Text { width: parent.width; text: (modelData.architecture || "") + " · " + (modelData.id || "") + " · " + (modelData.validationState || "") + ((modelData.missingPrerequisites || []).length > 0 ? " · missing: " + page.clip((modelData.missingPrerequisites || []).join("; "), 90) : ""); color: modelData.runnable ? app.theme.accent : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { width: parent.width; text: (modelData.architecture || "") + " · " + (modelData.id || "") + " · " + (modelData.validationState || "") + ((modelData.missingPrerequisites || []).length > 0 ? " · missing: " + page.clip((modelData.missingPrerequisites || []).join("; "), 90) : ""); color: modelData.runnable ? app.theme.accent : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                         }
-                        Text { visible: (app.devVirtualPlatforms || []).length === 0; text: qsTr("Open Architecture Explorer to probe local emulator, trusted firmware and availability. Only architectures with verified platform prerequisites are runnable."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap; width: parent.width }
+                        PlainText { visible: (app.devVirtualPlatforms || []).length === 0; text: qsTr("Open Architecture Explorer to probe local emulator, trusted firmware and availability. Only architectures with verified platform prerequisites are runnable."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap; width: parent.width }
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("TRUSTED OVMF CATALOG"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    PlainText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: qsTr("TRUSTED OVMF CATALOG"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     ListView {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -243,9 +243,9 @@ Item {
                             border.color: app.theme.border
                             ColumnLayout {
                                 anchors.fill: parent; anchors.margins: 5; spacing: 1
-                                Text { Layout.fillWidth: true; text: (modelData.role || "") + " · " + (modelData.trustClass || "unverified"); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: page.clip(modelData.path || "", 48); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: (modelData.sha256 || "").substring(0, 24) + (modelData.trusted ? " · trusted" : " · unverified"); color: modelData.trusted ? app.theme.accent : app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: (modelData.role || "") + " · " + (modelData.trustClass || "unverified"); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: page.clip(modelData.path || "", 48); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: (modelData.sha256 || "").substring(0, 24) + (modelData.trusted ? " · trusted" : " · unverified"); color: modelData.trusted ? app.theme.accent : app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                             }
                         }
                     }
@@ -294,7 +294,7 @@ Item {
                                 width: parent.width
                                 spacing: 8
 
-                                Text { text: qsTr("EDK II SOURCE TREES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("EDK II SOURCE TREES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout {
                                     Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
                                     TextField { id: sourceField; Layout.fillWidth: true; Layout.minimumWidth: 90; text: page.sourcePath; placeholderText: qsTr("Authorized local EDK II source tree path"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.sourcePath = text }
@@ -315,24 +315,24 @@ Item {
                                         Rectangle {
                                             width: parent.width; height: 40; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                             ColumnLayout { anchors.fill: parent; anchors.margins: 5; spacing: 1
-                                                Text { Layout.fillWidth: true; text: (modelData.commit || "").substring(0, 16) + " · " + page.clip(modelData.repository || "", 70); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                                Text { Layout.fillWidth: true; text: page.clip(modelData.path || "", 110) + " · " + (modelData.sourceTreeState || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.commit || "").substring(0, 16) + " · " + page.clip(modelData.repository || "", 70); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: page.clip(modelData.path || "", 110) + " · " + (modelData.sourceTreeState || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                         }
                                     }
                                 }
 
                                 Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                                Text { text: qsTr("OWNER-AUTHORED UEFI LABORATORY APPLICATIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("OWNER-AUTHORED UEFI LABORATORY APPLICATIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout {
                                     Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 8
                                     TechButton { text: qsTr("Build reference apps"); primary: true; small: true; enabled: page.info.state !== "running"; onClicked: app.labBuildLabApp("reference") }
                                     TechButton { text: qsTr("Build instrumented apps"); small: true; enabled: page.info.state !== "running"; onClicked: app.labBuildLabApp("instrumented") }
                                 }
-                                Text { text: qsTr("Compiled from bundled owner-authored sources with the validated freestanding UEFI toolchain; recorded in workspace build manifests."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap }
+                                PlainText { text: qsTr("Compiled from bundled owner-authored sources with the validated freestanding UEFI toolchain; recorded in workspace build manifests."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; Layout.fillWidth: true; Layout.minimumWidth: 0; wrapMode: Text.Wrap }
 
                                 Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                                Text { text: qsTr("EDK II OVMF BUILD WORKFLOW"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("EDK II OVMF BUILD WORKFLOW"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout {
                                     Layout.fillWidth: true; Layout.minimumWidth: 0; spacing: 6
                                     TextField { Layout.fillWidth: true; Layout.minimumWidth: 80; text: page.ovmfSource; placeholderText: qsTr("Registered EDK II source path (requires prebuilt BaseTools in that tree)"); font.family: app.theme.monoFont; font.pixelSize: 10; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.ovmfSource = text }
@@ -340,7 +340,7 @@ Item {
                                     CheckBox { text: qsTr("Build shell"); checked: page.buildShell; onToggled: page.buildShell = checked; font.family: app.theme.uiFont; font.pixelSize: 10; palette.windowText: app.theme.text }
                                     TechButton { text: qsTr("Build OVMF"); small: true; enabled: page.ovmfSource.length > 0 && page.info.state !== "running"; onClicked: app.labBuildOvmf(page.ovmfSource, page.buildProfile, page.buildShell) }
                                 }
-                                Text { text: page.ovmfSource.length > 0 && (page.build.error || "").length > 0 ? qsTr("Build diagnostics: %1").arg(page.clip(page.build.error || "", 260)) : qsTr("Build status: %1").arg(page.build.state || qsTr("idle")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                                PlainText { text: page.ovmfSource.length > 0 && (page.build.error || "").length > 0 ? qsTr("Build diagnostics: %1").arg(page.clip(page.build.error || "", 260)) : qsTr("Build status: %1").arg(page.build.state || qsTr("idle")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true; wrapMode: Text.Wrap }
                                 Column {
                                     Layout.preferredWidth: 0
                                     Layout.fillWidth: true
@@ -352,8 +352,8 @@ Item {
                                         Rectangle {
                                             width: parent.width; height: 38; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                             ColumnLayout { anchors.fill: parent; anchors.margins: 4; spacing: 1
-                                                Text { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.kind || "") + " · " + (modelData.variant || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                                Text { Layout.fillWidth: true; text: (modelData.sha256 || "").substring(0, 32) + " · " + page.clip(modelData.path || "", 65); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.id || "") + " · " + (modelData.kind || "") + " · " + (modelData.variant || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.sha256 || "").substring(0, 32) + " · " + page.clip(modelData.path || "", 65); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                         }
                                     }
@@ -361,7 +361,7 @@ Item {
                                 Rectangle {
                                     Layout.fillWidth: true; implicitHeight: 140; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                                     ScrollView { id: labLogScroll; anchors.fill: parent; anchors.margins: 6; clip: true
-                                        Text { text: app.labBuildLog && app.labBuildLog.length > 0 ? app.labBuildLog : qsTr("Build log excerpt appears here (bounded, textual only)."); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap; width: Math.max(120, labLogScroll.availableWidth - 12) }
+                                        PlainText { text: app.labBuildLog && app.labBuildLog.length > 0 ? app.labBuildLog : qsTr("Build log excerpt appears here (bounded, textual only)."); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap; width: Math.max(120, labLogScroll.availableWidth - 12) }
                                     }
                                 }
                             }
@@ -375,7 +375,7 @@ Item {
                             ColumnLayout {
                                 width: parent.width
                                 spacing: 6
-                                Text { text: qsTr("VALIDATED EXPERIMENT PROFILE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("VALIDATED EXPERIMENT PROFILE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 GridLayout {
                                     Layout.fillWidth: true; columns: 4; columnSpacing: 6; rowSpacing: 4
                                     TextField { Layout.fillWidth: true; text: page.profileName; placeholderText: qsTr("Profile name"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.profileName = text }
@@ -410,7 +410,7 @@ Item {
                                     TechButton { text: qsTr("Resume"); small: true; enabled: page.info.state === "running"; onClicked: app.labResumeExperiment() }
                                     TechButton { text: qsTr("Cancel / stop"); danger: true; small: true; enabled: page.info.state === "running"; onClicked: app.labCancel() }
                                 }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true
                                     text: {
                                         if (!page.profileInfo || Object.keys(page.profileInfo).length === 0) return qsTr("No validated profile loaded. Codes/vars default to trusted system OVMF; workspace-built applications are required.")
@@ -424,8 +424,8 @@ Item {
                                     font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap
                                 }
                                 Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                                Text { text: qsTr("LIVE EXPERIMENT & SERIAL CONSOLE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                                Text {
+                                PlainText { text: qsTr("LIVE EXPERIMENT & SERIAL CONSOLE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText {
                                     Layout.fillWidth: true
                                     text: qsTr("State: %1 · elapsed %2 ms · markers %3 · serial %4 bytes%5")
                                         .arg(page.experiment.state || qsTr("idle"))
@@ -446,7 +446,7 @@ Item {
                                         model: app.labConsoleLines.slice(Math.max(0, app.labConsoleLines.length - 400))
                                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                                         onCountChanged: positionViewAtEnd()
-                                        delegate: Text {
+                                        delegate: PlainText {
                                             width: consoleList.width
                                             text: modelData.text || ""
                                             color: modelData.severity === "error" ? app.theme.danger : (modelData.severity === "warning" ? app.theme.warning : app.theme.muted)
@@ -458,21 +458,21 @@ Item {
                                     Layout.fillWidth: true; spacing: 8
                                     ColumnLayout {
                                         Layout.fillWidth: true; spacing: 2
-                                        Text { text: qsTr("Boot / instrumented event timeline"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
+                                        PlainText { text: qsTr("Boot / instrumented event timeline"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
                                         Rectangle {
                                             Layout.fillWidth: true; implicitHeight: 120; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                                             ListView { anchors.fill: parent; anchors.margins: 5; clip: true; model: app.labTimelineEvents.slice(0, 300); ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                                                delegate: Text { width: ListView.view.width; text: "[" + (modelData.elapsedMs || 0) + "ms] " + (modelData.kind || "") + " · " + (modelData.marker || modelData.text || ""); color: modelData.severity === "error" ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                delegate: PlainText { width: ListView.view.width; text: "[" + (modelData.elapsedMs || 0) + "ms] " + (modelData.kind || "") + " · " + (modelData.marker || modelData.text || ""); color: modelData.severity === "error" ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                         }
                                     }
                                     ColumnLayout {
                                         Layout.preferredWidth: 260; spacing: 2
-                                        Text { text: qsTr("QMP events (tool-reported)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
+                                        PlainText { text: qsTr("QMP events (tool-reported)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
                                         Rectangle {
                                             Layout.fillWidth: true; implicitHeight: 120; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                                             ListView { anchors.fill: parent; anchors.margins: 5; clip: true; model: app.labQmpEvents; ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                                                delegate: Text { width: ListView.view.width; text: (modelData.event || "") + " @ " + (modelData.elapsedMs || 0) + "ms"; color: modelData.malformed ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                delegate: PlainText { width: ListView.view.width; text: (modelData.event || "") + " @ " + (modelData.elapsedMs || 0) + "ms"; color: modelData.malformed ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                         }
                                     }
@@ -495,37 +495,37 @@ Item {
                                     TechButton { text: qsTr("Export observation"); small: true; enabled: (page.observationOutput.length > 0 || page.leftResult.length > 0); onClicked: { var out = page.observationOutput.length > 0 ? page.observationOutput : (app.labWorkspace + "/hardware-scope-observation.json"); app.labExportObservation(page.leftResult, out, false) } }
                                     TextField { Layout.preferredWidth: 240; text: page.observationOutput; placeholderText: qsTr("Observation export JSON path"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.observationOutput = text }
                                 }
-                                Text { text: qsTr("Guest-reported memory map: %1 descriptor(s), %2 overlap(s), %3 malformed, covered pages %4 (virtual guest addresses only).")
+                                PlainText { text: qsTr("Guest-reported memory map: %1 descriptor(s), %2 overlap(s), %3 malformed, covered pages %4 (virtual guest addresses only).")
                                         .arg(app.labMemoryRows.length).arg(page.experiment.memoryOverlapCount || 0).arg(page.experiment.memoryMalformedCount || 0).arg(page.experiment.memoryCoveredPages || 0)
                                         color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap; Layout.fillWidth: true }
                                 Rectangle { Layout.fillWidth: true; implicitHeight: 120; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                                     ListView { anchors.fill: parent; anchors.margins: 5; clip: true; model: app.labMemoryRows; ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                                        delegate: Text { width: ListView.view.width; text: "#" + modelData.index + " " + modelData.typeName + " " + modelData.start + " · " + modelData.pages + " page(s) · attr " + modelData.attributes + (modelData.malformed ? " · MALFORMED: " + modelData.reason : ""); color: modelData.malformed ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                        delegate: PlainText { width: ListView.view.width; text: "#" + modelData.index + " " + modelData.typeName + " " + modelData.start + " · " + modelData.pages + " page(s) · attr " + modelData.attributes + (modelData.malformed ? " · MALFORMED: " + modelData.reason : ""); color: modelData.malformed ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                     }
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 8
                                     ColumnLayout { Layout.fillWidth: true; spacing: 2
-                                        Text { text: qsTr("Runtime ACPI table headers"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
+                                        PlainText { text: qsTr("Runtime ACPI table headers"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
                                         Rectangle { Layout.fillWidth: true; implicitHeight: 110; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                                             ListView { anchors.fill: parent; anchors.margins: 5; clip: true; model: app.labAcpiRows; ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                                                delegate: Text { width: ListView.view.width; text: (modelData.signature || "") + " · len " + (modelData.length || 0) + " · rev " + (modelData.revision || 0) + " · checksum " + (modelData.checksumValid ? "ok" : "bad") + " · " + (modelData.oemId || "") + "/" + (modelData.oemTableId || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                delegate: PlainText { width: ListView.view.width; text: (modelData.signature || "") + " · len " + (modelData.length || 0) + " · rev " + (modelData.revision || 0) + " · checksum " + (modelData.checksumValid ? "ok" : "bad") + " · " + (modelData.oemId || "") + "/" + (modelData.oemTableId || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                         }
                                     }
                                     ColumnLayout { Layout.fillWidth: true; spacing: 2
-                                        Text { text: qsTr("Runtime SMBIOS structures (guest virtual hardware metadata)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
+                                        PlainText { text: qsTr("Runtime SMBIOS structures (guest virtual hardware metadata)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
                                         Rectangle { Layout.fillWidth: true; implicitHeight: 110; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                                             ListView { anchors.fill: parent; anchors.margins: 5; clip: true; model: app.labSmbiosRows; ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                                                delegate: Text { width: ListView.view.width; text: "type " + (modelData.type || 0) + " · " + (modelData.typeName || "") + " · handle " + (modelData.handle || 0) + " · " + ((modelData.strings || []).join(" | ")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                delegate: PlainText { width: ListView.view.width; text: "type " + (modelData.type || 0) + " · " + (modelData.typeName || "") + " · handle " + (modelData.handle || 0) + " · " + ((modelData.strings || []).join(" | ")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                         }
                                     }
                                 }
-                                Text { text: qsTr("Isolated virtual NVRAM diff (active variables; value bytes omitted)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
+                                PlainText { text: qsTr("Isolated virtual NVRAM diff (active variables; value bytes omitted)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8 }
                                 Rectangle { Layout.fillWidth: true; implicitHeight: 110; radius: 4; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                                     ListView { anchors.fill: parent; anchors.margins: 5; clip: true; model: app.labNvramRows; ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                                        delegate: Text { width: ListView.view.width; text: (modelData.change || "") + " · " + (modelData.name || "") + " · " + (modelData.guid || "") + " · " + (modelData.beforeLength || 0) + "->" + (modelData.afterLength || 0) + " bytes"; color: modelData.change === "added" ? app.theme.accent : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                        delegate: PlainText { width: ListView.view.width; text: (modelData.change || "") + " · " + (modelData.name || "") + " · " + (modelData.guid || "") + " · " + (modelData.beforeLength || 0) + "->" + (modelData.afterLength || 0) + " bytes"; color: modelData.change === "added" ? app.theme.accent : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                     }
                                 }
                                 RowLayout {
@@ -533,7 +533,7 @@ Item {
                                     TextField { Layout.fillWidth: true; text: page.compareFirmware; placeholderText: qsTr("Static firmware artifact to correlate / include in dossier"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.compareFirmware = text }
                                     TechButton { text: qsTr("Correlate static → runtime"); small: true; enabled: page.compareFirmware.length > 0 && page.leftResult.length > 0 && page.info.state !== "running"; onClicked: app.labCorrelateRuntime(page.compareFirmware, page.leftResult) }
                                 }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true
                                     text: (page.correlation && page.correlation.ok === true)
                                           ? qsTr("Correlation: %1 static / %2 runtime ACPI table(s), %3 header match(es), %4 evidence edge(s). %5")
@@ -553,14 +553,14 @@ Item {
                             ColumnLayout {
                                 width: parent.width
                                 spacing: 6
-                                Text { text: qsTr("EXPERIMENT COMPARISON"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("EXPERIMENT COMPARISON"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 6
                                     TextField { Layout.fillWidth: true; text: page.leftResult; placeholderText: qsTr("Left / base result JSON"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.leftResult = text }
                                     TextField { Layout.fillWidth: true; text: page.rightResult; placeholderText: qsTr("Right / variant result JSON"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.rightResult = text }
                                     TechButton { text: qsTr("Compare experiments"); primary: true; small: true; enabled: page.leftResult.length > 0 && page.rightResult.length > 0 && page.info.state !== "running"; onClicked: app.labCompareResults(page.leftResult, page.rightResult) }
                                 }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true
                                     text: (page.comparison && page.comparison.ok === true)
                                           ? qsTr("Comparison: ACPI +%1/-%2/changed %3/unchanged %4 · NVRAM +%5/-%6/modified %7 · serial line differences %8 · markers +%9/-%10 · firmware changed: %11\n%12")
@@ -573,7 +573,7 @@ Item {
                                     color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
                                 }
                                 Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                                Text { text: qsTr("REPRODUCIBLE LABORATORY DOSSIER & CORPUS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("REPRODUCIBLE LABORATORY DOSSIER & CORPUS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 6
                                     TextField { Layout.fillWidth: true; text: page.dossierTitle; placeholderText: qsTr("Dossier title"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.dossierTitle = text }
@@ -591,7 +591,7 @@ Item {
                                     TextField { Layout.fillWidth: true; text: page.corpusDir; placeholderText: qsTr("Existing research corpus directory"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.corpusDir = text }
                                     TechButton { text: qsTr("Index result metadata into corpus"); small: true; enabled: page.leftResult.length > 0 && page.corpusDir.length > 0; onClicked: app.labIndexResultToCorpus(page.leftResult, page.corpusDir) }
                                 }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true
                                     text: (page.dossier && Object.keys(page.dossier).length > 0)
                                           ? (page.dossier.ok === true ? qsTr("Dossier validated: %1 experiment(s), %2 evidence, %3 comparison(s), %4 observations, %5 bytes; no firmware bytes or private keys.")
@@ -601,7 +601,7 @@ Item {
                                     color: (page.dossier && page.dossier.ok === false) ? app.theme.danger : app.theme.muted
                                     font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
                                 }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true
                                     text: qsTr("Experimental firmware workflow: register trusted EDK II source → build/validate artifacts → statically analyze the artifact → isolate an experiment profile → run & capture evidence → correlate static/runtime → compare variants → export a reproducible dossier. Physical firmware development and flashing are out of scope.")
                                     color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
@@ -617,7 +617,7 @@ Item {
                             ColumnLayout {
                                 width: parent.width
                                 spacing: 6
-                                Text { text: qsTr("BOUNDED EXPERIMENT CAMPAIGNS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("BOUNDED EXPERIMENT CAMPAIGNS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 4
                                     TextField { Layout.fillWidth: true; text: page.campaignProfilePath; placeholderText: qsTr("Validated base experiment-profile JSON path"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignProfilePath = text }
@@ -645,7 +645,7 @@ Item {
                                     TechButton { text: qsTr("Reconcile interrupted"); small: true; enabled: page.campaignDir.length > 0 && page.info.state !== "running"; onClicked: app.labReconcileCampaign(page.campaignDir) }
                                     TechButton { text: qsTr("Refresh list"); small: true; onClicked: app.labRefreshCampaigns() }
                                 }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true; wrapMode: Text.Wrap
                                     text: (page.campaignInfo && Object.keys(page.campaignInfo).length > 0)
                                           ? qsTr("Campaign: %1 · state %2 · %3
@@ -663,7 +663,7 @@ Item {
                                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                                         delegate: Rectangle {
                                             width: ListView.view.width; height: 28; radius: 3; color: app.theme.surface2
-                                            Text {
+                                            PlainText {
                                                 anchors.fill: parent; anchors.margins: 4; verticalAlignment: Text.AlignVCenter
                                                 text: "#" + (modelData.index !== undefined ? modelData.index : "") + " " + (modelData.variantLabel || "") + " r" + (modelData.repeatIndex || 0) + " · " + (modelData.state || "") + " · " + (modelData.executionMode || "") + (modelData.cached ? " (cached, historical)" : "") + " · markers " + (modelData.markersFound || []).join(",") + " · ACPI " + (modelData.acpiSignatures || []).length + " · SMBIOS " + (modelData.smbiosStructureTypes || []).length + " · " + (modelData.durationMs || 0) + " ms"
                                                 color: modelData.state === "completed" ? app.theme.text : app.theme.warning
@@ -672,7 +672,7 @@ Item {
                                         }
                                     }
                                 }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true; wrapMode: Text.Wrap
                                     text: (page.campaignRegression && Object.keys(page.campaignRegression).length > 0)
                                           ? qsTr("Regression matrix (virtual observations only): baseline #%1 · compared %2 · no difference %3 · nondeterministic %4 · semantic difference %5 · configuration difference %6 · observed regression candidates %7 · failed %8.
@@ -691,12 +691,12 @@ Item {
                                     TextField { Layout.fillWidth: true; text: page.campaignCompareRight; placeholderText: qsTr("Right campaign directory"); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; placeholderTextColor: app.theme.faint; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: parent.activeFocus ? app.theme.accent : app.theme.border; radius: 4 } onEditingFinished: page.campaignCompareRight = text }
                                     TechButton { text: qsTr("Compare campaigns"); small: true; enabled: page.campaignCompareLeft.length > 0 && page.campaignCompareRight.length > 0 && page.info.state !== "running"; onClicked: app.labCompareCampaigns(page.campaignCompareLeft, page.campaignCompareRight) }
                                 }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true; wrapMode: Text.Wrap
                                     text: (page.campaignInfo && page.campaignInfo.comparison) ? qsTr("Campaign comparison: %1 · semantic differences %2 · nondeterministic %3 · configuration differences %4 · same semantic summary %5 · failed/incomplete %6. Cached items remain historical observations.").arg((page.campaignInfo.comparison.summary || {}).compared || 0).arg((page.campaignInfo.comparison.summary || {}).semanticDifference || 0).arg((page.campaignInfo.comparison.summary || {}).nondeterministicDifference || 0).arg((page.campaignInfo.comparison.summary || {}).configurationDifference || 0).arg((page.campaignInfo.comparison.summary || {}).sameSemanticSummary || 0).arg((page.campaignInfo.comparison.summary || {}).failedOrIncomplete || 0) : qsTr("No campaign comparison loaded.")
                                     color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9
                                 }
-                                Text { text: qsTr("RECORDED CAMPAIGNS IN WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                                PlainText { text: qsTr("RECORDED CAMPAIGNS IN WORKSPACE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                                 Column {
                                     Layout.preferredWidth: 0
                                     Layout.fillWidth: true
@@ -708,7 +708,7 @@ Item {
                                         Rectangle {
                                             width: parent.width; height: 32; radius: 4; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                                             RowLayout { anchors.fill: parent; anchors.margins: 4; spacing: 6
-                                                Text { Layout.fillWidth: true; text: (modelData.campaignId || "") + " · " + (modelData.state || "") + " · " + (modelData.completedExperiments || 0) + "/" + (modelData.totalExperiments || 0) + " completed · failed " + (modelData.failedExperiments || 0) + " · cached " + (modelData.cachedExperiments || 0) + " · " + page.clip(modelData.campaignDir || "", 120); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.campaignId || "") + " · " + (modelData.state || "") + " · " + (modelData.completedExperiments || 0) + "/" + (modelData.totalExperiments || 0) + " completed · failed " + (modelData.failedExperiments || 0) + " · cached " + (modelData.cachedExperiments || 0) + " · " + page.clip(modelData.campaignDir || "", 120); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                                 TechButton { text: qsTr("Load"); small: true; onClicked: { page.campaignDir = modelData.campaignDir; app.labLoadCampaign(modelData.campaignDir) } }
                                             }
                                         }

@@ -125,10 +125,10 @@ Item {
                     TechButton { small: true; text: qsTr("Collapse all"); enabled: !!page.tree; onClicked: page.tree.collapseAll() }
                     TechButton { small: true; text: qsTr("Clear filters"); enabled: !!page.tree; onClicked: { searchField.text = ""; typeCombo.currentIndex = 0; page.filterTypeKey = "all"; page.onlyProblems = false; problemsCheck.checked = false; page.applyFilter() } }
                     Rectangle { width: 1; height: 18; color: app.theme.border }
-                    Text { text: qsTr("Visible: %1").arg(page.tree ? page.tree.visibleCount : 0); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
-                    Text { text: page.tree && page.tree.filterActive ? qsTr("FILTER ACTIVE") : qsTr("FULL TREE"); color: page.tree && page.tree.filterActive ? app.theme.accent : app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; font.letterSpacing: 0.6 }
+                    PlainText { text: qsTr("Visible: %1").arg(page.tree ? page.tree.visibleCount : 0); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    PlainText { text: page.tree && page.tree.filterActive ? qsTr("FILTER ACTIVE") : qsTr("FULL TREE"); color: page.tree && page.tree.filterActive ? app.theme.accent : app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; font.letterSpacing: 0.6 }
                     Item { Layout.fillWidth: true }
-                    Text { text: qsTr("Expand limited to 3500 nodes to bound memory"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: qsTr("Expand limited to 3500 nodes to bound memory"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                 }
             }
         }
@@ -137,13 +137,13 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Text { text: page.breadcrumb(); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideMiddle; Layout.fillWidth: true }
+            PlainText { text: page.breadcrumb(); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideMiddle; Layout.fillWidth: true }
             Rectangle { width: 7; height: 7; radius: 1; color: app.theme.secondary }
-            Text { text: qsTr("original"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+            PlainText { text: qsTr("original"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
             Rectangle { width: 7; height: 7; radius: 1; color: app.theme.derived }
-            Text { text: qsTr("derived/decoded"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+            PlainText { text: qsTr("derived/decoded"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
             Rectangle { width: 7; height: 7; radius: 1; color: app.theme.danger }
-            Text { text: qsTr("invalid/unsupported"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+            PlainText { text: qsTr("invalid/unsupported"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
         }
 
         // Explorer tree panel
@@ -164,10 +164,10 @@ Item {
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 34; anchors.rightMargin: 12; spacing: 10
-                    Text { text: qsTr("STRUCTURE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                    Text { text: qsTr("PHYSICAL OFFSET"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 98; horizontalAlignment: Text.AlignRight }
-                    Text { text: qsTr("SIZE"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 68; horizontalAlignment: Text.AlignRight }
-                    Text { text: qsTr("INTEGRITY"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 72; horizontalAlignment: Text.AlignRight }
+                    PlainText { text: qsTr("STRUCTURE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                    PlainText { text: qsTr("PHYSICAL OFFSET"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 98; horizontalAlignment: Text.AlignRight }
+                    PlainText { text: qsTr("SIZE"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 68; horizontalAlignment: Text.AlignRight }
+                    PlainText { text: qsTr("INTEGRITY"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 72; horizontalAlignment: Text.AlignRight }
                 }
             }
 
@@ -248,7 +248,7 @@ Item {
                         spacing: 6
                         Item {
                             Layout.preferredWidth: 15; Layout.preferredHeight: 24
-                            Text {
+                            PlainText {
                                 anchors.centerIn: parent
                                 visible: model.hasChildren
                                 text: model.expanded ? "▾" : "▸"
@@ -267,7 +267,7 @@ Item {
                             color: model.derived ? Qt.rgba(app.theme.derived.r, app.theme.derived.g, app.theme.derived.b, 0.17) : app.theme.surface3
                             border.width: 1
                             border.color: model.integrity === "invalid" ? Qt.rgba(app.theme.danger.r, app.theme.danger.g, app.theme.danger.b, 0.6) : model.derived ? Qt.rgba(app.theme.derived.r, app.theme.derived.g, app.theme.derived.b, 0.4) : app.theme.border
-                            Text {
+                            PlainText {
                                 anchors.centerIn: parent
                                 text: page.typeAbbr(model.typeKey)
                                 color: model.integrity === "invalid" ? app.theme.danger : model.derived ? app.theme.derived : app.theme.secondary
@@ -276,7 +276,7 @@ Item {
                                 font.weight: Font.DemiBold
                             }
                         }
-                        Text {
+                        PlainText {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 120
                             text: model.name
@@ -286,14 +286,14 @@ Item {
                             font.weight: row.selected ? Font.DemiBold : Font.Normal
                             elide: Text.ElideRight
                         }
-                        Text {
+                        PlainText {
                             visible: model.bookmark || model.noted
                             text: (model.bookmark ? "★" : "") + (model.noted ? "✎" : "")
                             color: app.theme.accent
                             font.pixelSize: 10
                             Layout.preferredWidth: 22
                         }
-                        Text {
+                        PlainText {
                             Layout.preferredWidth: 205
                             text: model.guid.length > 0 ? model.guid : (model.provenance.length > 0 ? model.provenance : "")
                             color: model.derived ? app.theme.derived : app.theme.faint
@@ -302,7 +302,7 @@ Item {
                             elide: Text.ElideMiddle
                             horizontalAlignment: Text.AlignRight
                         }
-                        Text {
+                        PlainText {
                             Layout.preferredWidth: 92
                             text: model.offsetHex
                             color: app.theme.muted
@@ -310,7 +310,7 @@ Item {
                             font.pixelSize: 10
                             horizontalAlignment: Text.AlignRight
                         }
-                        Text {
+                        PlainText {
                             Layout.preferredWidth: 60
                             text: model.sizeText
                             color: app.theme.muted
@@ -318,7 +318,7 @@ Item {
                             font.pixelSize: 10
                             horizontalAlignment: Text.AlignRight
                         }
-                        Text {
+                        PlainText {
                             Layout.preferredWidth: 68
                             text: model.integrity
                             color: model.integrity === "invalid" || model.integrity === "unsupported" ? app.theme.danger : model.integrity === "valid" ? app.theme.success : app.theme.faint
@@ -335,16 +335,16 @@ Item {
                 visible: !page.doc
                 anchors.centerIn: parent
                 spacing: 8
-                Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("No firmware image open"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 18; font.weight: Font.DemiBold }
-                Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Open an image to parse firmware volumes, files and sections."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12 }
+                PlainText { Layout.alignment: Qt.AlignHCenter; text: qsTr("No firmware image open"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 18; font.weight: Font.DemiBold }
+                PlainText { Layout.alignment: Qt.AlignHCenter; text: qsTr("Open an image to parse firmware volumes, files and sections."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12 }
                 TechButton { Layout.alignment: Qt.AlignHCenter; text: qsTr("Open image"); primary: true; onClicked: app.openImageDialog() }
             }
             ColumnLayout {
                 visible: !!page.doc && page.tree && page.tree.visibleCount === 0
                 anchors.centerIn: parent
                 spacing: 8
-                Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("No nodes match the active filter"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 16; font.weight: Font.DemiBold }
-                Text { Layout.alignment: Qt.AlignHCenter; text: qsTr("Adjust or clear the search text, type filter or problem filter."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12 }
+                PlainText { Layout.alignment: Qt.AlignHCenter; text: qsTr("No nodes match the active filter"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 16; font.weight: Font.DemiBold }
+                PlainText { Layout.alignment: Qt.AlignHCenter; text: qsTr("Adjust or clear the search text, type filter or problem filter."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12 }
             }
         }
     }

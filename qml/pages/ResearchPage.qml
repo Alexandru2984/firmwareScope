@@ -77,7 +77,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    Text {
+                    PlainText {
                         text: qsTr("CORPUS")
                         color: app.theme.faint
                         font.family: app.theme.uiFont
@@ -126,7 +126,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     spacing: 12
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: (page.info.message || "").length > 0 ? page.info.message : (page.info.state === "running" ? qsTr("Background research operation in progress…") : qsTr("Create or open a local corpus directory, then add authorized firmware files. Bytes are never copied into SQLite; indexing is bounded and content-addressed."))
@@ -135,7 +135,7 @@ Item {
                         font.pixelSize: 10
                         wrapMode: Text.Wrap
                     }
-                    Text { visible: (page.info.error || "").length > 0; text: qsTr("Error: %1").arg(page.clip(page.info.error || "", 160)); color: app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    PlainText { visible: (page.info.error || "").length > 0; text: qsTr("Error: %1").arg(page.clip(page.info.error || "", 160)); color: app.theme.danger; font.family: app.theme.monoFont; font.pixelSize: 9 }
                 }
                 Flow {
                     Layout.fillWidth: true
@@ -157,7 +157,7 @@ Item {
                             border.width: 1
                             border.color: app.theme.border
                             implicitWidth: chipText.implicitWidth + 16
-                            Text { id: chipText; anchors.centerIn: parent; text: modelData.label + ": " + modelData.value; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { id: chipText; anchors.centerIn: parent; text: modelData.label + ": " + modelData.value; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                     }
                 }
@@ -182,7 +182,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 10
                     spacing: 6
-                    Text { text: qsTr("CORPUS FIRMWARE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("CORPUS FIRMWARE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
                     ListView {
                         id: firmwareList
                         Layout.fillWidth: true
@@ -202,9 +202,9 @@ Item {
                                 anchors.fill: parent
                                 anchors.margins: 7
                                 spacing: 2
-                                Text { Layout.fillWidth: true; text: modelData.title || modelData.label || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: modelData.title || modelData.label || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 RowLayout {
                                     spacing: 5
                                     TechButton { small: true; text: qsTr("Open"); onClicked: app.researchOpenFirmware(modelData.sha256) }
@@ -214,7 +214,7 @@ Item {
                             }
                         }
                     }
-                    Text { visible: (app.researchFirmwares || []).length === 0; Layout.fillWidth: true; text: qsTr("No firmware indexed yet. Add an authorized local firmware image; metadata and hashes are indexed without copying bytes into the database."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    PlainText { visible: (app.researchFirmwares || []).length === 0; Layout.fillWidth: true; text: qsTr("No firmware indexed yet. Add an authorized local firmware image; metadata and hashes are indexed without copying bytes into the database."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
                 }
             }
 
@@ -261,7 +261,7 @@ Item {
                             ComboBox { id: queryFirmwareBox; Layout.fillWidth: true; Layout.minimumWidth: 130; model: page.firmwareChoices; font.family: app.theme.uiFont; font.pixelSize: 10 }
                             CheckBox { id: unresolvedBox; text: qsTr("Unresolved only"); font.family: app.theme.uiFont; font.pixelSize: 10 }
                         }
-                        Text {
+                        PlainText {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             text: (page.qmeta.total || 0) > 0 ? qsTr("Query mode %1 · %2 total · showing %3 row(s)%4").arg(page.qmeta.mode || "").arg(page.qmeta.total || 0).arg(page.qmeta.rowCount || 0).arg(page.qmeta.hasMore ? qsTr(" · additional rows not loaded") : "") : qsTr("Run a bounded query over indexed firmware, artifacts, components, symbols and strings.")
@@ -290,16 +290,16 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     spacing: 1
-                                    Text { Layout.fillWidth: true; text: (modelData.kind || "") + " · " + (modelData.title || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: (modelData.kind || "") + " · " + (modelData.title || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 }
                             }
                         }
                         RowLayout {
                             spacing: 8
                             visible: page.selectedQueryRow >= 0 && page.selectedQueryRow < (app.researchQueryRows || []).length
-                            Text {
+                            PlainText {
                                 Layout.fillWidth: true
                                 text: page.selectedQueryRow >= 0 && page.selectedQueryRow < (app.researchQueryRows || []).length ? ((app.researchQueryRows[page.selectedQueryRow].kind || "") + " · " + (app.researchQueryRows[page.selectedQueryRow].sha256 || app.researchQueryRows[page.selectedQueryRow].componentId || app.researchQueryRows[page.selectedQueryRow].symbol || "")) : ""
                                 color: app.theme.muted
@@ -322,7 +322,7 @@ Item {
                             TechButton { text: qsTr("Find for target"); primary: true; enabled: page.info.state !== "running" && simTargetField.text.length >= 64; onClicked: app.researchRunSimilarity(false, simTargetField.text) }
                             TechButton { text: qsTr("Find all pairs"); enabled: page.info.state !== "running"; onClicked: app.researchRunSimilarity(true, "") }
                         }
-                        Text {
+                        PlainText {
                             Layout.fillWidth: true
                             text: (page.simInfo.summary || "").length > 0 ? page.simInfo.summary : qsTr("Cross-firmware executable similarity compares content hashes, normalized content, sections, imports/exports, symbols and build metadata with bounded candidate selection. Identical bytes or shared symbols never prove behavioral equivalence or source identity.")
                             color: app.theme.muted
@@ -350,13 +350,13 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     spacing: 1
-                                    Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 }
                             }
                         }
-                        Text {
+                        PlainText {
                             visible: (page.simInfo.limitation || "").length > 0
                             Layout.fillWidth: true
                             text: page.simInfo.limitation || ""
@@ -370,7 +370,7 @@ Item {
                             visible: page.selectedSimRow >= 0 && page.selectedSimRow < (app.researchSimilarityRows || []).length
                             TechButton { small: true; text: qsTr("Open old firmware"); onClicked: app.researchOpenFirmware(app.researchSimilarityRows[page.selectedSimRow].oldFirmwareSha) }
                             TechButton { small: true; text: qsTr("Open new firmware"); onClicked: app.researchOpenFirmware(app.researchSimilarityRows[page.selectedSimRow].newFirmwareSha) }
-                            Text { Layout.fillWidth: true; text: (page.selectedSimRow >= 0 && page.selectedSimRow < (app.researchSimilarityRows || []).length) ? (app.researchSimilarityRows[page.selectedSimRow].limitation || "") : ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: (page.selectedSimRow >= 0 && page.selectedSimRow < (app.researchSimilarityRows || []).length) ? (app.researchSimilarityRows[page.selectedSimRow].limitation || "") : ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
                         }
                     }
 
@@ -381,9 +381,9 @@ Item {
                             Layout.fillWidth: true
                             spacing: 8
                             TechButton { text: qsTr("Analyze component lineage"); primary: true; enabled: page.info.state !== "running" && (app.researchCorpusDir || "").length > 0; onClicked: app.researchRunLineage() }
-                            Text { Layout.fillWidth: true; text: (page.linInfo.summary || "").length > 0 ? page.linInfo.summary : qsTr("Track component appearance, content preservation/change, renaming/moving, explicit parent metadata and heuristic shared-content candidates. Version numbers never imply direct firmware descent."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: (page.linInfo.summary || "").length > 0 ? page.linInfo.summary : qsTr("Track component appearance, content preservation/change, renaming/moving, explicit parent metadata and heuristic shared-content candidates. Version numbers never imply direct firmware descent."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
                         }
-                        Text { visible: (page.linInfo.limitation || "").length > 0; Layout.fillWidth: true; text: page.linInfo.limitation || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { visible: (page.linInfo.limitation || "").length > 0; Layout.fillWidth: true; text: page.linInfo.limitation || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -399,7 +399,7 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 7
                                     spacing: 4
-                                    Text { text: qsTr("REVISION TIMELINE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                    PlainText { text: qsTr("REVISION TIMELINE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                                     ListView {
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
@@ -417,8 +417,8 @@ Item {
                                                 anchors.fill: parent
                                                 anchors.margins: 5
                                                 spacing: 1
-                                                Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                                Text { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                                 TechButton { small: true; text: qsTr("Open"); onClicked: app.researchOpenFirmware(modelData.firmwareSha) }
                                             }
                                         }
@@ -444,9 +444,9 @@ Item {
                                         anchors.fill: parent
                                         anchors.margins: 6
                                         spacing: 1
-                                        Text { Layout.fillWidth: true; text: (modelData.title || "") + " · " + (modelData.state || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                        Text { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                        Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                        PlainText { Layout.fillWidth: true; text: (modelData.title || "") + " · " + (modelData.state || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                        PlainText { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                        PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                     }
                                 }
                             }
@@ -459,14 +459,14 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 6
-                            Text { text: qsTr("Old firmware"); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                            PlainText { text: qsTr("Old firmware"); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 10 }
                             ComboBox { id: fsOldBox; Layout.preferredWidth: 190; model: page.firmwareChoices; font.family: app.theme.uiFont; font.pixelSize: 10 }
-                            Text { text: qsTr("New firmware"); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                            PlainText { text: qsTr("New firmware"); color: app.theme.secondary; font.family: app.theme.uiFont; font.pixelSize: 10 }
                             ComboBox { id: fsNewBox; Layout.preferredWidth: 190; model: page.firmwareChoices; font.family: app.theme.uiFont; font.pixelSize: 10 }
                             TechButton { text: qsTr("Compare filesystems"); primary: true; enabled: page.info.state !== "running" && page.firmwareShaAt(fsOldBox.currentIndex).length > 0 && page.firmwareShaAt(fsNewBox.currentIndex).length > 0; onClicked: app.researchRunFilesystemDiff(page.firmwareShaAt(fsOldBox.currentIndex), page.firmwareShaAt(fsNewBox.currentIndex)) }
                             TechButton { text: qsTr("Compare SBOM evolution"); enabled: page.info.state !== "running" && page.firmwareShaAt(fsOldBox.currentIndex).length > 0 && page.firmwareShaAt(fsNewBox.currentIndex).length > 0; onClicked: app.researchRunSbomDiff(page.firmwareShaAt(fsOldBox.currentIndex), page.firmwareShaAt(fsNewBox.currentIndex)) }
                         }
-                        Text {
+                        PlainText {
                             Layout.fillWidth: true
                             text: (page.fsInfo.summary || "").length > 0 ? page.fsInfo.summary : ((page.sbomInfo.summary || "").length > 0 ? page.sbomInfo.summary : qsTr("Compare parsed embedded filesystem trees (path/content/rename/move/permissions/ownership/links/executable metadata/packages) and observed component/package SBOM metadata across indexed revisions. Comparisons are observational; no script or executable is run."))
                             color: app.theme.muted
@@ -493,13 +493,13 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     spacing: 1
-                                    Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 }
                             }
                         }
-                        Text { visible: (page.fsInfo.limitation || "").length > 0; Layout.fillWidth: true; text: page.fsInfo.limitation || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { visible: (page.fsInfo.limitation || "").length > 0; Layout.fillWidth: true; text: page.fsInfo.limitation || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                         ListView {
                             id: sbomList
                             Layout.fillWidth: true
@@ -519,12 +519,12 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 5
                                     spacing: 1
-                                    Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                                 }
                             }
                         }
-                        Text { visible: (page.sbomInfo.limitation || "").length > 0; Layout.fillWidth: true; text: page.sbomInfo.limitation || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { visible: (page.sbomInfo.limitation || "").length > 0; Layout.fillWidth: true; text: page.sbomInfo.limitation || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                     }
 
                     // Source-to-binary provenance workspace.
@@ -534,9 +534,9 @@ Item {
                             Layout.fillWidth: true
                             spacing: 8
                             TechButton { text: qsTr("Match authorized source references…"); primary: true; enabled: page.info.state !== "running" && (app.researchCorpusDir || "").length > 0; onClicked: app.researchRunProvenanceDialog() }
-                            Text { Layout.fillWidth: true; text: (page.provInfo.summary || "").length > 0 ? page.provInfo.summary : qsTr("Match locally authorized source reference metadata (hashes, exported symbols, version/copyright/license strings, build/compiler metadata) against indexed artifacts. Shared strings alone never attribute source; conflicts are preserved and insufficient evidence is explicit."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: (page.provInfo.summary || "").length > 0 ? page.provInfo.summary : qsTr("Match locally authorized source reference metadata (hashes, exported symbols, version/copyright/license strings, build/compiler metadata) against indexed artifacts. Shared strings alone never attribute source; conflicts are preserved and insufficient evidence is explicit."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
                         }
-                        Text { visible: (page.provInfo.limitation || "").length > 0; Layout.fillWidth: true; text: page.provInfo.limitation || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { visible: (page.provInfo.limitation || "").length > 0; Layout.fillWidth: true; text: page.provInfo.limitation || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                         ListView {
                             id: provenanceList
                             Layout.fillWidth: true
@@ -556,9 +556,9 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     spacing: 1
-                                    Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.detail || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 }
                             }
                         }
@@ -581,8 +581,8 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Text { Layout.fillWidth: true; text: (page.graphInfo.summary || "").length > 0 ? page.graphInfo.summary : qsTr("Load a bounded corpus-level knowledge graph. Edges carry provenance and evidence class (authoritative structural vs observed metadata vs heuristic/user-defined). Use focus/neighborhood/type filters; the entire corpus is never rendered at once."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                            Text { text: qsTr("Focus: %1").arg(app.researchGraphFocus || qsTr("all")); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight; Layout.maximumWidth: 220 }
+                            PlainText { Layout.fillWidth: true; text: (page.graphInfo.summary || "").length > 0 ? page.graphInfo.summary : qsTr("Load a bounded corpus-level knowledge graph. Edges carry provenance and evidence class (authoritative structural vs observed metadata vs heuristic/user-defined). Use focus/neighborhood/type filters; the entire corpus is never rendered at once."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { text: qsTr("Focus: %1").arg(app.researchGraphFocus || qsTr("all")); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight; Layout.maximumWidth: 220 }
                         }
                         RowLayout {
                             Layout.fillWidth: true
@@ -609,7 +609,7 @@ Item {
                                     textColor: app.theme.text
                                     onNodeSelected: function(nodeId) { app.researchSelectGraphNode(nodeId) }
                                 }
-                                Text { visible: (page.graphInfo.nodeCount || 0) === 0; anchors.centerIn: parent; text: qsTr("No research graph loaded"); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12 }
+                                PlainText { visible: (page.graphInfo.nodeCount || 0) === 0; anchors.centerIn: parent; text: qsTr("No research graph loaded"); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12 }
                             }
                             Rectangle {
                                 Layout.preferredWidth: 260
@@ -623,7 +623,7 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     spacing: 4
-                                    Text { text: qsTr("NODES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                    PlainText { text: qsTr("NODES"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                                     ListView {
                                         id: graphNodeList
                                         Layout.fillWidth: true
@@ -643,8 +643,8 @@ Item {
                                                 anchors.fill: parent
                                                 anchors.margins: 4
                                                 spacing: 0
-                                                Text { Layout.fillWidth: true; text: (modelData.kind || "") + " · " + (modelData.title || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                                Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: (modelData.kind || "") + " · " + (modelData.title || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                                PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                             }
                                         }
                                     }
@@ -654,7 +654,7 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 8
-                            Text {
+                            PlainText {
                                 Layout.fillWidth: true
                                 text: (app.researchGraphSelected || "").length > 0 ? qsTr("Selected: %1 · %2 · %3 edge(s) · %4").arg(page.clip(app.researchGraphSelected, 80)).arg((app.researchGraphSelection.metadata && app.researchGraphSelection.metadata.kind) ? (app.researchGraphSelection.type + " " + app.researchGraphSelection.metadata.kind) : (app.researchGraphSelection.type || "")).arg((app.researchGraphSelection.relatedEdges || []).length).arg(page.clip(app.researchGraphSelection.provenance || "", 160)) : qsTr("Select a node in the graph or list to inspect provenance, evidence class and related edges.")
                                 color: app.theme.muted
@@ -672,8 +672,8 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 8
-                            Text { text: qsTr("SELECT FIRMWARE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
-                            Text { Layout.fillWidth: true; text: qsTr("Choose firmware images, add notes/questions/findings anchored to evidence ids, then export a metadata-only dossier (JSON extends the investigation-bundle format; Markdown is human-readable)."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { text: qsTr("SELECT FIRMWARE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Choose firmware images, add notes/questions/findings anchored to evidence ids, then export a metadata-only dossier (JSON extends the investigation-bundle format; Markdown is human-readable)."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                         }
                         Flow {
                             Layout.fillWidth: true
@@ -723,27 +723,27 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     spacing: 3
-                                    Text { text: qsTr("NOTES · FINDINGS · QUESTIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                    PlainText { text: qsTr("NOTES · FINDINGS · QUESTIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                                     ListView {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 70
                                         clip: true
                                         model: app.researchDossierNotes
-                                        delegate: Text { width: ListView.view.width; text: qsTr("Note: %1").arg(modelData.text || ""); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                                        delegate: PlainText { width: ListView.view.width; text: qsTr("Note: %1").arg(modelData.text || ""); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
                                     }
                                     ListView {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 100
                                         clip: true
                                         model: app.researchDossierFindings
-                                        delegate: Text { width: ListView.view.width; text: (modelData.classification || "") + " · " + (modelData.title || "") + " · " + (modelData.statement || "") + " [" + ((modelData.evidenceRefs || []).join(", ")) + "]"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                        delegate: PlainText { width: ListView.view.width; text: (modelData.classification || "") + " · " + (modelData.title || "") + " · " + (modelData.statement || "") + " [" + ((modelData.evidenceRefs || []).join(", ")) + "]"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                                     }
                                     ListView {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 50
                                         clip: true
                                         model: app.researchDossierQuestions
-                                        delegate: Text { width: ListView.view.width; text: qsTr("Question: %1").arg(modelData || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                        delegate: PlainText { width: ListView.view.width; text: qsTr("Question: %1").arg(modelData || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                                     }
                                     TechButton { small: true; text: qsTr("Clear dossier items"); danger: true; onClicked: app.researchClearDossierItems() }
                                 }
@@ -758,7 +758,7 @@ Item {
                                 TechButton { text: qsTr("Export JSON dossier…"); primary: true; enabled: page.info.state !== "running" && (app.researchDossierFirmwares || []).length > 0; onClicked: app.researchExportDossierDialog("json", page.includeLineage, page.includeSimilarity, page.includeSbomDiff, page.includeGraph) }
                                 TechButton { text: qsTr("Export Markdown dossier…"); enabled: page.info.state !== "running" && (app.researchDossierFirmwares || []).length > 0; onClicked: app.researchExportDossierDialog("markdown", page.includeLineage, page.includeSimilarity, page.includeSbomDiff, page.includeGraph) }
                                 TechButton { text: qsTr("Inspect dossier…"); enabled: page.info.state !== "running"; onClicked: app.researchInspectDossierDialog() }
-                                Text {
+                                PlainText {
                                     Layout.fillWidth: true
                                     text: (page.dossierInfo.message || "").length > 0 ? page.dossierInfo.message : qsTr("Dossiers exclude firmware bytes and extracted executable payloads; all imported text is untrusted data.")
                                     color: page.dossierInfo.state === "failed" ? app.theme.danger : app.theme.muted

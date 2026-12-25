@@ -79,7 +79,7 @@ Item {
                         width: 8; height: 8; radius: 4
                         color: app.ghidraInstallation.valid ? app.theme.success : app.theme.warning
                     }
-                    Text {
+                    PlainText {
                         Layout.fillWidth: true
                         text: app.ghidraInstallation.valid
                               ? qsTr("Ghidra installation ready: %1 · Java %2 · %3").arg(app.ghidraInstallation.ghidraVersion || qsTr("version unknown")).arg(app.ghidraInstallation.javaVersion || "?").arg(app.ghidraInstallation.headlessScript || "")
@@ -112,7 +112,7 @@ Item {
                     TechButton { text: qsTr("Executable node"); enabled: page.doc && page.doc.ghidraState === "done"; onClicked: app.navigateGhidraToExecutableTree() }
                     TechButton { text: qsTr("Explain selected function"); enabled: page.doc && page.doc.selectedGhidraFunction >= 0; onClicked: app.askAssistant("ghidra") }
                 }
-                Text { Layout.fillWidth: true; text: page.doc ? qsTr("Selected executable: %1").arg(page.doc.selectedExecutableIndex >= 0 ? "yes" : qsTr("none (select in Executables)")) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                PlainText { Layout.fillWidth: true; text: page.doc ? qsTr("Selected executable: %1").arg(page.doc.selectedExecutableIndex >= 0 ? "yes" : qsTr("none (select in Executables)")) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
             }
         }
 
@@ -127,9 +127,9 @@ Item {
                 spacing: 6
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Text { text: qsTr("MULTI-MODULE GHIDRA BATCH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                    Text { Layout.fillWidth: true; text: app.ghidraBatchInfo.summary || ""; color: (app.ghidraBatchInfo.state === "failed" || app.ghidraBatchInfo.state === "cancelled") ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                    Text { text: qsTr("%1 selected / %2 module(s)").arg(app.ghidraBatchInfo.selectionCount || 0).arg(app.ghidraBatchInfo.candidateCount || 0); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    PlainText { text: qsTr("MULTI-MODULE GHIDRA BATCH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                    PlainText { Layout.fillWidth: true; text: app.ghidraBatchInfo.summary || ""; color: (app.ghidraBatchInfo.state === "failed" || app.ghidraBatchInfo.state === "cancelled") ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                    PlainText { text: qsTr("%1 selected / %2 module(s)").arg(app.ghidraBatchInfo.selectionCount || 0).arg(app.ghidraBatchInfo.candidateCount || 0); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9 }
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
@@ -151,10 +151,10 @@ Item {
                                     anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; spacing: 5
                                     Rectangle {
                                         width: 13; height: 13; radius: 2; color: model.selected ? app.theme.accent : "transparent"; border.width: 1; border.color: model.selected ? app.theme.accent : app.theme.borderStrong
-                                        Text { anchors.centerIn: parent; visible: model.selected; text: "✓"; color: app.theme.accentText; font.pixelSize: 9; font.weight: Font.Bold }
+                                        PlainText { anchors.centerIn: parent; visible: model.selected; text: "✓"; color: app.theme.accentText; font.pixelSize: 9; font.weight: Font.Bold }
                                     }
-                                    Text { Layout.preferredWidth: 130; text: model.name || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: model.state ? (model.state + (model.cacheHit ? " · cache" : model.state === "done" ? " · " + model.functionCount + " fn" : "")) : (model.format + " " + model.arch); color: model.state === "failed" || model.state === "unsupported" ? app.theme.danger : (model.state === "done" || model.state === "cached" ? app.theme.success : app.theme.faint); font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.preferredWidth: 130; text: model.name || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: model.state ? (model.state + (model.cacheHit ? " · cache" : model.state === "done" ? " · " + model.functionCount + " fn" : "")) : (model.format + " " + model.arch); color: model.state === "failed" || model.state === "unsupported" ? app.theme.danger : (model.state === "done" || model.state === "cached" ? app.theme.success : app.theme.faint); font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 }
                             }
                         }
@@ -189,19 +189,19 @@ Item {
                         }
                         Flow {
                             Layout.fillWidth: true; spacing: 5
-                            Text { text: qsTr("Concurrency"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { text: qsTr("Concurrency"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                             TextField { id: concField; width: 44; text: "" + (app.ghidraBatchInfo.maxConcurrency || 2); onEditingFinished: app.setGhidraBatchConcurrency(parseInt(text)); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
-                            Text { text: qsTr("Params"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { text: qsTr("Params"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                             TextField { width: 140; text: app.ghidraBatchInfo.analysisParameters || "default"; onEditingFinished: app.setGhidraBatchAnalysisParameters(text); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
-                            Text { text: qsTr("Timeout ms"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { text: qsTr("Timeout ms"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                             TextField { width: 82; text: "" + (app.ghidraBatchInfo.timeoutMs || 300000); onEditingFinished: app.setGhidraBatchTimeoutMs(parseInt(text)); font.family: app.theme.monoFont; font.pixelSize: 9; color: app.theme.text; background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: app.theme.border; radius: 3 } }
                             Rectangle {
                                 width: 13; height: 13; radius: 2
                                 color: app.ghidraBatchInfo.useCache ? app.theme.accent : "transparent"; border.width: 1; border.color: app.ghidraBatchInfo.useCache ? app.theme.accent : app.theme.borderStrong
-                                Text { anchors.centerIn: parent; visible: app.ghidraBatchInfo.useCache; text: "✓"; color: app.theme.accentText; font.pixelSize: 9; font.weight: Font.Bold }
+                                PlainText { anchors.centerIn: parent; visible: app.ghidraBatchInfo.useCache; text: "✓"; color: app.theme.accentText; font.pixelSize: 9; font.weight: Font.Bold }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: app.setGhidraBatchUseCache(!app.ghidraBatchInfo.useCache) }
                             }
-                            Text { text: qsTr("cache"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { text: qsTr("cache"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                         Flow {
                             Layout.fillWidth: true; spacing: 5
@@ -219,7 +219,7 @@ Item {
                     Layout.fillWidth: true; spacing: 5
                     Flow {
                         Layout.fillWidth: true; spacing: 6
-                        Text { text: qsTr("HISTORY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                        PlainText { text: qsTr("HISTORY"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                         TextField {
                             width: 220
                             placeholderText: qsTr("Filter batch history…")
@@ -248,7 +248,7 @@ Item {
                         delegate: Rectangle {
                             height: 22; radius: 3; color: app.theme.surface2; border.width: 1; border.color: model.state === "done" ? app.theme.success : app.theme.border
                             width: histLabel.implicitWidth + 16
-                            Text { id: histLabel; anchors.centerIn: parent; text: model.time + " · " + model.profileName + " · " + model.summary; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8 }
+                            PlainText { id: histLabel; anchors.centerIn: parent; text: model.time + " · " + model.profileName + " · " + model.summary; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8 }
                         }
                     }
                 }
@@ -273,8 +273,8 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 27; color: app.theme.surface2
                         RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-                            Text { text: qsTr("ANALYZED FUNCTIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                            Text { text: page.doc && page.doc.ghidraState === "done" ? qsTr("%1 shown").arg(page.doc.ghidraFunctionsProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { text: qsTr("ANALYZED FUNCTIONS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                            PlainText { text: page.doc && page.doc.ghidraState === "done" ? qsTr("%1 shown").arg(page.doc.ghidraFunctionsProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                     }
@@ -304,10 +304,10 @@ Item {
                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 6
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 0
-                                    Text { Layout.fillWidth: true; text: model.name; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: model.entry + " · " + model.fileOffset + " · " + model.instructionCount + " insn"; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: model.name; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: model.entry + " · " + model.fileOffset + " · " + model.instructionCount + " insn"; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                                 }
-                                Text { visible: model.hasDecompiled; text: "C"; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.Bold }
+                                PlainText { visible: model.hasDecompiled; text: "C"; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.Bold }
                             }
                         }
                     }
@@ -316,8 +316,8 @@ Item {
                         visible: !!page.doc && page.doc.ghidraState === "done"
                         Layout.fillWidth: true; Layout.preferredHeight: 27; color: app.theme.surface2
                         RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-                            Text { text: qsTr("IMPORTED SYMBOLS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                            Text { text: page.doc ? qsTr("%1 shown").arg(page.doc.ghidraSymbolsProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { text: qsTr("IMPORTED SYMBOLS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                            PlainText { text: page.doc ? qsTr("%1 shown").arg(page.doc.ghidraSymbolsProxy.count) : ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                     }
@@ -346,8 +346,8 @@ Item {
                             MouseArea { id: symMouse; anchors.fill: parent; hoverEnabled: true; onClicked: app.selectGhidraSymbolRow(model.index) }
                             ColumnLayout {
                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 8; spacing: 0
-                                Text { Layout.fillWidth: true; text: model.name; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: model.type + " · " + model.address + " · " + model.fileOffset; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: model.name; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: model.type + " · " + model.address + " · " + model.fileOffset; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                             }
                         }
                     }
@@ -358,7 +358,7 @@ Item {
                         spacing: 8
                         anchors.leftMargin: 22; anchors.rightMargin: 22
                         Item { Layout.fillHeight: true }
-                        Text {
+                        PlainText {
                             Layout.alignment: Qt.AlignHCenter
                             text: !page.doc ? qsTr("No image open")
                                   : page.doc.ghidraState === "running" ? qsTr("Ghidra headless analysis in progress…")
@@ -367,7 +367,7 @@ Item {
                                   : qsTr("No Ghidra analysis for this image yet")
                             color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 17; font.weight: Font.DemiBold
                         }
-                        Text {
+                        PlainText {
                             Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
                             text: !page.doc ? qsTr("Open an image and select an executable in Executables to begin.")
                                   : page.doc.ghidraState === "running" ? qsTr("The configured analyzer runs in a background worker with a timeout and cancellation. The UI remains responsive; cancel from the Jobs dock if needed.")
@@ -392,8 +392,8 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 30; color: app.theme.surface2
                         RowLayout { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                            Text { Layout.fillWidth: true; text: page.detail.name !== undefined ? page.detail.name + "  ·  " + page.detail.entry : qsTr("GHIDRA RESULTS · IMPORTED STRUCTURED DATA"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; font.letterSpacing: 0.6; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                            Text { visible: page.detail.fileOffset !== undefined; text: page.detail.fileOffset !== undefined ? qsTr("mapped file offset: ") + page.detail.fileOffset : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { Layout.fillWidth: true; text: page.detail.name !== undefined ? page.detail.name + "  ·  " + page.detail.entry : qsTr("GHIDRA RESULTS · IMPORTED STRUCTURED DATA"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; font.letterSpacing: 0.6; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            PlainText { visible: page.detail.fileOffset !== undefined; text: page.detail.fileOffset !== undefined ? qsTr("mapped file offset: ") + page.detail.fileOffset : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                     }
@@ -401,8 +401,8 @@ Item {
                         Layout.fillWidth: true; Layout.fillHeight: true
                         ColumnLayout {
                             anchors.centerIn: parent; width: parent.width - 70; spacing: 9; visible: page.detail.name === undefined
-                            Text { Layout.alignment: Qt.AlignHCenter; text: page.doc && page.doc.ghidraState === "done" ? qsTr("Select a function from the left list") : qsTr("No imported structured results to display"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 17; font.weight: Font.DemiBold }
-                            Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: page.doc && page.doc.ghidraState === "done" ? qsTr("Decompiled pseudocode, disassembled instructions, constants, basic blocks, xrefs and call relationships exported by the trusted script are displayed here. Ghidra results are tool-generated interpretations, not deterministic parser facts; virtual-to-file mappings appear only when the validated PE/ELF section table resolves them reliably.") : qsTr("Result fields are imported only from the trusted FirmwareScopeExport.java JSON schema. Unmapped virtual addresses are labelled unmapped rather than guessed."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                            PlainText { Layout.alignment: Qt.AlignHCenter; text: page.doc && page.doc.ghidraState === "done" ? qsTr("Select a function from the left list") : qsTr("No imported structured results to display"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 17; font.weight: Font.DemiBold }
+                            PlainText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: page.doc && page.doc.ghidraState === "done" ? qsTr("Decompiled pseudocode, disassembled instructions, constants, basic blocks, xrefs and call relationships exported by the trusted script are displayed here. Ghidra results are tool-generated interpretations, not deterministic parser facts; virtual-to-file mappings appear only when the validated PE/ELF section table resolves them reliably.") : qsTr("Result fields are imported only from the trusted FirmwareScopeExport.java JSON schema. Unmapped virtual addresses are labelled unmapped rather than guessed."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
                         }
                         ColumnLayout {
                             anchors.fill: parent; spacing: 0
@@ -418,7 +418,7 @@ Item {
                                         implicitWidth: tabLabel.implicitWidth + 20; implicitHeight: 25; radius: 3
                                         color: page.detailTab === index ? app.theme.selection : (tabMouse.containsMouse ? app.theme.surface2 : "transparent")
                                         border.width: 1; border.color: page.detailTab === index ? app.theme.accent : "transparent"
-                                        Text {
+                                        PlainText {
                                             id: tabLabel
                                             anchors.centerIn: parent
                                             text: index === 0 ? qsTr("Pseudocode")
@@ -431,7 +431,7 @@ Item {
                                     }
                                 }
                                 Item { Layout.fillWidth: true }
-                                Text { text: page.detail.signature || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 300 }
+                                PlainText { text: page.detail.signature || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 300 }
                             }
                             StackLayout {
                                 Layout.fillWidth: true; Layout.fillHeight: true
@@ -445,7 +445,7 @@ Item {
                                     contentWidth: codeText.implicitWidth + 28
                                     contentHeight: codeText.implicitHeight + 22
                                     background: Rectangle { color: app.theme.bg }
-                                    Text {
+                                    PlainText {
                                         id: codeText
                                         x: 12; y: 10
                                         text: page.detail.decompiled !== undefined && page.detail.decompiled.length > 0 ? page.detail.decompiled : qsTr("No decompiled pseudocode is available for this function. Ghidra may not have completed decompilation, or the export may be truncated. Disassembly and metadata remain available on the other tabs.")
@@ -464,13 +464,13 @@ Item {
                                         color: index % 2 === 0 ? "transparent" : Qt.rgba(app.theme.surface2.r, app.theme.surface2.g, app.theme.surface2.b, 0.45)
                                         RowLayout {
                                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
-                                            Text { text: model.address; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 116 }
-                                            Text { text: model.bytes; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 158; elide: Text.ElideRight }
-                                            Text { text: model.mnemonic + " " + model.operands; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
-                                            Text { text: model.fileOffset; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 112; horizontalAlignment: Text.AlignRight; elide: Text.ElideMiddle }
+                                            PlainText { text: model.address; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 116 }
+                                            PlainText { text: model.bytes; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 158; elide: Text.ElideRight }
+                                            PlainText { text: model.mnemonic + " " + model.operands; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
+                                            PlainText { text: model.fileOffset; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 112; horizontalAlignment: Text.AlignRight; elide: Text.ElideMiddle }
                                         }
                                     }
-                                    Text { visible: ghInsnList.count === 0; anchors.centerIn: parent; text: qsTr("No decoded instructions were exported for this function."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11 }
+                                    PlainText { visible: ghInsnList.count === 0; anchors.centerIn: parent; text: qsTr("No decoded instructions were exported for this function."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 11 }
                                 }
                                 // Relations
                                 ScrollView {
@@ -487,17 +487,17 @@ Item {
                                             // (dynamic delegate recreation inside QtQuick.Layouts crashed Qt 6.4).
                                             Repeater {
                                                 model: 10
-                                                Text { text: page.detailRowKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.6; Layout.preferredWidth: 160; Layout.alignment: Qt.AlignTop }
-                                                Text { Layout.fillWidth: true; text: page.detailRowValue(index); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
+                                                PlainText { text: page.detailRowKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.6; Layout.preferredWidth: 160; Layout.alignment: Qt.AlignTop }
+                                                PlainText { Layout.fillWidth: true; text: page.detailRowValue(index); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
                                             }
                                         }
                                         Repeater {
                                             model: 3
                                             ColumnLayout {
                                                 Layout.fillWidth: true; spacing: 2
-                                                Text { text: page.relationKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.7; font.weight: Font.DemiBold }
-                                                Text { Layout.fillWidth: true; text: page.relationValue(index).length > 0 ? page.relationValue(index) : qsTr("None exported."); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
-                                                Text { Layout.fillWidth: true; text: page.relationHint(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                                                PlainText { text: page.relationKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.7; font.weight: Font.DemiBold }
+                                                PlainText { Layout.fillWidth: true; text: page.relationValue(index).length > 0 ? page.relationValue(index) : qsTr("None exported."); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; textFormat: Text.PlainText }
+                                                PlainText { Layout.fillWidth: true; text: page.relationHint(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                                             }
                                         }
                                     }
@@ -508,7 +508,7 @@ Item {
                     Rectangle {
                         visible: page.doc && page.doc.ghidraState === "done"
                         Layout.fillWidth: true; Layout.preferredHeight: 42; color: app.theme.surface2
-                        Text { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: Text.AlignVCenter; text: page.info.exportNote || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
+                        PlainText { anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: Text.AlignVCenter; text: page.info.exportNote || ""; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; elide: Text.ElideRight }
                     }
                 }
             }
@@ -522,12 +522,12 @@ Item {
                 id: cmpCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; spacing: 6
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Text { text: qsTr("GHIDRA ANALYSIS COMPARISON (USES COMPARE A/B IMAGES)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                    Text { visible: app.ghidraCompareState === "failed"; Layout.fillWidth: true; text: app.ghidraCompareError; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
+                    PlainText { text: qsTr("GHIDRA ANALYSIS COMPARISON (USES COMPARE A/B IMAGES)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                    PlainText { visible: app.ghidraCompareState === "failed"; Layout.fillWidth: true; text: app.ghidraCompareError; color: app.theme.danger; font.family: app.theme.uiFont; font.pixelSize: 10; elide: Text.ElideRight }
                     Item { Layout.fillWidth: true; visible: app.ghidraCompareState !== "failed" }
-                    Text { visible: app.ghidraCompareState === "done"; text: qsTr("%1 function entries · symbol %2 · normalized %3 · approximate %4 · ambiguous %5 · only A %6 · only B %7").arg(page.compareSummary.entries || 0).arg(page.compareSummary.symbolMatches || 0).arg(page.compareSummary.normalizedMatches || 0).arg(page.compareSummary.structuralMatches || 0).arg(page.compareSummary.ambiguousMatches || 0).arg(page.compareSummary.onlyOld || 0).arg(page.compareSummary.onlyNew || 0); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 760 }
+                    PlainText { visible: app.ghidraCompareState === "done"; text: qsTr("%1 function entries · symbol %2 · normalized %3 · approximate %4 · ambiguous %5 · only A %6 · only B %7").arg(page.compareSummary.entries || 0).arg(page.compareSummary.symbolMatches || 0).arg(page.compareSummary.normalizedMatches || 0).arg(page.compareSummary.structuralMatches || 0).arg(page.compareSummary.ambiguousMatches || 0).arg(page.compareSummary.onlyOld || 0).arg(page.compareSummary.onlyNew || 0); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight; Layout.maximumWidth: 760 }
                 }
-                Text {
+                PlainText {
                     visible: app.ghidraCompareState !== "done"
                     Layout.fillWidth: true
                     text: app.ghidraCompareState === "failed" ? app.ghidraCompareError : qsTr("To compare two analyzed modules: select images A and B on the Binary Compare page, run “Analyze selected executable with Ghidra” in each image, then press “Compare A/B analyzed modules”. Symbol matches, normalized instruction-sequence matches, approximate structural pairings and ambiguous matches are distinguished explicitly.")
@@ -551,9 +551,9 @@ Item {
                             MouseArea { id: cmpMouse; anchors.fill: parent; hoverEnabled: true; onClicked: app.selectGhidraCompareRow(model.index) }
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; spacing: 6
-                                Text { text: model.kindLabel; color: model.kind === "symbol" ? app.theme.success : model.kind === "normalized-sequence" ? app.theme.secondary : model.kind === "ambiguous" ? app.theme.danger : model.kind === "structural-approx" ? app.theme.accent : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 112; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: (model.oldName.length > 0 ? model.oldName : "-") + "  →  " + (model.newName.length > 0 ? model.newName : "-"); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                Text { visible: model.pseudocodeChanged || model.instructionsChanged; text: (model.pseudocodeChanged ? "CΔ" : "") + (model.instructionsChanged ? " IΔ" : ""); color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 40 }
+                                PlainText { text: model.kindLabel; color: model.kind === "symbol" ? app.theme.success : model.kind === "normalized-sequence" ? app.theme.secondary : model.kind === "ambiguous" ? app.theme.danger : model.kind === "structural-approx" ? app.theme.accent : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 112; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: (model.oldName.length > 0 ? model.oldName : "-") + "  →  " + (model.newName.length > 0 ? model.newName : "-"); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                PlainText { visible: model.pseudocodeChanged || model.instructionsChanged; text: (model.pseudocodeChanged ? "CΔ" : "") + (model.instructionsChanged ? " IΔ" : ""); color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 8; Layout.preferredWidth: 40 }
                             }
                         }
                     }
@@ -561,8 +561,8 @@ Item {
                         Layout.fillWidth: true; Layout.preferredHeight: 116; color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 4; clip: true
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 8; spacing: 3
-                            Text { Layout.fillWidth: true; text: page.compareDetail.title !== undefined ? page.compareDetail.kindLabel + " · " + (page.compareDetail.oldName || "-") + " → " + (page.compareDetail.newName || "-") + " · confidence " + (page.compareDetail.confidence || "-") : qsTr("Select a comparison row"); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                            Text { Layout.fillWidth: true; text: page.compareDetail.details || qsTr("Pseudo-code changes are displayed below side by side for the selected matched pair."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: page.compareDetail.title !== undefined ? page.compareDetail.kindLabel + " · " + (page.compareDetail.oldName || "-") + " → " + (page.compareDetail.newName || "-") + " · confidence " + (page.compareDetail.confidence || "-") : qsTr("Select a comparison row"); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: page.compareDetail.details || qsTr("Pseudo-code changes are displayed below side by side for the selected matched pair."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
                             RowLayout {
                                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
                                 TextArea {
@@ -581,7 +581,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                PlainText {
                     visible: app.ghidraCompareState === "done"
                     Layout.fillWidth: true
                     text: qsTr("Matching uses unique non-generated symbol identity first, then normalized instruction-sequence fingerprints, then bounded approximate structural similarity (mnemonic histogram, size, call relationships, constants). Approximate and ambiguous pairings are heuristic and never claimed as semantic equivalence.")

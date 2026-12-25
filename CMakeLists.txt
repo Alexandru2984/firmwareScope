@@ -240,8 +240,9 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
         src/app/HexView.cpp
         src/app/VisualItems.cpp
         src/app/SourceEditor.cpp
+        src/app/OfflineNetwork.cpp
     )
-    target_link_libraries(firmware_app PUBLIC firmware_core Qt6::Quick Qt6::Qml Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
+    target_link_libraries(firmware_app PUBLIC firmware_core Qt6::Quick Qt6::Qml Qt6::Network Qt6::Concurrent Qt6::Gui Qt6::Widgets Qt6::Core)
     target_compile_options(firmware_app PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
     file(GLOB_RECURSE FIRMWARESCOPE_QML_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "qml/*.qml")
     qt_add_resources(firmware_app "firmwareScope_qml"

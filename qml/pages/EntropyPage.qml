@@ -62,7 +62,7 @@ Item {
                     enabled: !!page.doc && page.doc.entropyState !== "running"
                     onClicked: app.runEntropy()
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: !page.doc ? qsTr("Open an image to compute window entropy.")
                           : page.doc.entropyState === "running" ? qsTr("Computing window entropy in a background worker…")
@@ -89,9 +89,9 @@ Item {
                     Layout.fillWidth: true; height: 66; radius: 5; color: app.theme.surface; border.width: 1; border.color: app.theme.border
                     Rectangle { x: 0; y: 10; width: 2; height: parent.height - 20; color: page.statColor(index) }
                     ColumnLayout { anchors.fill: parent; anchors.leftMargin: 14; anchors.topMargin: 8; spacing: 0
-                        Text { text: page.statKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
-                        Text { text: page.statValue(index); color: page.statColor(index); font.family: app.theme.monoFont; font.pixelSize: 21; font.weight: Font.DemiBold }
-                        Text { text: page.statSub(index); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                        PlainText { text: page.statKey(index); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                        PlainText { text: page.statValue(index); color: page.statColor(index); font.family: app.theme.monoFont; font.pixelSize: 21; font.weight: Font.DemiBold }
+                        PlainText { text: page.statSub(index); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                     }
                 }
             }
@@ -108,8 +108,8 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true; Layout.preferredHeight: 28; color: app.theme.surface2
                     RowLayout { anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                        Text { text: qsTr("SHANNON ENTROPY · BITS PER BYTE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                        Text { visible: page.ready; text: qsTr("Wheel: zoom around cursor · Drag when zoomed: pan · Double-click: reset · Click: jump to hex offset"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                        PlainText { text: qsTr("SHANNON ENTROPY · BITS PER BYTE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                        PlainText { visible: page.ready; text: qsTr("Wheel: zoom around cursor · Drag when zoomed: pan · Double-click: reset · Click: jump to hex offset"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9 }
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                 }
@@ -134,8 +134,8 @@ Item {
                         anchors.centerIn: parent
                         width: Math.min(620, parent.width - 80)
                         spacing: 9
-                        Text { Layout.alignment: Qt.AlignHCenter; text: page.doc && page.doc.entropyState === "failed" ? qsTr("Entropy analysis could not be completed") : qsTr("No entropy profile yet"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 19; font.weight: Font.DemiBold }
-                        Text {
+                        PlainText { Layout.alignment: Qt.AlignHCenter; text: page.doc && page.doc.entropyState === "failed" ? qsTr("Entropy analysis could not be completed") : qsTr("No entropy profile yet"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 19; font.weight: Font.DemiBold }
+                        PlainText {
                             Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
                             text: page.doc && page.doc.entropyState === "failed" ? page.doc.entropyError
                                   : page.doc && page.doc.entropyState === "running" ? qsTr("Computing window entropy in a background worker…")
@@ -148,7 +148,7 @@ Item {
             }
         }
 
-        Text {
+        PlainText {
             Layout.fillWidth: true
             text: qsTr("Entropy is computed in bits/byte over non-overlapping windows. A uniformly random or strongly encrypted block approaches 8 bits/byte; low-entropy regions may contain code, tables, padding or repetitive data. Correlation with structural boundaries and hex inspection is required before drawing conclusions.")
             color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap

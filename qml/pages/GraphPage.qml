@@ -59,15 +59,15 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 16
-                    Text { text: page.doc ? qsTr("%1 GUID node(s)").arg(page.graph.nodeCount || 0) : qsTr("No image"); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
-                    Text { text: page.doc ? qsTr("%1 reference edge(s)").arg(page.graph.edgeCount || 0) : ""; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10 }
-                    Text { text: page.doc ? qsTr("%1 unresolved").arg(page.graph.unresolvedCount || 0) : ""; color: (page.graph.unresolvedCount || 0) > 0 ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10 }
-                    Text { text: page.doc ? qsTr("%1 in cycles").arg(page.graph.cycleCount || 0) : ""; color: (page.graph.cycleCount || 0) > 0 ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10 }
-                    Text { visible: page.graph.truncated === true; text: qsTr("Graph limited to 500 nodes (truncated)"); color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    PlainText { text: page.doc ? qsTr("%1 GUID node(s)").arg(page.graph.nodeCount || 0) : qsTr("No image"); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    PlainText { text: page.doc ? qsTr("%1 reference edge(s)").arg(page.graph.edgeCount || 0) : ""; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    PlainText { text: page.doc ? qsTr("%1 unresolved").arg(page.graph.unresolvedCount || 0) : ""; color: (page.graph.unresolvedCount || 0) > 0 ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    PlainText { text: page.doc ? qsTr("%1 in cycles").arg(page.graph.cycleCount || 0) : ""; color: (page.graph.cycleCount || 0) > 0 ? app.theme.danger : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10 }
+                    PlainText { visible: page.graph.truncated === true; text: qsTr("Graph limited to 500 nodes (truncated)"); color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 10 }
                     Item { Layout.fillWidth: true }
-                    Text { text: qsTr("Wheel: zoom · Drag: pan · Click: select node (inspector)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: qsTr("Wheel: zoom · Drag: pan · Click: select node (inspector)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                 }
-                Text {
+                PlainText {
                     visible: (app.dependencyInfo.summary || "").length > 0
                     Layout.fillWidth: true
                     text: app.dependencyInfo.summary || ""
@@ -102,8 +102,8 @@ Item {
                 anchors.centerIn: parent
                 width: Math.min(680, parent.width - 80)
                 spacing: 9
-                Text { Layout.alignment: Qt.AlignHCenter; text: page.doc ? qsTr("No GUID dependency relationships available") : qsTr("No image open"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 19; font.weight: Font.DemiBold }
-                Text {
+                PlainText { Layout.alignment: Qt.AlignHCenter; text: page.doc ? qsTr("No GUID dependency relationships available") : qsTr("No image open"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 19; font.weight: Font.DemiBold }
+                PlainText {
                     Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter
                     text: page.doc ? qsTr("The graph is built from parsed DXE (0x13) and MM (0x1C) dependency-expression sections whose GUID references decode statically. PEI dependency expressions use a different grammar and are shown as unsupported raw sections rather than guessed. File order inside a firmware volume is never used to infer execution order. A sparse or empty graph can be normal for images without DXE/MM depex sections.")
                         : qsTr("Open a firmware image to build its static dependency-expression graph. Only explicit GUID references are shown; no execution ordering is inferred.")
@@ -123,17 +123,17 @@ Item {
                     id: legendRow
                     anchors.centerIn: parent; spacing: 10
                     Rectangle { width: 11; height: 11; radius: 2; color: app.theme.surface2; border.width: 1; border.color: "#335a66" }
-                    Text { text: qsTr("resolved"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    PlainText { text: qsTr("resolved"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                     Rectangle { width: 11; height: 11; radius: 2; color: "#3a2a16"; border.width: 1; border.color: app.theme.accent }
-                    Text { text: qsTr("unresolved"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    PlainText { text: qsTr("unresolved"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                     Rectangle { width: 11; height: 11; radius: 2; color: "#3a1d20"; border.width: 1; border.color: app.theme.danger }
-                    Text { text: qsTr("cycle member"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    PlainText { text: qsTr("cycle member"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                     Rectangle { width: 4; height: 11; radius: 1; color: app.theme.secondary }
-                    Text { text: qsTr("selected"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                    PlainText { text: qsTr("selected"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                 }
             }
         }
-        Text {
+        PlainText {
             Layout.fillWidth: true
             text: qsTr("Edges: explicit GUID references in static dependency expressions. A confirmed edge means a referenced GUID matches a parsed file GUID in this image; it is not a runtime dependency proof, and cycles are reported as structural observations only.")
             color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap

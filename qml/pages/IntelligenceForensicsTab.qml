@@ -39,7 +39,7 @@ Item {
             implicitHeight: forensicsNote.implicitHeight + 12
             color: Qt.rgba(app.theme.warning.r, app.theme.warning.g, app.theme.warning.b, 0.08)
             border.width: 1; border.color: Qt.rgba(app.theme.warning.r, app.theme.warning.g, app.theme.warning.b, 0.35); radius: 4
-            Text {
+            PlainText {
                 id: forensicsNote
                 anchors.fill: parent; anchors.margins: 6
                 text: qsTr("Investigation workspace separates immutable evidence identities (verified SHA-256, cache key and snapshot digest) from mutable analyst annotations/notes/tags/classifications. Timeline events are derived only from parsed metadata values (filesystem mtime, PE COFF TimeDateStamp, parsed X.509 validity) or explicit analyst-supplied dates; no timestamps are invented, and metadata dates are not trusted release chronology. Certificate presence or validity never establishes trust, signature validity or compromise.")
@@ -55,7 +55,7 @@ Item {
                     anchors.fill: parent; anchors.margins: 7; clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                     ColumnLayout {
                         width: parent.width; spacing: 4
-                        Text { text: qsTr("FORENSIC INVESTIGATIONS (%1)").arg(root.investigations.length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                        PlainText { text: qsTr("FORENSIC INVESTIGATIONS (%1)").arg(root.investigations.length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                         TextField { Layout.fillWidth: true; objectName: "intelForensicsTitleField"; text: root.newTitle; placeholderText: qsTr("New investigation title"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; onTextEdited: root.newTitle = text }
                         TextField { Layout.fillWidth: true; text: root.newDescription; placeholderText: qsTr("Description / scope (optional)"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; onTextEdited: root.newDescription = text }
                         RowLayout {
@@ -64,7 +64,7 @@ Item {
                             TechButton { text: qsTr("Refresh"); small: true; onClicked: app.intelRefreshForensics() }
                         }
                         Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                        Text { Layout.fillWidth: true; visible: root.investigations.length === 0; text: qsTr("No forensic investigations exist in this workspace. Create one, then link a verified immutable analysis snapshot as evidence."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { Layout.fillWidth: true; visible: root.investigations.length === 0; text: qsTr("No forensic investigations exist in this workspace. Create one, then link a verified immutable analysis snapshot as evidence."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                         Repeater {
                             model: root.investigations
                             Rectangle {
@@ -74,8 +74,8 @@ Item {
                                 ColumnLayout {
                                     id: invCol
                                     anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 5; spacing: 2
-                                    Text { Layout.fillWidth: true; text: (modelData.title || "") + " · " + (modelData.id || ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                                    Text { Layout.fillWidth: true; text: qsTr("updated %1 · evidence links %2").arg(modelData.updatedAt || "").arg((modelData.evidence || []).length); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                    PlainText { Layout.fillWidth: true; text: (modelData.title || "") + " · " + (modelData.id || ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                                    PlainText { Layout.fillWidth: true; text: qsTr("updated %1 · evidence links %2").arg(modelData.updatedAt || "").arg((modelData.evidence || []).length); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                                     TechButton { text: qsTr("Select investigation"); small: true; onClicked: app.intelSelectInvestigation(modelData.id || "") }
                                 }
                             }
@@ -90,16 +90,16 @@ Item {
                     anchors.fill: parent; anchors.margins: 8; clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                     ColumnLayout {
                         width: parent.width; spacing: 5
-                        Text { Layout.fillWidth: true; visible: (root.investigation.id || "").length === 0; text: qsTr("Select or create a forensic investigation to manage immutable evidence links, mutable analyst annotations, metadata-derived timeline events and deterministic forensic report exports."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { Layout.fillWidth: true; visible: (root.investigation.id || "").length === 0; text: qsTr("Select or create a forensic investigation to manage immutable evidence links, mutable analyst annotations, metadata-derived timeline events and deterministic forensic report exports."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 4; visible: (root.investigation.id || "").length > 0
-                            Text { Layout.fillWidth: true; text: (root.investigation.title || "") + " · " + (root.investigation.id || ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: qsTr("Scope: %1").arg(root.investigation.description || ""); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: qsTr("Immutable evidence identities are bound to verified stored analysis snapshots. Linked evidence is never modified by annotations."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: (root.investigation.title || "") + " · " + (root.investigation.id || ""); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Scope: %1").arg(root.investigation.description || ""); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Immutable evidence identities are bound to verified stored analysis snapshots. Linked evidence is never modified by annotations."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                             RowLayout {
                                 spacing: 4
                                 TechButton { objectName: "intelForensicsLinkButton"; text: qsTr("Link selected immutable analysis"); small: true; enabled: (root.selected.sha256 || "").length > 0; onClicked: app.intelLinkSelectedEvidence() }
-                                Text { Layout.fillWidth: true; text: (root.selected.sha256 || "").length > 0 ? qsTr("Selected: %1 (%2)").arg(root.selected.imageName || "").arg(root.clip(root.selected.sha256 || "", 24)) : qsTr("Select a stored analysis first to link evidence."); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: (root.selected.sha256 || "").length > 0 ? qsTr("Selected: %1 (%2)").arg(root.selected.imageName || "").arg(root.clip(root.selected.sha256 || "", 24)) : qsTr("Select a stored analysis first to link evidence."); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                             }
                             Repeater {
                                 model: root.investigation.evidence || []
@@ -109,15 +109,15 @@ Item {
                                     ColumnLayout {
                                         id: evCol
                                         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 5; spacing: 2
-                                        Text { Layout.fillWidth: true; text: (modelData.label || "") + " · role " + (modelData.role || "") + " · " + (modelData.size || 0) + " B"; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                                        Text { Layout.fillWidth: true; text: qsTr("cache %1 · SHA-256 %2 · snapshot digest %3").arg(modelData.cacheKey || "").arg(modelData.sha256 || "").arg(modelData.snapshotDigest || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.WrapAnywhere }
+                                        PlainText { Layout.fillWidth: true; text: (modelData.label || "") + " · role " + (modelData.role || "") + " · " + (modelData.size || 0) + " B"; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                                        PlainText { Layout.fillWidth: true; text: qsTr("cache %1 · SHA-256 %2 · snapshot digest %3").arg(modelData.cacheKey || "").arg(modelData.sha256 || "").arg(modelData.snapshotDigest || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.WrapAnywhere }
                                         TechButton { text: qsTr("Unlink evidence"); small: true; onClicked: app.intelUnlinkEvidence(modelData.cacheKey || "") }
                                     }
                                 }
                             }
-                            Text { Layout.fillWidth: true; visible: (root.investigation.evidence || []).length === 0; text: qsTr("No immutable evidence is linked to this investigation yet."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
+                            PlainText { Layout.fillWidth: true; visible: (root.investigation.evidence || []).length === 0; text: qsTr("No immutable evidence is linked to this investigation yet."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9 }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("MUTABLE ANALYST ANNOTATIONS (%1)").arg(root.annotations.length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("MUTABLE ANALYST ANNOTATIONS (%1)").arg(root.annotations.length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 4
                                 ComboBox { Layout.preferredWidth: 120; model: ["note", "observation", "hypothesis", "conclusion", "todo"]; onActivated: root.annClassification = currentText }
@@ -143,27 +143,27 @@ Item {
                                     ColumnLayout {
                                         id: annCol
                                         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 5; spacing: 2
-                                        Text { Layout.fillWidth: true; text: (modelData.classification || "") + " · " + (modelData.author || "") + " · target " + (modelData.targetType || "") + " " + (modelData.targetId || modelData.targetPath || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
-                                        Text { Layout.fillWidth: true; text: modelData.text || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                                        Text { Layout.fillWidth: true; text: qsTr("tags [%1] · analyst date %2 · updated %3 · id %4").arg((modelData.tags || []).join(", ")).arg(modelData.eventTimestamp || "none").arg(modelData.updatedAt || "").arg(modelData.id || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                        PlainText { Layout.fillWidth: true; text: (modelData.classification || "") + " · " + (modelData.author || "") + " · target " + (modelData.targetType || "") + " " + (modelData.targetId || modelData.targetPath || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                        PlainText { Layout.fillWidth: true; text: modelData.text || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                                        PlainText { Layout.fillWidth: true; text: qsTr("tags [%1] · analyst date %2 · updated %3 · id %4").arg((modelData.tags || []).join(", ")).arg(modelData.eventTimestamp || "none").arg(modelData.updatedAt || "").arg(modelData.id || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                                         TechButton { text: qsTr("Remove annotation"); small: true; onClicked: app.intelRemoveAnnotation(modelData.id || "") }
                                     }
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("TIMELINE (PARSED METADATA ONLY, SEPARATE FROM ANALYST DATES)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
-                            Text { Layout.fillWidth: true; text: qsTr("Metadata-derived events: %1 · analyst-supplied date events: %2%3").arg((root.timeline.metadataEvents || []).length).arg((root.timeline.analystEvents || []).length).arg(root.timeline.truncated ? qsTr(" (truncated at bounds)") : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { text: qsTr("TIMELINE (PARSED METADATA ONLY, SEPARATE FROM ANALYST DATES)"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            PlainText { Layout.fillWidth: true; text: qsTr("Metadata-derived events: %1 · analyst-supplied date events: %2%3").arg((root.timeline.metadataEvents || []).length).arg((root.timeline.analystEvents || []).length).arg(root.timeline.truncated ? qsTr(" (truncated at bounds)") : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                             Repeater {
                                 model: (root.timeline.metadataEvents || []).slice(0, 80)
-                                Text { Layout.fillWidth: true; text: (modelData.timestamp || "") + " [" + (modelData.timestampSource || "") + " · " + (modelData.confidence || "") + "] " + (modelData.description || "") + " — " + (modelData.limitation || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                PlainText { Layout.fillWidth: true; text: (modelData.timestamp || "") + " [" + (modelData.timestampSource || "") + " · " + (modelData.confidence || "") + "] " + (modelData.description || "") + " — " + (modelData.limitation || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                             }
                             Repeater {
                                 model: (root.timeline.analystEvents || []).slice(0, 80)
-                                Text { Layout.fillWidth: true; text: (modelData.timestamp || "") + " [analyst_supplied] " + (modelData.description || ""); color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                                PlainText { Layout.fillWidth: true; text: (modelData.timestamp || "") + " [analyst_supplied] " + (modelData.description || ""); color: app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                             }
-                            Repeater { model: (root.timeline.limitations || []).slice(0, 16); Text { Layout.fillWidth: true; text: "• " + modelData; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                            Repeater { model: (root.timeline.limitations || []).slice(0, 16); PlainText { Layout.fillWidth: true; text: "• " + modelData; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
                             Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                            Text { text: qsTr("DETERMINISTIC FORENSIC REPORT EXPORT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                            PlainText { text: qsTr("DETERMINISTIC FORENSIC REPORT EXPORT"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 5
                                 ComboBox { Layout.preferredWidth: 90; model: ["json", "html"]; onActivated: root.reportFormat = currentText }
@@ -171,8 +171,8 @@ Item {
                                 CheckBox { text: qsTr("Allow overwrite"); checked: root.reportOverwrite; onToggled: root.reportOverwrite = checked }
                                 TechButton { objectName: "intelForensicReportButton"; text: qsTr("Export forensic report"); primary: true; small: true; enabled: root.reportPath.trim().length > 0 && (root.reportInfo.state || "") !== "running"; onClicked: app.intelExportForensicReport(root.reportFormat, root.reportPath, root.reportOverwrite) }
                             }
-                            Text { Layout.fillWidth: true; visible: (root.reportInfo.message || "").length > 0; text: root.reportInfo.message || ""; color: (root.reportInfo.state || "") === "done" ? app.theme.success : ((root.reportInfo.state || "") === "failed" ? app.theme.warning : app.theme.muted); font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: qsTr("JSON/HTML reports include immutable structure inventories, UEFI module maps, semantic diffs, graph exports, Ghidra tool provenance and analyst notes. Analytical content is protected by an analyticalDigest; mutable annotations and volatile execution metadata are separated."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; visible: (root.reportInfo.message || "").length > 0; text: root.reportInfo.message || ""; color: (root.reportInfo.state || "") === "done" ? app.theme.success : ((root.reportInfo.state || "") === "failed" ? app.theme.warning : app.theme.muted); font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: qsTr("JSON/HTML reports include immutable structure inventories, UEFI module maps, semantic diffs, graph exports, Ghidra tool provenance and analyst notes. Analytical content is protected by an analyticalDigest; mutable annotations and volatile execution metadata are separated."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
                         }
                     }
                 }

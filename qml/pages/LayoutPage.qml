@@ -58,13 +58,13 @@ Item {
                         onClicked: app.currentPage = "executables"
                     }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: page.doc ? qsTr("Research state: %1%2").arg(page.info.state || "idle").arg((page.info.error || "").length > 0 ? " · " + page.info.error : "") : qsTr("No image open")
                     color: page.info.state === "failed" ? app.theme.danger : app.theme.secondary
                     font.family: app.theme.monoFont; font.pixelSize: 10; wrapMode: Text.Wrap
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: (page.info.summary || "").length > 0 ? page.info.summary : (page.info.state === "running" ? qsTr("Parsing bounded artifacts, regions, device-tree semantics and executable metadata…") : qsTr("Open an image and run research to build address ranges, device-tree topology and the boot-chain evidence model. No firmware is executed, mounted or modified."))
                     color: page.info.state === "failed" ? app.theme.danger : app.theme.muted
@@ -92,11 +92,11 @@ Item {
                         Rectangle {
                             height: 22; radius: 3; color: app.theme.surface2; border.width: 1; border.color: app.theme.border
                             implicitWidth: chip.implicitWidth + 16
-                            Text { id: chip; anchors.centerIn: parent; text: modelData.label + ": " + modelData.value; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { id: chip; anchors.centerIn: parent; text: modelData.label + ": " + modelData.value; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         }
                     }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: page.evidencePolicy
                     color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap
@@ -128,7 +128,7 @@ Item {
             color: app.theme.surface; border.width: 1; border.color: app.theme.border; radius: 6; clip: true
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: 8; spacing: 6
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     visible: page.activeTab === 0
                     text: qsTr("Layered address-space ranges. Spaces are never mixed: image bytes, physical flash/disk offsets, CPU addresses, executable virtual addresses and executable file offsets are kept distinct. overflow/truncated flags are explicit.")
@@ -145,17 +145,17 @@ Item {
                         color: app.theme.bg; border.width: 1; border.color: model.evidence === "unknown" ? app.theme.warning : app.theme.border
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
-                            Text { Layout.preferredWidth: 110; text: model.space || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                            Text { Layout.preferredWidth: 96; text: model.kind || ""; color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                            Text { Layout.preferredWidth: 170; text: (model.startHex || "") + " + " + (model.lengthHex || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9 }
-                            Text { Layout.fillWidth: true; text: (model.label || "") + (model.truncated ? qsTr(" · truncated") : "") + (model.overflow ? qsTr(" · OVERFLOW") : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                            Text { text: model.evidence || "unknown"; color: model.evidence === "declared" ? app.theme.secondary : model.evidence === "observed" ? app.theme.success : app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 8 }
+                            PlainText { Layout.preferredWidth: 110; text: model.space || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                            PlainText { Layout.preferredWidth: 96; text: model.kind || ""; color: app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                            PlainText { Layout.preferredWidth: 170; text: (model.startHex || "") + " + " + (model.lengthHex || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                            PlainText { Layout.fillWidth: true; text: (model.label || "") + (model.truncated ? qsTr(" · truncated") : "") + (model.overflow ? qsTr(" · OVERFLOW") : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                            PlainText { text: model.evidence || "unknown"; color: model.evidence === "declared" ? app.theme.secondary : model.evidence === "observed" ? app.theme.success : app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 8 }
                         }
                     }
-                    Text { visible: rangeList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: page.info.state === "running" ? qsTr("Building bounded address ranges…") : qsTr("No ranges yet. Run layout research to populate flash/partition/device-tree/executable address spaces."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    PlainText { visible: rangeList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: page.info.state === "running" ? qsTr("Building bounded address ranges…") : qsTr("No ranges yet. Run layout research to populate flash/partition/device-tree/executable address spaces."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
                 }
 
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     visible: page.activeTab === 1
                     text: qsTr("Artifacts preserve exact provenance, derived-stream identity and bounded SHA-256 hashes. 'not directly mapped' means no confirmed physical source offset was available; derived bytes never masquerade as physical bytes.")
@@ -174,17 +174,17 @@ Item {
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 0
-                                Text { Layout.fillWidth: true; text: (model.kind || "") + " · " + (model.path || "") + " (" + (model.sizeText || "") + ")"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: (model.formatKey || "") + " · " + (model.physicalOffsetText || "") + " · " + (model.sha256 || "").slice(0, 24) + (model.derived ? " · derived" : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: (model.kind || "") + " · " + (model.path || "") + " (" + (model.sizeText || "") + ")"; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: (model.formatKey || "") + " · " + (model.physicalOffsetText || "") + " · " + (model.sha256 || "").slice(0, 24) + (model.derived ? " · derived" : ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                             }
-                            Text { text: model.confidence || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8 }
+                            PlainText { text: model.confidence || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8 }
                             TechButton { text: qsTr("Hex"); small: true; enabled: model.embeddedNodeIndex >= 0; onClicked: app.navigateEmbeddedNodeToHex(model.embeddedNodeIndex) }
                         }
                     }
-                    Text { visible: artifactList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: qsTr("No artifacts yet. Run layout research to inventory containers, partitions, files, executables and derived streams."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    PlainText { visible: artifactList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: qsTr("No artifacts yet. Run layout research to inventory containers, partitions, files, executables and derived streams."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
                 }
 
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     visible: page.activeTab === 2
                     text: qsTr("Boot-chain evidence graph (edge rows) and device-tree topology. Each component/edge carries declared, observed, inferred or unknown evidence. Resolved references use named properties; unresolved declared references remain visible with unresolved=true. Load/entry addresses are static metadata.")
@@ -202,7 +202,7 @@ Item {
                         border.width: 1; border.color: model.resolved === false ? app.theme.warning : app.theme.border
                         ColumnLayout {
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 0
-                            Text {
+                            PlainText {
                                 Layout.fillWidth: true
                                 text: model.rowKind === "relationship" || model.rowKind === "topology-edge"
                                       ? (model.rowKind + ": " + model.fromId + " —[" + model.name + "/" + model.evidence + "]→ " + model.toId)
@@ -210,13 +210,13 @@ Item {
                                 color: model.resolved === false ? app.theme.warning : app.theme.text
                                 font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight
                             }
-                            Text { Layout.fillWidth: true; text: model.detail || ""; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: model.detail || ""; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                         }
                     }
-                    Text { visible: bootList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: qsTr("No boot components or topology edges yet. Run research on an image containing FIT, uImage, DTBs, IFD/CBFS or partitions."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    PlainText { visible: bootList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: qsTr("No boot components or topology edges yet. Run research on an image containing FIT, uImage, DTBs, IFD/CBFS or partitions."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
                 }
 
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     visible: page.activeTab === 3
                     text: qsTr("Device-tree node explorer from parsed FDT blobs. Paths, compatible strings, properties, #address/#size cells, phandles, memory/reserved/bus ranges, interrupts and clocks are static declarations resolved conservatively.")
@@ -232,14 +232,14 @@ Item {
                         width: dtList.width; height: 46; radius: 3; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                         ColumnLayout {
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 0
-                            Text { Layout.fillWidth: true; text: "[" + (model.kind || "node") + "] " + (model.path || "") + (model.phandle ? " · phandle " + model.phandle : ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                            Text { Layout.fillWidth: true; text: (model.compatible ? model.compatible + " · " : "") + (model.properties || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: "[" + (model.kind || "node") + "] " + (model.path || "") + (model.phandle ? " · phandle " + model.phandle : ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: (model.compatible ? model.compatible + " · " : "") + (model.properties || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                         }
                     }
-                    Text { visible: dtList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: qsTr("No device-tree nodes yet. Run research on a DTB, FIT image or firmware containing an FDT."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    PlainText { visible: dtList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: qsTr("No device-tree nodes yet. Run research on a DTB, FIT image or firmware containing an FDT."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
                 }
 
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     visible: page.activeTab === 4
                     text: qsTr("Architecture-aware executable profiles (ELF/PE/TE). Sections, segments, entry points, ABI/endianness and Ghidra language hints are static metadata; binaries are never executed or loaded. Hints remain advisory.")
@@ -255,11 +255,11 @@ Item {
                         width: execList.width; height: 48; radius: 3; color: app.theme.bg; border.width: 1; border.color: app.theme.border
                         ColumnLayout {
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 0
-                            Text { Layout.fillWidth: true; text: (model.path || "") + " · " + (model.format || "") + " · " + (model.arch || "") + " " + (model.bits || "") + "-bit " + (model.endianness || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                            Text { Layout.fillWidth: true; text: "entry=" + (model.entryPoint || "") + " · " + (model.loadInfo || "") + " · segments=" + (model.segments || 0) + " sections=" + (model.sections || 0) + " imports=" + (model.imports || 0) + " exports=" + (model.exports || 0) + " · Ghidra hint=" + (model.ghidraLanguageHint || qsTr("unavailable")) + " / " + (model.ghidraCompilerHint || "default"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: (model.path || "") + " · " + (model.format || "") + " · " + (model.arch || "") + " " + (model.bits || "") + "-bit " + (model.endianness || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: "entry=" + (model.entryPoint || "") + " · " + (model.loadInfo || "") + " · segments=" + (model.segments || 0) + " sections=" + (model.sections || 0) + " imports=" + (model.imports || 0) + " exports=" + (model.exports || 0) + " · Ghidra hint=" + (model.ghidraLanguageHint || qsTr("unavailable")) + " / " + (model.ghidraCompilerHint || "default"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                         }
                     }
-                    Text { visible: execList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: qsTr("No executable metadata records yet. Run research on an image containing ELF/PE/TE modules or include a binary."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
+                    PlainText { visible: execList.count === 0; anchors.centerIn: parent; width: Math.min(520, parent.width - 40); horizontalAlignment: Text.AlignHCenter; text: qsTr("No executable metadata records yet. Run research on an image containing ELF/PE/TE modules or include a binary."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap }
                 }
             }
         }

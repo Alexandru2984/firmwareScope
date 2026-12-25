@@ -71,8 +71,8 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 14
-                    Text { text: app.relationshipStatus; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
-                    Text { text: qsTr("Wheel: zoom · Drag: pan · Click: select · Double-click: expand/collapse"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
+                    PlainText { text: app.relationshipStatus; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
+                    PlainText { text: qsTr("Wheel: zoom · Drag: pan · Click: select · Double-click: expand/collapse"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10 }
                 }
             }
         }
@@ -108,8 +108,8 @@ Item {
                     anchors.centerIn: parent
                     width: Math.min(620, parent.width - 80)
                     spacing: 9
-                    Text { Layout.alignment: Qt.AlignHCenter; text: app.imageCount > 0 ? qsTr("No relationship nodes available") : qsTr("No firmware image open"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 18; font.weight: Font.DemiBold }
-                    Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: app.imageCount > 0 ? qsTr("Open a parsed firmware image and press Refresh. Graph generation is bounded and expands progressively from the root image node.") : qsTr("Open a firmware image to explore its evidence relationships. Firmware bytes are never executed or modified."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap }
+                    PlainText { Layout.alignment: Qt.AlignHCenter; text: app.imageCount > 0 ? qsTr("No relationship nodes available") : qsTr("No firmware image open"); color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 18; font.weight: Font.DemiBold }
+                    PlainText { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: app.imageCount > 0 ? qsTr("Open a parsed firmware image and press Refresh. Graph generation is bounded and expands progressively from the root image node.") : qsTr("Open a firmware image to explore its evidence relationships. Firmware bytes are never executed or modified."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap }
                 }
 
                 Rectangle {
@@ -122,11 +122,11 @@ Item {
                         id: legendFlow
                         anchors.centerIn: parent; spacing: 10
                         Rectangle { width: 16; height: 2; color: app.theme.secondary }
-                        Text { text: qsTr("confirmed evidence"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                        PlainText { text: qsTr("confirmed evidence"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         Rectangle { width: 16; height: 2; color: app.theme.warning }
-                        Text { text: qsTr("inferred / tool interpretation"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                        PlainText { text: qsTr("inferred / tool interpretation"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                         Rectangle { width: 2; height: 12; color: app.theme.secondary }
-                        Text { text: qsTr("selected"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                        PlainText { text: qsTr("selected"); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 9 }
                     }
                 }
             }
@@ -141,15 +141,15 @@ Item {
                     anchors.margins: 10
                     spacing: 7
 
-                    Text { text: qsTr("NODE DETAILS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                    Text {
+                    PlainText { text: qsTr("NODE DETAILS"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                    PlainText {
                         Layout.fillWidth: true
                         text: app.relationshipSelection.id !== undefined && app.relationshipSelection.id.length > 0
                               ? (app.relationshipSelection.label || app.relationshipSelection.id)
                               : qsTr("Select a node in the graph or textual list")
                         color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold; wrapMode: Text.Wrap
                     }
-                    Text {
+                    PlainText {
                         visible: app.relationshipSelection.id !== undefined && app.relationshipSelection.id.length > 0
                         Layout.fillWidth: true
                         text: app.relationshipSelection.id !== undefined
@@ -166,10 +166,10 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: provText.implicitHeight + 14
                         color: app.theme.surface2; radius: 4; border.width: 1; border.color: app.theme.border
-                        Text { id: provText; anchors.fill: parent; anchors.margins: 7; text: app.relationshipSelection.provenance || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { id: provText; anchors.fill: parent; anchors.margins: 7; text: app.relationshipSelection.provenance || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                     }
-                    Text { visible: app.relationshipSelection.id !== undefined && (app.relationshipSelection.physicalOffset || "").length > 0; Layout.fillWidth: true; text: qsTr("physical %1 · logical %2 · source %3").arg(app.relationshipSelection.physicalOffset || "").arg(app.relationshipSelection.logicalOffset || "").arg(app.relationshipSelection.sourceKind || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                    Text { visible: app.relationshipSelection.id !== undefined && (app.relationshipSelection.annotationText || "").length > 0; Layout.fillWidth: true; text: qsTr("Annotation: %1").arg(app.relationshipSelection.annotationText || ""); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    PlainText { visible: app.relationshipSelection.id !== undefined && (app.relationshipSelection.physicalOffset || "").length > 0; Layout.fillWidth: true; text: qsTr("physical %1 · logical %2 · source %3").arg(app.relationshipSelection.physicalOffset || "").arg(app.relationshipSelection.logicalOffset || "").arg(app.relationshipSelection.sourceKind || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                    PlainText { visible: app.relationshipSelection.id !== undefined && (app.relationshipSelection.annotationText || "").length > 0; Layout.fillWidth: true; text: qsTr("Annotation: %1").arg(app.relationshipSelection.annotationText || ""); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap }
                     RowLayout {
                         visible: app.relationshipSelection.id !== undefined
                         Layout.fillWidth: true; spacing: 6
@@ -177,13 +177,13 @@ Item {
                         TechButton { small: true; text: qsTr("Hex bytes"); onClicked: app.navigateRelationshipNodeToHex() }
                         TechButton { small: true; text: qsTr("Explain"); onClicked: app.explainRelationshipNode() }
                     }
-                    Text { text: qsTr("CONNECTED EDGES (%1)").arg(app.relationshipSelection.edges ? app.relationshipSelection.edges.length : 0); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("CONNECTED EDGES (%1)").arg(app.relationshipSelection.edges ? app.relationshipSelection.edges.length : 0); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                     ListView {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Math.min(110, Math.max(28, count * 26))
                         clip: true
                         model: app.relationshipSelection.edges || []
-                        delegate: Text {
+                        delegate: PlainText {
                             width: ListView.view.width
                             height: 26
                             text: (modelData.confirmed ? "● " : "◌ ") + (modelData.kind || "") + " · " + (modelData.label || "") + " · " + (modelData.confidence || "")
@@ -192,7 +192,7 @@ Item {
                         }
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                    Text { text: qsTr("ACCESSIBLE TEXT LIST (%1 visible)").arg(app.relationshipList.length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("ACCESSIBLE TEXT LIST (%1 visible)").arg(app.relationshipList.length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
                     ListView {
                         id: textList
                         Layout.fillWidth: true
@@ -219,15 +219,15 @@ Item {
                                 anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 6; spacing: 0
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 5
-                                    Text { text: modelData.confirmed ? "●" : "◌"; color: modelData.confirmed ? app.theme.secondary : app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 9 }
-                                    Text { Layout.fillWidth: true; text: modelData.label || modelData.id; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
-                                    Text { text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8 }
+                                    PlainText { text: modelData.confirmed ? "●" : "◌"; color: modelData.confirmed ? app.theme.secondary : app.theme.warning; font.family: app.theme.monoFont; font.pixelSize: 9 }
+                                    PlainText { Layout.fillWidth: true; text: modelData.label || modelData.id; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                                    PlainText { text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8 }
                                 }
-                                Text { Layout.fillWidth: true; text: (modelData.subtitle || "") + " · " + (modelData.confidence || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: (modelData.subtitle || "") + " · " + (modelData.confidence || ""); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                             }
                         }
                     }
-                    Text { Layout.fillWidth: true; text: qsTr("Text list mirrors graph nodes for keyboard/screen-reader access. Double-click or expand/collapse loads bounded children progressively; truncation is always explicit."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                    PlainText { Layout.fillWidth: true; text: qsTr("Text list mirrors graph nodes for keyboard/screen-reader access. Double-click or expand/collapse loads bounded children progressively; truncation is always explicit."); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                 }
             }
         }

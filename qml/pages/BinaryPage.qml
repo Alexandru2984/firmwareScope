@@ -63,7 +63,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Text {
+            PlainText {
                 Layout.fillWidth: true
                 text: (app.researchCorpusDir || "").length > 0 ? qsTr("Research corpus: %1 · schema v%2 · %3 firmware image(s)").arg(app.researchCorpusDir).arg((app.researchInfo || ({})).schemaVersion || 0).arg((app.researchInfo || ({})).firmwareCount || 0) : qsTr("No research corpus open. Create or open a corpus in Research Corpus before corpus-backed binary, lineage or dependency research.")
                 color: app.theme.muted
@@ -128,7 +128,7 @@ Item {
                     TechButton { text: qsTr("Candidate search"); primary: true; enabled: !page.busy && targetField.text.trim().length >= 64; onClicked: app.researchRunBinarySearch(targetField.text.trim()) }
                     TechButton { text: qsTr("Stop"); danger: true; visible: page.busy; onClicked: app.researchCancel() }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: (page.binInfo.summary || "").length > 0 ? page.binInfo.summary : ((page.binInfo.error || "").length > 0 ? qsTr("Error: %1").arg(page.clip(page.binInfo.error, 240)) : qsTr("Exact matching reports full-byte, normalized-content and supported section-content identity groups with per-occurrence provenance. Candidate search reports weighted-Jaccard structural evidence, matching/conflicting features and explicit truncation. No bytes are stored in the corpus and no executable is run."))
                     color: (page.binInfo.error || "").length > 0 ? app.theme.danger : app.theme.muted
@@ -164,13 +164,13 @@ Item {
                                 anchors.fill: parent
                                 anchors.margins: 6
                                 spacing: 1
-                                Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                             }
                         }
                     }
-                    Text {
+                    PlainText {
                         anchors.centerIn: parent
                         width: parent.width - 60
                         visible: page.binRows.length === 0
@@ -194,7 +194,7 @@ Item {
                         anchors.fill: parent
                         anchors.margins: 6
                         clip: true
-                        Text {
+                        PlainText {
                             width: parent.width
                             text: page.selectedBinaryRow >= 0 && page.selectedBinaryRow < page.binRows.length ? (page.binRows[page.selectedBinaryRow].detail || "") : ""
                             color: app.theme.secondary
@@ -236,7 +236,7 @@ Item {
                     }
                     TechButton { text: qsTr("Compare functions"); primary: true; enabled: !page.busy && oldPathField.text.trim().length > 0 && newPathField.text.trim().length > 0; onClicked: app.researchRunFunctionCompare(oldPathField.text.trim(), newPathField.text.trim()) }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: (page.fnInfo.summary || "").length > 0 ? page.fnInfo.summary : ((page.fnInfo.error || "").length > 0 ? qsTr("Error: %1").arg(page.clip(page.fnInfo.error, 240)) : qsTr("Static bounded Capstone/symbol function correspondence for local regular files. Functions are never executed; symbol/analyzer boundaries are evidence, not proof of source identity or semantic equivalence."))
                     color: page.fnInfo.incomparable === true ? app.theme.warning : ((page.fnInfo.error || "").length > 0 ? app.theme.danger : app.theme.muted)
@@ -272,13 +272,13 @@ Item {
                                 anchors.fill: parent
                                 anchors.margins: 6
                                 spacing: 1
-                                Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                Text { Layout.fillWidth: true; text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                PlainText { Layout.fillWidth: true; text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                             }
                         }
                     }
-                    Text {
+                    PlainText {
                         anchors.centerIn: parent
                         width: parent.width - 60
                         visible: page.fnRows.length === 0
@@ -302,7 +302,7 @@ Item {
                         border.width: 1
                         border.color: app.theme.border
                         radius: 4
-                        ScrollView { anchors.fill: parent; anchors.margins: 5; clip: true; Text { width: parent.width; text: page.selectedFunctionRow >= 0 && page.selectedFunctionRow < page.fnRows.length ? (qsTr("Old normalized evidence: ") + (page.fnRows[page.selectedFunctionRow].oldExcerpt || "")) : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                        ScrollView { anchors.fill: parent; anchors.margins: 5; clip: true; PlainText { width: parent.width; text: page.selectedFunctionRow >= 0 && page.selectedFunctionRow < page.fnRows.length ? (qsTr("Old normalized evidence: ") + (page.fnRows[page.selectedFunctionRow].oldExcerpt || "")) : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
                     }
                     Rectangle {
                         Layout.fillWidth: true
@@ -311,7 +311,7 @@ Item {
                         border.width: 1
                         border.color: app.theme.border
                         radius: 4
-                        ScrollView { anchors.fill: parent; anchors.margins: 5; clip: true; Text { width: parent.width; text: page.selectedFunctionRow >= 0 && page.selectedFunctionRow < page.fnRows.length ? (qsTr("New normalized evidence: ") + (page.fnRows[page.selectedFunctionRow].newExcerpt || "") + "\n\n" + (page.fnRows[page.selectedFunctionRow].limitation || "")) : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                        ScrollView { anchors.fill: parent; anchors.margins: 5; clip: true; PlainText { width: parent.width; text: page.selectedFunctionRow >= 0 && page.selectedFunctionRow < page.fnRows.length ? (qsTr("New normalized evidence: ") + (page.fnRows[page.selectedFunctionRow].newExcerpt || "") + "\n\n" + (page.fnRows[page.selectedFunctionRow].limitation || "")) : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
                     }
                 }
             }
@@ -322,9 +322,9 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
-                    Text { text: qsTr("OLD REVISION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("OLD REVISION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                     ComboBox { id: evoOldBox; Layout.fillWidth: true; Layout.minimumWidth: 120; model: page.firmwareChoices; font.family: app.theme.uiFont; font.pixelSize: 10 }
-                    Text { text: qsTr("NEW REVISION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("NEW REVISION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                     ComboBox { id: evoNewBox; Layout.fillWidth: true; Layout.minimumWidth: 120; model: page.firmwareChoices; font.family: app.theme.uiFont; font.pixelSize: 10 }
                 }
                 RowLayout {
@@ -333,7 +333,7 @@ Item {
                     TechButton { text: qsTr("Analyze component lineage"); primary: true; enabled: !page.busy && (app.researchCorpusDir || "").length > 0; onClicked: app.researchRunLineage() }
                     TechButton { text: qsTr("Compare observed SBOM metadata"); enabled: !page.busy && page.firmwareShaAt(evoOldBox.currentIndex).length === 64 && page.firmwareShaAt(evoNewBox.currentIndex).length === 64; onClicked: app.researchRunSbomDiff(page.firmwareShaAt(evoOldBox.currentIndex), page.firmwareShaAt(evoNewBox.currentIndex)) }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: (page.lineageInfo.summary || (page.lineageInfo.state === "running" ? qsTr("Building component lineage and timeline…") : qsTr("Lineage traces observed component appearances across indexed firmware revisions; explicit parent metadata is distinguished from shared-content candidates. Timeline basis: %1.").arg((page.lineageInfo.timelineBasis || "not analyzed"))))
                     color: app.theme.muted
@@ -341,7 +341,7 @@ Item {
                     font.pixelSize: 10
                     wrapMode: Text.Wrap
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     visible: (page.sbomInfo.summary || "").length > 0
                     text: page.sbomInfo.summary || ""
@@ -381,13 +381,13 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 5
                                     spacing: 1
-                                    Text { Layout.fillWidth: true; text: (modelData.name || modelData.componentId || "") + " · " + (modelData.state || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: (modelData.layer || "") + " · " + (modelData.confidence || "") + " · version " + (modelData.firstObservedVersion || "unknown") + " -> " + (modelData.lastObservedVersion || "unknown"); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: (modelData.appearances ? modelData.appearances.length : 0) + qsTr(" appearance(s) · evidence "); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: (modelData.name || modelData.componentId || "") + " · " + (modelData.state || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: (modelData.layer || "") + " · " + (modelData.confidence || "") + " · version " + (modelData.firstObservedVersion || "unknown") + " -> " + (modelData.lastObservedVersion || "unknown"); color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: (modelData.appearances ? modelData.appearances.length : 0) + qsTr(" appearance(s) · evidence "); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 }
                             }
                         }
-                        Text { anchors.centerIn: parent; width: parent.width - 40; visible: page.lineageRows.length === 0; horizontalAlignment: Text.AlignHCenter; text: qsTr("No component lineage analysis loaded. Index firmware revisions, select a scope and analyze lineage."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { anchors.centerIn: parent; width: parent.width - 40; visible: page.lineageRows.length === 0; horizontalAlignment: Text.AlignHCenter; text: qsTr("No component lineage analysis loaded. Index firmware revisions, select a scope and analyze lineage."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                     }
                     Rectangle {
                         Layout.fillWidth: true
@@ -416,12 +416,12 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 5
                                     spacing: 1
-                                    Text { Layout.fillWidth: true; text: (modelData.title || "") + " · " + (modelData.change || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                    Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: (modelData.title || "") + " · " + (modelData.change || ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 }
                             }
                         }
-                        Text { anchors.centerIn: parent; width: parent.width - 40; visible: page.sbomRows.length === 0; horizontalAlignment: Text.AlignHCenter; text: qsTr("No SBOM evolution comparison loaded. Select old/new revisions and compare observed component/package metadata."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { anchors.centerIn: parent; width: parent.width - 40; visible: page.sbomRows.length === 0; horizontalAlignment: Text.AlignHCenter; text: qsTr("No SBOM evolution comparison loaded. Select old/new revisions and compare observed component/package metadata."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                     }
                 }
             }
@@ -451,7 +451,7 @@ Item {
                     SpinBox { id: impactDepthBox; from: 1; to: 6; value: 2; font.family: app.theme.monoFont; font.pixelSize: 9 }
                     TechButton { text: qsTr("Project declared reverse impact"); enabled: !page.busy && page.firmwareShaAt(depFirmwareBox.currentIndex).length === 64 && impactNodeField.text.trim().length > 0; onClicked: app.researchRunDependencyImpact(page.firmwareShaAt(depFirmwareBox.currentIndex), impactNodeField.text.trim(), impactDepthBox.value) }
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     text: (page.depInfo.summary || "").length > 0 ? page.depInfo.summary : ((page.depInfo.error || "").length > 0 ? qsTr("Error: %1").arg(page.clip(page.depInfo.error, 240)) : qsTr("Dependencies are declared metadata resolved only against artifacts/packages indexed in the selected firmware scope. rpath/runpath are preserved as metadata, not runtime loader proof. Declared reverse impact is structural only, not runtime reachability."))
                     color: (page.depInfo.error || "").length > 0 ? app.theme.danger : app.theme.muted
@@ -459,7 +459,7 @@ Item {
                     font.pixelSize: 10
                     wrapMode: Text.Wrap
                 }
-                Text {
+                PlainText {
                     Layout.fillWidth: true
                     visible: (page.impactInfo.summary || page.impactInfo.error || "").length > 0
                     text: (page.impactInfo.summary || ("Error: " + page.clip(page.impactInfo.error || "", 240)))
@@ -488,8 +488,8 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 6
-                                Text { text: qsTr("BOUNDED DECLARED DEPENDENCY GRAPH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
-                                Text { Layout.fillWidth: true; text: qsTr("%1 / %2 node(s) · %3 / %4 edge(s)%5").arg(page.depGraph.nodeCount || 0).arg(page.depGraph.totalGraphNodes || 0).arg(page.depGraph.edgeCount || 0).arg(page.depGraph.totalGraphEdges || 0).arg(page.depGraph.truncated === true ? qsTr(" · truncated") : ""); color: page.depGraph.truncated === true ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                PlainText { text: qsTr("BOUNDED DECLARED DEPENDENCY GRAPH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                                PlainText { Layout.fillWidth: true; text: qsTr("%1 / %2 node(s) · %3 / %4 edge(s)%5").arg(page.depGraph.nodeCount || 0).arg(page.depGraph.totalGraphNodes || 0).arg(page.depGraph.edgeCount || 0).arg(page.depGraph.totalGraphEdges || 0).arg(page.depGraph.truncated === true ? qsTr(" · truncated") : ""); color: page.depGraph.truncated === true ? app.theme.warning : app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                 TechButton { small: true; text: qsTr("Fit graph"); enabled: (page.depGraph.nodeCount || 0) > 0; onClicked: dependencyGraphView.fitView() }
                             }
                             Item {
@@ -509,7 +509,7 @@ Item {
                                             impactNodeField.text = nodeId
                                     }
                                 }
-                                Text {
+                                PlainText {
                                     anchors.centerIn: parent
                                     width: parent.width - 60
                                     visible: (page.depGraph.nodeCount || 0) === 0
@@ -521,7 +521,7 @@ Item {
                                     wrapMode: Text.Wrap
                                 }
                             }
-                            Text {
+                            PlainText {
                                 Layout.fillWidth: true
                                 visible: (page.depGraph.explanation || "").length > 0
                                 text: page.depGraph.explanation || ""
@@ -564,13 +564,13 @@ Item {
                                         anchors.fill: parent
                                         anchors.margins: 5
                                         spacing: 1
-                                        Text { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
-                                        Text { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
-                                        Text { Layout.fillWidth: true; text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                        PlainText { Layout.fillWidth: true; text: modelData.title || ""; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                                        PlainText { Layout.fillWidth: true; text: modelData.subtitle || ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                        PlainText { Layout.fillWidth: true; text: modelData.kind || ""; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                     }
                                 }
                             }
-                            Text {
+                            PlainText {
                                 Layout.fillWidth: true
                                 visible: page.depRows.length === 0
                                 horizontalAlignment: Text.AlignHCenter
@@ -588,7 +588,7 @@ Item {
                                 border.width: 1
                                 border.color: app.theme.border
                                 radius: 4
-                                ScrollView { anchors.fill: parent; anchors.margins: 6; clip: true; Text { width: parent.width; text: page.selectedDependencyRow >= 0 && page.selectedDependencyRow < page.depRows.length ? (page.depRows[page.selectedDependencyRow].detail || "") : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap } }
+                                ScrollView { anchors.fill: parent; anchors.margins: 6; clip: true; PlainText { width: parent.width; text: page.selectedDependencyRow >= 0 && page.selectedDependencyRow < page.depRows.length ? (page.depRows[page.selectedDependencyRow].detail || "") : ""; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 9; wrapMode: Text.Wrap } }
                             }
                         }
                     }

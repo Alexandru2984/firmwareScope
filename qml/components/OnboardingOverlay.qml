@@ -26,9 +26,9 @@ Item {
             anchors.fill: parent
             anchors.margins: 18
             spacing: 10
-            Text { text: qsTr("WELCOME TO FIRMWARESCOPE"); color: root.theme.accent; font.family: root.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.2; font.weight: Font.DemiBold }
-            Text { text: qsTr("Offline, read-only firmware research and forensic investigation"); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 21; font.weight: Font.DemiBold; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Text {
+            PlainText { text: qsTr("WELCOME TO FIRMWARESCOPE"); color: root.theme.accent; font.family: root.theme.uiFont; font.pixelSize: 10; font.letterSpacing: 1.2; font.weight: Font.DemiBold }
+            PlainText { text: qsTr("Offline, read-only firmware research and forensic investigation"); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 21; font.weight: Font.DemiBold; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            PlainText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap
                 text: qsTr("FirmwareScope works without an account, telemetry, network service or local AI runtime. Firmware artifacts are treated as hostile input and opened read-only; the application never flashes hardware, accesses raw devices, executes imported firmware or uploads files. Optional external tools are user-provided and never downloaded automatically.")
                 color: root.theme.muted; font.family: root.theme.uiFont; font.pixelSize: 12
@@ -43,15 +43,15 @@ Item {
                 ColumnLayout {
                     id: steps
                     anchors.fill: parent; anchors.margins: 10; spacing: 5
-                    Text { text: qsTr("GET STARTED"); color: root.theme.faint; font.family: root.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("1. Open a firmware/binary image or create a project (Ctrl+O, or Project tabs)."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("2. Explore parsed structures, strings, ACPI/AML, executables, embedded filesystems and security inventory; optional tools stay explicit."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("3. Create or open a research corpus and investigation case for evidence-linked work; preserve limitations and missing evidence."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("4. Use the virtual laboratory only with trusted OVMF and owner-authored artifacts; no proprietary firmware execution or host sharing is permitted."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("5. Back up metadata workspaces via Reports → Workspace Backup & Health; verify backups before restoring to a new destination. Firmware images remain external."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
+                    PlainText { text: qsTr("GET STARTED"); color: root.theme.faint; font.family: root.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold }
+                    PlainText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("1. Open a firmware/binary image or create a project (Ctrl+O, or Project tabs)."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
+                    PlainText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("2. Explore parsed structures, strings, ACPI/AML, executables, embedded filesystems and security inventory; optional tools stay explicit."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
+                    PlainText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("3. Create or open a research corpus and investigation case for evidence-linked work; preserve limitations and missing evidence."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
+                    PlainText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("4. Use the virtual laboratory only with trusted OVMF and owner-authored artifacts; no proprietary firmware execution or host sharing is permitted."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
+                    PlainText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("5. Back up metadata workspaces via Reports → Workspace Backup & Health; verify backups before restoring to a new destination. Firmware images remain external."); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11 }
                 }
             }
-            Text {
+            PlainText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap
                 visible: (app.onboardingInfo.error || "").length > 0
                 text: app.onboardingInfo.error || ""
@@ -70,7 +70,7 @@ Item {
                     onClicked: { if (app.reopenLastWorkspace()) root.closeRequested() }
                 }
             }
-            Text {
+            PlainText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap
                 visible: app.lastWorkspaceInfo.projectPath && (app.lastWorkspaceInfo.projectPath.length > 0)
                 text: qsTr("Last saved workspace (metadata only; not reopened automatically): %1").arg(app.lastWorkspaceInfo.projectPath || "")
@@ -83,7 +83,7 @@ Item {
                 TechButton { small: true; text: qsTr("Open Settings"); onClicked: { app.currentPage = "settings"; root.closeRequested() } }
                 TechButton { text: qsTr("Continue offline"); onClicked: { app.completeOnboarding(); root.closeRequested() } }
             }
-            Text {
+            PlainText {
                 Layout.fillWidth: true; wrapMode: Text.Wrap
                 text: qsTr("All workspace data stays local under your configured application/storage paths. Optional AI requires an explicit loopback-only endpoint and model; no cloud connection is made. Romanian translations are machine-assisted and should be reviewed by a native speaker.")
                 color: root.theme.faint; font.family: root.theme.uiFont; font.pixelSize: 9

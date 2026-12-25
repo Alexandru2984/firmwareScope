@@ -46,7 +46,7 @@ Item {
             implicitHeight: graphNote.implicitHeight + 10
             color: Qt.rgba(app.theme.accent.r, app.theme.accent.g, app.theme.accent.b, 0.08)
             border.width: 1; border.color: Qt.rgba(app.theme.accent.r, app.theme.accent.g, app.theme.accent.b, 0.3); radius: 4
-            Text {
+            PlainText {
                 id: graphNote
                 anchors.fill: parent; anchors.margins: 5
                 text: qsTr("Bounded navigable relationship graph over immutable analysis evidence. Solid edges are confirmed structural metadata relationships; dashed edges are analyst annotations or interpretations. Bounded node/edge caps prevent unbounded generation and report truncation. Connectivity does not prove runtime loading, dispatch, trust or compromise.")
@@ -64,7 +64,7 @@ Item {
             TechButton { text: qsTr("Fit view"); small: true; onClicked: graphView.fitView() }
             TechButton { text: qsTr("Cancel"); danger: true; small: true; enabled: (root.graphInfo.state || "") === "running"; onClicked: app.intelCancel() }
         }
-        Text { Layout.fillWidth: true; text: root.graphInfo.message || qsTr("Build a bounded graph for the selected analysis or forensic investigation evidence. Search/filter runs on the deterministic graph model; zoom/pan/selection are available in the native rendered view."); color: (root.graphInfo.state || "") === "done" ? app.theme.success : ((root.graphInfo.state || "") === "failed" ? app.theme.warning : app.theme.muted); font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+        PlainText { Layout.fillWidth: true; text: root.graphInfo.message || qsTr("Build a bounded graph for the selected analysis or forensic investigation evidence. Search/filter runs on the deterministic graph model; zoom/pan/selection are available in the native rendered view."); color: (root.graphInfo.state || "") === "done" ? app.theme.success : ((root.graphInfo.state || "") === "failed" ? app.theme.warning : app.theme.muted); font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
         RowLayout {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 7
             Rectangle {
@@ -82,7 +82,7 @@ Item {
                     textColor: app.theme.text
                     onNodeSelected: function(id) { app.intelSelectGraphNode(id) }
                 }
-                Text {
+                PlainText {
                     anchors.centerIn: parent
                     visible: (root.graphInfo.state || "") !== "done"
                     text: root.graphInfo.message || qsTr("No intelligence graph built yet. Select a stored analysis or investigation and choose Build graph.")
@@ -97,23 +97,23 @@ Item {
                     anchors.fill: parent; anchors.margins: 7; clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                     ColumnLayout {
                         width: parent.width; spacing: 4
-                        Text { text: qsTr("GRAPH MODEL & SELECTION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
-                        Text { Layout.fillWidth: true; text: qsTr("Nodes %1 · edges %2 · truncated %3").arg(root.graphInfo.nodeCount || 0).arg(root.graphInfo.edgeCount || 0).arg(root.graphInfo.truncated ? qsTr("yes") : qsTr("no")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
-                        Text { Layout.fillWidth: true; visible: (root.graphInfo.analyticalDigest || "").length > 0; text: qsTr("Graph digest %1").arg(root.graphInfo.analyticalDigest || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.WrapAnywhere }
+                        PlainText { text: qsTr("GRAPH MODEL & SELECTION"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.8; font.weight: Font.DemiBold }
+                        PlainText { Layout.fillWidth: true; text: qsTr("Nodes %1 · edges %2 · truncated %3").arg(root.graphInfo.nodeCount || 0).arg(root.graphInfo.edgeCount || 0).arg(root.graphInfo.truncated ? qsTr("yes") : qsTr("no")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                        PlainText { Layout.fillWidth: true; visible: (root.graphInfo.analyticalDigest || "").length > 0; text: qsTr("Graph digest %1").arg(root.graphInfo.analyticalDigest || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.WrapAnywhere }
                         Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                        Text { text: qsTr("SELECTED NODE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
-                        Text { Layout.fillWidth: true; visible: (root.selection.id || "").length === 0; text: qsTr("Click a node in the graph or choose a row from the bounded node list to navigate and inspect structural evidence, provenance and confidence."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                        PlainText { text: qsTr("SELECTED NODE"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                        PlainText { Layout.fillWidth: true; visible: (root.selection.id || "").length === 0; text: qsTr("Click a node in the graph or choose a row from the bounded node list to navigate and inspect structural evidence, provenance and confidence."); color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 2; visible: (root.selection.id || "").length > 0
-                            Text { Layout.fillWidth: true; text: root.selection.label || root.selection.id || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: qsTr("kind %1 · confidence %2 · %3").arg(root.selection.kind || "").arg(root.selection.confidence || "").arg(root.selection.confirmed ? qsTr("confirmed structural/analyst-flagged") : qsTr("inferred/interpretation")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: root.selection.subtitle || ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: qsTr("provenance: %1").arg(root.selection.provenance || ""); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; visible: (root.selection.path || "").length > 0; text: qsTr("path: %1").arg(root.selection.path || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.WrapAnywhere }
-                            Text { Layout.fillWidth: true; text: qsTr("metadata: %1").arg(root.clip(root.metadataText(root.selection.metadata), 700)); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.WrapAnywhere }
+                            PlainText { Layout.fillWidth: true; text: root.selection.label || root.selection.id || ""; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: qsTr("kind %1 · confidence %2 · %3").arg(root.selection.kind || "").arg(root.selection.confidence || "").arg(root.selection.confirmed ? qsTr("confirmed structural/analyst-flagged") : qsTr("inferred/interpretation")); color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: root.selection.subtitle || ""; color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 9; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; text: qsTr("provenance: %1").arg(root.selection.provenance || ""); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap }
+                            PlainText { Layout.fillWidth: true; visible: (root.selection.path || "").length > 0; text: qsTr("path: %1").arg(root.selection.path || ""); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.WrapAnywhere }
+                            PlainText { Layout.fillWidth: true; text: qsTr("metadata: %1").arg(root.clip(root.metadataText(root.selection.metadata), 700)); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 8; wrapMode: Text.WrapAnywhere }
                         }
                         Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                        Text { text: qsTr("EXPORT GRAPH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                        PlainText { text: qsTr("EXPORT GRAPH"); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 4
                             ComboBox { Layout.preferredWidth: 80; model: ["json", "dot"]; onActivated: root.exportFormat = currentText }
@@ -125,7 +125,7 @@ Item {
                             TechButton { objectName: "intelGraphExportButton"; text: qsTr("Export graph"); small: true; enabled: root.exportPath.trim().length > 0 && (root.graphInfo.state || "") === "done"; onClicked: app.intelExportGraph(root.exportFormat, root.exportPath, root.exportOverwrite) }
                         }
                         Rectangle { Layout.fillWidth: true; height: 1; color: app.theme.border }
-                        Text { text: qsTr("NODE LIST (BOUNDED %1)").arg(root.nodeList().length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
+                        PlainText { text: qsTr("NODE LIST (BOUNDED %1)").arg(root.nodeList().length); color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.weight: Font.DemiBold }
                         Repeater {
                             model: root.nodeList()
                             Rectangle {
@@ -135,13 +135,13 @@ Item {
                                 RowLayout {
                                     id: nodeRow
                                     anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 3; spacing: 4
-                                    Text { Layout.fillWidth: true; text: (modelData.kind || "") + " · " + (modelData.label || "") + (modelData.confirmed === false ? " (inferred/annotation)" : ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
+                                    PlainText { Layout.fillWidth: true; text: (modelData.kind || "") + " · " + (modelData.label || "") + (modelData.confirmed === false ? " (inferred/annotation)" : ""); color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 8; elide: Text.ElideRight }
                                     TechButton { text: qsTr("Select"); small: true; onClicked: app.intelSelectGraphNode(modelData.id || "") }
                                 }
                             }
                         }
-                        Repeater { model: (root.graphInfo.limitations || []).slice(0, 12); Text { Layout.fillWidth: true; text: "• " + modelData; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
-                        Repeater { model: (root.graphInfo.warnings || []).slice(0, 12); Text { Layout.fillWidth: true; text: qsTr("Warning: %1").arg(modelData); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                        Repeater { model: (root.graphInfo.limitations || []).slice(0, 12); PlainText { Layout.fillWidth: true; text: "• " + modelData; color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
+                        Repeater { model: (root.graphInfo.warnings || []).slice(0, 12); PlainText { Layout.fillWidth: true; text: qsTr("Warning: %1").arg(modelData); color: app.theme.warning; font.family: app.theme.uiFont; font.pixelSize: 8; wrapMode: Text.Wrap } }
                     }
                 }
             }

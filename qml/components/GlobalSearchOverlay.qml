@@ -34,8 +34,8 @@ Item {
                 spacing: 8
                 ColumnLayout {
                     spacing: 1
-                    Text { text: qsTr("GLOBAL EVIDENCE SEARCH"); color: root.theme.faint; font.family: root.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
-                    Text { text: qsTr("Search indexed project metadata, annotations, corpus observations, cases and campaigns"); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 16; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("GLOBAL EVIDENCE SEARCH"); color: root.theme.faint; font.family: root.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 1.0; font.weight: Font.DemiBold }
+                    PlainText { text: qsTr("Search indexed project metadata, annotations, corpus observations, cases and campaigns"); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 16; font.weight: Font.DemiBold }
                 }
                 Item { Layout.fillWidth: true }
                 TechButton { small: true; text: qsTr("Close (Esc)"); onClicked: root.closeRequested() }
@@ -85,7 +85,7 @@ Item {
                 color: root.theme.surface2
                 border.width: 1
                 border.color: app.globalSearchInfo.state === "failed" ? root.theme.danger : root.theme.border
-                Text {
+                PlainText {
                     id: infoText
                     anchors.fill: parent; anchors.margins: 7
                     text: {
@@ -126,18 +126,18 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 3
                             color: root.theme.surface2
-                            Text { anchors.centerIn: parent; text: modelData.exact ? "=" : "~"; color: modelData.exact ? root.theme.secondary : root.theme.warning; font.family: root.theme.monoFont; font.pixelSize: 11; font.weight: Font.Bold }
+                            PlainText { anchors.centerIn: parent; text: modelData.exact ? "=" : "~"; color: modelData.exact ? root.theme.secondary : root.theme.warning; font.family: root.theme.monoFont; font.pixelSize: 11; font.weight: Font.Bold }
                         }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 0
-                            Text { Layout.fillWidth: true; text: (modelData.title || modelData.id || "") + "  ·  " + (modelData.category || "") + " / " + (modelData.kind || ""); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                            Text { Layout.fillWidth: true; text: (modelData.snippet || ""); color: root.theme.muted; font.family: root.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: (modelData.title || modelData.id || "") + "  ·  " + (modelData.category || "") + " / " + (modelData.kind || ""); color: root.theme.text; font.family: root.theme.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            PlainText { Layout.fillWidth: true; text: (modelData.snippet || ""); color: root.theme.muted; font.family: root.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
                         }
-                        Text { text: modelData.exact ? qsTr("EXACT") : qsTr("SUBSTRING"); color: modelData.exact ? root.theme.secondary : root.theme.warning; font.family: root.theme.monoFont; font.pixelSize: 8; font.weight: Font.DemiBold }
+                        PlainText { text: modelData.exact ? qsTr("EXACT") : qsTr("SUBSTRING"); color: modelData.exact ? root.theme.secondary : root.theme.warning; font.family: root.theme.monoFont; font.pixelSize: 8; font.weight: Font.DemiBold }
                     }
                     MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { app.openGlobalSearchResult(index); root.closeRequested() } }
                 }
-                Text {
+                PlainText {
                     visible: app.globalSearchResults.length === 0 && app.globalSearchInfo.state !== "running"
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top; anchors.topMargin: 24
@@ -163,7 +163,7 @@ Item {
                 TechButton { small: true; text: qsTr("Clear"); onClicked: { searchField.text = ""; app.clearGlobalSearch() } }
                 Item { Layout.fillWidth: true }
                 TechButton { small: true; text: qsTr("Cancel search"); visible: app.globalSearchInfo.state === "running"; onClicked: { app.clearGlobalSearch() } }
-                Text { text: qsTr("Ctrl+Shift+F · Esc closes"); color: root.theme.faint; font.family: root.theme.monoFont; font.pixelSize: 8 }
+                PlainText { text: qsTr("Ctrl+Shift+F · Esc closes"); color: root.theme.faint; font.family: root.theme.monoFont; font.pixelSize: 8 }
             }
         }
     }

@@ -33,7 +33,7 @@ Rectangle {
     border.width: bordered ? 1 : 0
     border.color: root.activeFocus ? app.theme.accent : primary ? app.theme.accent : danger ? Qt.rgba(app.theme.danger.r, app.theme.danger.g, app.theme.danger.b, 0.55) : active ? app.theme.secondary : app.theme.border
     Behavior on color { ColorAnimation { duration: 90 } }
-    Text {
+    PlainText {
         id: label
         anchors.centerIn: parent
         color: root.primary ? app.theme.accentText : root.danger ? app.theme.danger : root.active ? app.theme.text : app.theme.text

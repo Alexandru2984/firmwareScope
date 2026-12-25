@@ -44,7 +44,7 @@ Item {
                     onTextChanged: if (page.doc) page.doc.stringsProxy.filterText = text
                     background: Rectangle { color: app.theme.surface2; border.width: 1; border.color: filterField.activeFocus ? app.theme.accent : app.theme.border; radius: 4 }
                 }
-                Text {
+                PlainText {
                     text: page.doc ? qsTr("%1 shown / %2 found%3").arg(page.doc.stringsProxy.count).arg(page.doc.stringsSummary.totalFound || 0).arg(page.doc.stringsSummary.truncated ? qsTr(" · list capped") : "") : ""
                     color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10
                 }
@@ -61,10 +61,10 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true; Layout.preferredHeight: 27; color: app.theme.surface2
                     RowLayout { anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
-                        Text { text: qsTr("OFFSET"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 96 }
-                        Text { text: qsTr("ENCODING"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 84 }
-                        Text { text: qsTr("BYTES"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 52; horizontalAlignment: Text.AlignRight }
-                        Text { text: qsTr("TEXT (untrusted data — never executed)"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true }
+                        PlainText { text: qsTr("OFFSET"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 96 }
+                        PlainText { text: qsTr("ENCODING"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 84 }
+                        PlainText { text: qsTr("BYTES"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 52; horizontalAlignment: Text.AlignRight }
+                        PlainText { text: qsTr("TEXT (untrusted data — never executed)"); color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.fillWidth: true }
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.theme.border }
                 }
@@ -81,10 +81,10 @@ Item {
                         MouseArea { id: strMouse; anchors.fill: parent; hoverEnabled: true; onClicked: app.selectStringRow(model.index) }
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
-                            Text { text: model.offset; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 96 }
-                            Text { text: model.encoding; color: model.encoding === "ASCII" ? app.theme.muted : app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 84 }
-                            Text { text: "" + model.length; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 52; horizontalAlignment: Text.AlignRight }
-                            Text { text: model.text; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText }
+                            PlainText { text: model.offset; color: app.theme.secondary; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 96 }
+                            PlainText { text: model.encoding; color: model.encoding === "ASCII" ? app.theme.muted : app.theme.accent; font.family: app.theme.monoFont; font.pixelSize: 9; Layout.preferredWidth: 84 }
+                            PlainText { text: "" + model.length; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 10; Layout.preferredWidth: 52; horizontalAlignment: Text.AlignRight }
+                            PlainText { text: model.text; color: app.theme.text; font.family: app.theme.monoFont; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText }
                         }
                     }
                 }
@@ -93,7 +93,7 @@ Item {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     spacing: 8
                     Item { Layout.fillHeight: true }
-                    Text {
+                    PlainText {
                         Layout.alignment: Qt.AlignHCenter
                         text: !page.doc ? qsTr("No image open")
                               : page.doc.stringsState === "running" ? qsTr("Scanning for string candidates…")
@@ -101,7 +101,7 @@ Item {
                               : page.doc.stringsSummary.totalFound > 0 ? qsTr("No strings match the filter") : qsTr("No string candidates found")
                         color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 18; font.weight: Font.DemiBold
                     }
-                    Text {
+                    PlainText {
                         Layout.preferredWidth: Math.min(640, page.width - 120); Layout.alignment: Qt.AlignHCenter
                         horizontalAlignment: Text.AlignHCenter
                         text: !page.doc ? qsTr("Open an image, then extract strings. Extraction scans the image bytes read-only and never executes embedded text.")
@@ -121,7 +121,7 @@ Item {
                 }
             }
         }
-        Text {
+        PlainText {
             Layout.fillWidth: true
             text: qsTr("Strings are selected in the workspace and inspected in the right panel. Extracted text may contain hostile or misleading content: it is always displayed as plain text and never interpreted as commands, markup or instructions.")
             color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
