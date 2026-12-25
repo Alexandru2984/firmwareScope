@@ -218,7 +218,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/lab/uefi/lab_observer.c")
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/cli/Cli.cpp")
-    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/ResearchCli.cpp src/cli/LabCli.cpp src/cli/ForensicsCli.cpp src/cli/DevelopmentCli.cpp src/cli/IntelligenceCli.cpp)
+    add_library(firmware_cli STATIC src/cli/Cli.cpp src/cli/CliOutput.cpp src/cli/ResearchCli.cpp src/cli/LabCli.cpp src/cli/ForensicsCli.cpp src/cli/DevelopmentCli.cpp src/cli/IntelligenceCli.cpp)
     target_link_libraries(firmware_cli PUBLIC firmware_core)
     target_compile_options(firmware_cli PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wno-unused-parameter)
 endif()

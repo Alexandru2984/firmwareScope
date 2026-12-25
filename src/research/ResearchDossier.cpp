@@ -2,6 +2,7 @@
 
 #include "core/Version.h"
 #include "reporting/InvestigationBundle.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -11,7 +12,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
-#include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
@@ -38,12 +38,6 @@ QString dossierTimestamp(const QString &overrideTs)
             return QDateTime::fromSecsSinceEpoch(secs, Qt::UTC).toString(Qt::ISODate);
     }
     return QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-}
-
-bool validSha(const QString &s)
-{
-    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
-    return re.match(s).hasMatch();
 }
 
 QString clip(const QString &s, int maxLen)
@@ -184,7 +178,7 @@ ResearchDossier buildResearchDossier(const ResearchDossierInput &input, const Ca
         token.throwIfCancelled();
         DossierFirmwareRef f;
         f.sha256 = clip(in.sha256, 64).toLower();
-        if (f.sha256.isEmpty() || !validSha(f.sha256)) {
+        if (f.sha256.isEmpty() || !isSha256Hex(f.sha256)) {
             d.ok = false;
             d.error = trDossier("Dossier firmware reference SHA-256 is missing or not a 64-character lowercase hex digest.");
             return d;
@@ -234,12 +228,12 @@ ResearchDossier buildResearchDossier(const ResearchDossierInput &input, const Ca
             e.kind = QStringLiteral("observation");
         e.description = clip(in.description, 1500);
         e.firmwareSha = clip(in.firmwareSha, 64).toLower();
-        if (!e.firmwareSha.isEmpty() && !validSha(e.firmwareSha)) {
+        if (!e.firmwareSha.isEmpty() && !isSha256Hex(e.firmwareSha)) {
             d.warnings.append(trDossier("Evidence '%1' had an invalid firmware SHA-256; field cleared.").arg(e.id.left(80)));
             e.firmwareSha.clear();
         }
         e.artifactSha = clip(in.artifactSha, 64).toLower();
-        if (!e.artifactSha.isEmpty() && !validSha(e.artifactSha)) {
+        if (!e.artifactSha.isEmpty() && !isSha256Hex(e.artifactSha)) {
             d.warnings.append(trDossier("Evidence '%1' had an invalid artifact SHA-256; field cleared.").arg(e.id.left(80)));
             e.artifactSha.clear();
         }
@@ -327,9 +321,9 @@ ResearchDossier buildResearchDossier(const ResearchDossierInput &input, const Ca
         c.title = clip(in.title, 300);
         c.oldFirmwareSha = clip(in.oldFirmwareSha, 64).toLower();
         c.newFirmwareSha = clip(in.newFirmwareSha, 64).toLower();
-        if (!c.oldFirmwareSha.isEmpty() && !validSha(c.oldFirmwareSha))
+        if (!c.oldFirmwareSha.isEmpty() && !isSha256Hex(c.oldFirmwareSha))
             c.oldFirmwareSha.clear();
-        if (!c.newFirmwareSha.isEmpty() && !validSha(c.newFirmwareSha))
+        if (!c.newFirmwareSha.isEmpty() && !isSha256Hex(c.newFirmwareSha))
             c.newFirmwareSha.clear();
         c.limitation = clip(in.limitation, 1000);
         c.payload = in.payload;
@@ -546,7 +540,7 @@ DossierInspection inspectResearchDossier(const QByteArray &bytes, QString *error
         if (!v.isObject())
             return fail(trDossier("Research dossier firmware entry is not an object."));
         const QString sha = v.toObject().value(QStringLiteral("sha256")).toString();
-        if (!validSha(sha))
+        if (!isSha256Hex(sha))
             return fail(trDossier("Research dossier firmware entry has invalid SHA-256."));
     }
     out.firmwareCount = firmwares.size();
@@ -565,10 +559,10 @@ DossierInspection inspectResearchDossier(const QByteArray &bytes, QString *error
             return fail(trDossier("Research dossier contains duplicate evidence id '%1'.").arg(id.left(80)));
         evidenceIds.insert(id);
         const QString fwSha = e.value(QStringLiteral("firmwareSha")).toString();
-        if (!fwSha.isEmpty() && !validSha(fwSha))
+        if (!fwSha.isEmpty() && !isSha256Hex(fwSha))
             return fail(trDossier("Research dossier evidence '%1' has invalid firmware SHA-256.").arg(id.left(80)));
         const QString artSha = e.value(QStringLiteral("artifactSha")).toString();
-        if (!artSha.isEmpty() && !validSha(artSha))
+        if (!artSha.isEmpty() && !isSha256Hex(artSha))
             return fail(trDossier("Research dossier evidence '%1' has invalid artifact SHA-256.").arg(id.left(80)));
     }
     out.evidenceCount = evidence.size();

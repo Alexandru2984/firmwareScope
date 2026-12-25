@@ -28,18 +28,6 @@
 namespace fs {
 namespace {
 
-QString utcNow()
-{
-    const QString epoch = qEnvironmentVariable("SOURCE_DATE_EPOCH").trimmed();
-    if (!epoch.isEmpty()) {
-        bool ok = false;
-        const qint64 secs = epoch.toLongLong(&ok);
-        if (ok && secs > 0)
-            return QDateTime::fromSecsSinceEpoch(secs, Qt::UTC).toString(Qt::ISODate);
-    }
-    return QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-}
-
 QStringList jsonStringList(const QJsonValue &v)
 {
     QStringList out;
@@ -1625,7 +1613,7 @@ QByteArray exportLabResearchDossier(const LabDossierInput &input, QString *error
     }
     ResearchDossier d;
     d.schema = QStringLiteral("firmwarescope.research-dossier.v1");
-    const QString created = input.createdAt.trimmed().isEmpty() ? utcNow() : input.createdAt.trimmed().left(64);
+    const QString created = input.createdAt.trimmed().isEmpty() ? labUtcNow() : input.createdAt.trimmed().left(64);
     d.createdAt = created;
     d.title = input.title.trimmed().isEmpty() ? trLab("FirmwareScope laboratory dossier") : input.title.trimmed().left(240);
     d.scope = input.scope.trimmed().isEmpty()

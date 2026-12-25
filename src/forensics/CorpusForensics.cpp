@@ -5,6 +5,7 @@
 #include "forensics/InteropExchange.h"
 #include "forensics/PlatformForensics.h"
 #include "lab/LabCommon.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -44,12 +45,6 @@ QString nonNull(const QString &s, int maxLen)
     if (out.isNull())
         out = QStringLiteral("");
     return out;
-}
-
-bool isHexSha(const QString &s)
-{
-    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
-    return re.match(s).hasMatch();
 }
 
 bool isSafeToken(const QString &s, int maxLen = 128)
@@ -150,7 +145,7 @@ bool CorpusIndex::importObservationBytes(const QByteArray &exchangeBytes, bool *
     // the previous Qt canonical JSON profile; check that alias too so re-importing a
     // previously stored document is still recognized without rewriting historical rows.
     const QString digest = doc.canonicalSha256;
-    if (!isHexSha(digest)) {
+    if (!isSha256Hex(digest)) {
         setErr(error, trCorpusF("Exchange document digest is unavailable."));
         return false;
     }
@@ -257,7 +252,7 @@ bool CorpusIndex::importObservationBytes(const QByteArray &exchangeBytes, bool *
     q.addBindValue(nonNull(manufacturer, 256));
     q.addBindValue(nonNull(productName, 256));
     q.addBindValue(nonNull(boardProduct, 256));
-    q.addBindValue(isHexSha(firmwareSha) ? firmwareSha : QStringLiteral(""));
+    q.addBindValue(isSha256Hex(firmwareSha) ? firmwareSha : QStringLiteral(""));
     q.addBindValue(nonNull(observedAt, 64));
     q.addBindValue(nowUtc());
     q.addBindValue(QString::fromUtf8(canonicalStored));
@@ -350,7 +345,7 @@ std::optional<CorpusObservationRecord> CorpusIndex::observation(const QString &s
         return std::nullopt;
     }
     const QString sha = sha256.trimmed().toLower();
-    if (!isHexSha(sha)) {
+    if (!isSha256Hex(sha)) {
         setErr(error, trCorpusF("Observation digest must be 64 lowercase hex characters."));
         return std::nullopt;
     }
@@ -389,7 +384,7 @@ QByteArray CorpusIndex::observationDocumentBytes(const QString &sha256, QString 
         return {};
     }
     const QString sha = sha256.trimmed().toLower();
-    if (!isHexSha(sha)) {
+    if (!isSha256Hex(sha)) {
         setErr(error, trCorpusF("Observation digest must be 64 lowercase hex characters."));
         return {};
     }
@@ -448,7 +443,7 @@ bool CorpusIndex::upsertCampaign(const CorpusCampaignRecord &record, QString *er
         return false;
     }
     QString manifestSha = record.manifestSha256.trimmed();
-    if (!isHexSha(manifestSha)) {
+    if (!isSha256Hex(manifestSha)) {
         const QByteArray canon = canonicalJson(QJsonValue(record.manifest));
         manifestSha = qualitySha256Hex(canon.isEmpty() ? manifestBytes : canon);
     }
@@ -879,7 +874,7 @@ bool CorpusIndex::addCaseEvidence(const CaseEvidenceRecord &record, QString *err
     }
     static const QSet<QString> avail = {QStringLiteral("available"), QStringLiteral("missing"), QStringLiteral("redacted"),
                                         QStringLiteral("superseded"), QStringLiteral("unresolved_in_corpus"), QStringLiteral("unverifiable")};
-    if (!isSafeToken(record.id, 128) || !isSafeToken(record.caseId, 128) || !isSafeToken(record.kind, 64) || !isKnownObservationDomain(record.domain) || !avail.contains(record.availability) || record.title.trimmed().isEmpty() || record.title.size() > 256 || record.description.size() > 8192 || (record.sha256.size() > 0 && !isHexSha(record.sha256)) || record.sourceRef.size() > 256 || QJsonDocument(record.metadata).toJson(QJsonDocument::Compact).size() > 512 * 1024) {
+    if (!isSafeToken(record.id, 128) || !isSafeToken(record.caseId, 128) || !isSafeToken(record.kind, 64) || !isKnownObservationDomain(record.domain) || !avail.contains(record.availability) || record.title.trimmed().isEmpty() || record.title.size() > 256 || record.description.size() > 8192 || (record.sha256.size() > 0 && !isSha256Hex(record.sha256)) || record.sourceRef.size() > 256 || QJsonDocument(record.metadata).toJson(QJsonDocument::Compact).size() > 512 * 1024) {
         setErr(error, trCorpusF("Case evidence id/case/kind/domain/availability/metadata is missing or invalid."));
         return false;
     }
@@ -1383,7 +1378,7 @@ bool CorpusIndex::recordBundleVerification(const QString &id, const QString &cas
         setErr(error, trCorpusF("Corpus is not open."));
         return false;
     }
-    if (!isSafeToken(id, 128) || !isHexSha(bundleSha256.toLower()) || schemaName.size() > 128 || integrityStatus.size() > 32 || signatureStatus.size() > 32 || signerStatus.size() > 32 || !validTimestamp(verifiedAt) || QJsonDocument(verificationJson).toJson(QJsonDocument::Compact).size() > 2 * 1024 * 1024) {
+    if (!isSafeToken(id, 128) || !isSha256Hex(bundleSha256.toLower()) || schemaName.size() > 128 || integrityStatus.size() > 32 || signatureStatus.size() > 32 || signerStatus.size() > 32 || !validTimestamp(verifiedAt) || QJsonDocument(verificationJson).toJson(QJsonDocument::Compact).size() > 2 * 1024 * 1024) {
         setErr(error, trCorpusF("Bundle verification record id/digest/statuses/timestamp is missing or invalid."));
         return false;
     }

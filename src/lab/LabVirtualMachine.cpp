@@ -33,18 +33,6 @@
 namespace fs {
 namespace {
 
-QString vmUtcNow()
-{
-    const QString epoch = qEnvironmentVariable("SOURCE_DATE_EPOCH").trimmed();
-    if (!epoch.isEmpty()) {
-        bool ok = false;
-        const qint64 secs = epoch.toLongLong(&ok);
-        if (ok && secs > 0)
-            return QDateTime::fromSecsSinceEpoch(secs, Qt::UTC).toString(Qt::ISODate);
-    }
-    return QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-}
-
 QJsonArray strArray(const QStringList &list)
 {
     QJsonArray a;
@@ -335,7 +323,7 @@ bool LabQmpClient::waitForResponse(const QString &command, QJsonObject *returnVa
                 *error = readErr;
             return false;
         }
-        const LabQmpMessage msg = parseLabQmpLine(line, timer.elapsed(), vmUtcNow());
+        const LabQmpMessage msg = parseLabQmpLine(line, timer.elapsed(), labUtcNow());
         if (msg.malformed) {
             protocolErrors_.append(msg.parseError.left(240));
             if (error)
@@ -371,7 +359,7 @@ bool LabQmpClient::handshake(QString *error)
             *error = trLab("Cannot read QMP greeting: %1").arg(readErr);
         return false;
     }
-    const LabQmpMessage greeting = parseLabQmpLine(line, timer.elapsed(), vmUtcNow());
+    const LabQmpMessage greeting = parseLabQmpLine(line, timer.elapsed(), labUtcNow());
     if (!greeting.isGreeting) {
         if (error)
             *error = greeting.malformed ? greeting.parseError : trLab("Unexpected QMP greeting.");
@@ -416,7 +404,7 @@ bool LabQmpClient::pollEvents(QVector<LabQmpEvent> &events, QStringList *protoco
         buffer_.append(chunk);
     }
     const qint64 elapsed = QDateTime::currentMSecsSinceEpoch() % 100000000LL;
-    const QString now = vmUtcNow();
+    const QString now = labUtcNow();
     for (;;) {
         const qsizetype nl = buffer_.indexOf('\n');
         if (nl < 0)
@@ -1219,7 +1207,7 @@ void setStateFile(const QString &workDir, const QString &experimentId, const QSt
                         {QStringLiteral("state"), state},
                         {QStringLiteral("pid"), static_cast<double>(pid)},
                         {QStringLiteral("startedAt"), startedAt},
-                        {QStringLiteral("updatedAt"), vmUtcNow()},
+                        {QStringLiteral("updatedAt"), labUtcNow()},
                         {QStringLiteral("serialLogPath"), serialPath},
                         {QStringLiteral("qmpSocketPath"), socketPath}};
     labWriteFileAtomic(workDir + QStringLiteral("/experiment-state.json"), QJsonDocument(o).toJson(QJsonDocument::Compact), true, false, nullptr);
@@ -1232,7 +1220,7 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
 {
     LabExperimentResult r;
     const qint64 startMs = QDateTime::currentMSecsSinceEpoch();
-    r.startedAt = vmUtcNow();
+    r.startedAt = labUtcNow();
     r.experimentId = newExperimentId();
     r.profileId = profile.id;
     r.profileName = profile.name;
@@ -1271,7 +1259,7 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
         r.ok = false;
         r.state = state;
         r.error = message.left(600);
-        r.finishedAt = vmUtcNow();
+        r.finishedAt = labUtcNow();
         r.durationMs = QDateTime::currentMSecsSinceEpoch() - startMs;
         report(state, message);
         return r;
@@ -1530,7 +1518,7 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
             if (qmp.handshake(&qerr)) {
                 QJsonObject status;
                 if (qmp.executeSupported(QStringLiteral("query-status"), {}, &status, &qerr)) {
-                    r.qmpEvents.append(LabQmpEvent{vmUtcNow(), runTimer.elapsed(), QStringLiteral("QUERY_STATUS_BASELINE"), status, {}, false, {}});
+                    r.qmpEvents.append(LabQmpEvent{labUtcNow(), runTimer.elapsed(), QStringLiteral("QUERY_STATUS_BASELINE"), status, {}, false, {}});
                     qmpReady = true;
                     break;
                 }
@@ -1587,7 +1575,7 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
             return true; // throttle expensive reparse between line-ish boundaries
         liveTrace = parseLabSerialTrace(rawSerial, options.maxSerialLines);
         const qint64 el = runTimer.elapsed();
-        const QString now = vmUtcNow();
+        const QString now = labUtcNow();
         while (eventElapsed.size() < liveTrace.events.size()) {
             eventElapsed.append(el);
             eventTime.append(now);
@@ -1698,11 +1686,11 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
     liveTrace = parseLabSerialTrace(rawSerial, options.maxSerialLines);
     for (int i = 0; i < liveTrace.events.size(); ++i) {
         liveTrace.events[i].elapsedMs = eventElapsed.value(i, 0);
-        liveTrace.events[i].timestampUtc = eventTime.value(i, vmUtcNow());
+        liveTrace.events[i].timestampUtc = eventTime.value(i, labUtcNow());
     }
     for (int i = 0; i < liveTrace.lines.size(); ++i) {
         liveTrace.lines[i].elapsedMs = lineElapsed.value(i, 0);
-        liveTrace.lines[i].timestampUtc = lineTime.value(i, vmUtcNow());
+        liveTrace.lines[i].timestampUtc = lineTime.value(i, labUtcNow());
     }
     r.trace = liveTrace;
     r.serialBytes = rawSerial.size();
@@ -1740,7 +1728,7 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
     if (labSha256File(varsCanon, 16 * 1024 * 1024, varsTemplateAfter) && varsTemplateAfter != varsMeta.sha256) {
         r.warnings.append(trLab("Variable-store template changed outside the experiment; isolated copy was used."));
     }
-    r.finishedAt = vmUtcNow();
+    r.finishedAt = labUtcNow();
     r.durationMs = QDateTime::currentMSecsSinceEpoch() - startMs;
     r.limitations = {
         trLab("Single isolated QEMU virtual machine observation; it does not represent physical hardware or proprietary firmware behavior."),

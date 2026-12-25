@@ -5,6 +5,7 @@
 #include "lab/LabCommon.h"
 #include "lab/LabEvidence.h"
 #include "lab/LabVirtualMachine.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -46,12 +47,6 @@ bool hasErrors(const ExchangeDocument &doc)
         if (d.severity == QStringLiteral("error"))
             return true;
     return false;
-}
-
-bool isHexSha256(const QString &s)
-{
-    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
-    return re.match(s).hasMatch();
 }
 
 bool isToken(const QString &s, int maxLen = 128)
@@ -235,7 +230,7 @@ bool checkShaField(ExchangeDocument &doc, const QJsonObject &o, const QString &k
             addDiag(doc, QStringLiteral("error"), QStringLiteral("missing_field"), field, trExchange("Required SHA-256 field is missing."));
         return !required;
     }
-    if (!v.isString() || !isHexSha256(v.toString())) {
+    if (!v.isString() || !isSha256Hex(v.toString())) {
         addDiag(doc, QStringLiteral("error"), QStringLiteral("invalid_sha256"), field, trExchange("SHA-256 must be 64 lowercase hexadecimal characters."));
         return false;
     }
@@ -1328,12 +1323,12 @@ ExchangeDocument parseConvertedObject(const QJsonObject &object, bool legacy, co
             addDiag(doc, QStringLiteral("warning"), QStringLiteral("id_mismatch"), QStringLiteral("payload.id"),
                     trExchange("payload.id differs from documentId; both identifiers are retained as distinct namespaces."));
         const QString psha = doc.payload.value(QStringLiteral("firmwareSha256")).toString();
-        if (!psha.isEmpty() && !isHexSha256(psha))
+        if (!psha.isEmpty() && !isSha256Hex(psha))
             addDiag(doc, QStringLiteral("error"), QStringLiteral("invalid_sha256"), QStringLiteral("payload.firmwareSha256"), trExchange("Invalid firmware SHA-256."));
     }
     if (doc.documentType == QStringLiteral("firmware_identity")) {
         const QString fid = doc.payload.value(QStringLiteral("firmwareSha256")).toString();
-        if (fid.isEmpty() || !isHexSha256(fid))
+        if (fid.isEmpty() || !isSha256Hex(fid))
             addDiag(doc, QStringLiteral("error"), QStringLiteral("invalid_sha256"), QStringLiteral("payload.firmwareSha256"),
                     trExchange("Firmware identity requires a valid firmwareSha256."));
     }

@@ -88,41 +88,8 @@ QJsonObject summaryForValidationItems(const QVector<DevelopmentValidationMatrixI
                        {QStringLiteral("failedValidation"), failed}};
 }
 
-QString aggregateBuildState(const QVector<DevelopmentBuildMatrixItem> &items)
-{
-    int failed = 0, cancelled = 0, timedOut = 0, completed = 0, unavailable = 0, unsupported = 0, running = 0, ready = 0;
-    for (const auto &i : items) {
-        if (i.state == QStringLiteral("failed"))
-            ++failed;
-        else if (i.state == QStringLiteral("cancelled"))
-            ++cancelled;
-        else if (i.state == QStringLiteral("timed_out"))
-            ++timedOut;
-        else if (i.state == QStringLiteral("completed"))
-            ++completed;
-        else if (i.state == QStringLiteral("unavailable"))
-            ++unavailable;
-        else if (i.state == QStringLiteral("unsupported"))
-            ++unsupported;
-        else if (i.state == QStringLiteral("running"))
-            ++running;
-        else if (i.state == QStringLiteral("ready") || i.state == QStringLiteral("planned"))
-            ++ready;
-    }
-    if (cancelled > 0)
-        return QStringLiteral("cancelled");
-    if (timedOut > 0 && failed == 0)
-        return QStringLiteral("timed_out");
-    if (running > 0 || ready > 0)
-        return QStringLiteral("planned");
-    if (failed > 0 || timedOut > 0)
-        return completed > 0 ? QStringLiteral("partial") : QStringLiteral("failed");
-    if (unavailable > 0 || unsupported > 0)
-        return QStringLiteral("completed_with_unavailable");
-    return completed > 0 ? QStringLiteral("completed") : QStringLiteral("planned");
-}
-
-QString aggregateValidationState(const QVector<DevelopmentValidationMatrixItem> &items)
+template <typename Item>
+QString aggregateMatrixState(const QVector<Item> &items)
 {
     int failed = 0, cancelled = 0, timedOut = 0, completed = 0, unavailable = 0, unsupported = 0, running = 0, ready = 0;
     for (const auto &i : items) {
@@ -384,7 +351,7 @@ DevelopmentBuildMatrix planDevelopmentBuildMatrix(const QString &workspaceDir, c
         matrix.items.append(item);
     }
     matrix.summary = summaryForBuildItems(matrix.items);
-    matrix.state = aggregateBuildState(matrix.items);
+    matrix.state = aggregateMatrixState(matrix.items);
     if (matrix.state == QStringLiteral("planned") && !std::any_of(matrix.items.cbegin(), matrix.items.cend(), [](const DevelopmentBuildMatrixItem &i) { return i.state == QStringLiteral("ready"); }))
         matrix.state = QStringLiteral("completed_with_unavailable");
     DevelopmentBuildMatrixRecord rec;
@@ -594,7 +561,7 @@ DevelopmentBuildMatrix runDevelopmentBuildMatrix(const QString &workspaceDir, co
                 item.reason = trMat("Matrix execution ended before this item could complete.");
             }
         }
-        matrix.state = aggregateBuildState(matrix.items);
+        matrix.state = aggregateMatrixState(matrix.items);
         matrix.summary = summaryForBuildItems(matrix.items);
         matrix.updatedAt = nowIsoMat();
         QJsonObject mo = developmentBuildMatrixToJson(matrix);
@@ -746,7 +713,7 @@ DevelopmentValidationMatrix planDevelopmentValidationMatrix(const QString &works
         matrix.items.append(item);
     }
     matrix.summary = summaryForValidationItems(matrix.items);
-    matrix.state = aggregateValidationState(matrix.items);
+    matrix.state = aggregateMatrixState(matrix.items);
     if (matrix.state == QStringLiteral("planned") && !std::any_of(matrix.items.cbegin(), matrix.items.cend(), [](const DevelopmentValidationMatrixItem &i) { return i.state == QStringLiteral("ready"); }))
         matrix.state = QStringLiteral("completed_with_unavailable");
     DevelopmentValidationMatrixRecord rec;
@@ -888,7 +855,7 @@ DevelopmentValidationMatrix runDevelopmentValidationMatrix(const QString &worksp
                 item.reason = trMat("Validation matrix execution ended before this item could complete.");
             }
         }
-        matrix.state = aggregateValidationState(matrix.items);
+        matrix.state = aggregateMatrixState(matrix.items);
         matrix.summary = summaryForValidationItems(matrix.items);
         matrix.updatedAt = nowIsoMat();
         rec.state = matrix.state;

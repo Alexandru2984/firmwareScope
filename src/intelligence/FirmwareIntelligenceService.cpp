@@ -10,6 +10,7 @@
 #include "intelligence/IntelligenceGraph.h"
 #include "intelligence/FirmwareForensics.h"
 #include "intelligence/FirmwareSemanticDiff.h"
+#include "core/ProcessRunner.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -36,29 +37,6 @@ namespace {
 QString trIntelSvc(const char *text)
 {
     return QCoreApplication::translate("FirmwareIntelligence", text);
-}
-
-QString readBootId()
-{
-    QFile f(QStringLiteral("/proc/sys/kernel/random/boot_id"));
-    if (!f.open(QIODevice::ReadOnly))
-        return {};
-    return QString::fromLatin1(f.readAll().trimmed());
-}
-
-QString readProcStartTicks(qint64 pid)
-{
-    QFile f(QStringLiteral("/proc/%1/stat").arg(pid));
-    if (!f.open(QIODevice::ReadOnly))
-        return {};
-    const QByteArray data = f.readAll();
-    const qsizetype close = data.lastIndexOf(')');
-    if (close < 0 || close + 2 >= data.size())
-        return {};
-    const QList<QByteArray> fields = data.mid(close + 2).split(' ');
-    if (fields.size() <= 19)
-        return {};
-    return QString::fromLatin1(fields.at(19));
 }
 
 class LinkedDeadlineCancellation {
@@ -152,7 +130,7 @@ struct ScratchDir {
         // Best-effort safe stale recovery of our own marked directories older than one hour whose
         // recorded process identity is no longer active. Never touches unrelated directories.
         const QStringList stale = QDir(base).entryList(QStringList{QStringLiteral("intel-*")}, QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks);
-        const QString boot = readBootId();
+        const QString boot = currentBootId();
         for (const QString &name : stale) {
             const QString dirPath = QDir(base).filePath(name);
             const QFileInfo markerFi(QDir(dirPath).filePath(QStringLiteral(".firmwarescope-intelligence-scratch-owner.json")));
@@ -170,7 +148,7 @@ struct ScratchDir {
             const QString markerBoot = md.object().value(QStringLiteral("bootId")).toString();
             if (pid <= 0 || ticks.isEmpty() || markerBoot.isEmpty())
                 continue;
-            const bool active = markerBoot == boot && QFileInfo::exists(QStringLiteral("/proc/%1").arg(pid)) && readProcStartTicks(pid) == ticks;
+            const bool active = markerBoot == boot && QFileInfo::exists(QStringLiteral("/proc/%1").arg(pid)) && processStartTicks(pid) == ticks;
             if (active)
                 continue;
             if (QFileInfo(dirPath).lastModified().secsTo(QDateTime::currentDateTimeUtc()) < 3600)
@@ -190,7 +168,7 @@ struct ScratchDir {
         if (marker.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
             const QJsonObject mo{{QStringLiteral("owner"), QString::fromLatin1(kIntelligenceScratchOwner)},
                                  {QStringLiteral("pid"), static_cast<double>(::getpid())},
-                                 {QStringLiteral("startTicks"), readProcStartTicks(::getpid())},
+                                 {QStringLiteral("startTicks"), processStartTicks(::getpid())},
                                  {QStringLiteral("bootId"), boot},
                                  {QStringLiteral("createdAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}};
             marker.write(QJsonDocument(mo).toJson(QJsonDocument::Compact));

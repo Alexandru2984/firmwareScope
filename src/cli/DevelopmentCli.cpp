@@ -16,6 +16,7 @@
 #include "firmware/FirmwareParser.h"
 #include "lab/LabCommon.h"
 #include "research/CorpusIndex.h"
+#include "cli/CliOutput.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -42,14 +43,6 @@ constexpr int kExport = 5;
 constexpr int kUsage = 64;
 constexpr int kCancelled = 130;
 
-void outLine(const QString &text)
-{
-    std::cout << text.toUtf8().constData();
-    if (!text.endsWith(QLatin1Char('\n')))
-        std::cout << '\n';
-    std::cout.flush();
-}
-
 void errOut(const QString &message, bool json)
 {
     if (json) {
@@ -59,18 +52,6 @@ void errOut(const QString &message, bool json)
         std::cerr << "Error: " << message.toUtf8().constData() << '\n';
     }
     std::cerr.flush();
-}
-
-QString pretty(const QJsonObject &o)
-{
-    return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Indented));
-}
-
-QJsonObject toolObj()
-{
-    return QJsonObject{{QStringLiteral("name"), QString::fromLatin1(kAppName)},
-                       {QStringLiteral("version"), QString::fromLatin1(kAppVersion)},
-                       {QStringLiteral("parserVersion"), QString::fromLatin1(kParserVersion)}};
 }
 
 QJsonObject parseJsonFile(const QString &path, qint64 maxBytes, QString *error)
@@ -311,7 +292,7 @@ int runTemplate(const ParsedDevCli &cli)
                         {QStringLiteral("templates"), arr},
                         {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else {
             for (const DevelopmentTemplateInfo &t : developmentTemplates())
                 outLine(QStringLiteral("%1 | %2 | %3").arg(t.id, t.name, t.description.left(120)));
@@ -332,7 +313,7 @@ int runTemplate(const ParsedDevCli &cli)
         out.insert(QStringLiteral("ok"), true);
         out.insert(QStringLiteral("tool"), toolObj());
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else {
             const QJsonArray previewFiles = preview.preview.value(QStringLiteral("files")).toArray();
             outLine(trDev("Template preview: %1 file(s); existing files are never overwritten.").arg(previewFiles.size()));
@@ -372,7 +353,7 @@ int runWorkspace(const ParsedDevCli &cli)
                         {QStringLiteral("limitations"), QJsonArray::fromStringList(created.limitations)},
                         {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(trDev("Created original development project '%1' at %2 (%3 file(s)); build is not authorized yet.").arg(created.projectId.left(80), created.workspaceDir, QString::number(created.createdFiles.size())));
         return kOk;
@@ -393,7 +374,7 @@ int runWorkspace(const ParsedDevCli &cli)
                         {QStringLiteral("reason"), reason.left(300)},
                         {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(deauthorize ? trDev("Development workspace build authorization removed.") : trDev("Development workspace explicitly authorized for controlled builds."));
         return kOk;
@@ -416,7 +397,7 @@ int runWorkspace(const ParsedDevCli &cli)
         inspectionJson.insert(QStringLiteral("sourceRevisionId"), ctx.sourceRevisionId);
         store.close();
         if (cli.json)
-            outLine(pretty(inspectionJson));
+            outLine(prettyJson(inspectionJson));
         else
             outLine(trDev("Workspace %1: project %2; %3 file(s); %4 package(s), %5 module(s), %6 platform(s); trust=%7; buildAuthorized=%8")
                         .arg(ctx.workspaceRoot, ctx.manifest.projectId, QString::number(ctx.inspection.fileCount))
@@ -454,7 +435,7 @@ int runWorkspace(const ParsedDevCli &cli)
                           {QStringLiteral("format"), format},
                           {QStringLiteral("tool"), toolObj()}};
             if (cli.json)
-                outLine(pretty(w));
+                outLine(prettyJson(w));
             else
                 outLine(trDev("Wrote metadata-only development workspace report (%1 bytes) to %2.").arg(bytes.size()).arg(QFileInfo(output).absoluteFilePath()));
         } else if (format == QStringLiteral("markdown") || format == QStringLiteral("md")) {
@@ -462,7 +443,7 @@ int runWorkspace(const ParsedDevCli &cli)
             if (!bytes.endsWith('\n'))
                 std::cout << '\n';
         } else {
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         }
         return kOk;
     }
@@ -479,7 +460,7 @@ int runWorkspace(const ParsedDevCli &cli)
             hits.append(QJsonObject{{QStringLiteral("path"), h.path}, {QStringLiteral("line"), h.line}, {QStringLiteral("column"), h.column}, {QStringLiteral("excerpt"), h.excerpt}});
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-workspace-search.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("query"), result.query}, {QStringLiteral("scannedFiles"), result.scannedFiles}, {QStringLiteral("truncated"), result.truncated}, {QStringLiteral("hits"), hits}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else {
             for (const DevelopmentSearchHit &h : result.hits)
                 outLine(QStringLiteral("%1:%2:%3: %4").arg(h.path, QString::number(h.line), QString::number(h.column), h.excerpt));
@@ -506,7 +487,7 @@ int runToolchain(const ParsedDevCli &cli)
         out.insert(QStringLiteral("edk2Readiness"), inspectDevelopmentEdk2Readiness(cli.last(QStringLiteral("edk2-source")), cliCancellationToken()).toJson());
         out.insert(QStringLiteral("tool"), toolObj());
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(trDev("Local UEFI build ready: %1; EDK II BaseTools build ready: %2; state: %3.")
                         .arg(inspection.localUefiBuildReady ? QStringLiteral("yes") : QStringLiteral("no"))
@@ -540,7 +521,7 @@ int runToolchain(const ParsedDevCli &cli)
         // Avoid parseJsonFile on empty path; use stored validation JSON directly.
         out.insert(QStringLiteral("toolchain"), QJsonObject{{QStringLiteral("id"), rec.id}, {QStringLiteral("name"), rec.name}, {QStringLiteral("kind"), rec.kind}, {QStringLiteral("sourceRoot"), rec.sourceRoot}, {QStringLiteral("inspection"), lookupDevelopmentToolchainJson(rec)}, {QStringLiteral("validation"), QJsonDocument::fromJson(rec.validationJson.toUtf8()).object()}});
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(trDev("Registered local toolchain '%1' (%2).").arg(rec.id.left(60), rec.name.left(100)));
         return kOk;
@@ -553,7 +534,7 @@ int runToolchain(const ParsedDevCli &cli)
         store.close();
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-toolchain-list.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("toolchains"), arr}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else {
             for (const QJsonValue &v : arr) {
                 const QJsonObject t = v.toObject();
@@ -579,7 +560,7 @@ int runToolchain(const ParsedDevCli &cli)
                         {QStringLiteral("validation"), validation},
                         {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(trDev("Toolchain %1 validation status: %2 (backend ready: %3).").arg(id.left(60), validation.value(QStringLiteral("status")).toString(), validation.value(QStringLiteral("backendReady")).toBool() ? QStringLiteral("yes") : QStringLiteral("no")));
         return out.value(QStringLiteral("ok")).toBool() ? kOk : kAnalysis;
@@ -623,7 +604,7 @@ int runBuildProfile(const ParsedDevCli &cli)
             return fail(err, cli, kInput);
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-build-profile.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("profile"), developmentBuildProfileToJson(profile)}, {QStringLiteral("profileHash"), developmentBuildProfileHash(profile)}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(trDev("Saved validated structured build profile '%1' (%2); arbitrary command configuration is rejected.").arg(profile.id.left(60), profile.name.left(100)));
         return kOk;
@@ -638,7 +619,7 @@ int runBuildProfile(const ParsedDevCli &cli)
         store.close();
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-build-profile-list.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("profiles"), arr}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else {
             for (const QJsonValue &v : arr)
                 outLine(QStringLiteral("%1 | %2 | %3").arg(v.toObject().value(QStringLiteral("id")).toString(), v.toObject().value(QStringLiteral("name")).toString(), v.toObject().value(QStringLiteral("profileHash")).toString().left(16)));
@@ -660,9 +641,9 @@ int runBuildProfile(const ParsedDevCli &cli)
         const DevelopmentBuildProfile parsed = developmentBuildProfileFromJson(obj, nullptr);
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-build-profile.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("id"), p.id}, {QStringLiteral("name"), p.name}, {QStringLiteral("projectId"), p.projectId}, {QStringLiteral("profile"), obj}, {QStringLiteral("profileHash"), developmentBuildProfileHash(parsed)}, {QStringLiteral("createdAt"), p.createdAt}, {QStringLiteral("updatedAt"), p.updatedAt}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
-            outLine(pretty(obj));
+            outLine(prettyJson(obj));
         return kOk;
     }
     store.close();
@@ -710,7 +691,7 @@ int runBuild(const ParsedDevCli &cli)
                 return fail(werr, cli, kExport);
         }
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(trDev("Build %1: state=%2; %3 artifact(s); primary %4 SHA-256 %5; diagnostics %6.")
                         .arg(result.buildId.left(60), result.state, QString::number(result.artifacts.size()),
@@ -742,7 +723,7 @@ int runBuild(const ParsedDevCli &cli)
         store.close();
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-build-history.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("builds"), arr}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else {
             for (const QJsonValue &v : arr) {
                 const QJsonObject b = v.toObject();
@@ -773,7 +754,7 @@ int runBuild(const ParsedDevCli &cli)
             QJsonObject out = manifest;
             out.insert(QStringLiteral("tool"), toolObj());
             if (cli.json)
-                outLine(pretty(out));
+                outLine(prettyJson(out));
             else
                 outLine(trDev("Build %1 (%2): state=%3; sourceDigest=%4; %5 artifact(s); diagnostics=%6.")
                             .arg(rec.id.left(80))
@@ -788,7 +769,7 @@ int runBuild(const ParsedDevCli &cli)
             out.insert(QStringLiteral("storedArtifacts"), storedArtifacts);
             out.insert(QStringLiteral("logExcerpt"), rec.logExcerpt.left(8000));
             out.insert(QStringLiteral("tool"), toolObj());
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         }
         return kOk;
     }
@@ -806,7 +787,7 @@ int runBuild(const ParsedDevCli &cli)
             return fail(err, cli, kAnalysis);
         result.insert(QStringLiteral("tool"), toolObj());
         if (cli.json)
-            outLine(pretty(result));
+            outLine(prettyJson(result));
         else
             outLine(trDev("Build comparison %1 vs %2: identicalArtifactHashes=%3; %4").arg(left.left(60), right.left(60), result.value(QStringLiteral("identicalArtifactHashes")).toBool() ? QStringLiteral("yes") : QStringLiteral("no"), result.value(QStringLiteral("conclusion")).toString().left(300)));
         return result.value(QStringLiteral("identicalArtifactHashes")).toBool() ? kOk : kCompare;
@@ -843,7 +824,7 @@ int runArtifact(const ParsedDevCli &cli)
         store.close();
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-artifact-list.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("artifacts"), arr}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else {
             for (const QJsonValue &v : arr) {
                 const QJsonObject a = v.toObject();
@@ -907,7 +888,7 @@ int runArtifact(const ParsedDevCli &cli)
                         {QStringLiteral("buildProvenance"), QJsonObject{{QStringLiteral("buildId"), buildId}, {QStringLiteral("profileId"), rec.profileId}, {QStringLiteral("sourceDigest"), rec.sourceDigest}, {QStringLiteral("profileHash"), rec.profileHash}, {QStringLiteral("toolchain"), manifest.value(QStringLiteral("toolchain")).toObject()}}},
                         {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(out.value(QStringLiteral("summary")).toString());
         return currentOk ? kOk : kAnalysis;
@@ -994,7 +975,7 @@ int runValidationProfile(const ParsedDevCli &cli)
             return fail(err, cli, kInput);
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-validation-profile.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("profile"), developmentValidationProfileToJson(profile)}, {QStringLiteral("profileHash"), developmentValidationProfileHash(profile)}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(trDev("Saved validated development validation profile '%1' (%2).").arg(profile.id.left(60), profile.name.left(100)));
         return kOk;
@@ -1011,7 +992,7 @@ int runValidationProfile(const ParsedDevCli &cli)
         store.close();
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-validation-profile-list.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("profiles"), arr}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else {
             for (const QJsonValue &v : arr)
                 outLine(QStringLiteral("%1 | %2").arg(v.toObject().value(QStringLiteral("id")).toString(), v.toObject().value(QStringLiteral("profile")).toObject().value(QStringLiteral("name")).toString()));
@@ -1027,9 +1008,9 @@ int runValidationProfile(const ParsedDevCli &cli)
             return fail(err, cli, kInput);
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-validation-profile.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("profile"), developmentValidationProfileToJson(profile)}, {QStringLiteral("profileHash"), developmentValidationProfileHash(profile)}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
-            outLine(pretty(developmentValidationProfileToJson(profile)));
+            outLine(prettyJson(developmentValidationProfileToJson(profile)));
         return kOk;
     }
     store.close();
@@ -1078,7 +1059,7 @@ int runValidation(const ParsedDevCli &cli)
                 return fail(werr, cli, kExport);
         }
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(trDev("Validation %1: state=%2; build=%3; observed markers=%4; missing assertions=%5.")
                         .arg(result.validationId.left(60), result.state, buildId.left(60))
@@ -1102,7 +1083,7 @@ int runValidation(const ParsedDevCli &cli)
         store.close();
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-validation-history.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("validations"), arr}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else {
             for (const QJsonValue &v : arr)
                 outLine(QStringLiteral("%1 | %2 | %3 | %4").arg(v.toObject().value(QStringLiteral("id")).toString(), v.toObject().value(QStringLiteral("buildId")).toString(), v.toObject().value(QStringLiteral("profileId")).toString(), v.toObject().value(QStringLiteral("state")).toString()));
@@ -1128,7 +1109,7 @@ int runValidation(const ParsedDevCli &cli)
         result.insert(QStringLiteral("recordedAt"), rec.createdAt);
         result.insert(QStringLiteral("tool"), toolObj());
         if (cli.json)
-            outLine(pretty(result));
+            outLine(prettyJson(result));
         else
             outLine(trDev("Validation %1 (%2): build=%3; state=%4; assertions=%5; missing=%6.")
                         .arg(rec.id, rec.profileId, rec.buildId, rec.state, QString::number(result.value(QStringLiteral("assertions")).toArray().size()),
@@ -1149,7 +1130,7 @@ int runValidation(const ParsedDevCli &cli)
             return fail(err, cli, kAnalysis);
         result.insert(QStringLiteral("tool"), toolObj());
         if (cli.json)
-            outLine(pretty(result));
+            outLine(prettyJson(result));
         else
             outLine(trDev("Validation comparison %1 vs %2: stateChanged=%3; markers added=%4 removed=%5; %6")
                         .arg(left.left(60), right.left(60), result.value(QStringLiteral("stateChanged")).toBool() ? QStringLiteral("yes") : QStringLiteral("no"))
@@ -1233,7 +1214,7 @@ int runCorpus(const ParsedDevCli &cli)
         return fail(err, cli, kAnalysis);
     QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-corpus-index.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("corpus"), QDir(corpusDir).absolutePath()}, {QStringLiteral("indexed"), QJsonObject{{QStringLiteral("projects"), 1}, {QStringLiteral("sourceRevisions"), 1}, {QStringLiteral("builds"), builds}, {QStringLiteral("validations"), validations}, {QStringLiteral("comparisons"), comparisons}, {QStringLiteral("buildMatrices"), buildMatrices}, {QStringLiteral("validationMatrices"), validationMatrices}}}, {QStringLiteral("note"), trDev("Metadata-only development records were added to existing lab_records kinds; no source trees or executable payloads were copied into the corpus.")}, {QStringLiteral("tool"), toolObj()}};
     if (cli.json)
-        outLine(pretty(out));
+        outLine(prettyJson(out));
     else
         outLine(trDev("Indexed development metadata into corpus: %1 build(s), %2 validation(s), %3 comparison(s), %4 build matrix(es), %5 validation matrix(es).").arg(builds).arg(validations).arg(comparisons).arg(buildMatrices).arg(validationMatrices));
     return kOk;
@@ -1252,7 +1233,7 @@ int runArch(const ParsedDevCli &cli)
     QJsonObject out = catalog.toJson();
     out.insert(QStringLiteral("tool"), toolObj());
     if (cli.json)
-        outLine(pretty(out));
+        outLine(prettyJson(out));
     else {
         for (const auto &a : catalog.architectures)
             outLine(QStringLiteral("%1 | state=%2 | compiler=%3 | buildBackend=%4 | platform=%5 | verifiedBuilds=%6 | verifiedValidations=%7")
@@ -1276,7 +1257,7 @@ int runPlatform(const ParsedDevCli &cli)
         plats.append(p.toJson());
     QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-platform-list.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("platforms"), plats}, {QStringLiteral("tool"), toolObj()}};
     if (cli.json)
-        outLine(pretty(out));
+        outLine(prettyJson(out));
     else {
         for (const auto &p : catalog.platforms)
             outLine(QStringLiteral("%1 | %2 | state=%3 | emulator=%4 | firmware=%5 | missing=%6")
@@ -1323,7 +1304,7 @@ int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
             QJsonObject out = developmentBuildMatrixToJson(matrix);
             out.insert(QStringLiteral("tool"), toolObj());
             if (cli.json)
-                outLine(pretty(out));
+                outLine(prettyJson(out));
             else
                 outLine(trDev("Planned build matrix %1: state=%2, items=%3, ready=%4, unavailable=%5, unsupported=%6.")
                             .arg(matrix.id, matrix.state)
@@ -1340,7 +1321,7 @@ int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
         QJsonObject out = developmentValidationMatrixToJson(matrix);
         out.insert(QStringLiteral("tool"), toolObj());
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             outLine(trDev("Planned validation matrix %1: state=%2, items=%3, ready=%4, unavailable=%5, unsupported=%6.")
                         .arg(matrix.id, matrix.state)
@@ -1365,7 +1346,7 @@ int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
                 return fail(err, cli, kInput);
             QJsonObject out = developmentBuildMatrixToJson(matrix);
             out.insert(QStringLiteral("tool"), toolObj());
-            outLine(pretty(out));
+            outLine(prettyJson(out));
             return matrix.state == QStringLiteral("cancelled")                                                                                              ? kCancelled
                    : (matrix.state == QStringLiteral("failed") || matrix.state == QStringLiteral("timed_out") || matrix.state == QStringLiteral("partial")) ? kAnalysis
                                                                                                                                                             : kOk;
@@ -1375,7 +1356,7 @@ int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
             return fail(err, cli, kInput);
         QJsonObject out = developmentValidationMatrixToJson(matrix);
         out.insert(QStringLiteral("tool"), toolObj());
-        outLine(pretty(out));
+        outLine(prettyJson(out));
         return matrix.state == QStringLiteral("cancelled")                                                                                              ? kCancelled
                : (matrix.state == QStringLiteral("failed") || matrix.state == QStringLiteral("timed_out") || matrix.state == QStringLiteral("partial")) ? kAnalysis
                                                                                                                                                         : kOk;
@@ -1397,7 +1378,7 @@ int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
         store.close();
         QJsonObject out{{QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.dev-matrix-list.v1")}, {QStringLiteral("ok"), true}, {QStringLiteral("matrices"), arr}, {QStringLiteral("tool"), toolObj()}};
         if (cli.json)
-            outLine(pretty(out));
+            outLine(prettyJson(out));
         else
             for (const QJsonValue &v : arr)
                 outLine(QStringLiteral("%1 | %2 | %3").arg(v.toObject().value(QStringLiteral("id")).toString(), v.toObject().value(QStringLiteral("state")).toString(), v.toObject().value(QStringLiteral("name")).toString()));
@@ -1419,7 +1400,7 @@ int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
             QJsonObject out = developmentBuildMatrixToJson(matrix);
             out.insert(QStringLiteral("markdown"), renderDevelopmentBuildMatrixMarkdown(matrix));
             out.insert(QStringLiteral("tool"), toolObj());
-            outLine(cli.json ? pretty(out) : renderDevelopmentBuildMatrixMarkdown(matrix));
+            outLine(cli.json ? prettyJson(out) : renderDevelopmentBuildMatrixMarkdown(matrix));
             return kOk;
         }
         if (sub == QStringLiteral("compare")) {
@@ -1429,7 +1410,7 @@ int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
                 return fail(err, cli, kAnalysis);
             QJsonObject out = cmp;
             out.insert(QStringLiteral("tool"), toolObj());
-            outLine(cli.json ? pretty(out) : renderDevelopmentMatrixComparisonMarkdown(cmp));
+            outLine(cli.json ? prettyJson(out) : renderDevelopmentMatrixComparisonMarkdown(cmp));
             return kOk;
         }
         store.close();
@@ -1445,7 +1426,7 @@ int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
         QJsonObject out = developmentValidationMatrixToJson(matrix);
         out.insert(QStringLiteral("markdown"), renderDevelopmentValidationMatrixMarkdown(matrix));
         out.insert(QStringLiteral("tool"), toolObj());
-        outLine(cli.json ? pretty(out) : renderDevelopmentValidationMatrixMarkdown(matrix));
+        outLine(cli.json ? prettyJson(out) : renderDevelopmentValidationMatrixMarkdown(matrix));
         return kOk;
     }
     if (sub == QStringLiteral("compare")) {
@@ -1455,7 +1436,7 @@ int runMatrixGroup(const ParsedDevCli &cli, bool validationGroup)
             return fail(err, cli, kAnalysis);
         QJsonObject out = cmp;
         out.insert(QStringLiteral("tool"), toolObj());
-        outLine(cli.json ? pretty(out) : renderDevelopmentMatrixComparisonMarkdown(cmp));
+        outLine(cli.json ? prettyJson(out) : renderDevelopmentMatrixComparisonMarkdown(cmp));
         return kOk;
     }
     store.close();

@@ -5,6 +5,7 @@
 #include "forensics/InteropExchange.h"
 #include "forensics/PlatformForensics.h"
 #include "lab/LabCommon.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -53,12 +54,6 @@ QString nonNull(const QString &s, int maxLen)
 QString compactJson(const QJsonObject &o)
 {
     return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
-}
-
-bool isHexSha(const QString &s)
-{
-    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
-    return re.match(s).hasMatch();
 }
 
 bool isToken(const QString &s, int maxLen = 128)
@@ -209,11 +204,11 @@ QJsonObject assembleCaseContent(CorpusIndex &corpus, const QString &caseId, cons
     // Linked observations and derived events.
     QSet<QString> observationShas;
     for (const CaseEvidenceRecord &e : ev) {
-        if (isHexSha(e.sha256))
+        if (isSha256Hex(e.sha256))
             observationShas.insert(e.sha256);
         if (e.sourceRef.startsWith(QStringLiteral("observation:"))) {
             const QString sha = e.sourceRef.mid(QStringLiteral("observation:").size()).section(QLatin1Char(':'), 0, 0);
-            if (isHexSha(sha))
+            if (isSha256Hex(sha))
                 observationShas.insert(sha);
         }
     }
@@ -1219,7 +1214,7 @@ bool CorpusIndex::importCaseBundleTransaction(const QJsonObject &bundle, const Q
         setErr(error, trCase("Refusing to import a non-metadata-only or secret-bearing case bundle."));
         return false;
     }
-    if (!isHexSha(bundleSha256)) {
+    if (!isSha256Hex(bundleSha256)) {
         setErr(error, trCase("Case bundle digest is missing or invalid."));
         return false;
     }
@@ -1300,7 +1295,7 @@ bool CorpusIndex::importCaseBundleTransaction(const QJsonObject &bundle, const Q
     int importedObservations = 0;
     for (const ExchangeDocument &doc : obsDocs) {
         const QString digest = doc.canonicalSha256;
-        if (!isHexSha(digest))
+        if (!isSha256Hex(digest))
             return fail(trCase("Observation document digest is invalid."));
         if (existsStmt(QStringLiteral("SELECT 1 FROM hardware_observations WHERE sha256 = ?"), digest))
             continue;
@@ -1335,7 +1330,7 @@ bool CorpusIndex::importCaseBundleTransaction(const QJsonObject &bundle, const Q
         oq.addBindValue(nonNull(manufacturer, 256));
         oq.addBindValue(nonNull(productName, 256));
         oq.addBindValue(nonNull(boardProduct, 256));
-        oq.addBindValue(nonNull(isHexSha(firmwareSha) ? firmwareSha : QStringLiteral(""), 64));
+        oq.addBindValue(nonNull(isSha256Hex(firmwareSha) ? firmwareSha : QStringLiteral(""), 64));
         oq.addBindValue(nonNull(observedAt, 64));
         oq.addBindValue(nowUtc());
         oq.addBindValue(QString::fromUtf8(canon));

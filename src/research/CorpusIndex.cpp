@@ -13,7 +13,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QRegularExpression>
 #include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -95,12 +94,6 @@ QStringList boundedList(const QStringList &list, int maxItems, int maxLength = 2
             out.append(s);
     }
     return out;
-}
-
-bool validSha256(const QString &text)
-{
-    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
-    return re.match(text).hasMatch();
 }
 
 QString nn(const QString &text, int maxLen)
@@ -1031,7 +1024,7 @@ bool CorpusIndex::updateFirmwareMetadata(const QString &sha256, const CorpusAddO
         setError(error, trCorpus("Corpus is not open."));
         return false;
     }
-    if (!validSha256(sha256)) {
+    if (!isSha256Hex(sha256)) {
         setError(error, trCorpus("Invalid firmware SHA-256."));
         return false;
     }
@@ -1139,7 +1132,7 @@ QVector<CorpusArtifactRecord> CorpusIndex::occurrencesForHash(const QString &art
         setError(error, trCorpus("Corpus is not open."));
         return out;
     }
-    if (!validSha256(artifactSha256.toLower())) {
+    if (!isSha256Hex(artifactSha256.toLower())) {
         setError(error, trCorpus("Invalid artifact SHA-256."));
         return out;
     }
@@ -1797,7 +1790,7 @@ CorpusQueryResult CorpusIndex::query(const CorpusQuery &query, QString *error, c
             appendClause(where, binds, QStringLiteral("o.kind LIKE ? ESCAPE '\\'"), likePattern(at, true));
         if (!query.sha256.trimmed().isEmpty()) {
             const QString sha = query.sha256.trimmed().toLower();
-            if (validSha256(sha))
+            if (isSha256Hex(sha))
                 appendClause(where, binds, QStringLiteral("o.sha256 = ?"), sha);
             else
                 appendClause(where, binds, QStringLiteral("o.sha256 LIKE ? ESCAPE '\\'"), likePattern(sha));

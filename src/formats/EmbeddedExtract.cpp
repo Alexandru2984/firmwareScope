@@ -40,24 +40,6 @@ QString kindKey(EmbeddedNodeKind kind)
     return embeddedNodeKindKey(kind);
 }
 
-bool writeAllFd(int fd, const char *data, size_t size, const CancellationToken &token)
-{
-    size_t done = 0;
-    while (done < size) {
-        token.throwIfCancelled();
-        const ssize_t n = ::write(fd, data + done, size - done);
-        if (n < 0) {
-            if (errno == EINTR)
-                continue;
-            return false;
-        }
-        if (n == 0)
-            return false;
-        done += static_cast<size_t>(n);
-    }
-    return true;
-}
-
 bool validComponent(const QString &component)
 {
     if (component.isEmpty() || component == QStringLiteral(".") || component == QStringLiteral(".."))
@@ -134,7 +116,7 @@ bool writeMetadataSidecar(int rootFd, const QJsonObject &manifest)
     const int fd = ::openat(rootFd, tempName.constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
     if (fd < 0)
         return false;
-    bool ok = writeAllFd(fd, json.constData(), static_cast<size_t>(json.size()), CancellationToken{});
+    bool ok = writeAll(fd, reinterpret_cast<const uint8_t *>(json.constData()), static_cast<size_t>(json.size()));
     if (ok && ::fsync(fd) != 0)
         ok = false;
     ::close(fd);
@@ -247,7 +229,7 @@ bool writeRegularFile(ExtractState &st, int parentFd, const QString &name, const
                 ok = false;
                 break;
             }
-            if (!writeAllFd(fd, data.constData(), static_cast<size_t>(data.size()), st.token)) {
+            if (!writeAll(fd, reinterpret_cast<const uint8_t *>(data.constData()), static_cast<size_t>(data.size()), st.token)) {
                 error = trExtract("Writing '%1' failed: %2").arg(node.path, QString::fromLocal8Bit(std::strerror(errno)));
                 ok = false;
                 break;

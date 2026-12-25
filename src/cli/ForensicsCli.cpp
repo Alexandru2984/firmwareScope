@@ -20,6 +20,7 @@
 #include "workspace/WorkspaceTools.h"
 #include "workspace/DemoWorkspace.h"
 #include "research/CorpusIndex.h"
+#include "cli/CliOutput.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -64,14 +65,6 @@ struct ParsedArgs {
     bool flag(const QString &name) const { return flags.contains(name); }
 };
 
-void outLine(const QString &text)
-{
-    std::cout << text.toUtf8().constData();
-    if (!text.endsWith(QLatin1Char('\n')))
-        std::cout << '\n';
-    std::cout.flush();
-}
-
 void outJson(const QJsonObject &o)
 {
     outLine(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Indented)));
@@ -87,13 +80,6 @@ int fail(const QString &message, bool json, int code = kAnalysis)
     }
     std::cerr.flush();
     return code;
-}
-
-QJsonObject toolObj()
-{
-    return QJsonObject{{QStringLiteral("name"), QString::fromLatin1(kAppName)},
-                       {QStringLiteral("version"), QString::fromLatin1(kAppVersion)},
-                       {QStringLiteral("parserVersion"), QString::fromLatin1(kParserVersion)}};
 }
 
 bool parseArgs(const QStringList &args, const QSet<QString> &valueOpts, const QSet<QString> &flagOpts,

@@ -3,6 +3,7 @@
 #include "core/Version.h"
 #include "forensics/InteropExchange.h"
 #include "lab/LabCommon.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -33,12 +34,6 @@ QString trEvidence(const char *text)
 constexpr int kMaxManifestBytes = 8 * 1024 * 1024;
 constexpr int kMaxManifestEntries = 2048;
 constexpr int kMaxSignatureBytes = 64 * 1024;
-
-bool isHexSha256(const QString &s)
-{
-    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
-    return re.match(s).hasMatch();
-}
 
 bool isToken(const QString &s, int maxLen = 128)
 {
@@ -121,7 +116,7 @@ bool validateManifestInput(const EvidenceManifest &m, QString *error)
             return false;
         }
         paths.insert(e.logicalPath);
-        if (!isHexSha256(e.sha256)) {
+        if (!isSha256Hex(e.sha256)) {
             setError(error, trEvidence("%1.sha256 must be 64 lowercase hex characters.").arg(base));
             return false;
         }
@@ -164,7 +159,7 @@ bool validateSignatureStructure(const EvidenceSignature &sig, QString *error)
         setError(error, trEvidence("Unsupported evidence signature schema."));
         return false;
     }
-    if (!isToken(sig.signerId, 128) || !isHexSha256(sig.publicKeySha256) || !isHexSha256(sig.signedManifestSha256)) {
+    if (!isToken(sig.signerId, 128) || !isSha256Hex(sig.publicKeySha256) || !isSha256Hex(sig.signedManifestSha256)) {
         setError(error, trEvidence("Signature metadata identifiers/digests are missing or invalid."));
         return false;
     }
@@ -600,7 +595,7 @@ EvidenceManifest evidenceManifestFromObject(const QJsonObject &object, QString *
     m.createdAt = object.value(QStringLiteral("createdAt")).toString();
     m.metadata = object.value(QStringLiteral("metadata")).toObject();
     m.manifestSha256 = object.value(QStringLiteral("manifestSha256")).toString();
-    if (!isHexSha256(m.manifestSha256)) {
+    if (!isSha256Hex(m.manifestSha256)) {
         setError(error, trEvidence("Manifest digest is missing or invalid."));
         return m;
     }
@@ -795,7 +790,7 @@ EvidenceSigningKeyPair generateEphemeralTestKeyPair(QString *error)
     BIO_free(privBio);
     BIO_free(pubBio);
     EVP_PKEY_free(key);
-    out.ok = !out.privateKeyPem.isEmpty() && !out.publicKeyPem.isEmpty() && isHexSha256(out.publicKeySha256);
+    out.ok = !out.privateKeyPem.isEmpty() && !out.publicKeyPem.isEmpty() && isSha256Hex(out.publicKeySha256);
     if (!out.ok)
         setError(error, trEvidence("Ephemeral Ed25519 key pair serialization was incomplete."));
     else

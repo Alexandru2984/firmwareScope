@@ -1,4 +1,5 @@
 #include "intelligence/FirmwareForensics.h"
+#include "intelligence/IntelligenceTypes.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -53,30 +54,9 @@ QString reportTimestamp(const ForensicReportOptions &options)
     return QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
 }
 
-QString htmlEsc(const QString &text)
-{
-    QString out;
-    out.reserve(text.size() + 32);
-    for (const QChar c : text) {
-        switch (c.unicode()) {
-        case '&': out += QStringLiteral("&amp;"); break;
-        case '<': out += QStringLiteral("&lt;"); break;
-        case '>': out += QStringLiteral("&gt;"); break;
-        case '"': out += QStringLiteral("&quot;"); break;
-        case '\'': out += QStringLiteral("&#39;"); break;
-        default:
-            if (c.unicode() < 0x20 && c != '\n' && c != '\t' && c != '\r')
-                out += QLatin1Char(' ');
-            else
-                out += c;
-        }
-    }
-    return out;
-}
-
 QString htmlText(const QString &text)
 {
-    return htmlEsc(text).replace(QLatin1Char('\n'), QStringLiteral("<br>"));
+    return intelligenceHtmlEscape(text).replace(QLatin1Char('\n'), QStringLiteral("<br>"));
 }
 
 QString htmlList(const QStringList &items)

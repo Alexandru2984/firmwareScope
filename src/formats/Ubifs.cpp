@@ -910,20 +910,6 @@ bool safeName(const QByteArray &raw, QString &name, QString &reason)
     return true;
 }
 
-EmbeddedNodeKind kindFromMode(uint32_t mode)
-{
-    switch (mode & 0170000u) {
-    case 0040000u: return EmbeddedNodeKind::Directory;
-    case 0100000u: return EmbeddedNodeKind::File;
-    case 0120000u: return EmbeddedNodeKind::Symlink;
-    case 0020000u: return EmbeddedNodeKind::CharDevice;
-    case 0060000u: return EmbeddedNodeKind::BlockDevice;
-    case 0010000u: return EmbeddedNodeKind::Fifo;
-    case 0140000u: return EmbeddedNodeKind::Socket;
-    default: return EmbeddedNodeKind::Other;
-    }
-}
-
 int addUbifsNode(ParseContext &ctx, int parent, EmbeddedNodeKind kind, const QString &name, const QString &path,
                  const QString &formatId, const QString &provenance, const UbifsInode &inode, uint64_t nodeSourceOffset,
                  const std::shared_ptr<EmbeddedContentReader> &reader, uint64_t originalOffset, bool derived)
@@ -1374,7 +1360,7 @@ bool parseUbifsLebSet(ParseContext &ctx, const SourceView &view, const QVector<U
                 continue;
             }
             const UbifsInode &inode = *inodeIt;
-            const EmbeddedNodeKind kind = kindFromMode(inode.mode);
+            const EmbeddedNodeKind kind = kindFromPosixMode(inode.mode);
             const QString path = current.path.isEmpty() ? name : current.path + QLatin1Char('/') + name;
             const uint64_t originalOffset = originalOffsetFor(view, inode.nodeOffset);
             if (kind == EmbeddedNodeKind::Directory) {

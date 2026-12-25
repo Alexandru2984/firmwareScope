@@ -24,5 +24,7 @@ using ProgressFn = std::function<void(uint64_t done, uint64_t total)>;
 [[nodiscard]] QByteArray sha256Raw(Bytes bytes);
 [[nodiscard]] QString sha1Hex(Bytes bytes);
 [[nodiscard]] QString md5Hex(Bytes bytes);
+/// True only for exactly 64 lowercase hexadecimal characters.
+[[nodiscard]] bool isSha256Hex(const QString &text);
 
 } // namespace fs

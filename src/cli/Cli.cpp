@@ -33,6 +33,7 @@
 #include "reporting/InvestigationBundle.h"
 #include "search/Search.h"
 #include "tools/ToolManager.h"
+#include "cli/CliOutput.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -70,32 +71,6 @@ struct CliError {
     int code = kExitAnalysis;
     QString message;
 };
-
-void printOut(const QString &text)
-{
-    std::cout << text.toUtf8().constData();
-    if (!text.endsWith(QLatin1Char('\n')))
-        std::cout << '\n';
-    std::cout.flush();
-}
-
-void printErr(const QString &message, bool json)
-{
-    if (json) {
-        QJsonObject o;
-        o.insert(QStringLiteral("ok"), false);
-        o.insert(QStringLiteral("error"), message);
-        std::cerr << QJsonDocument(o).toJson(QJsonDocument::Compact).constData() << '\n';
-    } else {
-        std::cerr << "Error: " << message.toUtf8().constData() << '\n';
-    }
-    std::cerr.flush();
-}
-
-QString jsonText(const QJsonObject &o)
-{
-    return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Indented));
-}
 
 QJsonObject toolObject()
 {
@@ -406,7 +381,7 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     ParseOptions opts;
@@ -414,7 +389,7 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
         opts.maxDepth = maxDepth;
     auto image = parseOrThrow(source, opts, err);
     if (!image) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     const QString sha = sha256Hex(*source);
@@ -469,7 +444,7 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
                 line += QStringLiteral("  integrity=%1").arg(node->integrity);
             if (!node->warnings.isEmpty())
                 line += QStringLiteral("  warning=\"%1\"").arg(node->warnings.first());
-            printOut(line);
+            outLine(line);
         }
         for (auto it = node->children.rbegin(); it != node->children.rend(); ++it)
             stack.push_back({it->get(), depth + 1});
@@ -523,21 +498,21 @@ int cmdInspect(OptionReader r, const QString &path, int maxDepth, int maxNodes, 
                                                        QCoreApplication::translate("Cli", "UEFI standard and Tiano decompression are bounded and enabled; LZMA-F86, unsupported compression types and unknown GUID-defined processing are not decoded."),
                                                        QCoreApplication::translate("Cli", "Intel flash descriptor/microcode and AMD PSP directory signatures are parsed conservatively; unsupported/vendor entries remain explicit and are never guessed."),
                                                    }));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
     } else {
-        printOut(QStringLiteral("Image: %1").arg(QFileInfo(path).absoluteFilePath()));
-        printOut(QStringLiteral("Size: %1 bytes").arg(source->size()));
-        printOut(QStringLiteral("SHA-256: %1").arg(sha));
-        printOut(QStringLiteral("Format: %1 [%2] - %3").arg(image->detection.description, QString::fromLatin1(confidenceKey(image->detection.confidence)), image->detection.evidence));
-        printOut(QStringLiteral("Parser: FirmwareScope %1, parser %2").arg(QString::fromLatin1(kAppVersion), image->parserVersion));
-        printOut(QStringLiteral("Nodes: %1 parsed; tree output capped at %2 nodes").arg(image->stats.nodeCount).arg(maxNodes));
+        outLine(QStringLiteral("Image: %1").arg(QFileInfo(path).absoluteFilePath()));
+        outLine(QStringLiteral("Size: %1 bytes").arg(source->size()));
+        outLine(QStringLiteral("SHA-256: %1").arg(sha));
+        outLine(QStringLiteral("Format: %1 [%2] - %3").arg(image->detection.description, QString::fromLatin1(confidenceKey(image->detection.confidence)), image->detection.evidence));
+        outLine(QStringLiteral("Parser: FirmwareScope %1, parser %2").arg(QString::fromLatin1(kAppVersion), image->parserVersion));
+        outLine(QStringLiteral("Nodes: %1 parsed; tree output capped at %2 nodes").arg(image->stats.nodeCount).arg(maxNodes));
         for (const FirmwareStructure &s : structures.structures) {
             if (s.physicalOffset > 0 && structures.structures.size() > 64)
                 break;
-            printOut(QStringLiteral("Structure: %1 at %2 size=%3 confidence=%4%5")
-                         .arg(s.name, formatOffset(s.physicalOffset))
-                         .arg(s.size)
-                         .arg(s.confidence, s.supported ? QString() : QStringLiteral(" [unsupported]")));
+            outLine(QStringLiteral("Structure: %1 at %2 size=%3 confidence=%4%5")
+                        .arg(s.name, formatOffset(s.physicalOffset))
+                        .arg(s.size)
+                        .arg(s.confidence, s.supported ? QString() : QStringLiteral(" [unsupported]")));
         }
     }
     return kExitOk;
@@ -548,7 +523,7 @@ int cmdHash(OptionReader r, const QString &path)
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     try {
@@ -581,18 +556,18 @@ int cmdHash(OptionReader r, const QString &path)
             hashes.insert(QStringLiteral("md5"), md5s);
             hashes.insert(QStringLiteral("purpose"), QStringLiteral("SHA-256 is the image identity; SHA-1 and MD5 are provided only for legacy reference correlation and are not suitable for security decisions."));
             root.insert(QStringLiteral("hashes"), hashes);
-            printOut(jsonText(root));
+            outLine(prettyJson(root));
         } else {
-            printOut(QStringLiteral("SHA-256  %1").arg(sha));
-            printOut(QStringLiteral("SHA-1    %1  (legacy correlation only)").arg(sha1s));
-            printOut(QStringLiteral("MD5      %1  (legacy correlation only)").arg(md5s));
-            printOut(QStringLiteral("Size     %1 bytes  %2").arg(source->size()).arg(path));
+            outLine(QStringLiteral("SHA-256  %1").arg(sha));
+            outLine(QStringLiteral("SHA-1    %1  (legacy correlation only)").arg(sha1s));
+            outLine(QStringLiteral("MD5      %1  (legacy correlation only)").arg(md5s));
+            outLine(QStringLiteral("Size     %1 bytes  %2").arg(source->size()).arg(path));
         }
         return kExitOk;
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Hashing failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Hashing failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitAnalysis;
     }
 }
@@ -602,7 +577,7 @@ int cmdStrings(OptionReader r, const QString &path, const StringOptions &options
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     const StringScanResult result = extractStrings(*source, options, gCliToken);
@@ -629,10 +604,10 @@ int cmdStrings(OptionReader r, const QString &path, const StringOptions &options
         }
         root.insert(QStringLiteral("strings"), arr);
         root.insert(QStringLiteral("note"), QStringLiteral("Extracted text is data from an untrusted image. Encoding classification is heuristic."));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
     } else {
         for (const auto &s : result.strings)
-            printOut(QStringLiteral("%1  [%2]  %3").arg(formatOffset(s.offset), s.encoding, s.text));
+            outLine(QStringLiteral("%1  [%2]  %3").arg(formatOffset(s.offset), s.encoding, s.text));
         std::cerr << QStringLiteral("Extracted %1 string(s)%2.\n").arg(result.totalFound).arg(result.truncated ? QStringLiteral(" (result limit reached)") : QString()).toUtf8().constData();
     }
     return kExitOk;
@@ -643,12 +618,12 @@ int cmdEntropy(OptionReader r, const QString &path, uint32_t windowSize)
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     const EntropyResult result = computeEntropy(*source, EntropyOptions{windowSize}, gCliToken);
     if (!result.ok) {
-        printErr(result.error, r.json);
+        errorOut(result.error, r.json);
         return kExitAnalysis;
     }
     if (r.json) {
@@ -676,15 +651,15 @@ int cmdEntropy(OptionReader r, const QString &path, uint32_t windowSize)
         }
         root.insert(QStringLiteral("windows"), points);
         root.insert(QStringLiteral("note"), QStringLiteral("High entropy may indicate compression, encryption or random data; it is not proof of encryption."));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
     } else {
-        printOut(QStringLiteral("Window size: %1 bytes").arg(result.windowSize));
-        printOut(QStringLiteral("Windows: %1").arg(result.points.size()));
-        printOut(QStringLiteral("Entropy: mean %1, min %2, max %3 bits/byte")
-                     .arg(result.meanEntropy, 0, 'f', 4)
-                     .arg(result.minEntropy, 0, 'f', 4)
-                     .arg(result.maxEntropy, 0, 'f', 4));
-        printOut(QStringLiteral("Windows >= 7.5 bits/byte: %1 (high entropy is not proof of encryption)").arg(result.highEntropyWindows));
+        outLine(QStringLiteral("Window size: %1 bytes").arg(result.windowSize));
+        outLine(QStringLiteral("Windows: %1").arg(result.points.size()));
+        outLine(QStringLiteral("Entropy: mean %1, min %2, max %3 bits/byte")
+                    .arg(result.meanEntropy, 0, 'f', 4)
+                    .arg(result.minEntropy, 0, 'f', 4)
+                    .arg(result.maxEntropy, 0, 'f', 4));
+        outLine(QStringLiteral("Windows >= 7.5 bits/byte: %1 (high entropy is not proof of encryption)").arg(result.highEntropyWindows));
     }
     return kExitOk;
 }
@@ -755,12 +730,12 @@ int cmdValidate(OptionReader r, const QString &path)
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     auto analysis = runFullAnalysis(path, r, source, err, 4096, {}, 5000, true);
     if (!analysis.image) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     if (r.json) {
@@ -798,24 +773,24 @@ int cmdValidate(OptionReader r, const QString &path)
             findings.append(findingObject(f));
         root.insert(QStringLiteral("findings"), findings);
         root.insert(QStringLiteral("scopeNote"), QStringLiteral("Review findings are evidence-based offline observations. They do not verify signatures and are not a security certification."));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
     } else {
-        printOut(QStringLiteral("Image: %1").arg(QFileInfo(path).absoluteFilePath()));
-        printOut(QStringLiteral("SHA-256: %1").arg(analysis.sha256));
-        printOut(QStringLiteral("Detected: %1 [%2]").arg(analysis.image->detection.description, QString::fromLatin1(confidenceKey(analysis.image->detection.confidence))));
-        printOut(QStringLiteral("Parsed: %1 nodes, %2 firmware volumes, %3 files, %4 sections")
-                     .arg(analysis.image->stats.nodeCount)
-                     .arg(analysis.image->stats.firmwareVolumeCount)
-                     .arg(analysis.image->stats.fileCount)
-                     .arg(analysis.image->stats.sectionCount));
-        printOut(QStringLiteral("ACPI: %1 table(s), RSDP present: %2").arg(analysis.acpi.tables.size()).arg(analysis.acpi.rsdpPresent ? "yes" : "no"));
-        printOut(QStringLiteral("Executables: %1 validated image(s)").arg(analysis.executables.size()));
-        printOut(QStringLiteral("Findings: %1").arg(analysis.findings.size()));
+        outLine(QStringLiteral("Image: %1").arg(QFileInfo(path).absoluteFilePath()));
+        outLine(QStringLiteral("SHA-256: %1").arg(analysis.sha256));
+        outLine(QStringLiteral("Detected: %1 [%2]").arg(analysis.image->detection.description, QString::fromLatin1(confidenceKey(analysis.image->detection.confidence))));
+        outLine(QStringLiteral("Parsed: %1 nodes, %2 firmware volumes, %3 files, %4 sections")
+                    .arg(analysis.image->stats.nodeCount)
+                    .arg(analysis.image->stats.firmwareVolumeCount)
+                    .arg(analysis.image->stats.fileCount)
+                    .arg(analysis.image->stats.sectionCount));
+        outLine(QStringLiteral("ACPI: %1 table(s), RSDP present: %2").arg(analysis.acpi.tables.size()).arg(analysis.acpi.rsdpPresent ? "yes" : "no"));
+        outLine(QStringLiteral("Executables: %1 validated image(s)").arg(analysis.executables.size()));
+        outLine(QStringLiteral("Findings: %1").arg(analysis.findings.size()));
         for (const Finding &f : analysis.findings) {
-            printOut(QStringLiteral("[%1] %2/%3 (%4) %5  at %6").arg(f.id, f.severity, f.confidence, f.category, f.title, formatOffset(f.offset)));
-            printOut(QStringLiteral("    %1").arg(f.description));
+            outLine(QStringLiteral("[%1] %2/%3 (%4) %5  at %6").arg(f.id, f.severity, f.confidence, f.category, f.title, formatOffset(f.offset)));
+            outLine(QStringLiteral("    %1").arg(f.description));
         }
-        printOut(QStringLiteral("Note: this is an offline structural review, not an authenticity or security certification."));
+        outLine(QStringLiteral("Note: this is an offline structural review, not an authenticity or security certification."));
     }
     return kExitOk;
 }
@@ -826,12 +801,12 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
     CliError err;
     auto sourceA = loadImage(pathA, err);
     if (!sourceA) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     auto sourceB = loadImage(pathB, err);
     if (!sourceB) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     const QString shaA = sha256Hex(*sourceA, gCliToken);
@@ -840,21 +815,21 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
         auto imgA = parseOrThrow(sourceA, ParseOptions{}, err);
         auto imgB = imgA ? parseOrThrow(sourceB, ParseOptions{}, err) : nullptr;
         if (!imgA || !imgB) {
-            printErr(err.message, r.json);
+            errorOut(err.message, r.json);
             return kExitCompare;
         }
         const StructuralCompareResult cmp = compareStructures(*imgA, *imgB, gCliToken);
         if (!cmp.ok) {
-            printErr(cmp.error, r.json);
+            errorOut(cmp.error, r.json);
             return kExitCompare;
         }
         ReportFormat fmt = ReportFormat::Json;
         if (!formatStr.isEmpty() && !parseReportFormat(formatStr, fmt)) {
-            printErr(QStringLiteral("Unsupported comparison format '%1'. Use json, csv or html.").arg(formatStr), r.json);
+            errorOut(QStringLiteral("Unsupported comparison format '%1'. Use json, csv or html.").arg(formatStr), r.json);
             return kExitUsage;
         }
         if (fmt == ReportFormat::Pdf || fmt == ReportFormat::Text) {
-            printErr(QStringLiteral("Structural comparison export supports JSON, CSV and HTML."), r.json);
+            errorOut(QStringLiteral("Structural comparison export supports JSON, CSV and HTML."), r.json);
             return kExitUsage;
         }
         AcpiScanResult acpiA, acpiB;
@@ -885,18 +860,18 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
         } catch (const Cancelled &) {
             throw;
         } catch (const std::exception &e) {
-            printErr(QStringLiteral("Semantic comparison failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+            errorOut(QStringLiteral("Semantic comparison failed: %1").arg(QString::fromUtf8(e.what())), r.json);
             return kExitCompare;
         }
         QString exportErr;
         const QByteArray bytes = renderComparisonExport(cmp, fmt, QFileInfo(pathA).fileName(), QFileInfo(pathB).fileName(), shaA, shaB, &exportErr, &semantic);
         if (!exportErr.isEmpty()) {
-            printErr(exportErr, r.json);
+            errorOut(exportErr, r.json);
             return kExitCompare;
         }
         if (!outputPath.isEmpty()) {
             if (!writeReportFile(outputPath, bytes, force, &exportErr)) {
-                printErr(exportErr, r.json);
+                errorOut(exportErr, r.json);
                 return kExitExport;
             }
             if (r.json) {
@@ -906,19 +881,19 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
                 o.insert(QStringLiteral("format"), reportFormatKey(fmt));
                 o.insert(QStringLiteral("entries"), double(cmp.entries.size()));
                 o.insert(QStringLiteral("semantic"), semanticComparisonToJson(semantic));
-                printOut(jsonText(o));
+                outLine(prettyJson(o));
             } else {
-                printOut(QStringLiteral("Wrote structural comparison (%1 differences) to %2").arg(cmp.entries.size()).arg(outputPath));
+                outLine(QStringLiteral("Wrote structural comparison (%1 differences) to %2").arg(cmp.entries.size()).arg(outputPath));
             }
         } else {
-            printOut(QString::fromUtf8(bytes));
+            outLine(QString::fromUtf8(bytes));
         }
         return kExitOk;
     }
 
     const RawCompareResult raw = compareRaw(*sourceA, *sourceB, {}, gCliToken);
     if (!raw.ok) {
-        printErr(raw.error, r.json);
+        errorOut(raw.error, r.json);
         return kExitCompare;
     }
     if (r.json) {
@@ -957,33 +932,33 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
             QString writeErr;
             const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
             if (!writeReportFile(outputPath, bytes, force, &writeErr)) {
-                printErr(writeErr, true);
+                errorOut(writeErr, true);
                 return kExitExport;
             }
         } else {
-            printOut(jsonText(root));
+            outLine(prettyJson(root));
         }
     } else {
-        printOut(QStringLiteral("Raw comparison: %1 vs %2").arg(pathA, pathB));
-        printOut(QStringLiteral("A: %1 bytes, SHA-256 %2").arg(raw.sizeA).arg(shaA));
-        printOut(QStringLiteral("B: %1 bytes, SHA-256 %2").arg(raw.sizeB).arg(shaB));
-        printOut(QStringLiteral("Equal: %1 bytes; changed in A/B: %2/%3; only in A: %4; only in B: %5")
-                     .arg(raw.equalBytes)
-                     .arg(raw.changedBytesA)
-                     .arg(raw.changedBytesB)
-                     .arg(raw.removedBytes)
-                     .arg(raw.insertedBytes));
+        outLine(QStringLiteral("Raw comparison: %1 vs %2").arg(pathA, pathB));
+        outLine(QStringLiteral("A: %1 bytes, SHA-256 %2").arg(raw.sizeA).arg(shaA));
+        outLine(QStringLiteral("B: %1 bytes, SHA-256 %2").arg(raw.sizeB).arg(shaB));
+        outLine(QStringLiteral("Equal: %1 bytes; changed in A/B: %2/%3; only in A: %4; only in B: %5")
+                    .arg(raw.equalBytes)
+                    .arg(raw.changedBytesA)
+                    .arg(raw.changedBytesB)
+                    .arg(raw.removedBytes)
+                    .arg(raw.insertedBytes));
         int shown = 0;
         for (const auto &s : raw.segments) {
             if (s.kind == RawChangeKind::Equal)
                 continue;
             if (shown++ >= 50) {
-                printOut(QStringLiteral("... further difference segments omitted from text output."));
+                outLine(QStringLiteral("... further difference segments omitted from text output."));
                 break;
             }
-            printOut(QStringLiteral("%1  A[%2 +%3]  B[%4 +%5]").arg(rawChangeLabel(s.kind), formatOffset(s.offsetA)).arg(s.lengthA).arg(formatOffset(s.offsetB)).arg(s.lengthB));
+            outLine(QStringLiteral("%1  A[%2 +%3]  B[%4 +%5]").arg(rawChangeLabel(s.kind), formatOffset(s.offsetA)).arg(s.lengthA).arg(formatOffset(s.offsetB)).arg(s.lengthB));
         }
-        printOut(raw.algorithmNote);
+        outLine(raw.algorithmNote);
         if (!outputPath.isEmpty()) {
             QString writeErr;
             const QByteArray bytes = renderReport([&]() {
@@ -1001,10 +976,10 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
             }(),
                                                   ReportFormat::Json, {}, &writeErr);
             if (!writeReportFile(outputPath, bytes, force, &writeErr)) {
-                printErr(writeErr, false);
+                errorOut(writeErr, false);
                 return kExitExport;
             }
-            printOut(QStringLiteral("Wrote comparison report to %1").arg(outputPath));
+            outLine(QStringLiteral("Wrote comparison report to %1").arg(outputPath));
         }
     }
     return kExitOk;
@@ -1016,12 +991,12 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     auto analysis = runFullAnalysis(path, r, source, err, entropyWindow, stringOptions, maxNodes, false);
     if (!analysis.image) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     // The full report always includes strings, signatures and byte statistics.
@@ -1061,7 +1036,7 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
 
     ReportFormat format = ReportFormat::Html;
     if (!formatStr.isEmpty() && !parseReportFormat(formatStr, format)) {
-        printErr(QStringLiteral("Unsupported report format '%1'. Use json, csv, html, pdf or txt.").arg(formatStr), r.json);
+        errorOut(QStringLiteral("Unsupported report format '%1'. Use json, csv, html, pdf or txt.").arg(formatStr), r.json);
         return kExitUsage;
     }
     ReportOptions ropts;
@@ -1069,12 +1044,12 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
     QString reportErr;
     const QByteArray bytes = renderReport(in, format, ropts, &reportErr);
     if (!reportErr.isEmpty()) {
-        printErr(reportErr, r.json);
+        errorOut(reportErr, r.json);
         return kExitAnalysis;
     }
     if (outputPath.isEmpty()) {
         if (format == ReportFormat::Pdf) {
-            printErr(QStringLiteral("PDF reports require --output FILE."), r.json);
+            errorOut(QStringLiteral("PDF reports require --output FILE."), r.json);
             return kExitUsage;
         }
         std::cout.write(bytes.constData(), bytes.size());
@@ -1082,7 +1057,7 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
         return kExitOk;
     }
     if (!writeReportFile(outputPath, bytes, force, &reportErr)) {
-        printErr(reportErr, r.json);
+        errorOut(reportErr, r.json);
         return kExitExport;
     }
     if (r.json) {
@@ -1092,9 +1067,9 @@ int cmdReport(OptionReader r, const QString &path, const QString &formatStr, con
         o.insert(QStringLiteral("format"), reportFormatKey(format));
         o.insert(QStringLiteral("bytes"), double(bytes.size()));
         o.insert(QStringLiteral("imageSha256"), analysis.sha256);
-        printOut(jsonText(o));
+        outLine(prettyJson(o));
     } else {
-        printOut(QStringLiteral("Wrote %1 report (%2 bytes) to %3").arg(reportFormatKey(format)).arg(bytes.size()).arg(QFileInfo(outputPath).absoluteFilePath()));
+        outLine(QStringLiteral("Wrote %1 report (%2 bytes) to %3").arg(reportFormatKey(format)).arg(bytes.size()).arg(QFileInfo(outputPath).absoluteFilePath()));
     }
     return kExitOk;
 }
@@ -1205,12 +1180,12 @@ int cmdCompareExec(OptionReader r, const QString &pathA, const QString &pathB, c
     QString err;
     const QByteArray a = readRegularFileBounded(pathA, 128 * 1024 * 1024, err);
     if (a.isEmpty() && !err.isEmpty()) {
-        printErr(err, r.json);
+        errorOut(err, r.json);
         return kExitInput;
     }
     const QByteArray b = readRegularFileBounded(pathB, 128 * 1024 * 1024, err);
     if (b.isEmpty() && !err.isEmpty()) {
-        printErr(err, r.json);
+        errorOut(err, r.json);
         return kExitInput;
     }
     const ExecutableComparisonResult result = compareExecutablePayloads(Bytes(reinterpret_cast<const uint8_t *>(a.constData()), static_cast<size_t>(a.size())), Bytes(reinterpret_cast<const uint8_t *>(b.constData()), static_cast<size_t>(b.size())), gCliToken);
@@ -1221,7 +1196,7 @@ int cmdCompareExec(OptionReader r, const QString &pathA, const QString &pathB, c
         else if (formatStr.compare(QStringLiteral("json"), Qt::CaseInsensitive) == 0)
             html = false;
         else {
-            printErr(QStringLiteral("Unsupported executable comparison format '%1'. Use json or html.").arg(formatStr), r.json);
+            errorOut(QStringLiteral("Unsupported executable comparison format '%1'. Use json or html.").arg(formatStr), r.json);
             return kExitUsage;
         }
     }
@@ -1241,7 +1216,7 @@ int cmdCompareExec(OptionReader r, const QString &pathA, const QString &pathB, c
     }
     if (!outputPath.isEmpty()) {
         if (!writeReportFile(outputPath, payload, force, &err)) {
-            printErr(err, r.json);
+            errorOut(err, r.json);
             return kExitExport;
         }
         if (r.json) {
@@ -1250,31 +1225,31 @@ int cmdCompareExec(OptionReader r, const QString &pathA, const QString &pathB, c
             o.insert(QStringLiteral("output"), QFileInfo(outputPath).absoluteFilePath());
             o.insert(QStringLiteral("classification"), executableChangeClassKey(result.classification));
             o.insert(QStringLiteral("summary"), result.summary);
-            printOut(jsonText(o));
+            outLine(prettyJson(o));
         } else {
-            printOut(QStringLiteral("Wrote executable comparison (%1): %2").arg(executableChangeClassKey(result.classification), result.summary));
-            printOut(QStringLiteral("Output: %1").arg(QFileInfo(outputPath).absoluteFilePath()));
+            outLine(QStringLiteral("Wrote executable comparison (%1): %2").arg(executableChangeClassKey(result.classification), result.summary));
+            outLine(QStringLiteral("Output: %1").arg(QFileInfo(outputPath).absoluteFilePath()));
         }
         return result.ok ? kExitOk : kExitCompare;
     }
     if (r.json) {
-        printOut(jsonText(QJsonDocument::fromJson(payload).object()));
+        outLine(prettyJson(QJsonDocument::fromJson(payload).object()));
     } else if (html) {
         std::cout.write(payload.constData(), payload.size());
         std::cout.flush();
     } else {
         if (!result.ok) {
-            printErr(result.error, false);
+            errorOut(result.error, false);
             return kExitCompare;
         }
-        printOut(QStringLiteral("Executable comparison: %1 vs %2").arg(pathA, pathB));
-        printOut(QStringLiteral("Classification: %1 (%2); confidence: %3")
-                     .arg(executableChangeClassKey(result.classification), executableChangeClassLabel(result.classification), result.confidence));
-        printOut(result.summary);
+        outLine(QStringLiteral("Executable comparison: %1 vs %2").arg(pathA, pathB));
+        outLine(QStringLiteral("Classification: %1 (%2); confidence: %3")
+                    .arg(executableChangeClassKey(result.classification), executableChangeClassLabel(result.classification), result.confidence));
+        outLine(result.summary);
         for (const auto &d : result.details.mid(0, 60))
-            printOut(QStringLiteral("[%1] %2: %3 — %4").arg(d.category, d.name, d.change, d.note));
-        printOut(QStringLiteral("Old SHA-256: %1; new SHA-256: %2").arg(result.oldExecutable.rawSha256, result.newExecutable.rawSha256));
-        printOut(result.limitation);
+            outLine(QStringLiteral("[%1] %2: %3 — %4").arg(d.category, d.name, d.change, d.note));
+        outLine(QStringLiteral("Old SHA-256: %1; new SHA-256: %2").arg(result.oldExecutable.rawSha256, result.newExecutable.rawSha256));
+        outLine(result.limitation);
     }
     return result.ok ? kExitOk : kExitCompare;
 }
@@ -1284,7 +1259,7 @@ int cmdDependencies(OptionReader r, const QString &path)
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     std::unique_ptr<FirmwareImage> image;
@@ -1292,14 +1267,14 @@ int cmdDependencies(OptionReader r, const QString &path)
     try {
         image = parseFirmware(source, ParseOptions{}, gCliToken);
         if (!image) {
-            printErr(QStringLiteral("Firmware parsing did not recognize an image."), r.json);
+            errorOut(QStringLiteral("Firmware parsing did not recognize an image."), r.json);
             return kExitAnalysis;
         }
         result = analyzeFirmwareDependencies(*image, gCliToken);
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Dependency analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Dependency analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitAnalysis;
     }
     if (r.json) {
@@ -1309,37 +1284,37 @@ int cmdDependencies(OptionReader r, const QString &path)
         root.insert(QStringLiteral("ok"), result.ok);
         root.insert(QStringLiteral("image"), imageObject(path, *source, sha256Hex(*source)));
         root.insert(QStringLiteral("dependencyAnalysis"), dependencyAnalysisToJson(result));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
     } else if (result.ok) {
-        printOut(QStringLiteral("FirmwareScope UEFI dependency analysis on %1").arg(path));
-        printOut(result.summary);
+        outLine(QStringLiteral("FirmwareScope UEFI dependency analysis on %1").arg(path));
+        outLine(result.summary);
         for (const DependencyModule &m : result.modules.mid(0, 120)) {
             if (!m.hasDepex && m.resolvedDependencyGuids.isEmpty())
                 continue;
-            printOut(QStringLiteral("module: %1 [%2/%3] guid=%4 depex=%5 valid=%6 complete=%7")
-                         .arg(m.name, m.fileTypeKey, m.moduleRole, m.guid.isEmpty() ? QStringLiteral("none") : m.guid,
-                              m.hasDepex ? QStringLiteral("yes") : QStringLiteral("no"),
-                              m.depexValid ? QStringLiteral("yes") : QStringLiteral("no"),
-                              m.depexComplete ? QStringLiteral("yes") : QStringLiteral("no")));
+            outLine(QStringLiteral("module: %1 [%2/%3] guid=%4 depex=%5 valid=%6 complete=%7")
+                        .arg(m.name, m.fileTypeKey, m.moduleRole, m.guid.isEmpty() ? QStringLiteral("none") : m.guid,
+                             m.hasDepex ? QStringLiteral("yes") : QStringLiteral("no"),
+                             m.depexValid ? QStringLiteral("yes") : QStringLiteral("no"),
+                             m.depexComplete ? QStringLiteral("yes") : QStringLiteral("no")));
             if (!m.depexExpressions.isEmpty())
-                printOut(QStringLiteral("    expression: %1").arg(m.depexExpressions.front().left(240)));
+                outLine(QStringLiteral("    expression: %1").arg(m.depexExpressions.front().left(240)));
             if (!m.resolvedDependencyGuids.isEmpty())
-                printOut(QStringLiteral("    resolved dependencies: %1").arg(m.resolvedDependencyGuids.join(QStringLiteral(", "))));
+                outLine(QStringLiteral("    resolved dependencies: %1").arg(m.resolvedDependencyGuids.join(QStringLiteral(", "))));
             if (!m.unresolvedReferenceGuids.isEmpty())
-                printOut(QStringLiteral("    unresolved GUID references: %1").arg(m.unresolvedReferenceGuids.join(QStringLiteral(", "))));
+                outLine(QStringLiteral("    unresolved GUID references: %1").arg(m.unresolvedReferenceGuids.join(QStringLiteral(", "))));
         }
         for (const BootStageProjection &p : result.stages) {
             if (p.moduleGuids.isEmpty())
                 continue;
-            printOut(QStringLiteral("stage %1: %2 module(s) — %3").arg(p.key).arg(p.moduleGuids.size()).arg(p.moduleNames.mid(0, 12).join(QStringLiteral(", "))));
+            outLine(QStringLiteral("stage %1: %2 module(s) — %3").arg(p.key).arg(p.moduleGuids.size()).arg(p.moduleNames.mid(0, 12).join(QStringLiteral(", "))));
         }
         for (const DependencyCycle &c : result.cycles)
-            printOut(QStringLiteral("cycle candidate: %1").arg(c.moduleNames.join(QStringLiteral(" -> "))));
+            outLine(QStringLiteral("cycle candidate: %1").arg(c.moduleNames.join(QStringLiteral(" -> "))));
         for (const QString &w : result.warnings.mid(0, 30))
-            printOut(QStringLiteral("[warning] %1").arg(w));
-        printOut(result.limitation);
+            outLine(QStringLiteral("[warning] %1").arg(w));
+        outLine(result.limitation);
     } else {
-        printErr(result.error, false);
+        errorOut(result.error, false);
     }
     return result.ok ? kExitOk : kExitAnalysis;
 }
@@ -1350,7 +1325,7 @@ int cmdEmbeddedComponents(OptionReader r, const QString &path, const QString &fo
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     EmbeddedProbeOptions opts;
@@ -1360,12 +1335,12 @@ int cmdEmbeddedComponents(OptionReader r, const QString &path, const QString &fo
     try {
         embedded = analyzeEmbeddedImage(source, opts, gCliToken);
         if (!embedded.ok) {
-            printErr(embedded.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : embedded.error, r.json);
+            errorOut(embedded.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : embedded.error, r.json);
             return kExitAnalysis;
         }
         analysis = analyzeEmbeddedLinux(embedded, opts.limits, gCliToken);
         if (!analysis.ok) {
-            printErr(analysis.error.isEmpty() ? QStringLiteral("Embedded Linux analysis failed.") : analysis.error, r.json);
+            errorOut(analysis.error.isEmpty() ? QStringLiteral("Embedded Linux analysis failed.") : analysis.error, r.json);
             return kExitAnalysis;
         }
         EmbeddedComponentOptions copts;
@@ -1377,11 +1352,11 @@ int cmdEmbeddedComponents(OptionReader r, const QString &path, const QString &fo
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Embedded component analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Embedded component analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitAnalysis;
     }
     if (!components.ok) {
-        printErr(components.error.isEmpty() ? QStringLiteral("Embedded component analysis failed.") : components.error, r.json);
+        errorOut(components.error.isEmpty() ? QStringLiteral("Embedded component analysis failed.") : components.error, r.json);
         return kExitAnalysis;
     }
     const QString sha = sha256Hex(*source);
@@ -1397,7 +1372,7 @@ int cmdEmbeddedComponents(OptionReader r, const QString &path, const QString &fo
         else if (formatStr.compare(QStringLiteral("cyclonedx"), Qt::CaseInsensitive) == 0)
             fmt = OutFormat::CycloneDx;
         else {
-            printErr(QStringLiteral("Unsupported embedded component format '%1'. Use json, spdx or cyclonedx.").arg(formatStr), r.json);
+            errorOut(QStringLiteral("Unsupported embedded component format '%1'. Use json, spdx or cyclonedx.").arg(formatStr), r.json);
             return kExitUsage;
         }
     }
@@ -1422,7 +1397,7 @@ int cmdEmbeddedComponents(OptionReader r, const QString &path, const QString &fo
     if (!outputPath.isEmpty()) {
         QString err2;
         if (!writeReportFile(outputPath, payload, force, &err2)) {
-            printErr(err2, r.json);
+            errorOut(err2, r.json);
             return kExitExport;
         }
         if (r.json) {
@@ -1431,10 +1406,10 @@ int cmdEmbeddedComponents(OptionReader r, const QString &path, const QString &fo
             o.insert(QStringLiteral("output"), QFileInfo(outputPath).absoluteFilePath());
             o.insert(QStringLiteral("componentCount"), components.components.size());
             o.insert(QStringLiteral("summary"), components.summary);
-            printOut(jsonText(o));
+            outLine(prettyJson(o));
         } else {
-            printOut(QStringLiteral("Wrote embedded component output to %1").arg(QFileInfo(outputPath).absoluteFilePath()));
-            printOut(components.summary);
+            outLine(QStringLiteral("Wrote embedded component output to %1").arg(QFileInfo(outputPath).absoluteFilePath()));
+            outLine(components.summary);
         }
         return kExitOk;
     }
@@ -1444,20 +1419,20 @@ int cmdEmbeddedComponents(OptionReader r, const QString &path, const QString &fo
             std::cout << '\n';
         std::cout.flush();
     } else {
-        printOut(QStringLiteral("Embedded component inventory for %1").arg(path));
-        printOut(components.summary);
+        outLine(QStringLiteral("Embedded component inventory for %1").arg(path));
+        outLine(components.summary);
         for (const ComponentFinding &c : components.components.mid(0, 80)) {
-            printOut(QStringLiteral("%1 [%2] version=%3 (%4) confidence=%5 sources=%6")
-                         .arg(c.name, c.id, c.version.isEmpty() ? QStringLiteral("unknown") : c.version,
-                              c.versionConfidence, c.confidence, c.sourcePaths.mid(0, 3).join(QStringLiteral(", "))));
+            outLine(QStringLiteral("%1 [%2] version=%3 (%4) confidence=%5 sources=%6")
+                        .arg(c.name, c.id, c.version.isEmpty() ? QStringLiteral("unknown") : c.version,
+                             c.versionConfidence, c.confidence, c.sourcePaths.mid(0, 3).join(QStringLiteral(", "))));
             for (const QString &cf : c.conflicts)
-                printOut(QStringLiteral("  [conflict] %1").arg(cf));
+                outLine(QStringLiteral("  [conflict] %1").arg(cf));
             for (const ComponentEvidence &e : c.evidenceDetails.mid(0, 3))
-                printOut(QStringLiteral("  evidence %1: %2").arg(e.kind, e.detail.left(220)));
+                outLine(QStringLiteral("  evidence %1: %2").arg(e.kind, e.detail.left(220)));
         }
         if (components.components.size() > 80)
-            printOut(QStringLiteral("... %1 more component(s) omitted from text output.").arg(components.components.size() - 80));
-        printOut(QStringLiteral("Note: static evidence only; no vulnerability, runtime-use or legal-license conclusion is made."));
+            outLine(QStringLiteral("... %1 more component(s) omitted from text output.").arg(components.components.size() - 80));
+        outLine(QStringLiteral("Note: static evidence only; no vulnerability, runtime-use or legal-license conclusion is made."));
     }
     return kExitOk;
 }
@@ -1523,12 +1498,12 @@ int cmdComponentDiff(OptionReader r, const QString &oldPath, const QString &newP
     QString err;
     if (!loadInventory(oldPath, QFileInfo(oldPath).fileName(), oldInv, err) ||
         !loadInventory(newPath, QFileInfo(newPath).fileName(), newInv, err)) {
-        printErr(QStringLiteral("Component inventory failed: %1").arg(err), r.json);
+        errorOut(QStringLiteral("Component inventory failed: %1").arg(err), r.json);
         return kExitAnalysis;
     }
     const ComponentInventoryDiff diff = compareComponentInventories(oldInv, newInv, gCliToken);
     if (!diff.ok) {
-        printErr(diff.error, r.json);
+        errorOut(diff.error, r.json);
         return kExitAnalysis;
     }
     if (r.json) {
@@ -1540,19 +1515,19 @@ int cmdComponentDiff(OptionReader r, const QString &oldPath, const QString &newP
         root.insert(QStringLiteral("oldImage"), QFileInfo(oldPath).fileName());
         root.insert(QStringLiteral("newImage"), QFileInfo(newPath).fileName());
         root.insert(QStringLiteral("diff"), componentInventoryDiffToJson(diff));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
     } else {
-        printOut(diff.summary);
+        outLine(diff.summary);
         for (const ComponentVersionDelta &d : diff.entries.mid(0, 120)) {
             if (d.change == QStringLiteral("unchanged"))
                 continue;
-            printOut(QStringLiteral("[%1] %2 (%3): %4 -> %5; state %6 -> %7")
-                         .arg(d.change, d.name, d.componentId, d.oldVersion.isEmpty() ? QStringLiteral("-") : d.oldVersion,
-                              d.newVersion.isEmpty() ? QStringLiteral("-") : d.newVersion, d.oldIdentificationState, d.newIdentificationState));
+            outLine(QStringLiteral("[%1] %2 (%3): %4 -> %5; state %6 -> %7")
+                        .arg(d.change, d.name, d.componentId, d.oldVersion.isEmpty() ? QStringLiteral("-") : d.oldVersion,
+                             d.newVersion.isEmpty() ? QStringLiteral("-") : d.newVersion, d.oldIdentificationState, d.newIdentificationState));
             for (const QString &note : d.details.mid(0, 4))
-                printOut(QStringLiteral("    %1").arg(note));
+                outLine(QStringLiteral("    %1").arg(note));
         }
-        printOut(QStringLiteral("Note: observed metadata differences only; no vulnerability introduction/removal is asserted."));
+        outLine(QStringLiteral("Note: observed metadata differences only; no vulnerability introduction/removal is asserted."));
     }
     return kExitOk;
 }
@@ -1567,44 +1542,44 @@ int cmdBundle(OptionReader r, const QString &mode, const QString &path, const QS
             root.insert(QStringLiteral("schema"), QStringLiteral("firmwarescope.cli.bundle.inspect.v1"));
             root.insert(QStringLiteral("tool"), toolObject());
             root.insert(QStringLiteral("inspection"), investigationBundleInspectionToJson(inspection));
-            printOut(jsonText(root));
+            outLine(prettyJson(root));
         } else if (inspection.ok) {
-            printOut(QStringLiteral("Investigation bundle: %1").arg(inspection.schema));
-            printOut(QStringLiteral("Source: %1 (%2 bytes, SHA-256 %3, format %4)")
-                         .arg(inspection.sourceLabel)
-                         .arg(inspection.sourceSize)
-                         .arg(inspection.sourceSha256, inspection.formatKey));
-            printOut(QStringLiteral("Evidence links: %1; components: %2; findings: %3; warnings: %4; truncated: %5")
-                         .arg(inspection.evidenceCount)
-                         .arg(inspection.componentCount)
-                         .arg(inspection.findingCount)
-                         .arg(inspection.warningCount)
-                         .arg(inspection.truncated ? QStringLiteral("yes") : QStringLiteral("no")));
-            printOut(QStringLiteral("Includes: security=%1 components=%2 embedded=%3 embeddedAnalysis=%4 crypto=%5 dependencies=%6")
-                         .arg(inspection.hasSecurity ? QStringLiteral("yes") : QStringLiteral("no"),
-                              inspection.hasComponents ? QStringLiteral("yes") : QStringLiteral("no"),
-                              inspection.hasEmbedded ? QStringLiteral("yes") : QStringLiteral("no"),
-                              inspection.hasEmbeddedAnalysis ? QStringLiteral("yes") : QStringLiteral("no"),
-                              inspection.hasCryptoVerification ? QStringLiteral("yes") : QStringLiteral("no"),
-                              inspection.hasDependencies ? QStringLiteral("yes") : QStringLiteral("no")));
-            printOut(QStringLiteral("Inspection validates structure only; no content was extracted or executed."));
+            outLine(QStringLiteral("Investigation bundle: %1").arg(inspection.schema));
+            outLine(QStringLiteral("Source: %1 (%2 bytes, SHA-256 %3, format %4)")
+                        .arg(inspection.sourceLabel)
+                        .arg(inspection.sourceSize)
+                        .arg(inspection.sourceSha256, inspection.formatKey));
+            outLine(QStringLiteral("Evidence links: %1; components: %2; findings: %3; warnings: %4; truncated: %5")
+                        .arg(inspection.evidenceCount)
+                        .arg(inspection.componentCount)
+                        .arg(inspection.findingCount)
+                        .arg(inspection.warningCount)
+                        .arg(inspection.truncated ? QStringLiteral("yes") : QStringLiteral("no")));
+            outLine(QStringLiteral("Includes: security=%1 components=%2 embedded=%3 embeddedAnalysis=%4 crypto=%5 dependencies=%6")
+                        .arg(inspection.hasSecurity ? QStringLiteral("yes") : QStringLiteral("no"),
+                             inspection.hasComponents ? QStringLiteral("yes") : QStringLiteral("no"),
+                             inspection.hasEmbedded ? QStringLiteral("yes") : QStringLiteral("no"),
+                             inspection.hasEmbeddedAnalysis ? QStringLiteral("yes") : QStringLiteral("no"),
+                             inspection.hasCryptoVerification ? QStringLiteral("yes") : QStringLiteral("no"),
+                             inspection.hasDependencies ? QStringLiteral("yes") : QStringLiteral("no")));
+            outLine(QStringLiteral("Inspection validates structure only; no content was extracted or executed."));
         } else {
-            printErr(inspection.error, false);
+            errorOut(inspection.error, false);
         }
         return inspection.ok ? kExitOk : kExitAnalysis;
     }
     if (mode != QStringLiteral("export")) {
-        printErr(QStringLiteral("bundle requires mode 'export' or 'inspect'."), r.json);
+        errorOut(QStringLiteral("bundle requires mode 'export' or 'inspect'."), r.json);
         return kExitUsage;
     }
     if (outputPath.isEmpty()) {
-        printErr(QStringLiteral("bundle export requires --output FILE."), r.json);
+        errorOut(QStringLiteral("bundle export requires --output FILE."), r.json);
         return kExitUsage;
     }
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     const QString sha = sha256Hex(*source, gCliToken);
@@ -1677,7 +1652,7 @@ int cmdBundle(OptionReader r, const QString &mode, const QString &path, const QS
         const QByteArray bytes = serializeInvestigationBundle(bundle);
         QString werr;
         if (!writeInvestigationBundleFile(outputPath, bytes, force, &werr)) {
-            printErr(werr, r.json);
+            errorOut(werr, r.json);
             return kExitExport;
         }
         InvestigationBundleInspection inspection = readInvestigationBundleFile(outputPath);
@@ -1689,21 +1664,21 @@ int cmdBundle(OptionReader r, const QString &mode, const QString &path, const QS
             root.insert(QStringLiteral("output"), QFileInfo(outputPath).absoluteFilePath());
             root.insert(QStringLiteral("bytes"), static_cast<double>(bytes.size()));
             root.insert(QStringLiteral("inspection"), investigationBundleInspectionToJson(inspection));
-            printOut(jsonText(root));
+            outLine(prettyJson(root));
         } else {
-            printOut(QStringLiteral("Wrote investigation bundle (%1 bytes) to %2").arg(bytes.size()).arg(QFileInfo(outputPath).absoluteFilePath()));
-            printOut(QStringLiteral("Evidence links: %1; components: %2; warnings: %3; structural inspection: %4")
-                         .arg(inspection.evidenceCount)
-                         .arg(inspection.componentCount)
-                         .arg(inspection.warningCount)
-                         .arg(inspection.ok ? QStringLiteral("ok") : QStringLiteral("failed")));
-            printOut(QStringLiteral("No firmware bytes were embedded."));
+            outLine(QStringLiteral("Wrote investigation bundle (%1 bytes) to %2").arg(bytes.size()).arg(QFileInfo(outputPath).absoluteFilePath()));
+            outLine(QStringLiteral("Evidence links: %1; components: %2; warnings: %3; structural inspection: %4")
+                        .arg(inspection.evidenceCount)
+                        .arg(inspection.componentCount)
+                        .arg(inspection.warningCount)
+                        .arg(inspection.ok ? QStringLiteral("ok") : QStringLiteral("failed")));
+            outLine(QStringLiteral("No firmware bytes were embedded."));
         }
         return inspection.ok ? kExitOk : kExitExport;
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Bundle export failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Bundle export failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitExport;
     }
 }
@@ -1738,7 +1713,7 @@ int cmdVerify(OptionReader r, const QString &mode, const QString &path, const QS
     if (!contentPath.isEmpty()) {
         QString err;
         if (!readSmall(contentPath, 64 * 1024 * 1024, opts.detachedContent, err)) {
-            printErr(err, r.json);
+            errorOut(err, r.json);
             return kExitInput;
         }
     }
@@ -1746,7 +1721,7 @@ int cmdVerify(OptionReader r, const QString &mode, const QString &path, const QS
         QByteArray data;
         QString err;
         if (!readSmall(path, 64 * 1024 * 1024, data, err)) {
-            printErr(err, r.json);
+            errorOut(err, r.json);
             return kExitInput;
         }
         if (mode == QStringLiteral("cert")) {
@@ -1757,20 +1732,20 @@ int cmdVerify(OptionReader r, const QString &mode, const QString &path, const QS
                 root.insert(QStringLiteral("tool"), toolObject());
                 root.insert(QStringLiteral("ok"), true);
                 root.insert(QStringLiteral("verification"), certificateVerificationToJson(cr));
-                printOut(jsonText(root));
+                outLine(prettyJson(root));
             } else {
-                printOut(QStringLiteral("Certificate verification state: %1 (%2)").arg(cryptoEvidenceStateKey(cr.state), cryptoEvidenceStateLabel(cr.state)));
-                printOut(QStringLiteral("Subject: %1; issuer: %2; serial: %3").arg(cr.subject, cr.issuer, cr.serialHex));
-                printOut(QStringLiteral("Signature valid: %1; chain trusted: %2; validity period checked: %3 (ok=%4)")
-                             .arg(cr.signatureValid ? QStringLiteral("yes") : QStringLiteral("no"),
-                                  cr.chainTrusted ? QStringLiteral("yes") : QStringLiteral("no"),
-                                  cr.validityChecked ? QStringLiteral("yes") : QStringLiteral("no"),
-                                  cr.validityOk ? QStringLiteral("yes") : QStringLiteral("no")));
+                outLine(QStringLiteral("Certificate verification state: %1 (%2)").arg(cryptoEvidenceStateKey(cr.state), cryptoEvidenceStateLabel(cr.state)));
+                outLine(QStringLiteral("Subject: %1; issuer: %2; serial: %3").arg(cr.subject, cr.issuer, cr.serialHex));
+                outLine(QStringLiteral("Signature valid: %1; chain trusted: %2; validity period checked: %3 (ok=%4)")
+                            .arg(cr.signatureValid ? QStringLiteral("yes") : QStringLiteral("no"),
+                                 cr.chainTrusted ? QStringLiteral("yes") : QStringLiteral("no"),
+                                 cr.validityChecked ? QStringLiteral("yes") : QStringLiteral("no"),
+                                 cr.validityOk ? QStringLiteral("yes") : QStringLiteral("no")));
                 for (const QString &w : cr.warnings)
-                    printOut(QStringLiteral("[warning] %1").arg(w));
+                    outLine(QStringLiteral("[warning] %1").arg(w));
                 for (const QString &e : cr.errors)
-                    printOut(QStringLiteral("[error] %1").arg(e));
-                printOut(QStringLiteral("Note: only explicit trust anchors are used; no system CA store or runtime Secure Boot state is consulted."));
+                    outLine(QStringLiteral("[error] %1").arg(e));
+                outLine(QStringLiteral("Note: only explicit trust anchors are used; no system CA store or runtime Secure Boot state is consulted."));
             }
             return kExitOk;
         }
@@ -1781,19 +1756,19 @@ int cmdVerify(OptionReader r, const QString &mode, const QString &path, const QS
             root.insert(QStringLiteral("tool"), toolObject());
             root.insert(QStringLiteral("ok"), true);
             root.insert(QStringLiteral("verification"), pkcs7VerificationToJson(pr));
-            printOut(jsonText(root));
+            outLine(prettyJson(root));
         } else {
-            printOut(QStringLiteral("PKCS#7 verification state: %1 (%2)").arg(cryptoEvidenceStateKey(pr.state), cryptoEvidenceStateLabel(pr.state)));
-            printOut(QStringLiteral("Signature valid: %1; chain trusted: %2; signers: %3; embedded certificates: %4")
-                         .arg(pr.signatureValid ? QStringLiteral("yes") : QStringLiteral("no"),
-                              pr.chainTrusted ? QStringLiteral("yes") : QStringLiteral("no"))
-                         .arg(pr.signerCount)
-                         .arg(pr.embeddedCertificateCount));
+            outLine(QStringLiteral("PKCS#7 verification state: %1 (%2)").arg(cryptoEvidenceStateKey(pr.state), cryptoEvidenceStateLabel(pr.state)));
+            outLine(QStringLiteral("Signature valid: %1; chain trusted: %2; signers: %3; embedded certificates: %4")
+                        .arg(pr.signatureValid ? QStringLiteral("yes") : QStringLiteral("no"),
+                             pr.chainTrusted ? QStringLiteral("yes") : QStringLiteral("no"))
+                        .arg(pr.signerCount)
+                        .arg(pr.embeddedCertificateCount));
             for (const QString &w : pr.warnings)
-                printOut(QStringLiteral("[warning] %1").arg(w));
+                outLine(QStringLiteral("[warning] %1").arg(w));
             for (const QString &e : pr.errors)
-                printOut(QStringLiteral("[error] %1").arg(e));
-            printOut(QStringLiteral("Note: no system CA store, revocation service or network lookup is used."));
+                outLine(QStringLiteral("[error] %1").arg(e));
+            outLine(QStringLiteral("Note: no system CA store, revocation service or network lookup is used."));
         }
         return kExitOk;
     }
@@ -1801,14 +1776,14 @@ int cmdVerify(OptionReader r, const QString &mode, const QString &path, const QS
         CliError err;
         auto source = loadImage(path, err);
         if (!source) {
-            printErr(err.message, r.json);
+            errorOut(err.message, r.json);
             return err.code;
         }
         std::unique_ptr<FirmwareImage> image;
         try {
             image = parseFirmware(source, ParseOptions{}, gCliToken);
             if (!image) {
-                printErr(QStringLiteral("Firmware parsing did not recognize an image."), r.json);
+                errorOut(QStringLiteral("Firmware parsing did not recognize an image."), r.json);
                 return kExitAnalysis;
             }
             AcpiScanResult acpi = scanAcpi(*source, gCliToken);
@@ -1821,28 +1796,28 @@ int cmdVerify(OptionReader r, const QString &mode, const QString &path, const QS
                 root.insert(QStringLiteral("ok"), result.ok);
                 root.insert(QStringLiteral("image"), imageObject(path, *source, sha256Hex(*source)));
                 root.insert(QStringLiteral("verification"), cryptoImageVerificationToJson(result));
-                printOut(jsonText(root));
+                outLine(prettyJson(root));
             } else {
-                printOut(result.summary);
+                outLine(result.summary);
                 for (const auto &c : result.certificates) {
-                    printOut(QStringLiteral("%1: %2 | subject=%3 | issuer=%4 | signature=%5 trust=%6")
-                                 .arg(c.source, cryptoEvidenceStateKey(c.verification.state),
-                                      c.verification.subject, c.verification.issuer,
-                                      c.verification.signatureValid ? QStringLiteral("valid") : QStringLiteral("not-valid"),
-                                      c.verification.chainTrusted ? QStringLiteral("trusted") : QStringLiteral("untrusted")));
+                    outLine(QStringLiteral("%1: %2 | subject=%3 | issuer=%4 | signature=%5 trust=%6")
+                                .arg(c.source, cryptoEvidenceStateKey(c.verification.state),
+                                     c.verification.subject, c.verification.issuer,
+                                     c.verification.signatureValid ? QStringLiteral("valid") : QStringLiteral("not-valid"),
+                                     c.verification.chainTrusted ? QStringLiteral("trusted") : QStringLiteral("untrusted")));
                 }
                 for (const QString &w : result.warnings)
-                    printOut(QStringLiteral("[warning] %1").arg(w));
+                    outLine(QStringLiteral("[warning] %1").arg(w));
             }
             return result.ok ? kExitOk : kExitAnalysis;
         } catch (const Cancelled &) {
             throw;
         } catch (const std::exception &e) {
-            printErr(QStringLiteral("Verification failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+            errorOut(QStringLiteral("Verification failed: %1").arg(QString::fromUtf8(e.what())), r.json);
             return kExitAnalysis;
         }
     }
-    printErr(QStringLiteral("Unsupported verify mode '%1'. Use cert, pkcs7 or image.").arg(mode), r.json);
+    errorOut(QStringLiteral("Unsupported verify mode '%1'. Use cert, pkcs7 or image.").arg(mode), r.json);
     return kExitUsage;
 }
 
@@ -1851,7 +1826,7 @@ int cmdEmbeddedAnalyze(OptionReader r, const QString &path, int maxNodes)
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     EmbeddedProbeOptions opts;
@@ -1862,18 +1837,18 @@ int cmdEmbeddedAnalyze(OptionReader r, const QString &path, int maxNodes)
     try {
         embedded = analyzeEmbeddedImage(source, opts, gCliToken);
         if (!embedded.ok) {
-            printErr(embedded.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : embedded.error, r.json);
+            errorOut(embedded.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : embedded.error, r.json);
             return kExitAnalysis;
         }
         analysis = analyzeEmbeddedLinux(embedded, opts.limits, gCliToken);
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Embedded Linux analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Embedded Linux analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitAnalysis;
     }
     if (!analysis.ok) {
-        printErr(analysis.error.isEmpty() ? QStringLiteral("Embedded Linux analysis failed.") : analysis.error, r.json);
+        errorOut(analysis.error.isEmpty() ? QStringLiteral("Embedded Linux analysis failed.") : analysis.error, r.json);
         return kExitAnalysis;
     }
     const QString sha = sha256Hex(*source);
@@ -1885,29 +1860,29 @@ int cmdEmbeddedAnalyze(OptionReader r, const QString &path, int maxNodes)
         root.insert(QStringLiteral("image"), imageObject(path, *source, sha));
         root.insert(QStringLiteral("embedded"), QJsonObject::fromVariantMap(embeddedImageSummary(embedded)));
         root.insert(QStringLiteral("analysis"), embeddedAnalysisToJson(analysis));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return kExitOk;
     }
-    printOut(QStringLiteral("FirmwareScope embedded Linux analysis on %1").arg(path));
-    printOut(embedded.summary);
-    printOut(analysis.summary);
+    outLine(QStringLiteral("FirmwareScope embedded Linux analysis on %1").arg(path));
+    outLine(embedded.summary);
+    outLine(analysis.summary);
     for (const QString &w : analysis.warnings.mid(0, 40))
-        printOut(QStringLiteral("[warning] %1").arg(w));
-    printOut(QStringLiteral("Kernel version: %1; BusyBox: %2; OS: %3 %4")
-                 .arg(analysis.kernelVersion.isEmpty() ? QStringLiteral("not observed") : analysis.kernelVersion,
-                      analysis.busyboxVersion.isEmpty() ? QStringLiteral("not observed") : analysis.busyboxVersion,
-                      analysis.osReleasePrettyName.isEmpty() ? QStringLiteral("not observed") : analysis.osReleasePrettyName,
-                      analysis.osReleaseVersion));
-    printOut(QStringLiteral("Init-system hints: %1").arg(analysis.initSystemHints.join(QStringLiteral("; "))));
+        outLine(QStringLiteral("[warning] %1").arg(w));
+    outLine(QStringLiteral("Kernel version: %1; BusyBox: %2; OS: %3 %4")
+                .arg(analysis.kernelVersion.isEmpty() ? QStringLiteral("not observed") : analysis.kernelVersion,
+                     analysis.busyboxVersion.isEmpty() ? QStringLiteral("not observed") : analysis.busyboxVersion,
+                     analysis.osReleasePrettyName.isEmpty() ? QStringLiteral("not observed") : analysis.osReleasePrettyName,
+                     analysis.osReleaseVersion));
+    outLine(QStringLiteral("Init-system hints: %1").arg(analysis.initSystemHints.join(QStringLiteral("; "))));
     for (const EmbeddedExecutable &e : analysis.executables.mid(0, 30))
-        printOut(QStringLiteral("executable: %1 [%2 %3] %4 bytes%5").arg(e.path, e.format, e.arch).arg(e.size).arg(e.sha256.isEmpty() ? QString() : QStringLiteral(" sha256:") + e.sha256.left(12)));
+        outLine(QStringLiteral("executable: %1 [%2 %3] %4 bytes%5").arg(e.path, e.format, e.arch).arg(e.size).arg(e.sha256.isEmpty() ? QString() : QStringLiteral(" sha256:") + e.sha256.left(12)));
     for (const EmbeddedExecutable &e : analysis.sharedLibraries.mid(0, 30))
-        printOut(QStringLiteral("library: %1 [%2 %3] soname=%4 needed=%5").arg(e.path, e.format, e.arch, e.soname, e.needed.join(QStringLiteral(","))));
+        outLine(QStringLiteral("library: %1 [%2 %3] soname=%4 needed=%5").arg(e.path, e.format, e.arch, e.soname, e.needed.join(QStringLiteral(","))));
     for (const EmbeddedPackageRecord &p : analysis.packages.mid(0, 30))
-        printOut(QStringLiteral("package: %1 %2 [%3] via %4").arg(p.name, p.version, p.manager, p.sourcePath));
+        outLine(QStringLiteral("package: %1 %2 [%3] via %4").arg(p.name, p.version, p.manager, p.sourcePath));
     for (const EmbeddedCertificateRef &c : analysis.certificates.mid(0, 20))
-        printOut(QStringLiteral("certificate: %1 parsed=%2 subject=%3").arg(c.path, c.parsed ? QStringLiteral("yes") : QStringLiteral("no"), c.subject));
-    printOut(QStringLiteral("Note: file presence, executable metadata, config text and references are static observations only; no extracted code is executed and no service is assumed active."));
+        outLine(QStringLiteral("certificate: %1 parsed=%2 subject=%3").arg(c.path, c.parsed ? QStringLiteral("yes") : QStringLiteral("no"), c.subject));
+    outLine(QStringLiteral("Note: file presence, executable metadata, config text and references are static observations only; no extracted code is executed and no service is assumed active."));
     return kExitOk;
 }
 
@@ -1917,7 +1892,7 @@ int cmdEmbeddedExtract(OptionReader r, const QString &path, const QString &outpu
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     EmbeddedProbeOptions opts;
@@ -1927,11 +1902,11 @@ int cmdEmbeddedExtract(OptionReader r, const QString &path, const QString &outpu
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Embedded analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Embedded analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitAnalysis;
     }
     if (!result.ok) {
-        printErr(result.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : result.error, r.json);
+        errorOut(result.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : result.error, r.json);
         return kExitAnalysis;
     }
     EmbeddedExtractionOptions eopts;
@@ -1941,7 +1916,7 @@ int cmdEmbeddedExtract(OptionReader r, const QString &path, const QString &outpu
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Embedded extraction failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Embedded extraction failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitExport;
     }
     QJsonObject o;
@@ -1962,19 +1937,19 @@ int cmdEmbeddedExtract(OptionReader r, const QString &path, const QString &outpu
     o.insert(QStringLiteral("truncated"), ex.truncated);
     o.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(ex.warnings));
     if (r.json) {
-        printOut(jsonText(o));
+        outLine(prettyJson(o));
     } else if (ex.ok) {
-        printOut(QStringLiteral("Extracted %1 file(s) (%2 bytes), %3 director(ies), %4 hardlink(s) to %5")
-                     .arg(ex.filesWritten)
-                     .arg(ex.bytesWritten)
-                     .arg(ex.directoriesCreated)
-                     .arg(ex.hardlinksCreated, 0)
-                     .arg(ex.destination));
+        outLine(QStringLiteral("Extracted %1 file(s) (%2 bytes), %3 director(ies), %4 hardlink(s) to %5")
+                    .arg(ex.filesWritten)
+                    .arg(ex.bytesWritten)
+                    .arg(ex.directoriesCreated)
+                    .arg(ex.hardlinksCreated, 0)
+                    .arg(ex.destination));
         for (const QString &w : ex.warnings.mid(0, 30))
-            printOut(QStringLiteral("[warning] %1").arg(w));
-        printOut(QStringLiteral("Metadata sidecar: %1").arg(ex.metadataPath));
+            outLine(QStringLiteral("[warning] %1").arg(w));
+        outLine(QStringLiteral("Metadata sidecar: %1").arg(ex.metadataPath));
     } else {
-        printErr(ex.error.isEmpty() ? QStringLiteral("Extraction failed.") : ex.error, false);
+        errorOut(ex.error.isEmpty() ? QStringLiteral("Extraction failed.") : ex.error, false);
     }
     return ex.ok ? kExitOk : kExitExport;
 }
@@ -1984,7 +1959,7 @@ int cmdFormats(OptionReader r, const QString &path)
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     EmbeddedLimits limits;
@@ -2018,26 +1993,26 @@ int cmdFormats(OptionReader r, const QString &path)
         root.insert(QStringLiteral("candidates"), arr);
         root.insert(QStringLiteral("warnings"), QJsonArray::fromStringList(probe.warnings));
         root.insert(QStringLiteral("truncated"), probe.truncated);
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return kExitOk;
     }
-    printOut(QStringLiteral("FirmwareScope format probe on %1").arg(path));
-    printOut(QStringLiteral("Primary: %1 (%2) [%3] at %4, length %5 — %6")
-                 .arg(probe.primary.description, probe.primary.id, QString::fromLatin1(confidenceKey(probe.primary.confidence)),
-                      formatOffset(probe.primary.offset))
-                 .arg(probe.primary.length)
-                 .arg(probe.primary.evidence));
+    outLine(QStringLiteral("FirmwareScope format probe on %1").arg(path));
+    outLine(QStringLiteral("Primary: %1 (%2) [%3] at %4, length %5 — %6")
+                .arg(probe.primary.description, probe.primary.id, QString::fromLatin1(confidenceKey(probe.primary.confidence)),
+                     formatOffset(probe.primary.offset))
+                .arg(probe.primary.length)
+                .arg(probe.primary.evidence));
     for (const FormatCandidate &c : probe.candidates) {
         if (c.offset == probe.primary.offset && c.id == probe.primary.id)
             continue;
-        printOut(QStringLiteral("Candidate: %1 (%2) [%3] at %4, length %5 — %6")
-                     .arg(c.description, c.id, QString::fromLatin1(confidenceKey(c.confidence)), formatOffset(c.offset))
-                     .arg(c.length)
-                     .arg(c.evidence));
+        outLine(QStringLiteral("Candidate: %1 (%2) [%3] at %4, length %5 — %6")
+                    .arg(c.description, c.id, QString::fromLatin1(confidenceKey(c.confidence)), formatOffset(c.offset))
+                    .arg(c.length)
+                    .arg(c.evidence));
     }
     for (const QString &w : probe.warnings)
-        printOut(QStringLiteral("[warning] %1").arg(w));
-    printOut(QStringLiteral("Note: format detection uses structural validation and bounds, not filename extensions or isolated magic bytes alone."));
+        outLine(QStringLiteral("[warning] %1").arg(w));
+    outLine(QStringLiteral("Note: format detection uses structural validation and bounds, not filename extensions or isolated magic bytes alone."));
     return kExitOk;
 }
 
@@ -2046,7 +2021,7 @@ int cmdEmbedded(OptionReader r, const QString &path, int maxNodes, int maxDepth)
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     EmbeddedProbeOptions opts;
@@ -2060,11 +2035,11 @@ int cmdEmbedded(OptionReader r, const QString &path, int maxNodes, int maxDepth)
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Embedded analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Embedded analysis failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitAnalysis;
     }
     if (!result.ok) {
-        printErr(result.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : result.error, r.json);
+        errorOut(result.error.isEmpty() ? QStringLiteral("Embedded analysis failed.") : result.error, r.json);
         return kExitAnalysis;
     }
     const QString sha = sha256Hex(*source);
@@ -2075,17 +2050,17 @@ int cmdEmbedded(OptionReader r, const QString &path, int maxNodes, int maxDepth)
         root.insert(QStringLiteral("ok"), true);
         root.insert(QStringLiteral("image"), imageObject(path, *source, sha));
         root.insert(QStringLiteral("result"), embeddedImageToJson(result, QFileInfo(path).fileName(), sha));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return kExitOk;
     }
-    printOut(QStringLiteral("FirmwareScope embedded analysis on %1").arg(path));
-    printOut(result.summary);
+    outLine(QStringLiteral("FirmwareScope embedded analysis on %1").arg(path));
+    outLine(result.summary);
     for (const QString &w : result.warnings.mid(0, 40))
-        printOut(QStringLiteral("[warning] %1").arg(w));
+        outLine(QStringLiteral("[warning] %1").arg(w));
     int shown = 0;
     for (const EmbeddedNode &n : result.nodes) {
         if (++shown > 120) {
-            printOut(QStringLiteral("... further nodes omitted from text output (use --json)"));
+            outLine(QStringLiteral("... further nodes omitted from text output (use --json)"));
             break;
         }
         QString line = QStringLiteral("%1%2 [%3] %4").arg(QString(n.depth * 2, QLatin1Char(' ')), embeddedNodeKindLabel(n.kind), n.formatId, n.path.isEmpty() ? n.name : n.path);
@@ -2095,7 +2070,7 @@ int cmdEmbedded(OptionReader r, const QString &path, int maxNodes, int maxDepth)
             line += QStringLiteral(" sha256:%1").arg(n.sha256.left(16));
         if (!n.linkTarget.isEmpty())
             line += QStringLiteral(" -> %1").arg(n.linkTarget);
-        printOut(line);
+        outLine(line);
     }
     return kExitOk;
 }
@@ -2117,12 +2092,12 @@ int cmdEmbeddedResearch(OptionReader r, const QString &path, bool layoutOnly, in
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     const EmbeddedResearchResult result = analyzeEmbeddedResearch(source, researchOptionsFor(maxNodes, maxDepth), gCliToken);
     if (!result.ok) {
-        printErr(result.error.isEmpty() ? QStringLiteral("Embedded research analysis failed.") : result.error, r.json);
+        errorOut(result.error.isEmpty() ? QStringLiteral("Embedded research analysis failed.") : result.error, r.json);
         return kExitAnalysis;
     }
     const QString sha = result.imageSha256;
@@ -2134,13 +2109,13 @@ int cmdEmbeddedResearch(OptionReader r, const QString &path, bool layoutOnly, in
         root.insert(QStringLiteral("ok"), true);
         root.insert(QStringLiteral("image"), imageObject(path, *source, sha));
         root.insert(QStringLiteral("result"), embeddedResearchToJson(result));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return kExitOk;
     }
-    printOut(QStringLiteral("FirmwareScope %1 on %2").arg(layoutOnly ? QStringLiteral("address-space layout") : QStringLiteral("embedded research"), path));
-    printOut(QStringLiteral("Format: %1 [%2]; summary: %3").arg(result.formatLabel, result.formatKey, result.summary));
+    outLine(QStringLiteral("FirmwareScope %1 on %2").arg(layoutOnly ? QStringLiteral("address-space layout") : QStringLiteral("embedded research"), path));
+    outLine(QStringLiteral("Format: %1 [%2]; summary: %3").arg(result.formatLabel, result.formatKey, result.summary));
     if (layoutOnly) {
-        printOut(QStringLiteral("Address spaces (%1 range records):").arg(result.addressRanges.size()));
+        outLine(QStringLiteral("Address spaces (%1 range records):").arg(result.addressRanges.size()));
         for (const AddressRangeRecord &range : result.addressRanges.mid(0, 120)) {
             const QString startHex = QStringLiteral("0x%1").arg(range.start, 0, 16);
             const QString lenHex = QStringLiteral("0x%1").arg(range.length, 0, 16);
@@ -2150,24 +2125,24 @@ int cmdEmbeddedResearch(OptionReader r, const QString &path, bool layoutOnly, in
             if (range.truncated)
                 line += QStringLiteral(" truncated");
             line += QStringLiteral(" — ") + range.label;
-            printOut(line);
+            outLine(line);
         }
         if (result.addressRanges.size() > 120)
-            printOut(QStringLiteral("  ... further ranges omitted from text output (use --json)"));
+            outLine(QStringLiteral("  ... further ranges omitted from text output (use --json)"));
         return kExitOk;
     }
-    printOut(QStringLiteral("Artifacts: %1; address ranges: %2; device trees: %3; IFD descriptors: %4; CBFS images: %5; partition tables: %6; uImages: %7; FIT images: %8; executables: %9")
-                 .arg(result.artifacts.size())
-                 .arg(result.addressRanges.size())
-                 .arg(result.deviceTrees.size())
-                 .arg(result.intelDescriptors.size())
-                 .arg(result.cbfsImages.size())
-                 .arg(result.partitionTables.size())
-                 .arg(result.uImages.size())
-                 .arg(result.fitImages.size())
-                 .arg(result.executables.size()));
+    outLine(QStringLiteral("Artifacts: %1; address ranges: %2; device trees: %3; IFD descriptors: %4; CBFS images: %5; partition tables: %6; uImages: %7; FIT images: %8; executables: %9")
+                .arg(result.artifacts.size())
+                .arg(result.addressRanges.size())
+                .arg(result.deviceTrees.size())
+                .arg(result.intelDescriptors.size())
+                .arg(result.cbfsImages.size())
+                .arg(result.partitionTables.size())
+                .arg(result.uImages.size())
+                .arg(result.fitImages.size())
+                .arg(result.executables.size()));
     for (const QString &w : result.warnings.mid(0, 40))
-        printOut(QStringLiteral("[warning] %1").arg(w));
+        outLine(QStringLiteral("[warning] %1").arg(w));
     for (const BootComponent &c : result.bootComponents.mid(0, 60)) {
         QStringList bits;
         if (!c.architecture.isEmpty())
@@ -2176,12 +2151,12 @@ int cmdEmbeddedResearch(OptionReader r, const QString &path, bool layoutOnly, in
             bits << QStringLiteral("load=%1").arg(c.loadAddress);
         if (!c.entryPoint.isEmpty())
             bits << QStringLiteral("entry=%1").arg(c.entryPoint);
-        printOut(QStringLiteral("component [%1] %2 (%3) %4").arg(c.kind, c.name, c.formatKey, bits.join(QStringLiteral(" "))));
+        outLine(QStringLiteral("component [%1] %2 (%3) %4").arg(c.kind, c.name, c.formatKey, bits.join(QStringLiteral(" "))));
     }
     if (result.bootComponents.size() > 60)
-        printOut(QStringLiteral("... further boot components omitted from text output (use --json)"));
+        outLine(QStringLiteral("... further boot components omitted from text output (use --json)"));
     for (const QString &lim : result.limitations)
-        printOut(QStringLiteral("Limitation: %1").arg(lim));
+        outLine(QStringLiteral("Limitation: %1").arg(lim));
     return kExitOk;
 }
 
@@ -2190,12 +2165,12 @@ int cmdBootChain(OptionReader r, const QString &path, int maxNodes, int maxDepth
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     const EmbeddedResearchResult result = analyzeEmbeddedResearch(source, researchOptionsFor(maxNodes, maxDepth), gCliToken);
     if (!result.ok) {
-        printErr(result.error.isEmpty() ? QStringLiteral("Boot-chain research analysis failed.") : result.error, r.json);
+        errorOut(result.error.isEmpty() ? QStringLiteral("Boot-chain research analysis failed.") : result.error, r.json);
         return kExitAnalysis;
     }
     if (r.json) {
@@ -2210,32 +2185,32 @@ int cmdBootChain(OptionReader r, const QString &path, int maxNodes, int maxDepth
         root.insert(QStringLiteral("topologyNodes"), full.value(QStringLiteral("topologyNodes")));
         root.insert(QStringLiteral("topologyEdges"), full.value(QStringLiteral("topologyEdges")));
         root.insert(QStringLiteral("limitations"), full.value(QStringLiteral("limitations")));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return kExitOk;
     }
-    printOut(QStringLiteral("Boot-chain and platform topology on %1 (static evidence only)").arg(path));
-    printOut(QStringLiteral("Components: %1; relationships: %2; topology nodes: %3; edges: %4")
-                 .arg(result.bootComponents.size())
-                 .arg(result.bootRelationships.size())
-                 .arg(result.topologyNodes.size())
-                 .arg(result.topologyEdges.size()));
+    outLine(QStringLiteral("Boot-chain and platform topology on %1 (static evidence only)").arg(path));
+    outLine(QStringLiteral("Components: %1; relationships: %2; topology nodes: %3; edges: %4")
+                .arg(result.bootComponents.size())
+                .arg(result.bootRelationships.size())
+                .arg(result.topologyNodes.size())
+                .arg(result.topologyEdges.size()));
     for (const BootComponent &c : result.bootComponents) {
-        printOut(QStringLiteral("component %1 [%2] %3%4%5")
-                     .arg(c.id, c.kind, c.name,
-                          c.architecture.isEmpty() ? QString() : QStringLiteral(" arch=") + c.architecture,
-                          c.limitations.isEmpty() ? QString() : QStringLiteral(" — ") + c.limitations.join(QStringLiteral("; ")).left(200)));
+        outLine(QStringLiteral("component %1 [%2] %3%4%5")
+                    .arg(c.id, c.kind, c.name,
+                         c.architecture.isEmpty() ? QString() : QStringLiteral(" arch=") + c.architecture,
+                         c.limitations.isEmpty() ? QString() : QStringLiteral(" — ") + c.limitations.join(QStringLiteral("; ")).left(200)));
     }
     for (const BootRelationship &rel : result.bootRelationships.mid(0, 200)) {
-        printOut(QStringLiteral("relation %1 --%2[%3]--> %4%5%6")
-                     .arg(rel.fromId, rel.kind, researchEvidenceKey(rel.evidence),
-                          rel.resolved ? rel.toId : QStringLiteral("unresolved:%1").arg(rel.targetName),
-                          rel.property.isEmpty() ? QString() : QStringLiteral(" via ") + rel.property,
-                          rel.resolved ? QString() : QStringLiteral(" (declared but not resolved)")));
+        outLine(QStringLiteral("relation %1 --%2[%3]--> %4%5%6")
+                    .arg(rel.fromId, rel.kind, researchEvidenceKey(rel.evidence),
+                         rel.resolved ? rel.toId : QStringLiteral("unresolved:%1").arg(rel.targetName),
+                         rel.property.isEmpty() ? QString() : QStringLiteral(" via ") + rel.property,
+                         rel.resolved ? QString() : QStringLiteral(" (declared but not resolved)")));
     }
     for (const PlatformTopologyNodeRecord &n : result.topologyNodes.mid(0, 80))
-        printOut(QStringLiteral("topology node [%1] %2 %3").arg(n.kind, n.path, n.label));
+        outLine(QStringLiteral("topology node [%1] %2 %3").arg(n.kind, n.path, n.label));
     for (const QString &lim : result.limitations)
-        printOut(QStringLiteral("Limitation: %1").arg(lim));
+        outLine(QStringLiteral("Limitation: %1").arg(lim));
     return kExitOk;
 }
 
@@ -2244,12 +2219,12 @@ int cmdDeviceTree(OptionReader r, const QString &path, const QString &nodeFilter
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     const EmbeddedResearchResult result = analyzeEmbeddedResearch(source, researchOptionsFor(maxNodes, maxDepth), gCliToken);
     if (!result.ok) {
-        printErr(result.error.isEmpty() ? QStringLiteral("Device-tree analysis failed.") : result.error, r.json);
+        errorOut(result.error.isEmpty() ? QStringLiteral("Device-tree analysis failed.") : result.error, r.json);
         return kExitAnalysis;
     }
     if (nodeFilter.isEmpty()) {
@@ -2264,48 +2239,48 @@ int cmdDeviceTree(OptionReader r, const QString &path, const QString &nodeFilter
             root.insert(QStringLiteral("topologyNodes"), full.value(QStringLiteral("topologyNodes")));
             root.insert(QStringLiteral("topologyEdges"), full.value(QStringLiteral("topologyEdges")));
             root.insert(QStringLiteral("limitations"), full.value(QStringLiteral("limitations")));
-            printOut(jsonText(root));
+            outLine(prettyJson(root));
             return kExitOk;
         }
         if (result.deviceTrees.isEmpty()) {
-            printErr(QStringLiteral("No structurally valid device tree blob was found in this image."), false);
+            errorOut(QStringLiteral("No structurally valid device tree blob was found in this image."), false);
             return kExitAnalysis;
         }
-        printOut(QStringLiteral("FirmwareScope device-tree explorer on %1 (%2 tree(s))").arg(path).arg(result.deviceTrees.size()));
+        outLine(QStringLiteral("FirmwareScope device-tree explorer on %1 (%2 tree(s))").arg(path).arg(result.deviceTrees.size()));
         for (int i = 0; i < result.deviceTrees.size(); ++i) {
             const DeviceTreeDocument &doc = result.deviceTrees.at(i);
-            printOut(QStringLiteral("Tree %1: %2 node(s), %3 memory range(s), %4 reserved range(s), %5 interrupt(s), %6 clock link(s), %7 reference(s), truncated=%8")
-                         .arg(i + 1)
-                         .arg(doc.nodes.size())
-                         .arg(doc.memoryRanges.size())
-                         .arg(doc.reservedRanges.size())
-                         .arg(doc.interrupts.size())
-                         .arg(doc.clockLinks.size())
-                         .arg(doc.references.size())
-                         .arg(doc.truncated ? QStringLiteral("yes") : QStringLiteral("no")));
+            outLine(QStringLiteral("Tree %1: %2 node(s), %3 memory range(s), %4 reserved range(s), %5 interrupt(s), %6 clock link(s), %7 reference(s), truncated=%8")
+                        .arg(i + 1)
+                        .arg(doc.nodes.size())
+                        .arg(doc.memoryRanges.size())
+                        .arg(doc.reservedRanges.size())
+                        .arg(doc.interrupts.size())
+                        .arg(doc.clockLinks.size())
+                        .arg(doc.references.size())
+                        .arg(doc.truncated ? QStringLiteral("yes") : QStringLiteral("no")));
             if (!doc.compatible.isEmpty())
-                printOut(QStringLiteral("  root compatible: %1").arg(doc.compatible.join(QStringLiteral(", "))));
+                outLine(QStringLiteral("  root compatible: %1").arg(doc.compatible.join(QStringLiteral(", "))));
             for (const DtNode &n : doc.nodes.mid(0, 120)) {
                 QStringList bits;
                 if (!n.compatible.isEmpty())
                     bits << n.compatible.join(QStringLiteral(",")).left(100);
                 if (n.phandle)
                     bits << QStringLiteral("phandle=0x%1").arg(*n.phandle, 0, 16);
-                printOut(QStringLiteral("  %1%2 (%3 properties) %4").arg(QString(n.depth * 2, QLatin1Char(' ')), n.path, QString::number(n.properties.size()), bits.join(QStringLiteral(" "))));
+                outLine(QStringLiteral("  %1%2 (%3 properties) %4").arg(QString(n.depth * 2, QLatin1Char(' ')), n.path, QString::number(n.properties.size()), bits.join(QStringLiteral(" "))));
             }
             if (doc.nodes.size() > 120)
-                printOut(QStringLiteral("  ... further nodes omitted from text output (use --json or --node PATH)"));
+                outLine(QStringLiteral("  ... further nodes omitted from text output (use --json or --node PATH)"));
             for (const DtMemoryRange &m : doc.memoryRanges)
-                printOut(QStringLiteral("  memory %1 addr=0x%2 size=0x%3").arg(m.path).arg(m.address, 0, 16).arg(m.size, 0, 16));
+                outLine(QStringLiteral("  memory %1 addr=0x%2 size=0x%3").arg(m.path).arg(m.address, 0, 16).arg(m.size, 0, 16));
             for (const DtMemoryRange &m : doc.reservedRanges)
-                printOut(QStringLiteral("  reserved %1 addr=0x%2 size=0x%3 no-map=%4 reusable=%5")
-                             .arg(m.path)
-                             .arg(m.address, 0, 16)
-                             .arg(m.size, 0, 16)
-                             .arg(m.noMap ? QStringLiteral("yes") : QStringLiteral("no"), m.reusable ? QStringLiteral("yes") : QStringLiteral("no")));
+                outLine(QStringLiteral("  reserved %1 addr=0x%2 size=0x%3 no-map=%4 reusable=%5")
+                            .arg(m.path)
+                            .arg(m.address, 0, 16)
+                            .arg(m.size, 0, 16)
+                            .arg(m.noMap ? QStringLiteral("yes") : QStringLiteral("no"), m.reusable ? QStringLiteral("yes") : QStringLiteral("no")));
         }
         for (const QString &lim : result.limitations)
-            printOut(QStringLiteral("Limitation: %1").arg(lim));
+            outLine(QStringLiteral("Limitation: %1").arg(lim));
         return kExitOk;
     }
     QJsonArray matches;
@@ -2342,7 +2317,7 @@ int cmdDeviceTree(OptionReader r, const QString &path, const QString &nodeFilter
         }
     }
     if (matches.isEmpty()) {
-        printErr(QStringLiteral("Device-tree node path '%1' was not found.").arg(nodeFilter), r.json);
+        errorOut(QStringLiteral("Device-tree node path '%1' was not found.").arg(nodeFilter), r.json);
         return kExitAnalysis;
     }
     if (r.json) {
@@ -2353,10 +2328,10 @@ int cmdDeviceTree(OptionReader r, const QString &path, const QString &nodeFilter
         root.insert(QStringLiteral("image"), imageObject(path, *source, result.imageSha256));
         root.insert(QStringLiteral("nodePath"), nodeFilter);
         root.insert(QStringLiteral("matches"), matches);
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
     } else {
         for (const QString &line : textLines)
-            printOut(line);
+            outLine(line);
     }
     return kExitOk;
 }
@@ -2366,27 +2341,27 @@ int cmdCompareResearch(OptionReader r, const QString &pathA, const QString &path
     CliError ea, eb;
     auto a = loadImage(pathA, ea);
     if (!a) {
-        printErr(ea.message, r.json);
+        errorOut(ea.message, r.json);
         return ea.code;
     }
     auto b = loadImage(pathB, eb);
     if (!b) {
-        printErr(eb.message, r.json);
+        errorOut(eb.message, r.json);
         return eb.code;
     }
     const EmbeddedResearchResult ra = analyzeEmbeddedResearch(a, researchOptionsFor(maxNodes, maxDepth), gCliToken);
     if (!ra.ok) {
-        printErr(ra.error.isEmpty() ? QStringLiteral("Left research analysis failed.") : ra.error, r.json);
+        errorOut(ra.error.isEmpty() ? QStringLiteral("Left research analysis failed.") : ra.error, r.json);
         return kExitAnalysis;
     }
     const EmbeddedResearchResult rb = analyzeEmbeddedResearch(b, researchOptionsFor(maxNodes, maxDepth), gCliToken);
     if (!rb.ok) {
-        printErr(rb.error.isEmpty() ? QStringLiteral("Right research analysis failed.") : rb.error, r.json);
+        errorOut(rb.error.isEmpty() ? QStringLiteral("Right research analysis failed.") : rb.error, r.json);
         return kExitAnalysis;
     }
     const EmbeddedResearchComparison cmp = compareEmbeddedResearch(ra, rb);
     if (!cmp.ok) {
-        printErr(cmp.error, r.json);
+        errorOut(cmp.error, r.json);
         return kExitAnalysis;
     }
     if (r.json) {
@@ -2397,15 +2372,15 @@ int cmdCompareResearch(OptionReader r, const QString &pathA, const QString &path
         root.insert(QStringLiteral("left"), imageObject(pathA, *a, ra.imageSha256));
         root.insert(QStringLiteral("right"), imageObject(pathB, *b, rb.imageSha256));
         root.insert(QStringLiteral("comparison"), embeddedResearchComparisonToJson(cmp));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return kExitOk;
     }
-    printOut(QStringLiteral("FirmwareScope embedded research comparison"));
-    printOut(QStringLiteral("Left: %1 (%2)").arg(pathA, ra.formatKey));
-    printOut(QStringLiteral("Right: %1 (%2)").arg(pathB, rb.formatKey));
-    printOut(QStringLiteral("Differences: added=%1 removed=%2 changed=%3%4").arg(cmp.added).arg(cmp.removed).arg(cmp.changed).arg(cmp.truncated ? QStringLiteral(" (list truncated)") : QString()));
+    outLine(QStringLiteral("FirmwareScope embedded research comparison"));
+    outLine(QStringLiteral("Left: %1 (%2)").arg(pathA, ra.formatKey));
+    outLine(QStringLiteral("Right: %1 (%2)").arg(pathB, rb.formatKey));
+    outLine(QStringLiteral("Differences: added=%1 removed=%2 changed=%3%4").arg(cmp.added).arg(cmp.removed).arg(cmp.changed).arg(cmp.truncated ? QStringLiteral(" (list truncated)") : QString()));
     for (const ResearchDifference &d : cmp.differences)
-        printOut(QStringLiteral("[%1/%2] %3 %4%5").arg(d.category, d.change, d.key, d.left.isEmpty() ? QString() : QStringLiteral(" left=") + d.left.left(120), d.right.isEmpty() ? QString() : QStringLiteral(" right=") + d.right.left(120)));
+        outLine(QStringLiteral("[%1/%2] %3 %4%5").arg(d.category, d.change, d.key, d.left.isEmpty() ? QString() : QStringLiteral(" left=") + d.left.left(120), d.right.isEmpty() ? QString() : QStringLiteral(" right=") + d.right.left(120)));
     return kExitOk;
 }
 
@@ -2414,28 +2389,28 @@ int cmdCompareDeviceTree(OptionReader r, const QString &pathA, const QString &pa
     CliError ea, eb;
     auto a = loadImage(pathA, ea);
     if (!a) {
-        printErr(ea.message, r.json);
+        errorOut(ea.message, r.json);
         return ea.code;
     }
     auto b = loadImage(pathB, eb);
     if (!b) {
-        printErr(eb.message, r.json);
+        errorOut(eb.message, r.json);
         return eb.code;
     }
     DeviceTreeLimits dl;
     const DeviceTreeDocument da = parseDeviceTree(*a, 0, a->size(), dl, gCliToken);
     if (!da.ok) {
-        printErr(QStringLiteral("Left device tree parse failed: %1").arg(da.error), r.json);
+        errorOut(QStringLiteral("Left device tree parse failed: %1").arg(da.error), r.json);
         return kExitAnalysis;
     }
     const DeviceTreeDocument db = parseDeviceTree(*b, 0, b->size(), dl, gCliToken);
     if (!db.ok) {
-        printErr(QStringLiteral("Right device tree parse failed: %1").arg(db.error), r.json);
+        errorOut(QStringLiteral("Right device tree parse failed: %1").arg(db.error), r.json);
         return kExitAnalysis;
     }
     const DeviceTreeComparison cmp = compareDeviceTrees(da, db);
     if (!cmp.ok) {
-        printErr(cmp.error, r.json);
+        errorOut(cmp.error, r.json);
         return kExitAnalysis;
     }
     if (r.json) {
@@ -2446,25 +2421,25 @@ int cmdCompareDeviceTree(OptionReader r, const QString &pathA, const QString &pa
         root.insert(QStringLiteral("left"), imageObject(pathA, *a, sha256Hex(*a)));
         root.insert(QStringLiteral("right"), imageObject(pathB, *b, sha256Hex(*b)));
         root.insert(QStringLiteral("comparison"), deviceTreeComparisonToJson(cmp));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return kExitOk;
     }
-    printOut(QStringLiteral("Device-tree semantic comparison"));
-    printOut(QStringLiteral("Nodes: %1 -> %2; added=%3 removed=%4; properties added=%5 removed=%6 changed=%7 unchanged=%8")
-                 .arg(cmp.leftNodeCount)
-                 .arg(cmp.rightNodeCount)
-                 .arg(cmp.addedNodes)
-                 .arg(cmp.removedNodes)
-                 .arg(cmp.addedProperties)
-                 .arg(cmp.removedProperties)
-                 .arg(cmp.changedProperties)
-                 .arg(cmp.unchangedProperties));
+    outLine(QStringLiteral("Device-tree semantic comparison"));
+    outLine(QStringLiteral("Nodes: %1 -> %2; added=%3 removed=%4; properties added=%5 removed=%6 changed=%7 unchanged=%8")
+                .arg(cmp.leftNodeCount)
+                .arg(cmp.rightNodeCount)
+                .arg(cmp.addedNodes)
+                .arg(cmp.removedNodes)
+                .arg(cmp.addedProperties)
+                .arg(cmp.removedProperties)
+                .arg(cmp.changedProperties)
+                .arg(cmp.unchangedProperties));
     for (const DtDifference &d : cmp.differences)
-        printOut(QStringLiteral("[%1] %2%3%4%5")
-                     .arg(d.kindKey, d.path,
-                          d.property.isEmpty() ? QString() : QStringLiteral("::") + d.property,
-                          d.leftSummary.isEmpty() ? QString() : QStringLiteral(" | left=") + d.leftSummary.left(100),
-                          d.rightSummary.isEmpty() ? QString() : QStringLiteral(" | right=") + d.rightSummary.left(100)));
+        outLine(QStringLiteral("[%1] %2%3%4%5")
+                    .arg(d.kindKey, d.path,
+                         d.property.isEmpty() ? QString() : QStringLiteral("::") + d.property,
+                         d.leftSummary.isEmpty() ? QString() : QStringLiteral(" | left=") + d.leftSummary.left(100),
+                         d.rightSummary.isEmpty() ? QString() : QStringLiteral(" | right=") + d.rightSummary.left(100)));
     return kExitOk;
 }
 
@@ -2473,17 +2448,17 @@ int cmdExecutableProfile(OptionReader r, const QString &path)
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     const EmbeddedResearchOptions opts = researchOptionsFor(5000, 12);
     const EmbeddedResearchResult result = analyzeEmbeddedResearch(source, opts, gCliToken);
     if (!result.ok) {
-        printErr(result.error.isEmpty() ? QStringLiteral("Executable analysis failed.") : result.error, r.json);
+        errorOut(result.error.isEmpty() ? QStringLiteral("Executable analysis failed.") : result.error, r.json);
         return kExitAnalysis;
     }
     if (result.executables.isEmpty()) {
-        printErr(QStringLiteral("No valid ELF/PE/TE executable metadata was recognized at the image root or embedded nodes."), r.json);
+        errorOut(QStringLiteral("No valid ELF/PE/TE executable metadata was recognized at the image root or embedded nodes."), r.json);
         return kExitAnalysis;
     }
     const ExecutableResearchRecord &rec = result.executables.front();
@@ -2496,53 +2471,53 @@ int cmdExecutableProfile(OptionReader r, const QString &path)
         root.insert(QStringLiteral("ok"), true);
         root.insert(QStringLiteral("image"), imageObject(path, *source, result.imageSha256));
         root.insert(QStringLiteral("executable"), exes.isEmpty() ? QJsonObject() : exes.at(0).toObject());
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return kExitOk;
     }
     const ExecutableInfo &e = rec.info;
-    printOut(QStringLiteral("FirmwareScope architecture-aware executable profile on %1").arg(path));
-    printOut(QStringLiteral("Format: %1 (%2); arch=%3 [%4]; bits=%5; endianness=%6; confirmed=%7")
-                 .arg(e.format, e.formatKey, e.arch, rec.archKey)
-                 .arg(e.bits)
-                 .arg(e.endianness, rec.architectureConfirmed ? QStringLiteral("yes") : QStringLiteral("no")));
-    printOut(QStringLiteral("Entry point: 0x%1%2; subsystem=%3; parseStatus=%4")
-                 .arg(e.entryPoint, 0, 16)
-                 .arg(e.hasImageBase ? QStringLiteral("; imageBase=0x%1").arg(e.imageBase, 0, 16) : QString(),
-                      e.subsystem, e.parseStatus));
-    printOut(QStringLiteral("ABI: %1 (declared=%2); compilerComment=%3; buildId=%4")
-                 .arg(rec.abiLabel.isEmpty() ? QStringLiteral("unknown") : rec.abiLabel,
-                      rec.abiDeclared ? QStringLiteral("yes") : QStringLiteral("no"),
-                      rec.compilerComment.isEmpty() ? QStringLiteral("not observed") : rec.compilerComment.left(120),
-                      rec.buildId.isEmpty() ? QStringLiteral("not observed") : rec.buildId));
-    printOut(QStringLiteral("Ghidra hint: language=%1 compiler=%2 (hint only; bounds/verification remain authoritative)")
-                 .arg(rec.ghidraLanguageHint.isEmpty() ? QStringLiteral("unavailable") : rec.ghidraLanguageHint, rec.ghidraCompilerHint));
-    printOut(QStringLiteral("Segments: %1; sections: %2; imports: %3; exports: %4")
-                 .arg(e.segments.size())
-                 .arg(e.sections.size())
-                 .arg(e.imports.size())
-                 .arg(e.exports.size()));
+    outLine(QStringLiteral("FirmwareScope architecture-aware executable profile on %1").arg(path));
+    outLine(QStringLiteral("Format: %1 (%2); arch=%3 [%4]; bits=%5; endianness=%6; confirmed=%7")
+                .arg(e.format, e.formatKey, e.arch, rec.archKey)
+                .arg(e.bits)
+                .arg(e.endianness, rec.architectureConfirmed ? QStringLiteral("yes") : QStringLiteral("no")));
+    outLine(QStringLiteral("Entry point: 0x%1%2; subsystem=%3; parseStatus=%4")
+                .arg(e.entryPoint, 0, 16)
+                .arg(e.hasImageBase ? QStringLiteral("; imageBase=0x%1").arg(e.imageBase, 0, 16) : QString(),
+                     e.subsystem, e.parseStatus));
+    outLine(QStringLiteral("ABI: %1 (declared=%2); compilerComment=%3; buildId=%4")
+                .arg(rec.abiLabel.isEmpty() ? QStringLiteral("unknown") : rec.abiLabel,
+                     rec.abiDeclared ? QStringLiteral("yes") : QStringLiteral("no"),
+                     rec.compilerComment.isEmpty() ? QStringLiteral("not observed") : rec.compilerComment.left(120),
+                     rec.buildId.isEmpty() ? QStringLiteral("not observed") : rec.buildId));
+    outLine(QStringLiteral("Ghidra hint: language=%1 compiler=%2 (hint only; bounds/verification remain authoritative)")
+                .arg(rec.ghidraLanguageHint.isEmpty() ? QStringLiteral("unavailable") : rec.ghidraLanguageHint, rec.ghidraCompilerHint));
+    outLine(QStringLiteral("Segments: %1; sections: %2; imports: %3; exports: %4")
+                .arg(e.segments.size())
+                .arg(e.sections.size())
+                .arg(e.imports.size())
+                .arg(e.exports.size()));
     for (const ExecutableSegment &s : e.segments) {
-        printOut(QStringLiteral("  segment type=0x%1 off=0x%2 va=0x%3 filesz=0x%4 memsz=0x%5 flags=%6%7%8")
-                     .arg(s.type, 0, 16)
-                     .arg(s.offset, 0, 16)
-                     .arg(s.virtualAddress, 0, 16)
-                     .arg(s.fileSize, 0, 16)
-                     .arg(s.memorySize, 0, 16)
-                     .arg(s.readable ? QStringLiteral("R") : QStringLiteral("-"), s.writable ? QStringLiteral("W") : QStringLiteral("-"),
-                          s.executable ? QStringLiteral("X") : QStringLiteral("-")));
+        outLine(QStringLiteral("  segment type=0x%1 off=0x%2 va=0x%3 filesz=0x%4 memsz=0x%5 flags=%6%7%8")
+                    .arg(s.type, 0, 16)
+                    .arg(s.offset, 0, 16)
+                    .arg(s.virtualAddress, 0, 16)
+                    .arg(s.fileSize, 0, 16)
+                    .arg(s.memorySize, 0, 16)
+                    .arg(s.readable ? QStringLiteral("R") : QStringLiteral("-"), s.writable ? QStringLiteral("W") : QStringLiteral("-"),
+                         s.executable ? QStringLiteral("X") : QStringLiteral("-")));
     }
     size_t shownSections = 0;
     for (const ExecutableSection &s : e.sections) {
         if (shownSections++ >= 80) {
-            printOut(QStringLiteral("  ... further sections omitted from text output (use --json)"));
+            outLine(QStringLiteral("  ... further sections omitted from text output (use --json)"));
             break;
         }
-        printOut(QStringLiteral("  section %1 va=0x%2 raw=0x%3 size=0x%4 %5")
-                     .arg(s.name.isEmpty() ? QStringLiteral("(unnamed)") : s.name, QString::number(s.virtualAddress, 16),
-                          QString::number(s.rawOffset, 16), QString::number(s.rawSize, 16), s.characteristicsText));
+        outLine(QStringLiteral("  section %1 va=0x%2 raw=0x%3 size=0x%4 %5")
+                    .arg(s.name.isEmpty() ? QStringLiteral("(unnamed)") : s.name, QString::number(s.virtualAddress, 16),
+                         QString::number(s.rawOffset, 16), QString::number(s.rawSize, 16), s.characteristicsText));
     }
     for (const QString &lim : result.limitations)
-        printOut(QStringLiteral("Limitation: %1").arg(lim));
+        outLine(QStringLiteral("Limitation: %1").arg(lim));
     return kExitOk;
 }
 
@@ -2551,12 +2526,12 @@ int cmdAcpi(OptionReader r, const QString &path, const QString &iaslPath, bool u
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     auto analysis = runFullAnalysis(path, r, source, err, 4096, {}, 5000, true);
     if (!analysis.image) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     AmlAnalysisOptions opts;
@@ -2569,7 +2544,7 @@ int cmdAcpi(OptionReader r, const QString &path, const QString &iaslPath, bool u
         throw;
     } catch (const std::exception &e) {
         err = {kExitAnalysis, QStringLiteral("ACPI/AML analysis failed: %1").arg(QString::fromUtf8(e.what()))};
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     if (r.json) {
@@ -2580,29 +2555,29 @@ int cmdAcpi(OptionReader r, const QString &path, const QString &iaslPath, bool u
         root.insert(QStringLiteral("image"), imageObject(path, *source, analysis.sha256));
         root.insert(QStringLiteral("tableCount"), int(analysis.acpi.tables.size()));
         root.insert(QStringLiteral("aml"), amlToJson(aml));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return aml.ok ? kExitOk : kExitAnalysis;
     }
-    printOut(QStringLiteral("FirmwareScope ACPI/AML analysis on %1").arg(path));
-    printOut(QStringLiteral("Tables discovered: %1").arg(analysis.acpi.tables.size()));
-    printOut(aml.summary);
+    outLine(QStringLiteral("FirmwareScope ACPI/AML analysis on %1").arg(path));
+    outLine(QStringLiteral("Tables discovered: %1").arg(analysis.acpi.tables.size()));
+    outLine(aml.summary);
     if (!aml.iaslVersion.isEmpty())
-        printOut(QStringLiteral("iASL: %1 (%2)").arg(aml.iaslVersion, aml.iaslPath));
+        outLine(QStringLiteral("iASL: %1 (%2)").arg(aml.iaslVersion, aml.iaslPath));
     for (const QString &w : aml.warnings)
-        printOut(QStringLiteral("[warning] %1").arg(w));
+        outLine(QStringLiteral("[warning] %1").arg(w));
     int shown = 0;
     for (const AmlObject &obj : aml.objects) {
         if (++shown > 60) {
-            printOut(QStringLiteral("... further namespace objects omitted from text output (use --json)"));
+            outLine(QStringLiteral("... further namespace objects omitted from text output (use --json)"));
             break;
         }
-        printOut(QStringLiteral("[%1] %2 %3 · table %4 · AML offset 0x%5%6%7%8")
-                     .arg(obj.confidence, obj.kind, obj.name)
-                     .arg(obj.tableIndex)
-                     .arg(obj.amlOffset, 0, 16)
-                     .arg(obj.offsetApproximate ? QStringLiteral("~") : QString())
-                     .arg(obj.powerRelated ? QStringLiteral(" · power") : QString())
-                     .arg(obj.securityRelated ? QStringLiteral(" · security-related") : QString()));
+        outLine(QStringLiteral("[%1] %2 %3 · table %4 · AML offset 0x%5%6%7%8")
+                    .arg(obj.confidence, obj.kind, obj.name)
+                    .arg(obj.tableIndex)
+                    .arg(obj.amlOffset, 0, 16)
+                    .arg(obj.offsetApproximate ? QStringLiteral("~") : QString())
+                    .arg(obj.powerRelated ? QStringLiteral(" · power") : QString())
+                    .arg(obj.securityRelated ? QStringLiteral(" · security-related") : QString()));
     }
     return aml.ok ? kExitOk : kExitAnalysis;
 }
@@ -2612,12 +2587,12 @@ int cmdSecurity(OptionReader r, const QString &path)
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     auto analysis = runFullAnalysis(path, r, source, err, 4096, {}, 5000, true);
     if (!analysis.image) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     AmlAnalysisOptions amlOpts;
@@ -2635,7 +2610,7 @@ int cmdSecurity(OptionReader r, const QString &path)
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Security inventory failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Security inventory failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitAnalysis;
     }
     if (r.json) {
@@ -2647,23 +2622,23 @@ int cmdSecurity(OptionReader r, const QString &path)
         root.insert(QStringLiteral("acpiTableCount"), int(analysis.acpi.tables.size()));
         root.insert(QStringLiteral("amlBackend"), aml.backend);
         root.insert(QStringLiteral("inventory"), securityInventoryToJson(inv, QFileInfo(path).fileName(), analysis.sha256));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
         return inv.ok ? kExitOk : kExitAnalysis;
     }
-    printOut(QStringLiteral("FirmwareScope security inventory on %1").arg(path));
-    printOut(inv.summary);
+    outLine(QStringLiteral("FirmwareScope security inventory on %1").arg(path));
+    outLine(inv.summary);
     if (!inv.error.isEmpty())
-        printOut(QStringLiteral("[error] %1").arg(inv.error));
+        outLine(QStringLiteral("[error] %1").arg(inv.error));
     for (const QString &w : inv.warnings)
-        printOut(QStringLiteral("[warning] %1").arg(w));
+        outLine(QStringLiteral("[warning] %1").arg(w));
     int shown = 0;
     for (const SecurityInventoryItem &item : inv.items) {
         if (++shown > 60) {
-            printOut(QStringLiteral("... further inventory items omitted from text output (use --json)"));
+            outLine(QStringLiteral("... further inventory items omitted from text output (use --json)"));
             break;
         }
-        printOut(QStringLiteral("[%1] %2 · %3 · %4 · %5")
-                     .arg(item.category, item.parseState, item.confidence, item.label.left(120), item.detail.left(160)));
+        outLine(QStringLiteral("[%1] %2 · %3 · %4 · %5")
+                    .arg(item.category, item.parseState, item.confidence, item.label.left(120), item.detail.left(160)));
     }
     return inv.ok ? kExitOk : kExitAnalysis;
 }
@@ -2674,12 +2649,12 @@ int cmdSbom(OptionReader r, const QString &path, const QString &formatStr, const
     CliError err;
     auto source = loadImage(path, err);
     if (!source) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     auto analysis = runFullAnalysis(path, r, source, err, 4096, {}, 5000, true);
     if (!analysis.image) {
-        printErr(err.message, r.json);
+        errorOut(err.message, r.json);
         return err.code;
     }
     ComponentInventoryOptions opts;
@@ -2691,11 +2666,11 @@ int cmdSbom(OptionReader r, const QString &path, const QString &formatStr, const
     } catch (const Cancelled &) {
         throw;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Component inventory failed: %1").arg(QString::fromUtf8(e.what())), r.json);
+        errorOut(QStringLiteral("Component inventory failed: %1").arg(QString::fromUtf8(e.what())), r.json);
         return kExitAnalysis;
     }
     if (!inv.ok) {
-        printErr(inv.error.isEmpty() ? QStringLiteral("Component inventory failed.") : inv.error, r.json);
+        errorOut(inv.error.isEmpty() ? QStringLiteral("Component inventory failed.") : inv.error, r.json);
         return kExitAnalysis;
     }
     const QString fmt = formatStr.trimmed().isEmpty() ? QStringLiteral("spdx") : formatStr.trimmed().toLower();
@@ -2705,20 +2680,20 @@ int cmdSbom(OptionReader r, const QString &path, const QString &formatStr, const
         document = exportSpdxSbom(inv, QFileInfo(path).fileName(), analysis.sha256, sbomOpts);
         QString validateErr;
         if (!validateSpdxSbom(document, &validateErr)) {
-            printErr(QStringLiteral("Generated SPDX SBOM failed internal validation: %1").arg(validateErr), r.json);
+            errorOut(QStringLiteral("Generated SPDX SBOM failed internal validation: %1").arg(validateErr), r.json);
             return kExitAnalysis;
         }
     } else if (fmt == QStringLiteral("cyclonedx")) {
         document = exportCycloneDxSbom(inv, QFileInfo(path).fileName(), analysis.sha256, sbomOpts);
         QString validateErr;
         if (!validateCycloneDxSbom(document, &validateErr)) {
-            printErr(QStringLiteral("Generated CycloneDX SBOM failed internal validation: %1").arg(validateErr), r.json);
+            errorOut(QStringLiteral("Generated CycloneDX SBOM failed internal validation: %1").arg(validateErr), r.json);
             return kExitAnalysis;
         }
     } else if (fmt == QStringLiteral("json")) {
         document = QJsonDocument(componentInventoryToJson(inv, QFileInfo(path).fileName(), analysis.sha256)).toJson(QJsonDocument::Indented);
     } else {
-        printErr(QStringLiteral("Unsupported SBOM format '%1'. Use spdx, cyclonedx or json.").arg(fmt), r.json);
+        errorOut(QStringLiteral("Unsupported SBOM format '%1'. Use spdx, cyclonedx or json.").arg(fmt), r.json);
         return kExitUsage;
     }
     if (outputPath.isEmpty()) {
@@ -2730,7 +2705,7 @@ int cmdSbom(OptionReader r, const QString &path, const QString &formatStr, const
             root.insert(QStringLiteral("format"), fmt);
             root.insert(QStringLiteral("summary"), componentInventorySummaryJson(inv));
             root.insert(QStringLiteral("document"), QString::fromUtf8(document));
-            printOut(jsonText(root));
+            outLine(prettyJson(root));
         } else {
             std::cout.write(document.constData(), document.size());
             std::cout.flush();
@@ -2739,7 +2714,7 @@ int cmdSbom(OptionReader r, const QString &path, const QString &formatStr, const
     }
     QString writeErr;
     if (!writeReportFile(outputPath, document, force, &writeErr)) {
-        printErr(writeErr, r.json);
+        errorOut(writeErr, r.json);
         return kExitExport;
     }
     if (r.json) {
@@ -2751,9 +2726,9 @@ int cmdSbom(OptionReader r, const QString &path, const QString &formatStr, const
         root.insert(QStringLiteral("output"), QFileInfo(outputPath).absoluteFilePath());
         root.insert(QStringLiteral("bytes"), static_cast<double>(document.size()));
         root.insert(QStringLiteral("summary"), componentInventorySummaryJson(inv));
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
     } else {
-        printOut(QStringLiteral("Wrote %1 %2 SBOM (%3 bytes) to %4").arg(fmt, fmt == QStringLiteral("spdx") ? QStringLiteral("SPDX 2.3") : (fmt == QStringLiteral("cyclonedx") ? QStringLiteral("CycloneDX 1.5") : QStringLiteral("component inventory")), QString::number(document.size()), QFileInfo(outputPath).absoluteFilePath()));
+        outLine(QStringLiteral("Wrote %1 %2 SBOM (%3 bytes) to %4").arg(fmt, fmt == QStringLiteral("spdx") ? QStringLiteral("SPDX 2.3") : (fmt == QStringLiteral("cyclonedx") ? QStringLiteral("CycloneDX 1.5") : QStringLiteral("component inventory")), QString::number(document.size()), QFileInfo(outputPath).absoluteFilePath()));
     }
     return kExitOk;
 }
@@ -2817,21 +2792,21 @@ int cmdDoctor(OptionReader r)
             checks.append(co);
         }
         root.insert(QStringLiteral("checks"), checks);
-        printOut(jsonText(root));
+        outLine(prettyJson(root));
     } else {
-        printOut(QStringLiteral("FirmwareScope %1 (parser %2, project schema v%3) on %4")
-                     .arg(d.appVersion, d.parserVersion)
-                     .arg(d.schemaVersion)
-                     .arg(d.platform));
+        outLine(QStringLiteral("FirmwareScope %1 (parser %2, project schema v%3) on %4")
+                    .arg(d.appVersion, d.parserVersion)
+                    .arg(d.schemaVersion)
+                    .arg(d.platform));
         for (const DiagnosticCheck &c : d.checks)
-            printOut(QStringLiteral("[%1] %2: %3").arg(c.status, c.id, c.detail));
-        printOut(QStringLiteral("Managed tools root: %1").arg(tools.managedRoot));
+            outLine(QStringLiteral("[%1] %2: %3").arg(c.status, c.id, c.detail));
+        outLine(QStringLiteral("Managed tools root: %1").arg(tools.managedRoot));
         if (!tools.error.isEmpty())
-            printOut(QStringLiteral("[warning] managed-tools: %1").arg(tools.error));
+            outLine(QStringLiteral("[warning] managed-tools: %1").arg(tools.error));
         for (const ManagedToolRecord &t : tools.tools)
-            printOut(QStringLiteral("[%1] managed-tool %2 %3: %4").arg(t.status, t.id, t.version, t.statusDetail));
-        printOut(d.ok ? QStringLiteral("Required runtime checks passed. Optional tools are reported above.")
-                      : QStringLiteral("One or more required runtime checks failed."));
+            outLine(QStringLiteral("[%1] managed-tool %2 %3: %4").arg(t.status, t.id, t.version, t.statusDetail));
+        outLine(d.ok ? QStringLiteral("Required runtime checks passed. Optional tools are reported above.")
+                     : QStringLiteral("One or more required runtime checks failed."));
     }
     return d.ok ? kExitOk : kExitAnalysis;
 }
@@ -2860,21 +2835,21 @@ int runCli(int argc, char **argv)
     for (int i = 1; i < argc; ++i)
         args << QString::fromLocal8Bit(argv[i]);
     if (args.isEmpty()) {
-        printOut(QString::fromLatin1(kHelp));
+        outLine(QString::fromLatin1(kHelp));
         return kExitUsage;
     }
     const QString command = args.takeFirst();
     if (command == "--help" || command == "-h" || command == "help") {
-        printOut(QString::fromLatin1(kHelp));
+        outLine(QString::fromLatin1(kHelp));
         return kExitOk;
     }
     if (command == "--version" || command == "version") {
-        printOut(QStringLiteral("FirmwareScope %1").arg(QString::fromLatin1(kAppVersion)));
+        outLine(QStringLiteral("FirmwareScope %1").arg(QString::fromLatin1(kAppVersion)));
         return kExitOk;
     }
 
     if (!cliCommandNames().contains(command)) {
-        printErr(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
+        errorOut(QStringLiteral("Unknown command '%1'. Run 'firmwareScope --help'.").arg(command), false);
         return kExitUsage;
     }
     if (command == "lab")
@@ -2916,13 +2891,13 @@ int runCli(int argc, char **argv)
             noIasl = true;
         } else if (a == "--iasl") {
             if (i + 1 >= args.size()) {
-                printErr(QStringLiteral("Option --iasl requires a value."), json);
+                errorOut(QStringLiteral("Option --iasl requires a value."), json);
                 return kExitUsage;
             }
             iaslPath = args[++i];
         } else if (a == "--trust-anchor" || a == "--content") {
             if (i + 1 >= args.size()) {
-                printErr(QStringLiteral("Option %1 requires a value.").arg(a), json);
+                errorOut(QStringLiteral("Option %1 requires a value.").arg(a), json);
                 return kExitUsage;
             }
             if (a == "--trust-anchor")
@@ -2931,7 +2906,7 @@ int runCli(int argc, char **argv)
                 contentPath = args[++i];
         } else if (a == "--component-db" || a == "--advisory-db") {
             if (i + 1 >= args.size()) {
-                printErr(QStringLiteral("Option %1 requires a value.").arg(a), json);
+                errorOut(QStringLiteral("Option %1 requires a value.").arg(a), json);
                 return kExitUsage;
             }
             if (a == "--component-db")
@@ -2940,7 +2915,7 @@ int runCli(int argc, char **argv)
                 advisoryDb = args[++i];
         } else if (a == "--node") {
             if (i + 1 >= args.size()) {
-                printErr(QStringLiteral("Option --node requires a device-tree path value."), json);
+                errorOut(QStringLiteral("Option --node requires a device-tree path value."), json);
                 return kExitUsage;
             }
             nodePath = args[++i];
@@ -2950,7 +2925,7 @@ int runCli(int argc, char **argv)
             structural = true;
         } else if (a == "--max-depth" || a == "--max-nodes" || a == "--window-size" || a == "--min" || a == "--max-results" || a == "--format" || a == "--output") {
             if (i + 1 >= args.size()) {
-                printErr(QStringLiteral("Option %1 requires a value.").arg(a), json);
+                errorOut(QStringLiteral("Option %1 requires a value.").arg(a), json);
                 return kExitUsage;
             }
             const QString value = args[++i];
@@ -2958,34 +2933,34 @@ int runCli(int argc, char **argv)
             if (a == "--max-depth") {
                 maxDepth = value.toInt(&ok);
                 if (!ok || maxDepth < 1 || maxDepth > 4096) {
-                    printErr(QStringLiteral("--max-depth must be between 1 and 4096."), json);
+                    errorOut(QStringLiteral("--max-depth must be between 1 and 4096."), json);
                     return kExitUsage;
                 }
             } else if (a == "--max-nodes") {
                 maxNodes = value.toInt(&ok);
                 if (!ok || maxNodes < 1 || maxNodes > 1000000) {
-                    printErr(QStringLiteral("--max-nodes must be between 1 and 1000000."), json);
+                    errorOut(QStringLiteral("--max-nodes must be between 1 and 1000000."), json);
                     return kExitUsage;
                 }
                 maxNodesProvided = true;
             } else if (a == "--window-size") {
                 const int v = value.toInt(&ok);
                 if (!ok || v < 16 || v > 16 * 1024 * 1024) {
-                    printErr(QStringLiteral("--window-size must be between 16 and 16777216 bytes."), json);
+                    errorOut(QStringLiteral("--window-size must be between 16 and 16777216 bytes."), json);
                     return kExitUsage;
                 }
                 windowSize = static_cast<uint32_t>(v);
             } else if (a == "--min") {
                 const int v = value.toInt(&ok);
                 if (!ok || v < 1 || v > 1024) {
-                    printErr(QStringLiteral("--min must be between 1 and 1024."), json);
+                    errorOut(QStringLiteral("--min must be between 1 and 1024."), json);
                     return kExitUsage;
                 }
                 stringOptions.minLength = static_cast<uint32_t>(v);
             } else if (a == "--max-results") {
                 const int v = value.toInt(&ok);
                 if (!ok || v < 1 || v > 500000) {
-                    printErr(QStringLiteral("--max-results must be between 1 and 500000."), json);
+                    errorOut(QStringLiteral("--max-results must be between 1 and 500000."), json);
                     return kExitUsage;
                 }
                 stringOptions.maxResults = static_cast<uint32_t>(v);
@@ -2995,7 +2970,7 @@ int runCli(int argc, char **argv)
                 outputPath = value;
             }
         } else if (a.startsWith("-")) {
-            printErr(QStringLiteral("Unknown option '%1'.").arg(a), json);
+            errorOut(QStringLiteral("Unknown option '%1'.").arg(a), json);
             return kExitUsage;
         } else {
             positionals << a;
@@ -3006,206 +2981,206 @@ int runCli(int argc, char **argv)
     try {
         if (command == "inspect") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("inspect requires exactly one image path."), json);
+                errorOut(QStringLiteral("inspect requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdInspect(r, positionals[0], maxDepth, maxNodes, false);
         }
         if (command == "hash") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("hash requires exactly one image path."), json);
+                errorOut(QStringLiteral("hash requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdHash(r, positionals[0]);
         }
         if (command == "strings") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("strings requires exactly one image path."), json);
+                errorOut(QStringLiteral("strings requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdStrings(r, positionals[0], stringOptions);
         }
         if (command == "entropy") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("entropy requires exactly one image path."), json);
+                errorOut(QStringLiteral("entropy requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdEntropy(r, positionals[0], windowSize);
         }
         if (command == "validate") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("validate requires exactly one image path."), json);
+                errorOut(QStringLiteral("validate requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdValidate(r, positionals[0]);
         }
         if (command == "compare") {
             if (positionals.size() != 2) {
-                printErr(QStringLiteral("compare requires exactly two image paths."), json);
+                errorOut(QStringLiteral("compare requires exactly two image paths."), json);
                 return kExitUsage;
             }
             return cmdCompare(r, positionals[0], positionals[1], structural, formatStr, outputPath, force, iaslPath, noIasl);
         }
         if (command == "report") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("report requires exactly one image path."), json);
+                errorOut(QStringLiteral("report requires exactly one image path."), json);
                 return kExitUsage;
             }
             if (outputPath.isEmpty() && (formatStr.compare("pdf", Qt::CaseInsensitive) == 0)) {
-                printErr(QStringLiteral("PDF reports require --output FILE."), json);
+                errorOut(QStringLiteral("PDF reports require --output FILE."), json);
                 return kExitUsage;
             }
             return cmdReport(r, positionals[0], formatStr, outputPath, force, windowSize, stringOptions, maxNodes);
         }
         if (command == "compare-exec") {
             if (positionals.size() != 2) {
-                printErr(QStringLiteral("compare-exec requires exactly two executable paths."), json);
+                errorOut(QStringLiteral("compare-exec requires exactly two executable paths."), json);
                 return kExitUsage;
             }
             return cmdCompareExec(r, positionals[0], positionals[1], formatStr, outputPath, force);
         }
         if (command == "embedded-components") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("embedded-components requires exactly one image path."), json);
+                errorOut(QStringLiteral("embedded-components requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdEmbeddedComponents(r, positionals[0], formatStr, outputPath, force, componentDb);
         }
         if (command == "component-diff") {
             if (positionals.size() != 2) {
-                printErr(QStringLiteral("component-diff requires exactly two image paths."), json);
+                errorOut(QStringLiteral("component-diff requires exactly two image paths."), json);
                 return kExitUsage;
             }
             return cmdComponentDiff(r, positionals[0], positionals[1], embeddedMode, componentDb, advisoryDb);
         }
         if (command == "deps") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("deps requires exactly one image path."), json);
+                errorOut(QStringLiteral("deps requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdDependencies(r, positionals[0]);
         }
         if (command == "bundle") {
             if (positionals.size() != 2) {
-                printErr(QStringLiteral("bundle requires a mode (export|inspect) and one path."), json);
+                errorOut(QStringLiteral("bundle requires a mode (export|inspect) and one path."), json);
                 return kExitUsage;
             }
             return cmdBundle(r, positionals[0], positionals[1], outputPath, force, trustAnchors, componentDb, advisoryDb);
         }
         if (command == "verify") {
             if (positionals.size() != 2) {
-                printErr(QStringLiteral("verify requires a mode (cert|pkcs7|image) and one path."), json);
+                errorOut(QStringLiteral("verify requires a mode (cert|pkcs7|image) and one path."), json);
                 return kExitUsage;
             }
             return cmdVerify(r, positionals[0], positionals[1], trustAnchors, contentPath);
         }
         if (command == "embedded-analyze") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("embedded-analyze requires exactly one image path."), json);
+                errorOut(QStringLiteral("embedded-analyze requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdEmbeddedAnalyze(r, positionals[0], maxNodesProvided ? maxNodes : 30000);
         }
         if (command == "extract-embedded") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("extract-embedded requires exactly one image path."), json);
+                errorOut(QStringLiteral("extract-embedded requires exactly one image path."), json);
                 return kExitUsage;
             }
             if (outputPath.isEmpty()) {
-                printErr(QStringLiteral("extract-embedded requires --output PARENT_DIR."), json);
+                errorOut(QStringLiteral("extract-embedded requires --output PARENT_DIR."), json);
                 return kExitUsage;
             }
             return cmdEmbeddedExtract(r, positionals[0], outputPath, force);
         }
         if (command == "formats") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("formats requires exactly one image path."), json);
+                errorOut(QStringLiteral("formats requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdFormats(r, positionals[0]);
         }
         if (command == "embedded") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("embedded requires exactly one image path."), json);
+                errorOut(QStringLiteral("embedded requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdEmbedded(r, positionals[0], maxNodesProvided ? maxNodes : 30000, maxDepth > 0 ? maxDepth : 12);
         }
         if (command == "embedded-research" || command == "layout") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("%1 requires exactly one image path.").arg(command), json);
+                errorOut(QStringLiteral("%1 requires exactly one image path.").arg(command), json);
                 return kExitUsage;
             }
             return cmdEmbeddedResearch(r, positionals[0], command == "layout", maxNodesProvided ? maxNodes : 0, maxDepth);
         }
         if (command == "bootchain") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("bootchain requires exactly one image path."), json);
+                errorOut(QStringLiteral("bootchain requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdBootChain(r, positionals[0], maxNodesProvided ? maxNodes : 0, maxDepth);
         }
         if (command == "dt") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("dt requires exactly one image path."), json);
+                errorOut(QStringLiteral("dt requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdDeviceTree(r, positionals[0], nodePath, maxNodesProvided ? maxNodes : 0, maxDepth);
         }
         if (command == "compare-research") {
             if (positionals.size() != 2) {
-                printErr(QStringLiteral("compare-research requires exactly two image paths."), json);
+                errorOut(QStringLiteral("compare-research requires exactly two image paths."), json);
                 return kExitUsage;
             }
             return cmdCompareResearch(r, positionals[0], positionals[1], maxNodesProvided ? maxNodes : 0, maxDepth);
         }
         if (command == "compare-dt") {
             if (positionals.size() != 2) {
-                printErr(QStringLiteral("compare-dt requires exactly two device-tree blob paths."), json);
+                errorOut(QStringLiteral("compare-dt requires exactly two device-tree blob paths."), json);
                 return kExitUsage;
             }
             return cmdCompareDeviceTree(r, positionals[0], positionals[1]);
         }
         if (command == "exe-profile") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("exe-profile requires exactly one executable path."), json);
+                errorOut(QStringLiteral("exe-profile requires exactly one executable path."), json);
                 return kExitUsage;
             }
             return cmdExecutableProfile(r, positionals[0]);
         }
         if (command == "acpi") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("acpi requires exactly one image path."), json);
+                errorOut(QStringLiteral("acpi requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdAcpi(r, positionals[0], iaslPath, !noIasl);
         }
         if (command == "security") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("security requires exactly one image path."), json);
+                errorOut(QStringLiteral("security requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdSecurity(r, positionals[0]);
         }
         if (command == "sbom") {
             if (positionals.size() != 1) {
-                printErr(QStringLiteral("sbom requires exactly one image path."), json);
+                errorOut(QStringLiteral("sbom requires exactly one image path."), json);
                 return kExitUsage;
             }
             return cmdSbom(r, positionals[0], formatStr, outputPath, force, componentDb, advisoryDb);
         }
         if (command == "doctor") {
             if (!positionals.isEmpty()) {
-                printErr(QStringLiteral("doctor does not accept positional arguments."), json);
+                errorOut(QStringLiteral("doctor does not accept positional arguments."), json);
                 return kExitUsage;
             }
             return cmdDoctor(r);
         }
     } catch (const Cancelled &) {
-        printErr(QStringLiteral("Operation cancelled."), json);
+        errorOut(QStringLiteral("Operation cancelled."), json);
         return kExitCancelled;
     } catch (const std::exception &e) {
-        printErr(QStringLiteral("Unexpected failure: %1").arg(QString::fromUtf8(e.what())), json);
+        errorOut(QStringLiteral("Unexpected failure: %1").arg(QString::fromUtf8(e.what())), json);
         return kExitAnalysis;
     }
     return kExitUsage;

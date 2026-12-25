@@ -8,6 +8,7 @@
 #include "lab/LabEvidence.h"
 #include "lab/LabTooling.h"
 #include "lab/LabVirtualMachine.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -184,16 +185,10 @@ QString cacheRootPath(const QString &workspace)
     return QDir(workspace).absolutePath() + QStringLiteral("/campaign-cache");
 }
 
-bool safeCacheKey(const QString &key)
-{
-    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
-    return re.match(key).hasMatch();
-}
-
 bool readCacheEntry(const QString &workspace, const QString &key, LabCampaignItemResult &summaryOut, QString &resultRelPath,
                     QJsonObject &cacheProvenance, QString *error)
 {
-    if (!safeCacheKey(key)) {
+    if (!isSha256Hex(key)) {
         setErr(error, trCampaign("Cache key is invalid."));
         return false;
     }
@@ -288,7 +283,7 @@ void evictCache(const QString &workspace)
     qint64 totalBytes = 0;
     const QFileInfoList dirs = QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name);
     for (const QFileInfo &di : dirs) {
-        if (!safeCacheKey(di.fileName()) || di.isSymLink())
+        if (!isSha256Hex(di.fileName()) || di.isSymLink())
             continue;
         QByteArray b;
         QString err;
@@ -324,7 +319,7 @@ void evictCache(const QString &workspace)
 bool writeCacheEntry(const QString &workspace, const QString &key, const LabExperimentResult &result, const LabCampaignItemResult &summary,
                      const QString &qemuVersion, const QString &qemuSha, QString *error)
 {
-    if (!safeCacheKey(key)) {
+    if (!isSha256Hex(key)) {
         setErr(error, trCampaign("Invalid cache key."));
         return false;
     }

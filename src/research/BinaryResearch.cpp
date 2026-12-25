@@ -1,6 +1,7 @@
 #include "research/BinaryResearch.h"
 
 #include "comparison/ExecutableCompare.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -29,18 +30,6 @@ constexpr int kMaxIndexedTokensPerRecord = 2048;
 constexpr int kMaxPostingsPerTokenStored = 1024;
 constexpr int kMaxExactGroupArtifacts = 128;
 constexpr int kExactFailureLimit = 64;
-
-bool validSha256(const QString &text)
-{
-    if (text.size() != 64)
-        return false;
-    for (const QChar c : text) {
-        const ushort u = c.unicode();
-        if (!((u >= '0' && u <= '9') || (u >= 'a' && u <= 'f')))
-            return false;
-    }
-    return true;
-}
 
 QStringList boundedStringArray(const QJsonValue &value, int maxItems, int maxLength = 240)
 {
@@ -74,7 +63,7 @@ bool isMetadataSectionName(const QString &name)
 
 bool normalizedContentHashValid(const QString &hash)
 {
-    return validSha256(hash);
+    return isSha256Hex(hash);
 }
 
 QString computeNormalizedContentHash(const NormalizedExecutable &norm)
@@ -88,7 +77,7 @@ QString computeNormalizedContentHash(const NormalizedExecutable &norm)
     QStringList segmentTokens;
     if (contentSections == 0) {
         for (const NormalizedSegment &seg : norm.segments) {
-            if (seg.type == 1 && seg.size > 0 && validSha256(seg.sha256))
+            if (seg.type == 1 && seg.size > 0 && isSha256Hex(seg.sha256))
                 segmentTokens.append(QStringLiteral("PT_LOAD:") + seg.sha256);
         }
     }
@@ -247,12 +236,12 @@ QString contentBasisFor(const BinaryFeatureRecord &record)
     if (!record.contentIdentityBasis.isEmpty())
         return record.contentIdentityBasis;
     for (const BinarySectionFeature &s : record.sections) {
-        if (!s.metadata && !isMetadataSectionName(s.name) && s.size > 0 && validSha256(s.sha256) &&
+        if (!s.metadata && !isMetadataSectionName(s.name) && s.size > 0 && isSha256Hex(s.sha256) &&
             !s.sha256.startsWith(QStringLiteral("nobits:")) && !s.sha256.startsWith(QStringLiteral("unmapped:")))
             return QStringLiteral("sections");
     }
     for (const BinarySegmentFeature &seg : record.segments) {
-        if (seg.type == 1 && seg.size > 0 && validSha256(seg.sha256))
+        if (seg.type == 1 && seg.size > 0 && isSha256Hex(seg.sha256))
             return QStringLiteral("pt_load_segments");
     }
     return QStringLiteral("unavailable");
@@ -267,7 +256,7 @@ QStringList tokensForRecord(const BinaryFeatureRecord &record, const QString &di
             for (const BinarySegmentFeature &seg : record.segments) {
                 if (out.size() >= kMaxFeatureSections)
                     break;
-                if (seg.type != 1 || seg.size == 0 || !validSha256(seg.sha256))
+                if (seg.type != 1 || seg.size == 0 || !isSha256Hex(seg.sha256))
                     continue;
                 if (!out.contains(seg.sha256))
                     out.append(seg.sha256);
@@ -279,7 +268,7 @@ QStringList tokensForRecord(const BinaryFeatureRecord &record, const QString &di
                 if (s.metadata || isMetadataSectionName(s.name) || s.size == 0 || s.sha256.isEmpty() ||
                     s.sha256.startsWith(QStringLiteral("nobits:")) || s.sha256.startsWith(QStringLiteral("unmapped:")))
                     continue;
-                if (validSha256(s.sha256) && !out.contains(s.sha256))
+                if (isSha256Hex(s.sha256) && !out.contains(s.sha256))
                     out.append(s.sha256);
             }
         }
@@ -643,7 +632,7 @@ BinaryFeatureRecord extractBinaryFeaturesFromArtifact(const CorpusArtifactRecord
         r.segments.append(seg);
     }
     r.contentIdentityBasis = contentBasisFor(r);
-    if (r.artifactSha.isEmpty() || !validSha256(r.artifactSha)) {
+    if (r.artifactSha.isEmpty() || !isSha256Hex(r.artifactSha)) {
         r.error = trBi("Indexed artifact SHA-256 is missing or invalid.");
         return r;
     }
@@ -807,13 +796,13 @@ bool validateBinaryFeaturesJson(const QJsonObject &object, QString *error)
     if (object.value(QStringLiteral("extractionAlgorithm")).toString() != QString::fromLatin1(kBinaryFeatureAlgorithm))
         return fail(trBi("Binary feature extraction algorithm identifier is not supported."));
     const QString raw = object.value(QStringLiteral("rawSha256")).toString();
-    if (!raw.isEmpty() && !validSha256(raw))
+    if (!raw.isEmpty() && !isSha256Hex(raw))
         return fail(trBi("Binary feature raw SHA-256 is malformed."));
     const QString artifact = object.value(QStringLiteral("artifactSha256")).toString();
-    if (!artifact.isEmpty() && !validSha256(artifact))
+    if (!artifact.isEmpty() && !isSha256Hex(artifact))
         return fail(trBi("Binary feature artifact SHA-256 is malformed."));
     const QString norm = object.value(QStringLiteral("normalizedContentSha256")).toString();
-    if (!norm.isEmpty() && !validSha256(norm))
+    if (!norm.isEmpty() && !isSha256Hex(norm))
         return fail(trBi("Binary feature normalized-content SHA-256 is malformed."));
     if (object.value(QStringLiteral("bits")).toInt(0) < 0 || object.value(QStringLiteral("bits")).toInt(0) > 128)
         return fail(trBi("Binary feature bit width is outside supported bounds."));
@@ -962,8 +951,8 @@ BinarySimilarityResult compareBinaryFeatures(const BinaryFeatureRecord &oldFeatu
     r.featureCoverage = totalWeight > 0.0 ? std::clamp(comparedWeight / totalWeight, 0.0, 1.0) : 0.0;
     r.score = comparedWeight > 0.0 ? std::clamp(weightedSum / comparedWeight, 0.0, 1.0) : 0.0;
     r.featureCoverageSufficient = comparedWeight >= minCoverage;
-    const bool rawEqual = validSha256(oldFeatures.rawSha256) && oldFeatures.rawSha256 == newFeatures.rawSha256;
-    const bool normEqual = validSha256(oldFeatures.normalizedContentSha256) &&
+    const bool rawEqual = isSha256Hex(oldFeatures.rawSha256) && oldFeatures.rawSha256 == newFeatures.rawSha256;
+    const bool normEqual = isSha256Hex(oldFeatures.normalizedContentSha256) &&
                            oldFeatures.normalizedContentSha256 == newFeatures.normalizedContentSha256;
     r.byteIdentical = rawEqual;
     r.normalizedContentIdentical = normEqual && r.instructionComparisonPerformed;
@@ -1068,22 +1057,22 @@ BinaryFeatureIndex::BinaryFeatureIndex(const QVector<BinaryFeatureRecord> &recor
 
 bool BinaryFeatureIndex::add(const BinaryFeatureRecord &record)
 {
-    if (!record.ok || !validSha256(record.artifactSha))
+    if (!record.ok || !isSha256Hex(record.artifactSha))
         return false;
     const int index = static_cast<int>(records_.size());
     records_.append(record);
-    if (validSha256(record.rawSha256)) {
+    if (isSha256Hex(record.rawSha256)) {
         QVector<int> &list = byRawSha_[record.rawSha256];
         if (list.size() < kMaxPostingsPerTokenStored && !list.contains(index))
             list.append(index);
     }
-    if (validSha256(record.normalizedContentSha256)) {
+    if (isSha256Hex(record.normalizedContentSha256)) {
         QVector<int> &list = byNormalizedSha_[record.normalizedContentSha256];
         if (list.size() < kMaxPostingsPerTokenStored && !list.contains(index))
             list.append(index);
     }
     for (const BinarySectionFeature &s : record.sections) {
-        if (s.metadata || !validSha256(s.sha256))
+        if (s.metadata || !isSha256Hex(s.sha256))
             continue;
         QVector<int> &list = bySectionHash_[s.sha256];
         if (list.size() < kMaxPostingsPerTokenStored && !list.contains(index))
@@ -1149,7 +1138,7 @@ BinaryCandidateSearchResult BinaryFeatureIndex::search(const QString &targetArti
     out.indexedFeatureCount = size();
     out.limitation = trBi("Candidate retrieval uses a bounded inverted token index and compares only generated candidates; truncation and postings bounds are reported. Exact full-byte groups are handled by exact-match research. Retrieval recall is not guaranteed when bounds truncate candidate generation or when metadata features are absent.");
     int targetIndex = -1;
-    if (!validSha256(out.targetArtifactSha256)) {
+    if (!isSha256Hex(out.targetArtifactSha256)) {
         out.error = trBi("Target artifact SHA-256 is invalid.");
         return out;
     }
@@ -1170,7 +1159,7 @@ BinaryCandidateSearchResult BinaryFeatureIndex::search(const QString &targetArti
     QHash<int, QStringList> bases;
     QSet<int> exactNormCandidates;
     QSet<int> exactRawCandidates;
-    if (validSha256(target.rawSha256)) {
+    if (isSha256Hex(target.rawSha256)) {
         for (int idx : byRawSha_.value(target.rawSha256)) {
             if (idx != targetIndex) {
                 exactRawCandidates.insert(idx);
@@ -1178,7 +1167,7 @@ BinaryCandidateSearchResult BinaryFeatureIndex::search(const QString &targetArti
             }
         }
     }
-    if (validSha256(target.normalizedContentSha256)) {
+    if (isSha256Hex(target.normalizedContentSha256)) {
         for (int idx : byNormalizedSha_.value(target.normalizedContentSha256)) {
             if (idx != targetIndex) {
                 exactNormCandidates.insert(idx);
@@ -1187,7 +1176,7 @@ BinaryCandidateSearchResult BinaryFeatureIndex::search(const QString &targetArti
         }
     }
     for (const BinarySectionFeature &s : target.sections) {
-        if (s.metadata || !validSha256(s.sha256))
+        if (s.metadata || !isSha256Hex(s.sha256))
             continue;
         for (int idx : bySectionHash_.value(s.sha256)) {
             if (idx != targetIndex)
@@ -1463,7 +1452,7 @@ void addExactOccurrences(const CorpusIndex &corpus, const QString &artifactSha, 
                          const CancellationToken &token, int *artifactCount, QSet<QString> *seenKeys,
                          QVector<BinaryExactMatchOccurrence> &out)
 {
-    if (*artifactCount >= kMaxExactGroupArtifacts || !validSha256(artifactSha))
+    if (*artifactCount >= kMaxExactGroupArtifacts || !isSha256Hex(artifactSha))
         return;
     ++*artifactCount;
     const QVector<CorpusArtifactRecord> occ = corpus.occurrencesForHash(artifactSha);
@@ -1524,7 +1513,7 @@ BinaryExactMatchResult findExactBinaryMatches(const CorpusIndex &corpus, const Q
         out.error = trBi("Corpus is not open.");
         return out;
     }
-    if (!validSha256(out.targetArtifactSha256)) {
+    if (!isSha256Hex(out.targetArtifactSha256)) {
         out.error = trBi("Target artifact SHA-256 is invalid.");
         return out;
     }
@@ -1582,7 +1571,7 @@ BinaryExactMatchResult findExactBinaryMatches(const CorpusIndex &corpus, const Q
         for (const BinaryFeatureRecord &f : features) {
             if (n >= kMaxExactGroupArtifacts || g.occurrences.size() >= 128)
                 break;
-            if (!validSha256(target.normalizedContentSha256) || f.normalizedContentSha256 != target.normalizedContentSha256)
+            if (!isSha256Hex(target.normalizedContentSha256) || f.normalizedContentSha256 != target.normalizedContentSha256)
                 continue;
             if (f.formatKey != target.formatKey || f.architecture != target.architecture || f.bits != target.bits ||
                 f.endianness != target.endianness)
@@ -1618,7 +1607,7 @@ BinaryExactMatchResult findExactBinaryMatches(const CorpusIndex &corpus, const Q
                 if (f.formatKey != target.formatKey || f.architecture != target.architecture || f.bits != target.bits ||
                     f.endianness != target.endianness)
                     continue;
-                if (validSha256(target.normalizedContentSha256) && f.normalizedContentSha256 == target.normalizedContentSha256)
+                if (isSha256Hex(target.normalizedContentSha256) && f.normalizedContentSha256 == target.normalizedContentSha256)
                     continue; // already reported in exact normalized group
                 if (contentBasisFor(f) != targetBasis)
                     continue;

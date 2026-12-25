@@ -1,6 +1,7 @@
 #include "research/SourceProvenance.h"
 
 #include "core/Version.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -10,7 +11,6 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QMap>
-#include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
@@ -25,12 +25,6 @@ QString trProv(const char *text)
 }
 
 constexpr qsizetype kMaxReferenceFileBytes = 8 * 1024 * 1024;
-
-bool validSha(const QString &s)
-{
-    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
-    return re.match(s).hasMatch();
-}
 
 QStringList boundedStringArray(const QJsonValue &value, int maxItems, int maxLength, const QString &field, QStringList &warnings,
                                const QString &entryId)
@@ -192,7 +186,7 @@ SourceReferenceDatabase parseSourceReferencesJson(const QByteArray &bytes, QStri
         e.binarySha256 = boundedStringArray(o.value(QStringLiteral("binarySha256")), 32, 64, QStringLiteral("binarySha256"), db.warnings, e.id);
         for (QString &sha : e.binarySha256) {
             sha = sha.toLower();
-            if (!validSha(sha))
+            if (!isSha256Hex(sha))
                 return fail(trProv("Reference '%1' contains an invalid binary SHA-256 value.").arg(e.id));
         }
         db.entries.append(e);

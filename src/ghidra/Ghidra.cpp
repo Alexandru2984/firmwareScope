@@ -5,6 +5,7 @@
 
 #include "core/ProcessRunner.h"
 #include "core/Version.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -990,8 +991,7 @@ QString resolvedGhidraBase(const QString &baseDataDir)
 
 bool safeCacheEntryName(const QString &name)
 {
-    static const QRegularExpression keyRe(QStringLiteral("^[0-9a-f]{64}$"));
-    return keyRe.match(name).hasMatch();
+    return isSha256Hex(name);
 }
 
 QStringList listCacheEntries(const QString &baseDir, QString *error)
@@ -1022,8 +1022,7 @@ bool invalidateGhidraCache(const QString &baseDataDir, const QString &payloadSha
                            const QString &analysisParameters, QString *error)
 {
     const QString sha = payloadSha256.trimmed().toLower();
-    static const QRegularExpression shaRe(QStringLiteral("^[0-9a-f]{64}$"));
-    if (!shaRe.match(sha).hasMatch()) {
+    if (!isSha256Hex(sha)) {
         if (error)
             *error = QCoreApplication::translate("Ghidra", "Cache invalidation requires a valid 64-hex-character payload SHA-256.");
         return false;

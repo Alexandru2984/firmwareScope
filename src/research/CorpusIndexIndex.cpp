@@ -13,6 +13,7 @@
 #include "formats/EmbeddedResearch.h"
 #include "research/BinaryResearch.h"
 #include "security/SecurityInventory.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -74,12 +75,6 @@ QStringList boundedList(const QStringList &list, int maxItems, int maxLength = 2
             out.append(s);
     }
     return out;
-}
-
-bool validSha256(const QString &text)
-{
-    static const QRegularExpression re(QStringLiteral("^[0-9a-f]{64}$"));
-    return re.match(text).hasMatch();
 }
 
 QString nn(const QString &text, int maxLen)
@@ -589,7 +584,7 @@ bool CorpusIndex::insertIndexedData(CorpusFirmwareRecord &record, const QVector<
                                   "source_offset, derived, provenance, tool_version, metadata_json, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)"));
         for (const CorpusArtifactRecord &a : artifacts) {
             token.throwIfCancelled();
-            if (!validSha256(a.sha256)) {
+            if (!isSha256Hex(a.sha256)) {
                 err = trCorpus("Internal corpus indexing error: invalid artifact SHA-256.");
                 ok = false;
                 break;
@@ -894,7 +889,7 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
                 rec.linkedProjects = old->linkedProjects;
         }
     }
-    if (!rec.parentSha.isEmpty() && !validSha256(rec.parentSha)) {
+    if (!rec.parentSha.isEmpty() && !isSha256Hex(rec.parentSha)) {
         setError(error, trCorpus("Explicit parent SHA-256 is not a 64-character lowercase hex digest."));
         return false;
     }
@@ -975,7 +970,7 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
             return false;
         if (normalizedOut)
             *normalizedOut = true;
-        const QString artifactSha = validSha256(norm.rawSha256)
+        const QString artifactSha = isSha256Hex(norm.rawSha256)
                                         ? norm.rawSha256
                                         : QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
         CorpusArtifactRecord a;
@@ -1129,7 +1124,7 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
                     } else {
                         continue;
                     }
-                    if (!validSha256(nodeSha)) {
+                    if (!isSha256Hex(nodeSha)) {
                         truncated = true;
                         continue;
                     }
@@ -1228,7 +1223,7 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
                             packages.append(pr);
                         }
                         for (const EmbeddedCertificateRef &cert : embeddedAnalysis.certificates) {
-                            if (!validSha256(cert.sha256) || artifacts.size() >= options.maxArtifacts)
+                            if (!isSha256Hex(cert.sha256) || artifacts.size() >= options.maxArtifacts)
                                 continue;
                             CorpusArtifactRecord a;
                             a.sha256 = cert.sha256;
@@ -1523,7 +1518,7 @@ bool CorpusIndex::addFirmware(const QString &imagePath, const CorpusAddOptions &
                     if (sec.ok) {
                         int certIdx = 0;
                         for (const X509CertificateInfo &cert : sec.certificates) {
-                            if (cert.der.length() > 0 && validSha256(cert.sha256) && artifacts.size() < options.maxArtifacts) {
+                            if (cert.der.length() > 0 && isSha256Hex(cert.sha256) && artifacts.size() < options.maxArtifacts) {
                                 CorpusArtifactRecord a;
                                 a.sha256 = cert.sha256;
                                 a.size = static_cast<uint64_t>(cert.derLength);
@@ -1838,7 +1833,7 @@ bool CorpusIndex::replaceBinaryFeatures(const QString &firmwareSha, const QVecto
         return false;
     }
     const QString sha = firmwareSha.trimmed().toLower();
-    if (!validSha256(sha) || !firmware(sha).has_value()) {
+    if (!isSha256Hex(sha) || !firmware(sha).has_value()) {
         setError(error, trCorpus("Firmware is not registered in this corpus: %1").arg(sha.left(16)));
         return false;
     }
@@ -1863,7 +1858,7 @@ bool CorpusIndex::replaceBinaryFeatures(const QString &firmwareSha, const QVecto
     QSet<QString> seen;
     const QString ts = timestampNow({});
     for (const CorpusBinaryFeatureRecord &f : records) {
-        if (!validSha256(f.artifactSha) || f.featureJson.size() > 4 * 1024 * 1024 || seen.contains(f.artifactSha)) {
+        if (!isSha256Hex(f.artifactSha) || f.featureJson.size() > 4 * 1024 * 1024 || seen.contains(f.artifactSha)) {
             db_.rollback();
             setError(error, trCorpus("Binary feature replacement contained an invalid, oversized or duplicate artifact record."));
             return false;
@@ -1904,7 +1899,7 @@ bool CorpusIndex::removeFirmware(const QString &sha256, QString *error)
         return false;
     }
     const QString sha = sha256.trimmed().toLower();
-    if (!validSha256(sha)) {
+    if (!isSha256Hex(sha)) {
         setError(error, trCorpus("Invalid firmware SHA-256."));
         return false;
     }

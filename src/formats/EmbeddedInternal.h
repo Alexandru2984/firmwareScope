@@ -21,6 +21,7 @@ struct ProbeHit {
 };
 
 /// Probe one format at a specific offset. Structural validation only; never trusts magic alone.
+[[nodiscard]] EmbeddedNodeKind kindFromPosixMode(uint32_t mode);
 [[nodiscard]] ProbeHit probeFormatAt(const ByteSource &source, uint64_t offset, const EmbeddedLimits &limits,
                                      const CancellationToken &token, bool deep = true);
 

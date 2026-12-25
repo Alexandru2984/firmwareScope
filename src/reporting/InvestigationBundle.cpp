@@ -12,7 +12,6 @@
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QFileInfo>
-#include <QRegularExpression>
 
 #include <algorithm>
 #include <cerrno>
@@ -395,8 +394,7 @@ InvestigationBundleInspection inspectInvestigationBundle(const QByteArray &bytes
     out.formatLabel = source.value(QStringLiteral("formatLabel")).toString().left(200);
     out.exportedAt = root.value(QStringLiteral("exportedAt")).toString().left(80);
     if (!out.sourceSha256.isEmpty()) {
-        static const QRegularExpression shaRe(QStringLiteral("^[0-9a-f]{64}$"));
-        if (!shaRe.match(out.sourceSha256).hasMatch())
+        if (!isSha256Hex(out.sourceSha256))
             return fail(trBundle("Investigation bundle source SHA-256 is not a 64-character lowercase hex digest."));
     }
     auto sectionCount = [&](const QString &key) -> int {

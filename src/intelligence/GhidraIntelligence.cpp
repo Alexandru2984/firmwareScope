@@ -7,6 +7,7 @@
 #include "ghidra/Ghidra.h"
 #include "intelligence/IntelligenceStore.h"
 #include "intelligence/UefiIntelligence.h"
+#include "core/ProcessRunner.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -29,29 +30,6 @@ namespace {
 QString trGhidraIntel(const char *text)
 {
     return QCoreApplication::translate("FirmwareGhidraIntelligence", text);
-}
-
-QString readProcStartTicks(qint64 pid)
-{
-    QFile f(QStringLiteral("/proc/%1/stat").arg(pid));
-    if (!f.open(QIODevice::ReadOnly))
-        return {};
-    const QByteArray data = f.readAll();
-    const qsizetype close = data.lastIndexOf(')');
-    if (close < 0 || close + 2 >= data.size())
-        return {};
-    const QList<QByteArray> fields = data.mid(close + 2).split(' ');
-    if (fields.size() <= 19)
-        return {};
-    return QString::fromLatin1(fields.at(19));
-}
-
-QString readBootId()
-{
-    QFile f(QStringLiteral("/proc/sys/kernel/random/boot_id"));
-    if (!f.open(QIODevice::ReadOnly))
-        return {};
-    return QString::fromLatin1(f.readAll().trimmed());
 }
 
 class GhidraScratch {
@@ -86,8 +64,8 @@ public:
         if (marker.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
             const QJsonObject mo{{QStringLiteral("owner"), QStringLiteral("firmwarescope-intelligence-1")},
                                  {QStringLiteral("pid"), static_cast<double>(::getpid())},
-                                 {QStringLiteral("startTicks"), readProcStartTicks(::getpid())},
-                                 {QStringLiteral("bootId"), readBootId()},
+                                 {QStringLiteral("startTicks"), processStartTicks(::getpid())},
+                                 {QStringLiteral("bootId"), currentBootId()},
                                  {QStringLiteral("createdAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}};
             marker.write(QJsonDocument(mo).toJson(QJsonDocument::Compact));
         }

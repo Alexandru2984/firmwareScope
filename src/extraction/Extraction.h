@@ -45,4 +45,7 @@ struct ExtractionResult {
                                                      const QString &suggestedName = {},
                                                      const ExtractionOptions &options = {}, const CancellationToken &token = {});
 
+/// Writes the whole buffer to an open descriptor, retrying interrupted and partial writes.
+[[nodiscard]] bool writeAll(int fd, const uint8_t *data, size_t size, const CancellationToken &token = {});
+
 } // namespace fs

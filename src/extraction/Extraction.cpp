@@ -21,24 +21,6 @@ QString tr(const char *text)
     return QCoreApplication::translate("Extraction", text);
 }
 
-bool writeAll(int fd, const uint8_t *data, size_t size, const CancellationToken &token)
-{
-    size_t done = 0;
-    while (done < size) {
-        token.throwIfCancelled();
-        const ssize_t n = ::write(fd, data + done, size - done);
-        if (n < 0) {
-            if (errno == EINTR)
-                continue;
-            return false;
-        }
-        if (n == 0)
-            return false;
-        done += static_cast<size_t>(n);
-    }
-    return true;
-}
-
 } // namespace
 
 QString sanitizeFileName(const QString &untrusted, const QString &fallback)
@@ -171,7 +153,7 @@ ExtractionResult extractBytes(const ByteSource &source, uint64_t offset, uint64_
     }
 
     const QByteArray dirEncoded = QFile::encodeName(directory);
-    struct stat dirStat {};
+    struct stat dirStat{};
     if (::lstat(dirEncoded.constData(), &dirStat) != 0) {
         result.error = tr("Destination directory does not exist or cannot be inspected: %1").arg(QString::fromLocal8Bit(std::strerror(errno)));
         return result;
@@ -192,7 +174,7 @@ ExtractionResult extractBytes(const ByteSource &source, uint64_t offset, uint64_
 
     const QByteArray finalEncoded = QFile::encodeName(safeName);
     // Reject an existing destination early (and again atomically at link time).
-    struct stat existing {};
+    struct stat existing{};
     if (::fstatat(dirFd, finalEncoded.constData(), &existing, AT_SYMLINK_NOFOLLOW) == 0) {
         ::close(dirFd);
         result.error = tr("Destination file already exists; refusing to overwrite: %1").arg(safeName);
@@ -308,6 +290,24 @@ ExtractionResult extractDecodedPayload(const FirmwareNode &node, const QString &
         return {false, {}, tr("This node has no decoded payload. Supported decoded data is available only for successfully decoded compressed or GUID-defined sections.")};
     return extractBytes(*node.decodedSource, 0, node.decodedSource->size(), directory,
                         defaultName(node, suggestedName, QStringLiteral(".decoded")), options, token);
+}
+
+bool writeAll(int fd, const uint8_t *data, size_t size, const CancellationToken &token)
+{
+    size_t done = 0;
+    while (done < size) {
+        token.throwIfCancelled();
+        const ssize_t n = ::write(fd, data + done, size - done);
+        if (n < 0) {
+            if (errno == EINTR)
+                continue;
+            return false;
+        }
+        if (n == 0)
+            return false;
+        done += static_cast<size_t>(n);
+    }
+    return true;
 }
 
 } // namespace fs

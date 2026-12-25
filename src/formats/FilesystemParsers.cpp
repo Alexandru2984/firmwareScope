@@ -17,6 +17,21 @@
 
 namespace fs {
 namespace detail {
+
+EmbeddedNodeKind kindFromPosixMode(uint32_t mode)
+{
+    switch (mode & 0170000u) {
+    case 0040000u: return EmbeddedNodeKind::Directory;
+    case 0100000u: return EmbeddedNodeKind::File;
+    case 0120000u: return EmbeddedNodeKind::Symlink;
+    case 0020000u: return EmbeddedNodeKind::CharDevice;
+    case 0060000u: return EmbeddedNodeKind::BlockDevice;
+    case 0010000u: return EmbeddedNodeKind::Fifo;
+    case 0140000u: return EmbeddedNodeKind::Socket;
+    default: return EmbeddedNodeKind::Other;
+    }
+}
+
 namespace {
 
 QString trFs(const char *text)
@@ -53,20 +68,6 @@ bool safeFsName(const QString &name, QString &reason)
         return false;
     }
     return true;
-}
-
-EmbeddedNodeKind kindFromPosixMode(uint32_t mode)
-{
-    switch (mode & 0170000u) {
-    case 0040000u: return EmbeddedNodeKind::Directory;
-    case 0100000u: return EmbeddedNodeKind::File;
-    case 0120000u: return EmbeddedNodeKind::Symlink;
-    case 0020000u: return EmbeddedNodeKind::CharDevice;
-    case 0060000u: return EmbeddedNodeKind::BlockDevice;
-    case 0010000u: return EmbeddedNodeKind::Fifo;
-    case 0140000u: return EmbeddedNodeKind::Socket;
-    default: return EmbeddedNodeKind::Other;
-    }
 }
 
 uint64_t readU16(const uint8_t *p, Endian e)

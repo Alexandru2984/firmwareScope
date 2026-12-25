@@ -2,6 +2,8 @@
 
 #include <QCryptographicHash>
 
+#include <algorithm>
+
 namespace fs {
 
 namespace {
@@ -68,6 +70,13 @@ QString sha1Hex(Bytes bytes)
 QString md5Hex(Bytes bytes)
 {
     return hexHash(QCryptographicHash::Md5, bytes.data(), bytes.size());
+}
+
+bool isSha256Hex(const QString &text)
+{
+    return text.size() == 64 && std::all_of(text.begin(), text.end(), [](QChar c) {
+               return (c >= QLatin1Char('0') && c <= QLatin1Char('9')) || (c >= QLatin1Char('a') && c <= QLatin1Char('f'));
+           });
 }
 
 } // namespace fs

@@ -223,9 +223,8 @@ ChildProcessResult runChildProcess(const QString &program, const QStringList &ar
             continue;
         }
         if (killed) {
-            struct timespec ts {
-                0, 1000000
-            };
+            struct timespec ts{
+                0, 1000000};
             ::nanosleep(&ts, nullptr);
         } else {
             if (progress) {
@@ -264,6 +263,29 @@ ChildProcessResult runChildProcess(const QString &program, const QStringList &ar
         result.exitCode = 128 + WTERMSIG(waitStatus);
     }
     return result;
+}
+
+QString processStartTicks(qint64 pid)
+{
+    QFile f(QStringLiteral("/proc/%1/stat").arg(pid));
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray data = f.readAll();
+    const qsizetype close = data.lastIndexOf(')');
+    if (close < 0 || close + 2 >= data.size())
+        return {};
+    const QList<QByteArray> fields = data.mid(close + 2).split(' ');
+    if (fields.size() <= 19)
+        return {};
+    return QString::fromLatin1(fields.at(19));
+}
+
+QString currentBootId()
+{
+    QFile f(QStringLiteral("/proc/sys/kernel/random/boot_id"));
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    return QString::fromLatin1(f.readAll().trimmed());
 }
 
 } // namespace fs

@@ -31,4 +31,8 @@ struct ChildProcessResult {
     const QHash<QString, QString> &envOverrides, const CancellationToken &token, int timeoutMs,
     const std::function<void(uint64_t, uint64_t)> &progress = {}, bool collectOutput = true);
 
+/// Kernel start time of a process, which together with the boot id tells a live owner from a reused pid.
+[[nodiscard]] QString processStartTicks(qint64 pid);
+[[nodiscard]] QString currentBootId();
+
 } // namespace fs

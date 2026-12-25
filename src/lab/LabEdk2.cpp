@@ -23,18 +23,6 @@
 namespace fs {
 namespace {
 
-QString buildNow()
-{
-    const QString epoch = qEnvironmentVariable("SOURCE_DATE_EPOCH").trimmed();
-    if (!epoch.isEmpty()) {
-        bool ok = false;
-        const qint64 secs = epoch.toLongLong(&ok);
-        if (ok && secs > 0)
-            return QDateTime::fromSecsSinceEpoch(secs, Qt::UTC).toString(Qt::ISODate);
-    }
-    return QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-}
-
 void putLe16(QByteArray &b, qsizetype off, quint16 v)
 {
     b[off] = static_cast<char>(v & 0xff);
@@ -547,14 +535,14 @@ LabBuildResult buildLabUefiApplications(const QString &workspaceDir, const QStri
 {
     LabBuildResult r;
     const qint64 startMs = QDateTime::currentMSecsSinceEpoch();
-    r.startedAt = buildNow();
+    r.startedAt = labUtcNow();
     r.kind = QStringLiteral("lab_app");
     r.variant = (variant == QStringLiteral("instrumented")) ? QStringLiteral("instrumented") : QStringLiteral("reference");
     r.state = QStringLiteral("failed");
     const QString ws = QDir(workspaceDir).absolutePath();
     if (workspaceDir.trimmed().isEmpty() || QFileInfo(ws).isSymLink() || !QDir().mkpath(ws + QStringLiteral("/builds"))) {
         r.error = trLab("Cannot prepare laboratory build workspace.");
-        r.finishedAt = buildNow();
+        r.finishedAt = labUtcNow();
         return r;
     }
     r.workspaceDir = ws;
@@ -562,7 +550,7 @@ LabBuildResult buildLabUefiApplications(const QString &workspaceDir, const QStri
     r.buildDir = ws + QStringLiteral("/builds/") + r.buildId;
     if (!QDir().mkpath(r.buildDir + QStringLiteral("/src/instrumentation")) || !QDir().mkpath(r.buildDir + QStringLiteral("/artifacts"))) {
         r.error = trLab("Cannot create build directory.");
-        r.finishedAt = buildNow();
+        r.finishedAt = labUtcNow();
         return r;
     }
     r.logPath = r.buildDir + QStringLiteral("/build.log");
@@ -579,7 +567,7 @@ LabBuildResult buildLabUefiApplications(const QString &workspaceDir, const QStri
         r.ok = false;
         r.state = token.cancelled() ? QStringLiteral("cancelled") : QStringLiteral("failed");
         r.error = message.left(600);
-        r.finishedAt = buildNow();
+        r.finishedAt = labUtcNow();
         r.durationMs = QDateTime::currentMSecsSinceEpoch() - startMs;
         r.logExcerpt = log.left(8000);
         labWriteFileAtomic(r.logPath, log.toUtf8(), true, false, nullptr);
@@ -698,7 +686,7 @@ LabBuildResult buildLabUefiApplications(const QString &workspaceDir, const QStri
     r.ok = true;
     r.state = QStringLiteral("completed");
     r.error.clear();
-    r.finishedAt = buildNow();
+    r.finishedAt = labUtcNow();
     r.durationMs = QDateTime::currentMSecsSinceEpoch() - startMs;
     r.limitations = {
         trLab("Owner-authored UEFI applications are built with the freestanding MinGW-w64 PE/COFF toolchain; they are not full EDK II package builds."),
@@ -719,7 +707,7 @@ LabBuildResult runLabEdk2OvmfBuild(const QString &workspaceDir, const LabEdk2Sou
 {
     LabBuildResult r;
     const qint64 startMs = QDateTime::currentMSecsSinceEpoch();
-    r.startedAt = buildNow();
+    r.startedAt = labUtcNow();
     r.kind = QStringLiteral("ovmf_edk2");
     r.variant = QStringLiteral("reference");
     r.profile = options.profile.toLower() == QStringLiteral("release") ? QStringLiteral("release") : QStringLiteral("debug");
@@ -749,7 +737,7 @@ LabBuildResult runLabEdk2OvmfBuild(const QString &workspaceDir, const LabEdk2Sou
         r.ok = false;
         r.state = token.cancelled() ? QStringLiteral("cancelled") : QStringLiteral("failed");
         r.error = message.left(600);
-        r.finishedAt = buildNow();
+        r.finishedAt = labUtcNow();
         r.durationMs = QDateTime::currentMSecsSinceEpoch() - startMs;
         if (QDir().mkpath(r.buildDir)) {
             r.manifest = buildManifestJson(r);
@@ -900,7 +888,7 @@ LabBuildResult runLabEdk2OvmfBuild(const QString &workspaceDir, const LabEdk2Sou
     r.ok = true;
     r.state = QStringLiteral("completed");
     r.error.clear();
-    r.finishedAt = buildNow();
+    r.finishedAt = labUtcNow();
     r.durationMs = QDateTime::currentMSecsSinceEpoch() - startMs;
     if (effective.dirty)
         r.warnings.append(trLab("EDK II source tree had pre-existing local modifications; build outputs are tied to the recorded commit plus dirty-tree caveat."));

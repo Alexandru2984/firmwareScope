@@ -58,6 +58,17 @@ private:
 
 } // namespace
 
+TEST_CASE("SHA-256 validation accepts only 64 lowercase hexadecimal characters", "[core]")
+{
+    const QString digest = QString(32, QLatin1Char('0')) + QString(32, QLatin1Char('f'));
+    REQUIRE(isSha256Hex(digest));
+    REQUIRE_FALSE(isSha256Hex(QString()));
+    REQUIRE_FALSE(isSha256Hex(digest.left(63)));
+    REQUIRE_FALSE(isSha256Hex(digest + QLatin1Char('\n')));
+    REQUIRE_FALSE(isSha256Hex(digest.toUpper()));
+    REQUIRE_FALSE(isSha256Hex(digest.left(63) + QLatin1Char('g')));
+}
+
 TEST_CASE("checked arithmetic and endian readers", "[core][binary]")
 {
     uint64_t out = 0;

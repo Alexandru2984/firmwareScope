@@ -41,4 +41,7 @@ inline QString trLab(const char *text)
 /// Truncate a display string with an ellipsis without splitting surrogates unnecessarily.
 [[nodiscard]] QString labClip(const QString &value, int maxLength);
 
+/// Current UTC time in ISO 8601, or SOURCE_DATE_EPOCH when set for reproducible output.
+[[nodiscard]] QString labUtcNow();
+
 } // namespace fs

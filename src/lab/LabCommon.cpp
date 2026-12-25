@@ -9,6 +9,8 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <QTimeZone>
+#include <QDateTime>
 
 #include <cerrno>
 #include <cstring>
@@ -320,6 +322,18 @@ QString labClip(const QString &value, int maxLength)
     if (maxLength <= 0 || value.size() <= maxLength)
         return value;
     return value.left(maxLength - 1) + QChar(0x2026);
+}
+
+QString labUtcNow()
+{
+    const QString epoch = qEnvironmentVariable("SOURCE_DATE_EPOCH").trimmed();
+    if (!epoch.isEmpty()) {
+        bool ok = false;
+        const qint64 secs = epoch.toLongLong(&ok);
+        if (ok && secs > 0)
+            return QDateTime::fromSecsSinceEpoch(secs, QTimeZone::utc()).toString(Qt::ISODate);
+    }
+    return QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
 }
 
 } // namespace fs

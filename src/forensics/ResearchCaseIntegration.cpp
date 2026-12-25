@@ -1,4 +1,5 @@
 #include "forensics/ResearchCaseIntegration.h"
+#include "core/Hash.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -24,19 +25,6 @@ QString bounded(const QString &text, int maxLen)
 {
     const QString t = text.trimmed();
     return t.size() > maxLen ? t.left(maxLen) + QStringLiteral("...") : t;
-}
-
-bool isSha256Hex(const QString &value)
-{
-    if (value.size() != 64)
-        return false;
-    for (const QChar c : value) {
-        const ushort u = c.unicode();
-        const bool digit = (u >= '0' && u <= '9') || (u >= 'a' && u <= 'f');
-        if (!digit)
-            return false;
-    }
-    return true;
 }
 
 bool expectedSchemasForKind(const QString &kind, QStringList &schemas)
