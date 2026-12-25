@@ -6,6 +6,7 @@
 #include "core/FormatDetection.h"
 #include "core/Guid.h"
 #include "core/Hash.h"
+#include "core/ProcessRunner.h"
 #include "extraction/Extraction.h"
 #include "guid/GuidDatabase.h"
 #include "reporting/Reporting.h"
@@ -14,10 +15,12 @@
 #include "Fixtures.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+#include <QThread>
 
 #include <chrono>
 #include <cstring>
@@ -704,4 +707,33 @@ TEST_CASE("CSV injection protection and report formats", "[core][report]")
     REQUIRE(QDir(dirTarget).exists());
     REQUIRE_FALSE(writeReportFile(temp.filePath("missing-dir/out.txt"), QByteArray("x"), false, &err));
     REQUIRE_FALSE(err.isEmpty());
+}
+
+TEST_CASE("child processes leave no descendants behind", "[core][process]")
+{
+    const auto running = [](const QByteArray &pid) {
+        QFile stat(QStringLiteral("/proc/%1/stat").arg(QString::fromLatin1(pid)));
+        if (!stat.open(QIODevice::ReadOnly))
+            return false;
+        const QByteArray data = stat.readAll();
+        const char state = data.mid(data.lastIndexOf(')') + 2, 1).at(0);
+        return state != 'Z' && state != 'X';
+    };
+    // The first helper detaches from the pipes, the second one keeps them open.
+    for (const char *script : {"sleep 60 >/dev/null 2>&1 & echo $!; exit 3", "sleep 60 & echo $!; exit 3"}) {
+        QElapsedTimer timer;
+        timer.start();
+        const ChildProcessResult r = runChildProcess("/bin/sh", {"-c", QString::fromLatin1(script)}, {}, {}, {}, 20000);
+        REQUIRE(r.normalExit);
+        REQUIRE(r.exitCode == 3);
+        REQUIRE(timer.elapsed() < 10000);
+        const QByteArray helper = r.stdoutBytes.trimmed();
+        REQUIRE(helper.toLongLong() > 0);
+        for (int i = 0; i < 200 && running(helper); ++i)
+            QThread::msleep(10);
+        REQUIRE_FALSE(running(helper));
+    }
+    // Output written shortly after the leader exits is still collected.
+    const ChildProcessResult late = runChildProcess("/bin/sh", {"-c", "(sleep 0.05; echo late) &"}, {}, {}, {}, 20000);
+    REQUIRE(late.stdoutBytes == "late\n");
 }

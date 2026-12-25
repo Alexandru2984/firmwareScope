@@ -24,7 +24,7 @@ namespace fs {
 // QProcess so concurrent batch workers do not trip Qt's process-global forkfd table (which is not
 // TSan race-free when several QProcess objects start/wait simultaneously in worker threads).
 // Arguments and environment are passed without a shell; the child is placed in its own process
-// group so cancellation/timeout terminates the analyzer and descendants.
+// group so cancellation, timeout and normal exit all end the analyzer's descendants.
 ChildProcessResult runChildProcess(const QString &program, const QStringList &arguments,
                                    const QString &workingDirectory,
                                    const QHash<QString, QString> &envOverrides,
@@ -129,8 +129,9 @@ ChildProcessResult runChildProcess(const QString &program, const QStringList &ar
     ::fcntl(errPipe[0], F_SETFL, ::fcntl(errPipe[0], F_GETFL) | O_NONBLOCK);
     constexpr qsizetype kLogCap = 128 * 1024;
     bool outOpen = true, errOpen = true;
-    bool reaped = false;
-    qint64 reapedAt = -1;
+    bool exited = false;
+    bool reapable = false; // false when the exit status was collected elsewhere
+    qint64 exitedAt = -1;
     int waitStatus = 0;
     auto appendTail = [&](QByteArray &dest, const char *data, size_t n) {
         if (!collectOutput || n == 0)
@@ -173,19 +174,19 @@ ChildProcessResult runChildProcess(const QString &program, const QStringList &ar
     };
     const qint64 startedAt = timer.elapsed();
     for (;;) {
-        if (!reaped) {
-            const pid_t wr = ::waitpid(pid, &waitStatus, WNOHANG);
-            if (wr == pid) {
-                reaped = true;
-                reapedAt = timer.elapsed();
-            } else if (wr < 0 && errno != EINTR) {
-                reaped = true;
-                reapedAt = timer.elapsed();
+        if (!exited) {
+            // Leave the exited leader unreaped: it reserves the process group id until the end.
+            siginfo_t info{};
+            const int peek = ::waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | WNOHANG | WNOWAIT);
+            if ((peek == 0 && info.si_pid == pid) || (peek < 0 && errno != EINTR)) {
+                exited = true;
+                exitedAt = timer.elapsed();
+                reapable = peek == 0;
             }
         }
         drainOne(outPipe[0], outOpen, result.stdoutBytes);
         drainOne(errPipe[0], errOpen, result.stderrBytes);
-        if (reaped && (outOpen || errOpen) && reapedAt >= 0 && timer.elapsed() - reapedAt > 250) {
+        if (exited && (outOpen || errOpen) && exitedAt >= 0 && timer.elapsed() - exitedAt > 250) {
             if (outOpen) {
                 outOpen = false;
                 ::close(outPipe[0]);
@@ -195,9 +196,9 @@ ChildProcessResult runChildProcess(const QString &program, const QStringList &ar
                 ::close(errPipe[0]);
             }
         }
-        if (reaped && !outOpen && !errOpen)
+        if (exited && !outOpen && !errOpen)
             break;
-        if (!reaped && !killed) {
+        if (!exited && !killed) {
             if (token.cancelled()) {
                 result.cancelled = true;
                 killTree();
@@ -206,7 +207,7 @@ ChildProcessResult runChildProcess(const QString &program, const QStringList &ar
                 killTree();
             }
         }
-        if (reaped && (outOpen || errOpen)) {
+        if (exited && (outOpen || errOpen)) {
             // Give pipe readers a short bounded drain after exit before closing them.
             struct pollfd pfds[2] = {{
                                          outOpen ? outPipe[0] : -1,
@@ -251,12 +252,19 @@ ChildProcessResult runChildProcess(const QString &program, const QStringList &ar
         ::close(outPipe[0]);
     if (errOpen)
         ::close(errPipe[0]);
-    if (!reaped) {
-        while (::waitpid(pid, &waitStatus, 0) < 0 && errno == EINTR) {
-        }
+    if (reapable) {
+        // Processes left behind by the leader must not outlive the run.
+        ::kill(-pid, SIGKILL);
+        pid_t waited = -1;
+        do {
+            waited = ::waitpid(pid, &waitStatus, 0);
+        } while (waited < 0 && errno == EINTR);
+        reapable = waited == pid;
     }
     result.durationMs = timer.elapsed();
-    if (WIFEXITED(waitStatus)) {
+    if (!reapable) {
+        result.error = QCoreApplication::translate("ProcessRunner", "The exit status of the process is not available.");
+    } else if (WIFEXITED(waitStatus)) {
         result.normalExit = true;
         result.exitCode = WEXITSTATUS(waitStatus);
     } else if (WIFSIGNALED(waitStatus)) {

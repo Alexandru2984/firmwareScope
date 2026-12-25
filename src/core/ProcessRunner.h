@@ -24,8 +24,9 @@ struct ChildProcessResult {
 };
 
 /// Bounded POSIX child process runner using posix_spawn (no shell). The child is placed in its
-/// own process group; cancellation and timeout send SIGKILL to the group. Output capture is
-/// bounded and tail-retained. Arguments/environment are passed as explicit arrays.
+/// own process group, which gets SIGKILL on cancellation, on timeout and after the child exits, so
+/// no descendant in the group outlives the call. Output capture is bounded and tail-retained.
+/// Arguments/environment are passed as explicit arrays.
 [[nodiscard]] ChildProcessResult runChildProcess(
     const QString &program, const QStringList &arguments, const QString &workingDirectory,
     const QHash<QString, QString> &envOverrides, const CancellationToken &token, int timeoutMs,
