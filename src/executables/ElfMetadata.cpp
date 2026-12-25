@@ -141,7 +141,7 @@ ElfMetadata parseElfMetadata(Bytes data, const CancellationToken &token)
         shentsize = r.u16(46);
         shnum = r.u16(48);
     }
-    if (phnum > 4096 || shnum > 65535) {
+    if (phnum > 4096) {
         out.warnings.append(trElf("ELF program/section header count exceeds parser bounds."));
         return out;
     }
@@ -155,7 +155,7 @@ ElfMetadata parseElfMetadata(Bytes data, const CancellationToken &token)
             programs.reserve(phnum);
             for (uint16_t i = 0; i < phnum; ++i) {
                 token.throwIfCancelled();
-                const uint64_t off = phoff + i * phentsize;
+                const uint64_t off = phoff + uint64_t(i) * phentsize;
                 ProgramRec p;
                 p.type = r.u32(off);
                 if (elf64) {
@@ -227,7 +227,7 @@ ElfMetadata parseElfMetadata(Bytes data, const CancellationToken &token)
         sections.reserve(shnum);
         for (uint16_t i = 0; i < shnum; ++i) {
             token.throwIfCancelled();
-            const uint64_t off = shoff + i * shentsize;
+            const uint64_t off = shoff + uint64_t(i) * shentsize;
             SectionRec s;
             s.nameOff = r.u32(off);
             s.type = r.u32(off + 4);
@@ -364,7 +364,7 @@ ElfMetadata parseElfMetadata(Bytes data, const CancellationToken &token)
     // Populate section virtual addresses from the raw section headers (not kept in SectionRec).
     if (shnum > 0 && shentsize >= minSh) {
         for (uint16_t i = 0; i < shnum && i < out.sections.size(); ++i) {
-            const uint64_t off = shoff + i * shentsize;
+            const uint64_t off = shoff + uint64_t(i) * shentsize;
             out.sections[static_cast<qsizetype>(i)].address = elf64 ? r.u64(off + 16) : r.u32(off + 12);
         }
     }
