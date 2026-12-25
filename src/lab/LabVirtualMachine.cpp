@@ -1048,8 +1048,11 @@ bool loadLabExperimentResultFile(const QString &path, LabExperimentResult &resul
     QJsonObject o;
     if (!labParseJsonObject(bytes, 64 * 1024 * 1024, o, error))
         return false;
-    result = labExperimentResultFromJson(o, error);
-    return error->isEmpty();
+    QString parseError;
+    result = labExperimentResultFromJson(o, &parseError);
+    if (error)
+        *error = parseError;
+    return parseError.isEmpty();
 }
 
 bool saveLabExperimentResultFile(const QString &path, const LabExperimentResult &result, QString *error)

@@ -656,6 +656,21 @@ TEST_CASE("laboratory corpus metadata integrates with research corpus v2 and mig
     REQUIRE_FALSE(migrated.labRecords({}, {}, 10, 0, &err).isEmpty());
 }
 
+TEST_CASE("unreadable experiment results are skipped when listing without an error sink", "[lab][lifecycle]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const QString experiment = temp.filePath(QStringLiteral("experiments/broken"));
+    REQUIRE(QDir().mkpath(experiment));
+    QFile file(experiment + QStringLiteral("/experiment-result.json"));
+    REQUIRE(file.open(QIODevice::WriteOnly));
+    REQUIRE(file.write("{\"schema\":\"unknown\"}") > 0);
+    file.close();
+    LabExperimentResult result;
+    REQUIRE_FALSE(loadLabExperimentResultFile(file.fileName(), result));
+    REQUIRE(listLabExperimentResults(temp.path()).isEmpty());
+}
+
 TEST_CASE("workspace recovery clears only verified or stale laboratory process records and cancellation is bounded", "[lab][lifecycle]")
 {
     QTemporaryDir temp;
