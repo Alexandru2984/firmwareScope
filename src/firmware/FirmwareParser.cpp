@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <string_view>
 
 namespace fs {
 namespace {
@@ -54,6 +55,20 @@ const Guid &tianoGuid()
 const Guid &amdZlibGuid()
 {
     static const Guid g = *Guid::parse("CE3233F5-2CD6-4D87-9152-4A238BB6D1C4");
+    return g;
+}
+
+// Same AMD layout, but the decoded bytes are a memory image holding volumes instead of sections.
+const Guid &amdZlibBiosGuid()
+{
+    static const Guid g = *Guid::parse("991EFAC0-E260-416B-A4B8-3B153072B804");
+    return g;
+}
+
+// EFI_SYSTEM_NV_DATA_FV_GUID
+const Guid &nvramVolumeGuid()
+{
+    static const Guid g = *Guid::parse("FFF12B8D-7696-4C8B-A985-2747075B4F50");
     return g;
 }
 
@@ -189,9 +204,13 @@ public:
 
         const StreamCtx original{source_, 0, false, tr("Original image bytes")};
         switch (image_->detection.kind) {
-        case FormatKind::FirmwareVolume:
-            parseFv(rootPtr, 0, source_->size(), 1, original, true);
+        case FormatKind::FirmwareVolume: {
+            const FirmwareNode *first = parseFv(rootPtr, 0, source_->size(), 1, original, true);
+            // Flash images often start with a volume and continue with more of them.
+            if (first && first->type == NodeType::FirmwareVolume && first->size < source_->size())
+                parseEmbeddedContent(rootPtr, first->size, source_->size() - first->size, 1, original, VolumeEvidence::HeaderChecksum);
             break;
+        }
         case FormatKind::RawFirmware:
             parseRawFirmware(rootPtr, original);
             break;
@@ -298,53 +317,96 @@ private:
 
     void parseRawFirmware(FirmwareNode *root, const StreamCtx &ctx)
     {
-        const uint64_t total = source_->size();
-        const uint64_t limit = total;
-        int found = 0;
-        const uint64_t preferred = image_->detection.embeddedFvOffset;
-        // Parse the detected primary volume first, then scan for other validated volumes.
-        std::vector<uint64_t> offsets;
-        if (preferred != kInvalidOffset)
-            offsets.push_back(preferred);
-        for (uint64_t off = 0; off + 0x38 <= limit && found < int(options_.maxFirmwareVolumes); off += 8) {
-            token_.throwIfCancelled();
-            if (offsets.size() > 0 && off == preferred)
-                continue;
-            if (source_->read(off + 0x28, 4)[0] != '_')
-                continue;
-            const Bytes sig = source_->read(off + 0x28, 4);
-            if (std::memcmp(sig.data(), "_FVH", 4) != 0)
-                continue;
-            // Only parse volumes that pass the same structural probe as format detection.
-            const uint64_t remaining = limit - off;
-            if (remaining < 0x38)
-                break;
-            const Bytes head = source_->read(off, std::min<uint64_t>(remaining, 0x100));
-            const uint64_t fvLength = loadU64(head.data() + 0x20, Endian::Little);
-            const uint64_t headerLength = loadU16(head.data() + 0x30, Endian::Little);
-            if (headerLength < 0x38 || fvLength < headerLength || fvLength > remaining || headerLength > 0x10000)
-                continue;
-            offsets.push_back(off);
-            ++found;
-        }
-        std::sort(offsets.begin(), offsets.end());
-        offsets.erase(std::unique(offsets.begin(), offsets.end()), offsets.end());
+        parseEmbeddedContent(root, 0, source_->size(), 1, ctx, VolumeEvidence::Structure);
+    }
 
-        uint64_t lastEnd = 0;
-        for (uint64_t off : offsets) {
-            if (off < lastEnd)
-                continue; // overlapping/contained volume
-            FirmwareNode *fv = parseFv(root, off, limit - off, 1, ctx, false);
-            if (fv) {
-                lastEnd = off + fv->size;
-            } else {
-                // A candidate failed validation; surface it as a warning but continue scanning.
-                addImageWarning(tr("Candidate firmware volume at %1 did not pass structural validation.").arg(formatOffset(off)));
-                lastEnd = off + 8;
+    // Evidence required before bytes found by searching are treated as a firmware volume.
+    enum class VolumeEvidence {
+        Structure, // consistent length fields; used where the container is already known to hold volumes
+        HeaderChecksum, // additionally a valid 16-bit header checksum
+    };
+
+    static bool volumeHeaderChecksumValid(Bytes header)
+    {
+        uint32_t sum = 0;
+        for (size_t i = 0; i + 1 < header.size(); i += 2)
+            sum += loadU16(header.data() + i, Endian::Little);
+        return (sum & 0xFFFFu) == 0;
+    }
+
+    // Finds every offset of `magic` in a bounded range without assuming an alignment.
+    template <typename Visitor>
+    void forEachMagic(const StreamCtx &ctx, uint64_t begin, uint64_t end, std::string_view magic, Visitor &&visit)
+    {
+        constexpr uint64_t kChunk = 1024 * 1024;
+        for (uint64_t pos = begin; pos + magic.size() <= end; pos += kChunk) {
+            token_.throwIfCancelled();
+            // Overlap by the magic length so a match crossing a chunk boundary is still seen once.
+            const uint64_t length = std::min<uint64_t>(kChunk + magic.size() - 1, end - pos);
+            const Bytes chunk = ctx.source->read(pos, length);
+            const std::string_view view(reinterpret_cast<const char *>(chunk.data()), chunk.size());
+            for (size_t hit = view.find(magic); hit != std::string_view::npos; hit = view.find(magic, hit + 1)) {
+                if (!visit(pos + hit))
+                    return;
             }
         }
-        if (found >= int(options_.maxFirmwareVolumes))
-            addImageWarning(tr("Firmware volume scan stopped at the configured limit (%1).").arg(options_.maxFirmwareVolumes));
+    }
+
+    // Searches a bounded range for firmware volumes. Offsets aligned to eight bytes relative to the
+    // range follow the requested evidence level; any other offset needs a valid header checksum.
+    std::vector<uint64_t> findFirmwareVolumes(const StreamCtx &ctx, uint64_t begin, uint64_t end, VolumeEvidence evidence)
+    {
+        std::vector<uint64_t> offsets;
+        if (end - begin < 0x38)
+            return offsets;
+        forEachMagic(ctx, begin + 0x28, end, "_FVH", [&](uint64_t magicAt) {
+            const uint64_t off = magicAt - 0x28;
+            const uint64_t remaining = end - off;
+            if (remaining < 0x38)
+                return false;
+            const Bytes head = ctx.source->read(off, 0x38);
+            const uint64_t volumeLength = loadU64(head.data() + 0x20, Endian::Little);
+            const uint64_t headerLength = loadU16(head.data() + 0x30, Endian::Little);
+            if (headerLength < 0x38 || volumeLength < headerLength || volumeLength > remaining)
+                return true;
+            const bool needsChecksum = evidence == VolumeEvidence::HeaderChecksum || ((off - begin) & 7u) != 0;
+            if (needsChecksum && !volumeHeaderChecksumValid(ctx.source->read(off, headerLength)))
+                return true;
+            offsets.push_back(off);
+            return offsets.size() < options_.maxFirmwareVolumes;
+        });
+        return offsets;
+    }
+
+    // Parses the firmware volumes found in a range whose container format does not
+    // describe where they are. Returns the number of structures added below `parent`.
+    int parseEmbeddedContent(FirmwareNode *parent, uint64_t rangeAbs, uint64_t rangeLength, int depth,
+                             const StreamCtx &ctx, VolumeEvidence evidence)
+    {
+        if (!sourceRangeValid(ctx, rangeAbs, rangeLength))
+            return 0;
+        const uint64_t rangeEnd = rangeAbs + rangeLength;
+        const std::vector<uint64_t> volumes = findFirmwareVolumes(ctx, rangeAbs, rangeEnd, evidence);
+        int parsed = 0;
+        uint64_t lastEnd = rangeAbs;
+        for (uint64_t off : volumes) {
+            if (off < lastEnd)
+                continue; // contained in the structure parsed before it
+            const FirmwareNode *fv = parseFv(parent, off, rangeEnd - off, depth, ctx, false);
+            if (fv) {
+                lastEnd = off + fv->size;
+                ++parsed;
+            } else {
+                addImageWarning(tr("Candidate firmware volume at %1 did not pass structural validation.").arg(formatOffset(off)));
+            }
+        }
+        if (volumes.size() >= options_.maxFirmwareVolumes) {
+            const QString msg = tr("Firmware volume scan stopped at the configured limit (%1).").arg(options_.maxFirmwareVolumes);
+            addImageWarning(msg);
+            if (parent->type != NodeType::Image)
+                warn(parent, msg);
+        }
+        return parsed;
     }
 
     FirmwareNode *parseFv(FirmwareNode *parent, uint64_t absOff, uint64_t available, int depth, const StreamCtx &ctx,
@@ -493,6 +555,14 @@ private:
         if (filesStart >= effectiveLen) {
             if (filesStart > effectiveLen)
                 warn(fv, tr("Firmware volume header ends beyond the volume length; no file area is available."), true);
+            return fv;
+        }
+
+        if (fsGuid == nvramVolumeGuid()) {
+            // The body is a variable store, not a firmware file system; walking it as FFS would
+            // report variable bytes as corrupt files.
+            fv->name = tr("NVRAM variable volume");
+            fv->detail += QStringLiteral("contents=variable-store");
             return fv;
         }
 
@@ -676,8 +746,11 @@ private:
                     file->detail += QStringLiteral("; rawSectionStream=yes");
                 if (parseAsSections)
                     parseSections(file, payloadAbs, payloadSize, depth + 1, ctx, true, file);
-            } else if (fileType == kFileRaw && payloadSize > 0 && file->warnings.isEmpty()) {
+                else
+                    parseEmbeddedContent(file, payloadAbs, payloadSize, depth + 2, ctx, VolumeEvidence::HeaderChecksum);
+            } else if (fileType == kFileRaw && payloadSize > 0) {
                 file->detail += QStringLiteral("; rawPayload=%1").arg(payloadSize);
+                parseEmbeddedContent(file, payloadAbs, payloadSize, depth + 2, ctx, VolumeEvidence::HeaderChecksum);
             }
 
             // This parser retains only metadata/offsets, never byte spans. Drop the processed
@@ -727,6 +800,8 @@ private:
             uint64_t next = 0;
             if (!checkedAdd(rel, size, next))
                 return false;
+            if (next == length)
+                return true; // the last section needs no trailing alignment
             next = alignUp(next, 4);
             if (next <= rel || next > length)
                 return false;
@@ -842,21 +917,56 @@ private:
 
     void handleDecodedStream(FirmwareNode *section, std::vector<uint8_t> decodedData, const QString &algorithm, int depth)
     {
+        const StreamCtx derived = adoptDecodedStream(section, std::move(decodedData), algorithm);
+        if (section->decodedSize > 0)
+            parseSections(section, 0, section->decodedSize, depth + 1, derived, false);
+    }
+
+    // Attaches decoded bytes to `node` and returns the context for parsing them.
+    StreamCtx adoptDecodedStream(FirmwareNode *node, std::vector<uint8_t> decodedData, const QString &algorithm)
+    {
         image_->stats.decompressedBytes += decodedData.size();
         ++image_->stats.decodedSectionCount;
-        section->detail += QStringLiteral("; decodedBytes=%1").arg(decodedData.size());
-        auto decodedSource = std::make_shared<VectorByteSource>(std::move(decodedData), (algorithm + QStringLiteral("-decoded section data")).toStdString());
-        section->decodedSource = decodedSource;
-        section->decodedSize = decodedSource->size();
-        if (decodedSource->size() == 0)
-            return;
+        node->detail += QStringLiteral("; decodedBytes=%1").arg(decodedData.size());
+        node->decodedSource = std::make_shared<VectorByteSource>(std::move(decodedData), (algorithm + QStringLiteral("-decoded section data")).toStdString());
+        node->decodedSize = node->decodedSource->size();
         StreamCtx derived;
-        derived.source = decodedSource;
-        derived.anchorPhysical = section->physicalOffset;
+        derived.source = node->decodedSource;
+        derived.anchorPhysical = node->physicalOffset;
         derived.derived = true;
         derived.provenance = tr("%1-decoded stream from section at %2")
-                                 .arg(algorithm, formatOffset(section->physicalOffset));
-        parseSections(section, 0, decodedSource->size(), depth + 1, derived, false);
+                                 .arg(algorithm, formatOffset(node->physicalOffset));
+        return derived;
+    }
+
+    using StreamDecoder = DecompressResult (*)(Bytes, const DecompressLimits &, const CancellationToken &);
+
+    DecompressResult decodeStream(StreamDecoder decoder, const StreamCtx &ctx, uint64_t dataAbs, uint64_t dataLength)
+    {
+        DecompressLimits limits;
+        limits.maxInput = options_.maxDecompressedPerStream;
+        limits.maxOutput = std::min(options_.maxDecompressedPerStream, remainingDecompressedBudget());
+        limits.maxRatio = options_.maxDecompressionRatio;
+        limits.maxTimeMs = options_.maxDecompressionTimeMs;
+        DecompressResult decoded;
+        try {
+            decoded = decoder(ctx.source->read(dataAbs, dataLength), limits, token_);
+        } catch (const Cancelled &) {
+            throw;
+        } catch (const std::exception &e) {
+            decoded.ok = false;
+            decoded.error = QString::fromUtf8(e.what());
+        }
+        return decoded;
+    }
+
+    void markDecodeFailed(FirmwareNode *node, const QString &message)
+    {
+        node->supported = false;
+        node->integrity = QStringLiteral("invalid");
+        node->detail += QStringLiteral("; decode=failed");
+        warn(node, message);
+        ++image_->stats.unsupportedSectionCount;
     }
 
     [[nodiscard]] uint64_t remainingDecompressedBudget() const
@@ -921,6 +1031,11 @@ private:
 
         if (sectionType == kSectionFvImage) {
             parseFv(section, payloadOff, payloadLen, depth + 1, ctx, true);
+            return;
+        }
+
+        if (sectionType == kSectionRaw) {
+            parseEmbeddedContent(section, payloadOff, payloadLen, depth + 1, ctx, VolumeEvidence::HeaderChecksum);
             return;
         }
 
@@ -1023,30 +1138,13 @@ private:
             if (definitionGuid == lzmaGuid()) {
                 section->name = tr("LZMA GUID-defined section");
                 section->detail += QStringLiteral("; algorithm=lzma");
-                DecompressLimits limits;
-                limits.maxInput = options_.maxDecompressedPerStream;
-                limits.maxOutput = std::min(options_.maxDecompressedPerStream, remainingDecompressedBudget());
-                limits.maxRatio = options_.maxDecompressionRatio;
-                limits.maxTimeMs = options_.maxDecompressionTimeMs;
-                DecompressResult decoded;
-                try {
-                    decoded = decompressLzma(ctx.source->read(dataAbs, dataLen), limits, token_);
-                } catch (const Cancelled &) {
-                    throw;
-                } catch (const std::exception &e) {
-                    decoded.ok = false;
-                    decoded.error = QString::fromUtf8(e.what());
-                }
+                DecompressResult decoded = decodeStream(decompressLzma, ctx, dataAbs, dataLen);
                 if (!decoded.ok) {
-                    section->supported = false;
-                    section->integrity = QStringLiteral("invalid");
-                    section->detail += QStringLiteral("; decode=failed");
-                    warn(section, tr("LZMA decompression failed: %1").arg(decoded.error));
-                    ++image_->stats.unsupportedSectionCount;
+                    markDecodeFailed(section, tr("LZMA decompression failed: %1").arg(decoded.error));
                     return;
                 }
                 handleDecodedStream(section, std::move(decoded.data), QStringLiteral("LZMA"), depth);
-            } else if (definitionGuid == amdZlibGuid()) {
+            } else if (definitionGuid == amdZlibGuid() || definitionGuid == amdZlibBiosGuid()) {
                 section->name = tr("AMD ZLIB GUID-defined section");
                 section->detail += QStringLiteral("; algorithm=amd-zlib");
                 // AMD vendor layout: 256-byte zero-padded header at DataOffset with CompressedSize
@@ -1096,6 +1194,12 @@ private:
                     section->detail += QStringLiteral("; decode=failed");
                     warn(section, tr("AMD ZLIB decompression failed: %1").arg(decoded.error));
                     ++image_->stats.unsupportedSectionCount;
+                    return;
+                }
+                if (definitionGuid == amdZlibBiosGuid()) {
+                    const StreamCtx derived = adoptDecodedStream(section, std::move(decoded.data), QStringLiteral("ZLIB"));
+                    if (section->decodedSize > 0)
+                        parseEmbeddedContent(section, 0, section->decodedSize, depth + 1, derived, VolumeEvidence::HeaderChecksum);
                     return;
                 }
                 handleDecodedStream(section, std::move(decoded.data), QStringLiteral("ZLIB"), depth);
@@ -1177,51 +1281,9 @@ private:
             // Vendor capsule layout is not interpreted. Scan the bounded payload for validated
             // embedded firmware volumes so standard UEFI structures inside vendor capsules are
             // still exposed without guessing vendor-specific container semantics.
-            parseEmbeddedFvsInRange(capsule, absOff + headerSize, payloadLength, depth + 1, ctx);
+            if (parseEmbeddedContent(capsule, absOff + headerSize, payloadLength, depth + 1, ctx, VolumeEvidence::Structure) == 0)
+                warn(capsule, tr("Vendor capsule layout was not interpreted; no validated embedded firmware volume was found in its payload."));
         }
-    }
-
-    void parseEmbeddedFvsInRange(FirmwareNode *parent, uint64_t rangeAbs, uint64_t rangeLength, int depth,
-                                 const StreamCtx &ctx)
-    {
-        if (rangeLength < 0x38)
-            return;
-        const uint64_t rangeEnd = rangeAbs + rangeLength;
-        std::vector<uint64_t> offsets;
-        const int cap = int(options_.maxFirmwareVolumes);
-        for (uint64_t off = rangeAbs; off + 0x38 <= rangeEnd && offsets.size() < static_cast<size_t>(cap); off += 8) {
-            token_.throwIfCancelled();
-            if (ctx.source->read(off + 0x28, 4)[0] != '_')
-                continue;
-            const Bytes sig = ctx.source->read(off + 0x28, 4);
-            if (std::memcmp(sig.data(), "_FVH", 4) != 0)
-                continue;
-            const uint64_t remaining = rangeEnd - off;
-            const Bytes head = ctx.source->read(off, std::min<uint64_t>(remaining, 0x100));
-            const uint64_t fvLength = loadU64(head.data() + 0x20, Endian::Little);
-            const uint64_t headerLength = loadU16(head.data() + 0x30, Endian::Little);
-            if (headerLength < 0x38 || headerLength > 0x10000 || fvLength < headerLength || fvLength > remaining)
-                continue;
-            offsets.push_back(off);
-        }
-        std::sort(offsets.begin(), offsets.end());
-        offsets.erase(std::unique(offsets.begin(), offsets.end()), offsets.end());
-        uint64_t lastEnd = 0;
-        int parsed = 0;
-        for (uint64_t off : offsets) {
-            if (off < lastEnd)
-                continue;
-            FirmwareNode *fv = parseFv(parent, off, rangeEnd - off, depth, ctx, false);
-            if (!fv)
-                continue;
-            lastEnd = off + fv->size;
-            ++parsed;
-        }
-        if (parsed == 0) {
-            warn(parent, tr("Vendor capsule layout was not interpreted; no validated embedded firmware volume was found in its payload."));
-        }
-        if (offsets.size() >= static_cast<size_t>(cap))
-            warn(parent, tr("Embedded firmware volume scan in capsule stopped at the configured limit (%1).").arg(cap));
     }
 
     void parseFmpCapsule(FirmwareNode *capsule, uint64_t base, uint64_t length, int depth, const StreamCtx &ctx)

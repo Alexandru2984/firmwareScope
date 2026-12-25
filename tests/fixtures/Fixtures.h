@@ -28,7 +28,8 @@ QByteArray makeTianoGuidSection(const QByteArray &compressedStream, bool corrupt
 QByteArray makeLzmaGuidSection(const QByteArray &nestedSections, bool corruptCompressedData = false, int lzmaPreset = 6);
 QByteArray zlibCompress(const QByteArray &input, int level = 6);
 QByteArray makeAmdZlibGuidSection(const QByteArray &nestedSections, bool corruptCompressedData = false,
-                                  bool corruptDeclaredSize = false);
+                                  bool corruptDeclaredSize = false,
+                                  const char *guid = "CE3233F5-2CD6-4D87-9152-4A238BB6D1C4");
 QByteArray makeUnsupportedGuidSection(const QByteArray &payload, const char *guid = "11111111-2222-3333-4444-555555555555",
                                       quint16 attributes = 0x0001);
 QByteArray lzmaAloneCompress(const QByteArray &input, int preset = 6);

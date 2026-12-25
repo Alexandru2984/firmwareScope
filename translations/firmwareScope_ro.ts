@@ -44933,6 +44933,10 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Unknown file type 0x%1</source>
             <translation>Tipul fișierului necunoscut 0x%1</translation>
         </message>
+        <message>
+            <source>NVRAM variable volume</source>
+            <translation>Volum de variabile NVRAM</translation>
+        </message>
     </context>
     <context>
         <name>StructureScanner</name>

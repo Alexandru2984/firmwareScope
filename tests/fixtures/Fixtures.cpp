@@ -316,7 +316,7 @@ QByteArray zlibCompress(const QByteArray &input, int level)
 }
 
 QByteArray makeAmdZlibGuidSection(const QByteArray &nestedSections, bool corruptCompressedData,
-                                  bool corruptDeclaredSize)
+                                  bool corruptDeclaredSize, const char *guid)
 {
     QByteArray compressed = zlibCompress(nestedSections);
     if (corruptCompressedData && !compressed.isEmpty()) {
@@ -324,7 +324,7 @@ QByteArray makeAmdZlibGuidSection(const QByteArray &nestedSections, bool corrupt
         compressed[compressed.size() - 1] = static_cast<char>(compressed[compressed.size() - 1] ^ 0xFF);
     }
     QByteArray payload;
-    payload.append(guidBytes("CE3233F5-2CD6-4D87-9152-4A238BB6D1C4"));
+    payload.append(guidBytes(guid));
     payload.append('\x18'); // dataOffset low = 24
     payload.append('\0');
     payload.append('\x01'); // processing required
