@@ -48,7 +48,7 @@ def parse_uefitool(report_path):
                 files += 1
                 match = re.search(
                     r"([0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12})",
-                    parts[5],
+                    parts[-1] if len(parts) == 6 else " | ".join(parts[5:]),
                 )
                 if match:
                     file_guids[match.group(1)] += 1
