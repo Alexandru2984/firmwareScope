@@ -1304,7 +1304,8 @@ bool parseIntelIfd(ParseContext &ctx, const SourceView &view, int parent, int de
         rn.derived = view.derived;
         rn.directSourceMapping = !view.derived;
         rn.truncated = r.truncated;
-        if (r.index == 0 || isAllZeroOrErased(*view.source, r.base, accessible, *ctx.token))
+        // A region based at zero contains this descriptor again; descending would re-parse it recursively.
+        if (r.base == 0 || isAllZeroOrErased(*view.source, r.base, accessible, *ctx.token))
             continue;
         const SourceView rv = sliceView(view, r.base, accessible,
                                         trEmbedded("Intel IFD region %1 (%2) at %3")
@@ -1513,7 +1514,8 @@ bool parsePartitionTableContainer(ParseContext &ctx, const SourceView &view, int
         pn.directSourceMapping = !view.derived;
         pn.truncated = p.truncated || avail < p.byteLength;
         pn.size = avail;
-        if (isAllZeroOrErased(*view.source, p.byteOffset, avail, *ctx.token))
+        // A partition starting at sector 0 contains this table again; descending would re-parse it recursively.
+        if (p.byteOffset == 0 || isAllZeroOrErased(*view.source, p.byteOffset, avail, *ctx.token))
             continue;
         const SourceView pv = sliceView(view, p.byteOffset, avail,
                                         trEmbedded("Partition %1 at %2").arg(p.index + 1).arg(formatOffset(originalOffsetFor(view, p.byteOffset))));

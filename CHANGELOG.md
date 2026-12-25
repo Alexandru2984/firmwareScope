@@ -77,6 +77,8 @@ reference was left unchanged (no reset/rebase/force-push). No
 - **Intel flash descriptor:** the structure scanner now uses the shared descriptor parser. Regions
   come from FRBA instead of a fixed `0x54` offset and carry their correct names, FLMSTR registers
   are no longer decoded as regions, and FLMAP0 reports the component count instead of a density.
+- **Resource limits:** flash regions and partitions that start at offset zero are no longer parsed
+  recursively; a 233-byte image could previously expand to the 30,000-node limit.
 - **Correctness:** fixed a crash in `lab status` with unreadable experiment results, advisory and TPM
   counters, `components`/`symbols` search scopes, long file name truncation, cancellation in embedded
   extraction, an undefined shift in the SquashFS probe and CLI commands shadowed by local paths.

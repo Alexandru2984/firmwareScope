@@ -1015,6 +1015,31 @@ TEST_CASE("FIT parser resolves inline data, configurations, hashes and signature
     REQUIRE_FALSE(noFitInfo.ok);
 }
 
+TEST_CASE("Intel flash regions that contain the descriptor are not parsed recursively", "[embedded][research][ifd]")
+{
+    QByteArray image = makeIfdFixture();
+    for (const qsizetype flreg : {0x54, 0x58, 0x5C, 0x60, 0x64})
+        putLe32(image, flreg, 0x00020000u); // base 0, so every region covers the descriptor itself
+    const EmbeddedImageResult result = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(image));
+    REQUIRE(result.ok);
+    REQUIRE(result.formatKey == QStringLiteral("flash.intel-ifd"));
+    REQUIRE(std::count_if(result.nodes.begin(), result.nodes.end(), [](const EmbeddedNode &n) {
+                return n.parent >= 0 && n.formatId == QStringLiteral("flash.intel-ifd");
+            }) == 1);
+}
+
+TEST_CASE("partitions starting at sector zero are not parsed recursively", "[embedded][research][partition]")
+{
+    QByteArray image = makeMbrFixture();
+    putLe32(image, 462 + 8, 0); // entry 1 covers the partition table itself
+    putLe32(image, 462 + 12, 8);
+    const EmbeddedImageResult result = analyzeEmbeddedImage(std::make_shared<VectorByteSource>(image));
+    REQUIRE(result.ok);
+    REQUIRE(std::count_if(result.nodes.begin(), result.nodes.end(), [](const EmbeddedNode &n) {
+                return n.parent >= 0 && n.formatId == QStringLiteral("partition.mbr");
+            }) == 1);
+}
+
 TEST_CASE("Intel flash descriptor parser validates FLMAP bases, FLREG regions and bounds", "[embedded][research][ifd]")
 {
     const QByteArray image = makeIfdFixture();
