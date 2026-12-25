@@ -279,6 +279,13 @@ bool labWriteFileAtomic(const QString &path, const QByteArray &bytes, bool overw
     return true;
 }
 
+void labWriteRecord(const QString &path, const QByteArray &bytes, QStringList &warnings)
+{
+    QString error;
+    if (!labWriteFileAtomic(path, bytes, true, false, &error))
+        warnings.append(trLab("Could not save %1: %2").arg(QFileInfo(path).fileName().left(120), error.left(240)));
+}
+
 bool labParseJsonObject(const QByteArray &bytes, qint64 maxBytes, QJsonObject &out, QString *error)
 {
     out = {};

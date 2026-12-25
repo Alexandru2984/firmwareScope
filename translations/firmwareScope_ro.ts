@@ -16706,6 +16706,10 @@ Text (date neîncrezute din imagine): %4</translation>
             <source>empty program path</source>
             <translation>cale de program goală</translation>
         </message>
+        <message>
+            <source>The exit status of the process is not available.</source>
+            <translation>Starea de ieșire a procesului nu este disponibilă.</translation>
+        </message>
     </context>
     <context>
         <name>SecurityInventoryPage</name>
@@ -26991,6 +26995,10 @@ Prezență dispozitiv KVM: %6</translation>
             <source>Expected marker '%1' must start with FSLAB: or FSDEV: and be at most 160 characters.</source>
             <translation>Marcajul așteptat '%1' trebuie să înceapă cu FSLAB: sau FSDEV: și să aibă cel mult 160 de caractere.</translation>
         </message>
+        <message>
+            <source>Could not save %1: %2</source>
+            <translation>Nu s-a putut salva %1: %2</translation>
+        </message>
     </context>
     <context>
         <name>CaseWorkflow</name>
@@ -36834,6 +36842,10 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>dev platform requires list [--workspace DIR] --json.</source>
             <translation>dev platformă necesită list [--workspace DIR] --json.</translation>
+        </message>
+        <message>
+            <source>Could not record build artifacts in history: %1</source>
+            <translation>Artefactele compilării nu au putut fi înregistrate în istoric: %1</translation>
         </message>
     </context>
     <context>

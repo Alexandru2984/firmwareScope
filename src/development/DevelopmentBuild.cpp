@@ -348,11 +348,13 @@ DevelopmentBuildResult runDevelopmentUpstreamBuild(const DevelopmentWorkspaceCon
         result.manifest.insert(QStringLiteral("cacheKey"), labSha256Bytes(QJsonDocument(cacheIdentity).toJson(QJsonDocument::Compact)));
         record.manifestJson = QString::fromUtf8(QJsonDocument(result.manifest).toJson(QJsonDocument::Compact));
         if (QDir().mkpath(buildDir)) {
-            labWriteFileAtomic(result.logPath, logText.toUtf8(), true, false, nullptr);
-            labWriteFileAtomic(result.manifestPath, QJsonDocument(result.manifest).toJson(QJsonDocument::Indented), true, false, nullptr);
+            labWriteRecord(result.logPath, logText.toUtf8(), result.warnings);
+            labWriteRecord(result.manifestPath, QJsonDocument(result.manifest).toJson(QJsonDocument::Indented), result.warnings);
         }
-        store.replaceBuildArtifacts(buildId, state == QStringLiteral("completed") ? artifacts : QVector<DevelopmentBuildArtifactRecord>{}, nullptr);
         QString uerr;
+        if (!store.replaceBuildArtifacts(buildId, state == QStringLiteral("completed") ? artifacts : QVector<DevelopmentBuildArtifactRecord>{}, &uerr))
+            result.warnings.append(trDev("Could not record build artifacts in history: %1").arg(uerr.left(240)));
+        uerr.clear();
         if (!store.updateBuild(record, &uerr))
             result.warnings.append(trDev("Could not update final build history: %1").arg(uerr.left(240)));
         result.state = state;
@@ -989,11 +991,13 @@ DevelopmentBuildResult runDevelopmentBuild(const QString &workspaceDir, const QS
         result.manifest.insert(QStringLiteral("cacheKey"), labSha256Bytes(QJsonDocument(cacheIdentity).toJson(QJsonDocument::Compact)));
         record.manifestJson = QString::fromUtf8(QJsonDocument(result.manifest).toJson(QJsonDocument::Compact));
         if (QDir().mkpath(buildDir)) {
-            labWriteFileAtomic(result.logPath, logText.toUtf8(), true, false, nullptr);
-            labWriteFileAtomic(result.manifestPath, QJsonDocument(result.manifest).toJson(QJsonDocument::Indented), true, false, nullptr);
+            labWriteRecord(result.logPath, logText.toUtf8(), result.warnings);
+            labWriteRecord(result.manifestPath, QJsonDocument(result.manifest).toJson(QJsonDocument::Indented), result.warnings);
         }
-        store.replaceBuildArtifacts(result.buildId, finalState == QStringLiteral("completed") ? result.artifacts : QVector<DevelopmentBuildArtifactRecord>{}, nullptr);
         QString uerr;
+        if (!store.replaceBuildArtifacts(result.buildId, finalState == QStringLiteral("completed") ? result.artifacts : QVector<DevelopmentBuildArtifactRecord>{}, &uerr))
+            result.warnings.append(trDev("Could not record build artifacts in history: %1").arg(uerr.left(240)));
+        uerr.clear();
         if (!store.updateBuild(record, &uerr))
             result.warnings.append(trDev("Could not update final build history: %1").arg(uerr.left(240)));
         result.record = record;

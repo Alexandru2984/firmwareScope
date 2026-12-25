@@ -265,7 +265,7 @@ void touchCacheEntry(const QString &workspace, const QString &key)
         return;
     QJsonObject o = d.object();
     o.insert(QStringLiteral("lastUsedAt"), nowUtc());
-    labWriteFileAtomic(dirPath + QStringLiteral("/cache-entry.json"), QJsonDocument(o).toJson(QJsonDocument::Indented), true, false, nullptr);
+    (void)labWriteFileAtomic(dirPath + QStringLiteral("/cache-entry.json"), QJsonDocument(o).toJson(QJsonDocument::Indented), true, false, nullptr);
 }
 
 void evictCache(const QString &workspace)

@@ -723,3 +723,23 @@ TEST_CASE("workspace recovery clears only verified or stale laboratory process r
     REQUIRE(build.state == QStringLiteral("cancelled"));
     REQUIRE(build.artifacts.isEmpty());
 }
+
+TEST_CASE("records that cannot be saved leave a warning", "[lab]")
+{
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    QStringList warnings;
+    labWriteRecord(temp.filePath("build.log"), "log", warnings);
+    labWriteRecord(temp.filePath("build.log"), "newer log", warnings);
+    REQUIRE(warnings.isEmpty());
+    QFile file(temp.filePath("build.log"));
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    REQUIRE(file.readAll() == "newer log");
+
+    labWriteRecord(temp.filePath("missing/build.log"), "log", warnings);
+    REQUIRE(QFile::link(temp.filePath("build.log"), temp.filePath("link.json")));
+    labWriteRecord(temp.filePath("link.json"), "{}", warnings);
+    REQUIRE(warnings.size() == 2);
+    REQUIRE(warnings.at(0).contains("build.log"));
+    REQUIRE(warnings.at(1).contains("link.json"));
+}

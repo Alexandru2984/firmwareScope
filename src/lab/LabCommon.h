@@ -33,6 +33,9 @@ inline QString trLab(const char *text)
 /// symlink targets, writes a temporary sibling with 0600 or 0644 and publishes via link/rename.
 [[nodiscard]] bool labWriteFileAtomic(const QString &path, const QByteArray &bytes, bool overwrite = false,
                                       bool executable = false, QString *error = nullptr);
+/// Overwrite a log or manifest of a finished run and add a warning when it cannot be written, so
+/// a result never points at a missing or stale record without saying so.
+void labWriteRecord(const QString &path, const QByteArray &bytes, QStringList &warnings);
 /// Validate a JSON object parsed from untrusted input with bounded size and no trailing data.
 [[nodiscard]] bool labParseJsonObject(const QByteArray &bytes, qint64 maxBytes, QJsonObject &out,
                                       QString *error = nullptr);

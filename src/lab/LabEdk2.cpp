@@ -570,9 +570,9 @@ LabBuildResult buildLabUefiApplications(const QString &workspaceDir, const QStri
         r.finishedAt = labUtcNow();
         r.durationMs = QDateTime::currentMSecsSinceEpoch() - startMs;
         r.logExcerpt = log.left(8000);
-        labWriteFileAtomic(r.logPath, log.toUtf8(), true, false, nullptr);
+        labWriteRecord(r.logPath, log.toUtf8(), r.warnings);
         r.manifest = buildManifestJson(r);
-        labWriteFileAtomic(r.manifestPath, QJsonDocument(r.manifest).toJson(QJsonDocument::Indented), true, false, nullptr);
+        labWriteRecord(r.manifestPath, QJsonDocument(r.manifest).toJson(QJsonDocument::Indented), r.warnings);
         return r;
     };
     if (token.cancelled())
@@ -693,7 +693,7 @@ LabBuildResult buildLabUefiApplications(const QString &workspaceDir, const QStri
         trLab("Built lab applications are trusted only as controlled laboratory fixtures and are never executed on physical hardware by FirmwareScope."),
     };
     r.logExcerpt = log.left(8000);
-    labWriteFileAtomic(r.logPath, log.toUtf8(), true, false, nullptr);
+    labWriteRecord(r.logPath, log.toUtf8(), r.warnings);
     r.manifest = buildManifestJson(r);
     if (!labWriteFileAtomic(r.manifestPath, QJsonDocument(r.manifest).toJson(QJsonDocument::Indented), false, false, nullptr))
         return finishFail(trLab("Cannot publish build manifest without overwriting an existing manifest."));
@@ -741,7 +741,7 @@ LabBuildResult runLabEdk2OvmfBuild(const QString &workspaceDir, const LabEdk2Sou
         r.durationMs = QDateTime::currentMSecsSinceEpoch() - startMs;
         if (QDir().mkpath(r.buildDir)) {
             r.manifest = buildManifestJson(r);
-            labWriteFileAtomic(r.manifestPath, QJsonDocument(r.manifest).toJson(QJsonDocument::Indented), true, false, nullptr);
+            labWriteRecord(r.manifestPath, QJsonDocument(r.manifest).toJson(QJsonDocument::Indented), r.warnings);
         }
         return r;
     };
@@ -806,7 +806,7 @@ LabBuildResult runLabEdk2OvmfBuild(const QString &workspaceDir, const LabEdk2Sou
     QByteArray log = build.stdoutBytes + build.stderrBytes;
     if (log.size() > 8 * 1024 * 1024)
         log = log.right(8 * 1024 * 1024);
-    labWriteFileAtomic(r.logPath, log, true, false, nullptr);
+    labWriteRecord(r.logPath, log, r.warnings);
     r.logExcerpt = QString::fromUtf8(log.right(8000));
     if (build.cancelled || token.cancelled())
         return finishFail(trLab("EDK II OVMF build was cancelled."));

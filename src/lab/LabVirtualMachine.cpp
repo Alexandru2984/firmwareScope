@@ -1200,7 +1200,7 @@ QJsonObject recoverLabWorkspace(const QString &workspaceDir, bool terminateOrpha
 namespace {
 
 void setStateFile(const QString &workDir, const QString &experimentId, const QString &state, qint64 pid, const QString &startedAt,
-                  const QString &serialPath, const QString &socketPath)
+                  const QString &serialPath, const QString &socketPath, QStringList &warnings)
 {
     const QJsonObject o{{QStringLiteral("schema"), QStringLiteral("firmwarescope.lab.experiment-state.v1")},
                         {QStringLiteral("experimentId"), experimentId},
@@ -1210,7 +1210,7 @@ void setStateFile(const QString &workDir, const QString &experimentId, const QSt
                         {QStringLiteral("updatedAt"), labUtcNow()},
                         {QStringLiteral("serialLogPath"), serialPath},
                         {QStringLiteral("qmpSocketPath"), socketPath}};
-    labWriteFileAtomic(workDir + QStringLiteral("/experiment-state.json"), QJsonDocument(o).toJson(QJsonDocument::Compact), true, false, nullptr);
+    labWriteRecord(workDir + QStringLiteral("/experiment-state.json"), QJsonDocument(o).toJson(QJsonDocument::Compact), warnings);
 }
 
 } // namespace
@@ -1505,7 +1505,7 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
         return fail(QStringLiteral("failed"), trLab("QEMU did not start: %1").arg(proc.errorString().left(200)));
     }
     const qint64 pid = proc.processId();
-    setStateFile(workDir, r.experimentId, QStringLiteral("starting"), pid, r.startedAt, serialPath, qmpPath);
+    setStateFile(workDir, r.experimentId, QStringLiteral("starting"), pid, r.startedAt, serialPath, qmpPath, r.warnings);
     report(QStringLiteral("running"), trLab("QEMU process started; waiting for QMP and console observations."));
 
     LabQmpClient qmp;
@@ -1605,7 +1605,7 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
     while (proc.state() != QProcess::NotRunning) {
         if (token.cancelled() || (options.control && options.control->stopRequested.exchange(false))) {
             r.cancelled = true;
-            setStateFile(workDir, r.experimentId, QStringLiteral("stopping"), pid, r.startedAt, serialPath, qmpPath);
+            setStateFile(workDir, r.experimentId, QStringLiteral("stopping"), pid, r.startedAt, serialPath, qmpPath, r.warnings);
             if (qmp.connected() && !stopSent) {
                 qmp.executeSupported(QStringLiteral("quit"), {});
                 stopSent = true;
@@ -1636,7 +1636,7 @@ LabExperimentResult runLabExperiment(const LabExperimentProfile &profile, const 
             break;
         }
         if (markersComplete && !stopSent) {
-            setStateFile(workDir, r.experimentId, QStringLiteral("stopping"), pid, r.startedAt, serialPath, qmpPath);
+            setStateFile(workDir, r.experimentId, QStringLiteral("stopping"), pid, r.startedAt, serialPath, qmpPath, r.warnings);
             QString qerr;
             if (!qmp.executeSupported(QStringLiteral("quit"), {}, nullptr, &qerr)) {
                 // Continue to bounded process termination below; marker completion is still recorded.
