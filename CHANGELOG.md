@@ -85,6 +85,27 @@ reference was left unchanged (no reset/rebase/force-push). No
 - **Maintenance:** GUI sources are compiled once in a shared library, fuzzing builds instrument
   `firmware_core`, and unused helpers and redundant branches were removed.
 
+### Continuation: real vendor images and firmware update summary
+
+- **Update summary:** `compare OLD NEW --summary` and the *Compare versions* button list what a
+  firmware update changes: modules added, removed or changed, module versions, Intel microcode
+  revisions, and protections lost or gained (NX compatibility, writable code sections, certificate
+  tables, microcode downgrades, host write access to the descriptor and ME regions). Text, JSON and
+  HTML output.
+- **UEFI parsing:** every firmware volume of an image is found, including volumes after the first
+  one and volumes inside raw files, raw sections, FMP capsules, coreboot payloads and FSP files.
+  FMP capsule items follow the 64-bit offset layout of the UEFI specification. AMD compressed BIOS
+  sections decode to their volumes, and files take the name found inside their compressed section.
+- **LZ4:** LZ4 frames are decoded within the usual limits. Legacy LZ4 streams are still unsupported.
+- **UEFI intelligence:** UI and version sections are read as UCS-2; module names were cut to one letter.
+- **Structures:** microcode headers that cross a 256 KiB scan boundary are no longer missed.
+- **Processes:** programs left behind by a finished tool run are stopped, and an unavailable exit
+  status is an error instead of success. Records that cannot be saved add a warning to the result.
+- **Comparison page:** the update summary, structural details and raw bytes have separate views. Raw and
+  structural comparisons no longer cancel each other, and hex excerpts are readable on the dark theme.
+- **Translations:** 888 Romanian strings were stored under the wrong context and appeared in English;
+  the catalogue check now rejects such entries.
+
 ## [1.5.0-dev] — 2026-12-21
 
 Development increment on the existing `development/1.4.0` branch after the finalized 1.4.0-dev
