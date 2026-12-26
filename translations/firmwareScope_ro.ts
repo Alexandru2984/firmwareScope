@@ -31311,8 +31311,8 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <translation>Verificările legacy CRC-32 sunt validate; tabelele multi-fișier sunt parslate structural.</translation>
         </message>
         <message>
-            <source>Compression decoding depends on linked decoders; bzip2/LZO/LZ4 are reported unsupported.</source>
-            <translation>Decodarea compresiei depinde de decodoarele legate; bzip2/LZO/LZ4 sunt raportate ca fiind neacceptate.</translation>
+            <source>Compression decoding depends on linked decoders; bzip2, LZO and legacy LZ4 are reported unsupported.</source>
+            <translation>Decompresia depinde de decodoarele incluse; bzip2, LZO și LZ4 legacy sunt raportate ca nesuportate.</translation>
         </message>
         <message>
             <source>Entry-point/load-address values are declared metadata, not execution evidence.</source>
@@ -31419,8 +31419,8 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <translation>LZ4 stream moștenit</translation>
         </message>
         <message>
-            <source>No bounded LZ4 decoder is linked; bytes are preserved as opaque evidence.</source>
-            <translation>Nu este legat niciun decodor LZ4 limitat; bytes-urile sunt păstrate ca dovezi opace.</translation>
+            <source>Only LZ4 frames are decoded; the bytes of a legacy stream are preserved as opaque evidence.</source>
+            <translation>Sunt decodate doar cadrele LZ4; octeții unui flux legacy sunt păstrați ca dovadă opacă.</translation>
         </message>
         <message>
             <source>ELF executable/library</source>
@@ -40039,8 +40039,8 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <translation>Nesuportat SBOM format '%1'. Suportat valori: spdx, cyclonedx.</translation>
         </message>
         <message>
-            <source>Unsupported or partially supported formats are reported explicitly: BZip2/LZ4 payloads are recognized but not decoded; TAR, ZIP, Intel HEX and Motorola S-record are not parsed/decoded; UBI/UBIFS are metadata-focused; mount/journal recovery is never performed.</source>
-            <translation>Nesuportat sau partially suportat formate sunt reported explicitly: BZip2/LZ4 payloads sunt recunoscut but nu decoded; TAR, ZIP, Intel HEX și Motorola S-record sunt nu parsat/decoded; UBI/UBIFS sunt metadata-focused; mount/journal recovery este niciodată performed.</translation>
+            <source>Unsupported or partially supported formats are reported explicitly: BZip2 and legacy LZ4 payloads are recognized but not decoded; TAR, ZIP, Intel HEX and Motorola S-record are not parsed/decoded; UBI/UBIFS are metadata-focused; mount/journal recovery is never performed.</source>
+            <translation>Formatele nesuportate sau suportate parțial sunt raportate explicit: conținutul BZip2 și LZ4 legacy este recunoscut, dar nu este decodat; TAR, ZIP, Intel HEX și Motorola S-record nu sunt analizate; pentru UBI/UBIFS se citesc mai ales metadatele; nu se montează nimic și nu se recuperează jurnale.</translation>
         </message>
         <message>
             <source>Use authenticated, integrity-checked update mechanisms, explicit file modes and least-privilege service scripts.</source>

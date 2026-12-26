@@ -63,7 +63,7 @@
   is performed. Findings, patterns and SBOM matches are bounded static evidence only; absence of
   findings does not establish that a firmware image is secure or compliant.
 - **Format coverage:** TAR, ZIP, Intel HEX and Motorola S-record are not parsed/decoded (explicit
-  warning when recognized); BZip2/LZ4 are recognized but not decoded; ext journal/inline
+  warning when recognized); BZip2 and legacy LZ4 streams are recognized but not decoded (LZ4 frames are); ext journal/inline
   encryption, unsupported SquashFS compressors, non-512-byte GPT and other existing parser limits
   remain documented in `docs/firmware-intelligence.md`/embedded support matrix (1.6 adds bounded
   read-only UBI/UBIFS parsing; UBIFS journal replay/orphans/encryption remain unsupported). Parsing is bounded
@@ -272,7 +272,7 @@
   presence or exploitability. Declared load/entry addresses do not prove execution compatibility.
 - **Format limitations:** FIT signature nodes are recorded but not cryptographically verified;
   supported FIT hashes are checked only for resolved bounded data. CBFS hash attributes are
-  preserved as raw metadata, not verified; LZ4/BZip2 streams are not decoded. MBR extended/EBR
+  preserved as raw metadata, not verified; legacy LZ4 and BZip2 streams are not decoded. MBR extended/EBR
   chains are not followed; GPT parsing accepts 512-byte logical sectors only; Intel IFD parsing
   interprets documented FLMAP/FLREG geometry only (no straps/locks/vendor policy). Out-of-image
   and truncated regions remain explicit.
@@ -385,7 +385,7 @@
 
 ## Historical 0.6.0 limitations (superseded by 0.7.0)
 
-- **Embedded formats/extraction**: format probes are structural but only linked decoders are supported: BZip2/LZ4 signatures are recognized but not decoded; UBIFS semantic file reconstruction/extraction is not implemented; UBI extraction stops at volume/layout metadata and first-LEB probing; ext journal replay, per-file encryption, inline-data and bigalloc contents are not decoded; SquashFS unsupported compression/features remain superblock-only warnings. FIT external data references are not fetched. Extraction is intentionally limited to regular files/directories, metadata-only symlinks/devices/FIFOs/sockets, bounded counts/bytes/depth and new destinations only; no mounts or host symlinks/devices are created. See `docs/embedded-formats.md`.
+- **Embedded formats/extraction**: format probes are structural but only linked decoders are supported: BZip2 and legacy LZ4 signatures are recognized but not decoded; UBIFS semantic file reconstruction/extraction is not implemented; UBI extraction stops at volume/layout metadata and first-LEB probing; ext journal replay, per-file encryption, inline-data and bigalloc contents are not decoded; SquashFS unsupported compression/features remain superblock-only warnings. FIT external data references are not fetched. Extraction is intentionally limited to regular files/directories, metadata-only symlinks/devices/FIFOs/sockets, bounded counts/bytes/depth and new destinations only; no mounts or host symlinks/devices are created. See `docs/embedded-formats.md`.
 - **Embedded analysis/provenance**: ELF/package/text/config evidence is static observation; references do not prove installed/active/reachable services; package manifests can be stale/inconsistent and conflicting explicit versions are reported without selecting one; consumer packages are excluded from version sources heuristically. No vulnerability or legal-license conclusion is made.
 - **Cryptographic verification**: only explicit local trust anchors are honored; no system CA store, revocation/OCSP/CRL, timestamp countersignatures or network lookup. Self-issued leaf signatures can be arithmetically valid without trust; non-self-issued leaves without issuer chain remain `metadata_only`; PE Authenticode SpcIndirectDataContent image-digest binding is not implemented and is reported `unsupported` even if inner PKCS#7 arithmetic verifies. Verification never infers Secure Boot/TPM/runtime activation. Real ASUS 303 certificates evaluated without anchors: 1 signature-valid-untrusted, 9 metadata-only, 0 trusted.
 - **Dependency/boot-stage projection**: UEFI depex expressions are parsed/unparsed statically and never evaluated; unresolved GUID references may be protocols/PCDs/external modules and are not claimed missing; stage buckets derive only from FFS file types and are not runtime dispatch order; static cycles are candidates, not proof of runtime deadlock. Combined PEIM/DXE or SMM/DXE files remain bucket caveats.

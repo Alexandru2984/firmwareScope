@@ -127,7 +127,7 @@ QVector<FormatSupportEntry> embeddedResearchSupportMatrix()
                      QStringLiteral("confirmed"), QStringLiteral("full"), QStringLiteral("metadata"),
                      QStringLiteral("supports-regions"),
                      {trEs("Legacy CRC-32 checks are validated; multi-file tables are parsed structurally."),
-                      trEs("Compression decoding depends on linked decoders; bzip2/LZO/LZ4 are reported unsupported."),
+                      trEs("Compression decoding depends on linked decoders; bzip2, LZO and legacy LZ4 are reported unsupported."),
                       trEs("Entry-point/load-address values are declared metadata, not execution evidence.")}));
     out.append(entry(QStringLiteral("container.android-boot"), trEs("Android boot image"),
                      QStringLiteral("confirmed"), QStringLiteral("full"), QStringLiteral("metadata"),
@@ -194,7 +194,7 @@ QVector<FormatSupportEntry> embeddedResearchSupportMatrix()
                      QStringLiteral("read-only-slice"), {trEs("No bounded BZip2 decoder is linked; bytes are preserved as opaque evidence.")}));
     out.append(entry(QStringLiteral("compressed.lz4"), trEs("LZ4 legacy stream"),
                      QStringLiteral("probable"), QStringLiteral("signature"), QStringLiteral("unsupported"),
-                     QStringLiteral("read-only-slice"), {trEs("No bounded LZ4 decoder is linked; bytes are preserved as opaque evidence.")}));
+                     QStringLiteral("read-only-slice"), {trEs("Only LZ4 frames are decoded; the bytes of a legacy stream are preserved as opaque evidence.")}));
     out.append(entry(QStringLiteral("executable.elf"), trEs("ELF executable/library"),
                      QStringLiteral("confirmed"), QStringLiteral("full"), QStringLiteral("architecture-aware"),
                      QStringLiteral("read-only-slice"),

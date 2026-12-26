@@ -51,14 +51,14 @@ as not directly mapped instead of guessing a physical offset.
 | --- | --- | --- | --- | --- | --- |
 | Flattened Device Tree (FDT/DTB) | confirmed | full structural validation | full semantic projection | read-only slice | Static declarations only; no runtime behavior, no `dtc` compilation; unknown properties remain bounded raw summaries. |
 | U-Boot FIT | confirmed | full tree + image/config resolution | partial (hashes verified when supported, signatures recorded only) | supports regions | Signatures are never claimed verified by static parsing; external data bounds checked. |
-| U-Boot legacy uImage | confirmed | header + CRC-32 + enum names | metadata | supports regions | Load/entry values are declared metadata; bzip2/LZO/LZ4 remain unsupported for decompression. |
+| U-Boot legacy uImage | confirmed | header + CRC-32 + enum names | metadata | supports regions | Load/entry values are declared metadata; bzip2, LZO and legacy LZ4 remain unsupported for decompression. |
 | Intel Flash Descriptor | confirmed | FLMAP-derived bases + FLREGs | region geometry | supports regions | Straps, locks, vendor policy and hidden regions are not interpreted; out-of-image/reversed regions explicit. |
-| coreboot CBFS | confirmed | master header + LARCHIVE + attributes | partial | supports regions | Hash attributes preserved but not cryptographically verified; LZ4 unsupported by linked decoders. |
+| coreboot CBFS | confirmed | master header + LARCHIVE + attributes | partial | supports regions | Hash attributes preserved but not cryptographically verified; LZMA and LZ4 files are decoded within limits. |
 | MBR | probable | primary entries | metadata | supports regions | Extended/EBR chains not followed; CHS not interpreted. |
 | GPT | confirmed when CRCs validate | primary/backup headers + entries | metadata | supports regions | 512-byte logical sectors accepted; sector-size detection for other sizes unsupported. |
 | SquashFS 4 / CramFS / ext / CPIO / UBI | preserved from rc.3 | full where previously supported | filesystem / partial | safe-lazy | Existing rc.3 parsing/extraction boundaries preserved. |
 | GZIP / XZ / LZMA-alone / Zstd | probable/confirmed | bounded | decoded nested content | supports regions | Ratio/output/time budgets enforced; corrupt/over-limit stays explicit. |
-| BZip2 / LZ4 | probable | signature only | unsupported | read-only slice | Not silently decoded. |
+| BZip2 / LZ4 legacy | probable | signature only | unsupported | read-only slice | Not silently decoded. |
 | PE / TE / ELF | confirmed | full static headers/sections/symbols | architecture-aware metadata | read-only slice | Never executed or loaded; architecture/ABI/Ghidra hints are advisory. |
 
 The support matrix is also exposed at runtime through `embeddedResearchSupportMatrix()` and the

@@ -86,8 +86,8 @@ Explicit limitations (reported in warnings/limitations, not simulated):
 - **TAR, ZIP, Intel HEX and Motorola S-record** are recognized as unsupported signatures when
   detected at the start of an image, with an explicit warning; no validated parser/decoder is
   implemented and no external archive tool is invoked.
-- BZip2 and LZ4 compressed payloads are recognized by magic but not decoded by linked bounded
-  decoders.
+- BZip2 and legacy LZ4 payloads are recognized by magic but not decoded. LZ4 frames are decoded
+  within the usual output, ratio and time limits.
 - UBIFS journal replay/orphan cleanup/LPT reconstruction, encrypted content decryption and
   authentication/HMAC verification, ext journal replay/repair/inline-encrypted data, non-512-byte
   GPT sectors, SquashFS unsupported compressors and LZMA-F86/unknown FFS GUID processing are not

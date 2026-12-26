@@ -455,7 +455,7 @@ FirmwareIngestionResult ingestFirmwareSource(const std::shared_ptr<const ByteSou
                 snap.supportStatus = QStringLiteral("partial");
             snap.warnings.append(trIntelIng("Recognized %1 signature, but no validated parser/decoder is implemented for that format; bytes are treated as read-only opaque data.").arg(unsupportedHint));
         }
-        snap.limitations << trIntelIng("Unsupported or partially supported formats are reported explicitly: BZip2/LZ4 payloads are recognized but not decoded; TAR, ZIP, Intel HEX and Motorola S-record are not parsed/decoded; UBI/UBIFS are metadata-focused; mount/journal recovery is never performed.");
+        snap.limitations << trIntelIng("Unsupported or partially supported formats are reported explicitly: BZip2 and legacy LZ4 payloads are recognized but not decoded; TAR, ZIP, Intel HEX and Motorola S-record are not parsed/decoded; UBI/UBIFS are metadata-focused; mount/journal recovery is never performed.");
         if (progress)
             progress(42, 100);
 
