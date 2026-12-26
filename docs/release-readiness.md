@@ -1,4 +1,24 @@
-# FirmwareScope 1.0.0 Release Readiness Report (Candidate: 1.0.0-rc.3)
+# FirmwareScope Release Readiness
+
+## 1.6.0
+
+| Check | Result |
+| --- | --- |
+| Tests (Debug and Release, sanitizers, thread sanitizer, fuzz smoke) | Run by CI on every push to `main` and `development/**` |
+| Real vendor images against UEFIExtract, binwalk and microcode headers | See [real image validation](real-image-validation.md) |
+| Package | Built on Ubuntu 24.04 by CI, extracted and smoke-tested |
+
+Still open, and stated in the release notes:
+
+- **License:** none has been chosen, so the default copyright rules apply to the source and the package.
+- **Signature:** the package has a SHA-256 checksum but no signature.
+- **Manual checks:** physical desktop, keyboard only, screen reader, several monitors and real HiDPI have not been tested.
+- **Romanian text:** translated with machine help and corrected in part; a full review by a native speaker is still needed.
+- **Real Ghidra run:** skipped in the automated tests, because no Ghidra installation is configured there.
+
+The rest of this page is the record of the 1.0.0 release candidate.
+
+## FirmwareScope 1.0.0 Release Readiness Report (Candidate: 1.0.0-rc.3)
 
 **Status: 1.0.0-rc.3 is the final interoperability and release-qualification candidate with
 local/package/remote-CI verification; final public 1.0.0 promotion is intentionally withheld

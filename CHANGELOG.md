@@ -32,7 +32,7 @@
   `FSI-UEFI-001` + `FSI-SEM-*` rules; expanded tests/fuzz hooks/CLI acceptance/screenshots; Romanian
   catalog 10,045 complete messages (machine-assisted; native review pending); English docs updated.
 
-### Continuation: read-only UBI/UBIFS filesystem intelligence
+### Read-only UBI/UBIFS filesystem intelligence
 
 - Fixed UBI to parse the on-flash big-endian EC/VID/volume-table format with kernel CRC-32
   conventions, bounded PEB-size discovery, sqnum-selected LEB mappings and volume table validation.
@@ -45,7 +45,7 @@
   corruption cases, synthetic CLI acceptance fixtures, real mtd-utils local validation and 105 new
   Romanian catalog messages (now 10,270 complete, native review pending).
 
-### Continuation: Android boot/sparse intelligence, FSI-BOOT rules, entropy and dedupe
+### Android boot/sparse intelligence, FSI-BOOT rules, entropy and dedupe
 
 - Added bounded Android boot image (v0-v4) and Android sparse image format detection, structured
   models (`firmwarescope.android-boot.v1`, `firmwarescope.android-sparse.v1`), recursive component
@@ -61,7 +61,7 @@
   (machine-assisted, native review pending); tests/acceptance/docs updated.
 
 
-### Continuation: audit fixes
+### Audit fixes
 
 - **Security:** text derived from firmware is rendered as plain text in every QML page, and the QML
   engine refuses all network requests; previously crafted markup could trigger remote image loads.
@@ -77,7 +77,7 @@
 - **Maintenance:** GUI sources are compiled once in a shared library, fuzzing builds instrument
   `firmware_core`, and unused helpers and redundant branches were removed.
 
-### Continuation: real vendor images and firmware update summary
+### Real vendor images and firmware update summary
 
 - **Update summary:** `compare OLD NEW --summary` and the *Compare versions* button list what a
   firmware update changes: modules added, removed or changed, module versions, Intel microcode
