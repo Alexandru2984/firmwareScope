@@ -3118,7 +3118,7 @@ Stare de ieșire: %4
         </message>
         <message>
             <source>Strings</source>
-            <translation>Please provide the strings you want me to translate. I need the English text of the Qt application UI strings to perform the translation as requested.</translation>
+            <translation>Șiruri</translation>
         </message>
         <message>
             <source>Executables / architectures</source>
@@ -3154,7 +3154,7 @@ Stare de ieșire: %4
         </message>
         <message>
             <source>Search names, GUIDs, offsets, strings, function names, evidence text…</source>
-            <translation>Please provide the English UI strings you want me to translate. I need the text itself to perform the translation as requested.</translation>
+            <translation>Caută nume, GUID-uri, offseturi, șiruri, nume de funcții, text din dovezi…</translation>
         </message>
         <message>
             <source>Search</source>
@@ -3222,7 +3222,7 @@ Stare de ieșire: %4
         </message>
         <message>
             <source>metadata only</source>
-            <translation>Okay, please provide the English UI strings you want me to translate. I will respond with ONLY the Romanian translation following your specified guidelines.</translation>
+            <translation>doar metadate</translation>
         </message>
         <message>
             <source>No project open</source>
@@ -3808,7 +3808,7 @@ Stare de ieșire: %4
         </message>
         <message>
             <source>%1 project-local note(s) stored. Use the Inspector note editor on a firmware node to add notes.</source>
-            <translation>%1 proiect-local notă(s) salvată. Utilizați editorul de note pe un nod de firmware pentru a adăuga note.</translation>
+            <translation>%1 note salvate local în proiect. Folosiți editorul de note din Inspector pe un nod de firmware pentru a adăuga note.</translation>
         </message>
         <message>
             <source>INVESTIGATION TIMELINE</source>
@@ -7418,7 +7418,7 @@ Stare de ieșire: %4
         </message>
         <message>
             <source>Sample list truncated</source>
-            <translation>Please provide the sample list of UI strings you want me to translate. I need the original English text to perform the translation as requested.</translation>
+            <translation>Lista de exemple a fost trunchiată</translation>
         </message>
         <message>
             <source>yes</source>
@@ -9152,7 +9152,7 @@ Secțiunile de expresie de dependență DXE și MM sunt decodificate static; nu 
         </message>
         <message>
             <source>Knowledge entity fields are empty or exceed their size limits (kind, key, name, search text or payload).</source>
-            <translation>Entitățile de date cunoștințe sunt goale sau depășesc limitele lor de dimensiune (kind, key, name, search text sau payload).</translation>
+            <translation>Câmpurile entității de cunoștințe sunt goale sau depășesc limitele de dimensiune (kind, key, name, textul de căutare sau conținutul).</translation>
         </message>
         <message>
             <source>Knowledge entity payload is not a JSON object.</source>
@@ -13428,7 +13428,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Firmware is not indexed in the open corpus: %1</source>
-            <translation>Firmware-ul nu este indexat în corpusul open: %1</translation>
+            <translation>Firmware-ul nu este indexat în corpusul deschis: %1</translation>
         </message>
         <message>
             <source>Firmware source verification (%1): %2</source>
@@ -14860,7 +14860,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>No available last workspace path was found.</source>
-            <translation>Nu a fost găsit niciun path de ultim spațiu de lucru.</translation>
+            <translation>Nu a fost găsită nicio cale disponibilă către ultimul spațiu de lucru.</translation>
         </message>
         <message>
             <source>No investigation corpus directory is selected.</source>
@@ -15332,7 +15332,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Select an indexed 64-character firmware SHA-256 scope.</source>
-            <translation>Select an indexed 64-character firmware SHA-256 scope.</translation>
+            <translation>Selectați ca domeniu un SHA-256 de firmware indexat, de 64 de caractere.</translation>
         </message>
         <message>
             <source>Cannot open the research corpus for case evidence: %1</source>
@@ -15736,15 +15736,15 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>An intelligence analysis is already running. Wait for completion or cancel it before starting another.</source>
-            <translation> inteligență analiză este already în execuție. Wait pentru completion sau anulează el înainte starting another.</translation>
+            <translation>O analiză este deja în curs. Așteptați să se termine sau anulați-o înainte de a porni alta.</translation>
         </message>
         <message>
             <source>An intelligence job is already running. Wait for completion or cancel it before comparing.</source>
-            <translation> inteligență job este already în execuție. Wait pentru completion sau anulează el înainte comparing.</translation>
+            <translation>O analiză este deja în curs. Așteptați să se termine sau anulați-o înainte de comparație.</translation>
         </message>
         <message>
             <source>Analysis complete: %1 finding(s), %2 component(s), %3 binary record(s), %4 inventory entries (%5 cache).</source>
-            <translation>Analiză finalizată: %1 constatare(s), %2 componentă(s), %3 binar record(s), %4 inventar entries (%5 cache).</translation>
+            <translation>Analiză încheiată: %1 constatări, %2 componente, %3 înregistrări binare, %4 intrări în inventar (cache: %5).</translation>
         </message>
         <message>
             <source>Analyze firmware intelligence</source>
@@ -15756,7 +15756,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Cancellation requested; active parsers check the token and clean owned temporary files before returning.</source>
-            <translation>Anulare solicitat; active parsers check token și clean deținut temporar fișiere înainte returning.</translation>
+            <translation>Anulare cerută; analizoarele active se opresc și își șterg fișierele temporare înainte de a reveni.</translation>
         </message>
         <message>
             <source>Choose firmware image for static intelligence analysis</source>
@@ -15768,7 +15768,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Comparison %1 complete: files +%2/-%3/~%4; findings introduced %5, carried over %6, resolved %7.</source>
-            <translation>Comparație %1 complet: fișiere +%2/-%3/~%4; constatări introduced %5, carried peste %6, rezolvate %7.</translation>
+            <translation>Comparația %1 s-a încheiat: fișiere +%2/-%3/~%4; constatări introduse %5, păstrate %6, rezolvate %7.</translation>
         </message>
         <message>
             <source>Comparison complete.</source>
@@ -15784,7 +15784,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Comparison selection '%1' is neither an existing image path nor a stored SHA-256/cache key.</source>
-            <translation>Comparație selection '%1' este neither existing imagine cale nor stored SHA-256/cache cheie.</translation>
+            <translation>Selecția „%1” nu este nici calea unei imagini existente, nici un SHA-256 sau o cheie de cache salvată.</translation>
         </message>
         <message>
             <source>Computing deterministic differential evidence…</source>
@@ -15792,7 +15792,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Could not load stored analysis: %1</source>
-            <translation>Ar putea nu load stored analiză: %1</translation>
+            <translation>Analiza salvată nu a putut fi încărcată: %1</translation>
         </message>
         <message>
             <source>Enter an output path for the SBOM.</source>
@@ -15824,7 +15824,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Firmware comparison cancelled; no partial comparison was recorded.</source>
-            <translation>Comparație firmware anulat; nu partial comparație a fost recorded.</translation>
+            <translation>Comparația a fost anulată; nu s-a salvat nicio comparație parțială.</translation>
         </message>
         <message>
             <source>Firmware comparison failed: %1</source>
@@ -15848,7 +15848,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Intelligence analysis cancelled; temporary inventory was cleaned and no partial result replaced the selection.</source>
-            <translation>Inteligență analiză anulat; temporar inventar a fost curățat și nu partial result replaced selection.</translation>
+            <translation>Analiza a fost anulată; inventarul temporar a fost șters și niciun rezultat parțial nu a înlocuit selecția.</translation>
         </message>
         <message>
             <source>Intelligence analysis failed: %1</source>
@@ -15856,15 +15856,15 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Loaded verified stored analysis %1 for %2.</source>
-            <translation>Loaded verified stored analiză %1 pentru %2.</translation>
+            <translation>A fost încărcată analiza salvată și verificată %1 pentru %2.</translation>
         </message>
         <message>
             <source>Loading bounded read-only preview (content is never executed)…</source>
-            <translation>Loading limitat doar citire preview (conținut este niciodată executed)…</translation>
+            <translation>Se încarcă o previzualizare limitată, doar pentru citire (conținutul nu este executat niciodată)…</translation>
         </message>
         <message>
             <source>Preparing deterministic differential analysis over two firmware snapshots…</source>
-            <translation>Preparing determinist differential analiză peste two firmware snapshots…</translation>
+            <translation>Se pregătește analiza diferențelor dintre două instantanee de firmware…</translation>
         </message>
         <message>
             <source>Preview embedded artifact</source>
@@ -15884,7 +15884,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Run or select an intelligence analysis before previewing an artifact.</source>
-            <translation>Run sau select inteligență analiză înainte previewing artefact.</translation>
+            <translation>Rulați sau selectați o analiză înainte de a previzualiza un artefact.</translation>
         </message>
         <message>
             <source>SBOM export refused/failed: %1</source>
@@ -15904,11 +15904,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Select an embedded artifact row with a valid node index before previewing.</source>
-            <translation>Select embedded artefact row cu valid nod index înainte previewing.</translation>
+            <translation>Selectați un artefact inclus cu index de nod valid înainte de previzualizare.</translation>
         </message>
         <message>
             <source>Select both baseline and target firmware (stored analysis keys or image paths) before comparing.</source>
-            <translation>Select both referință și țintă firmware (stored analiză chei sau imagine căi) înainte comparing.</translation>
+            <translation>Selectați firmware-ul de referință și cel țintă (chei de analize salvate sau căi de imagini) înainte de comparație.</translation>
         </message>
         <message>
             <source>Select or run an intelligence analysis before exporting a report.</source>
@@ -15924,7 +15924,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Stored analysis was not found.</source>
-            <translation>Stored analiză a fost nu found.</translation>
+            <translation>Analiza salvată nu a fost găsită.</translation>
         </message>
         <message>
             <source>Wrote %1 intelligence report (%2 bytes) to %3.</source>
@@ -15952,7 +15952,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>A forensic report export is already running.</source>
-            <translation>forensic raport exportă este already în execuție.</translation>
+            <translation>Un export de raport de investigație este deja în curs.</translation>
         </message>
         <message>
             <source>An intelligence graph job is already running. Wait or cancel it first.</source>
@@ -15988,7 +15988,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Could not load investigation: %1</source>
-            <translation>Ar putea nu load investigație: %1</translation>
+            <translation>Investigația nu a putut fi încărcată: %1</translation>
         </message>
         <message>
             <source>Could not remove annotation: %1</source>
@@ -16004,7 +16004,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Enter an investigation title before creating a forensic workspace.</source>
-            <translation>Enter investigație titlu înainte creating forensic spațiu de lucru.</translation>
+            <translation>Introduceți un titlu înainte de a crea investigația.</translation>
         </message>
         <message>
             <source>Enter an output path for the forensic report.</source>
@@ -16016,7 +16016,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Enter annotation text (mutable analyst interpretation) before saving.</source>
-            <translation>Enter adnotare text (mutabil analist interpretation) înainte saving.</translation>
+            <translation>Introduceți textul adnotării (interpretarea analistului, modificabilă) înainte de salvare.</translation>
         </message>
         <message>
             <source>Export forensic report</source>
@@ -16056,11 +16056,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Ghidra integration is optional and currently %1: %2</source>
-            <translation>Ghidra integration este opțional și currently %1: %2</translation>
+            <translation>Integrarea Ghidra este opțională; starea curentă este %1: %2</translation>
         </message>
         <message>
             <source>Ghidra run %1: %2 (tool interpretations only, not confirmed facts).</source>
-            <translation>Ghidra rulează %1: %2 (instrument interpretations doar, nu confirmat facts).</translation>
+            <translation>Rularea Ghidra %1: %2 (doar interpretări ale uneltei, nu fapte confirmate).</translation>
         </message>
         <message>
             <source>Graph export format must be json or dot.</source>
@@ -16092,7 +16092,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Rendering deterministic forensic report with immutable evidence, semantic diffs, graphs, Ghidra provenance and separate mutable annotations…</source>
-            <translation>Rendering determinist forensic raport cu imuabil dovezi, semantic diffs, grafuri, Ghidra proveniență și separate mutabil adnotări…</translation>
+            <translation>Se generează raportul de investigație cu dovezi imuabile, diferențe semantice, grafuri, proveniența Ghidra și adnotări separate…</translation>
         </message>
         <message>
             <source>Running optional isolated Ghidra headless analysis over a verified UEFI module payload…</source>
@@ -16104,15 +16104,15 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Select a forensic investigation before exporting a forensic report.</source>
-            <translation>Selectează forensic investigație înainte exporting forensic raport.</translation>
+            <translation>Selectați o investigație înainte de a exporta raportul.</translation>
         </message>
         <message>
             <source>Select or create a forensic investigation before adding analyst annotations.</source>
-            <translation>Selectează sau creează forensic investigație înainte adding analist adnotări.</translation>
+            <translation>Selectați sau creați o investigație înainte de a adăuga adnotări.</translation>
         </message>
         <message>
             <source>Select or create a forensic investigation before linking evidence.</source>
-            <translation>Selectează sau creează forensic investigație înainte linking dovezi.</translation>
+            <translation>Selectați sau creați o investigație înainte de a lega dovezi.</translation>
         </message>
         <message>
             <source>Select or enter a UEFI executable module id, GUID or artifact path before running Ghidra.</source>
@@ -16144,7 +16144,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Inspecting local architecture capabilities, trusted toolchains, emulators and reference firmware (read-only)…</source>
-            <translation>Inspecting local arhitectură capabilities, de încredere toolchains, emulators și referință firmware (read-only)…</translation>
+            <translation>Se verifică arhitecturile locale, toolchain-urile de încredere, emulatoarele și firmware-ul de referință (doar citire)…</translation>
         </message>
         <message>
             <source>Inspect architecture capabilities</source>
@@ -16152,7 +16152,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Probing architecture compilers, emulators and firmware paths…</source>
-            <translation>Probing arhitectură compilers, emulators și firmware paths…</translation>
+            <translation>Se caută compilatoare, emulatoare și firmware pentru fiecare arhitectură…</translation>
         </message>
         <message>
             <source>Loading recorded build and validation matrices…</source>
@@ -16160,11 +16160,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Architecture capability inspection complete. Static format support, toolchain availability, platform readiness and recorded verification are reported independently.</source>
-            <translation>Inspectarea capabilităților de arhitectură complete. Static format support, toolchain availability, platformă readiness și înregistrat verification sunt reported independently.</translation>
+            <translation>Verificarea capabilităților s-a încheiat. Suportul static pentru formate, disponibilitatea toolchain-urilor, starea platformelor și verificările înregistrate sunt raportate separat.</translation>
         </message>
         <message>
             <source>Architecture capability inspection did not complete.</source>
-            <translation>Inspectarea capabilităților de arhitectură did nu complete.</translation>
+            <translation>Verificarea capabilităților arhitecturii nu s-a încheiat.</translation>
         </message>
         <message>
             <source>Architecture capability inspection cancelled.</source>
@@ -16172,23 +16172,23 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Open a development workspace before planning a build matrix.</source>
-            <translation>Open a development spațiu de lucru before planning a matrice de build.</translation>
+            <translation>Deschideți un spațiu de lucru de dezvoltare înainte de a planifica o matrice de build.</translation>
         </message>
         <message>
             <source>Matrix item specification is not a valid JSON array: %1</source>
-            <translation>Matrix item specification este nu a valid JSON array: %1</translation>
+            <translation>Lista de elemente a matricei nu este un array JSON valid: %1</translation>
         </message>
         <message>
             <source>Planned build matrix %1: %2 item(s), ready %3, unavailable %4, unsupported %5. Unsupported/unavailable combinations are never executed.</source>
-            <translation>Planned matrice de build %1: %2 item(s), gata %3, indisponibil %4, neacceptat %5. Unsupported/unavailable combinations sunt niciodată executed.</translation>
+            <translation>Matricea de build %1 a fost planificată: %2 elemente, %3 pregătite, %4 indisponibile, %5 nesuportate. Combinațiile nesuportate sau indisponibile nu sunt executate niciodată.</translation>
         </message>
         <message>
             <source>Open a development workspace and select a planned build matrix first.</source>
-            <translation>Open a development spațiu de lucru și select a planned matrice de build first.</translation>
+            <translation>Deschideți un spațiu de lucru de dezvoltare și selectați mai întâi o matrice de build planificată.</translation>
         </message>
         <message>
             <source>Running bounded build matrix %1 with concurrency %2; ready items only, cancellation and failure isolation enabled…</source>
-            <translation>Running bounded matrice de build %1 cu concurrency %2; gata items only, cancellation și eșec isolation enabled…</translation>
+            <translation>Rulează matricea de build %1 cu concurența %2; doar elementele pregătite, cu anulare și izolarea erorilor…</translation>
         </message>
         <message>
             <source>Run build matrix</source>
@@ -16200,27 +16200,27 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Build matrix cancelled; active build processes were cleaned and completed results preserved.</source>
-            <translation>Matricea de build a fost anulată; active build processes were cleaned și finalizat results preserved.</translation>
+            <translation>Matricea de build a fost anulată; procesele active au fost oprite, iar rezultatele încheiate au fost păstrate.</translation>
         </message>
         <message>
             <source>Open a development workspace before planning a validation matrix.</source>
-            <translation>Open a development spațiu de lucru before planning a matrice de validare.</translation>
+            <translation>Deschideți un spațiu de lucru de dezvoltare înainte de a planifica o matrice de validare.</translation>
         </message>
         <message>
             <source>Validation matrix item specification is not a valid JSON array: %1</source>
-            <translation>Validation matrice item specification este nu a valid JSON array: %1</translation>
+            <translation>Lista de elemente a matricei de validare nu este un array JSON valid: %1</translation>
         </message>
         <message>
             <source>Planned validation matrix %1: %2 item(s), ready %3, unavailable %4, unsupported %5.</source>
-            <translation>Planned matrice de validare %1: %2 item(s), gata %3, indisponibil %4, neacceptat %5.</translation>
+            <translation>Matricea de validare %1 a fost planificată: %2 elemente, %3 pregătite, %4 indisponibile, %5 nesuportate.</translation>
         </message>
         <message>
             <source>Open a development workspace and select a planned validation matrix first.</source>
-            <translation>Open a development spațiu de lucru și select a planned matrice de validare first.</translation>
+            <translation>Deschideți un spațiu de lucru de dezvoltare și selectați mai întâi o matrice de validare planificată.</translation>
         </message>
         <message>
             <source>Running bounded isolated validation matrix %1 with concurrency %2; ready compatible items only…</source>
-            <translation>Running bounded isolated matrice de validare %1 cu concurrency %2; gata compatible items only…</translation>
+            <translation>Rulează izolat matricea de validare %1 cu concurența %2; doar elementele pregătite și compatibile…</translation>
         </message>
         <message>
             <source>Run validation matrix</source>
@@ -16232,11 +16232,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Validation matrix cancelled; owned QEMU processes were cleaned and completed results preserved.</source>
-            <translation>Validation matrice cancelled; owned QEMU processes were cleaned și finalizat results preserved.</translation>
+            <translation>Matricea de validare a fost anulată; procesele QEMU proprii au fost oprite, iar rezultatele încheiate au fost păstrate.</translation>
         </message>
         <message>
             <source>Cannot open development workspace store for matrix comparison.</source>
-            <translation>Cannot open development spațiu de lucru store pentru matrice comparison.</translation>
+            <translation>Baza de date a spațiului de lucru nu poate fi deschisă pentru compararea matricei.</translation>
         </message>
         <message>
             <source>Build matrix comparison generated: %1</source>
@@ -16244,7 +16244,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Cannot open development workspace store for validation matrix comparison.</source>
-            <translation>Cannot open development spațiu de lucru store pentru matrice de validare comparison.</translation>
+            <translation>Baza de date a spațiului de lucru nu poate fi deschisă pentru compararea matricei de validare.</translation>
         </message>
         <message>
             <source>Validation matrix comparison generated: %1</source>
@@ -21001,7 +21001,7 @@ Fișier: %5 %6</translation>
         </message>
         <message>
             <source>Android boot component %1 lies outside the available bytes</source>
-            <translation>Android pornire componentă %1 lies outside disponibil octeți</translation>
+            <translation>Componenta de boot Android %1 se află în afara octeților disponibili</translation>
         </message>
         <message>
             <source>Android boot image</source>
@@ -21013,7 +21013,7 @@ Fișier: %5 %6</translation>
         </message>
         <message>
             <source>Android boot image declared components extend beyond the available bytes; out-of-bounds components are represented as metadata only.</source>
-            <translation>Android pornire imagine declarat componente extend beyond disponibil octeți; out-of-bounds componente sunt represented ca metadate doar.</translation>
+            <translation>Componentele declarate ale imaginii de boot Android depășesc octeții disponibili; cele din afara limitelor apar doar ca metadate.</translation>
         </message>
         <message>
             <source>Android boot image metadata could not be validated: %1</source>
@@ -21021,7 +21021,7 @@ Fișier: %5 %6</translation>
         </message>
         <message>
             <source>Android boot image v%1 header, page alignment and component table are structurally consistent, but declared components extend beyond available bytes.</source>
-            <translation>Android pornire imagine v%1 antet, pagină aliniere și componentă tabel sunt structurally consistent, but declarat componente extend beyond disponibil octeți.</translation>
+            <translation>Antetul imaginii de boot Android v%1, alinierea la pagină și tabelul componentelor sunt coerente, dar componentele declarate depășesc octeții disponibili.</translation>
         </message>
         <message>
             <source>Android boot image v%1 header, page alignment, component table and command line metadata validated within bounds.</source>
@@ -21049,7 +21049,7 @@ Fișier: %5 %6</translation>
         </message>
         <message>
             <source>Android sparse expansion was refused or failed within bounds: %1</source>
-            <translation>Android sparse expansion a fost refuzat sau eșuat în interiorul limite: %1</translation>
+            <translation>Extinderea imaginii Android sparse a fost refuzată sau a eșuat în limitele admise: %1</translation>
         </message>
         <message>
             <source>Android sparse image</source>
@@ -21057,15 +21057,15 @@ Fișier: %5 %6</translation>
         </message>
         <message>
             <source>Android sparse image at %1 is truncated or capped; sparse expansion was skipped.</source>
-            <translation>Android sparse imagine la %1 este trunchiat sau limitat; sparse expansion a fost skipped.</translation>
+            <translation>Imaginea Android sparse de la %1 este trunchiată sau limitată; extinderea a fost omisă.</translation>
         </message>
         <message>
             <source>Android sparse image at %1 was not expanded: %2</source>
-            <translation>Android sparse imagine la %1 a fost nu expanded: %2</translation>
+            <translation>Imaginea Android sparse de la %1 nu a fost extinsă: %2</translation>
         </message>
         <message>
             <source>Android sparse image header and %1 bounded chunks validated (block size %2; expanded size %3 bytes); no expansion was performed by probing.</source>
-            <translation>Android sparse imagine antet și %1 limitat chunks validat (bloc dimensiune %2; expanded dimensiune %3 octeți); nu expansion a fost performed de probing.</translation>
+            <translation>Antetul imaginii Android sparse și %1 fragmente au fost validate (dimensiunea blocului %2; dimensiunea extinsă %3 octeți); imaginea nu a fost extinsă la detecție.</translation>
         </message>
         <message>
             <source>Android sparse image header and parsed chunk headers are structurally consistent, but the image is truncated or chunk parsing was capped.</source>
@@ -21073,7 +21073,7 @@ Fișier: %5 %6</translation>
         </message>
         <message>
             <source>Android sparse image is truncated or exceeds the chunk parsing cap; expansion was skipped.</source>
-            <translation>Android sparse imagine este trunchiat sau depășește chunk parsare limită; expansion a fost skipped.</translation>
+            <translation>Imaginea Android sparse este trunchiată sau depășește limita de fragmente analizate; extinderea a fost omisă.</translation>
         </message>
         <message>
             <source>Android sparse image metadata could not be validated: %1</source>
@@ -21081,7 +21081,7 @@ Fișier: %5 %6</translation>
         </message>
         <message>
             <source>Bounded expanded Android sparse image (%1 bytes, derived bytes)</source>
-            <translation>Limitat expanded Android sparse imagine (%1 octeți, derivat octeți)</translation>
+            <translation>Imagine Android sparse extinsă în limitele admise (%1 octeți, derivați)</translation>
         </message>
         <message>
             <source>Expanded Android sparse image from %1 (derived bytes; not original physical bytes)</source>
@@ -21093,11 +21093,11 @@ Fișier: %5 %6</translation>
         </message>
         <message>
             <source>Expanded sparse image is empty or exceeds the nested depth bound.</source>
-            <translation>Expanded sparse imagine este gol sau depășește nested depth limită.</translation>
+            <translation>Imaginea sparse extinsă este goală sau depășește limita de imbricare.</translation>
         </message>
         <message>
             <source>expanding Android sparse image</source>
-            <translation>expanding Android sparse imagine</translation>
+            <translation>se extinde imaginea Android sparse</translation>
         </message>
         <message>
             <source>adding UBIFS entry</source>
@@ -22764,7 +22764,7 @@ Sursă: %4 · original: %5</translation>
         </message>
         <message>
             <source>Corpus is open read-only; binary features cannot be replaced.</source>
-            <translation>Corpul este open read-only; caracteristicile binare nu pot fi înlocuite.</translation>
+            <translation>Corpusul este deschis doar pentru citire; caracteristicile binare nu pot fi înlocuite.</translation>
         </message>
     </context>
     <context>
@@ -25474,7 +25474,7 @@ Prezență dispozitiv KVM: %6</translation>
         </message>
         <message>
             <source>Open Architecture Explorer to probe local emulator, trusted firmware and availability. Only architectures with verified platform prerequisites are runnable.</source>
-            <translation>Open Explorator de arhitecturi la probe local emulator, de încredere firmware și availability. Only architectures cu verified platformă prerequisites sunt runnable.</translation>
+            <translation>Deschideți Architecture Explorer pentru a verifica emulatorul local, firmware-ul de încredere și disponibilitatea. Pot rula doar arhitecturile ale căror condiții de platformă sunt verificate.</translation>
         </message>
     </context>
     <context>
@@ -25557,7 +25557,7 @@ Prezență dispozitiv KVM: %6</translation>
         </message>
         <message>
             <source>Artifact '%1' has static format '%2', not a standalone firmware volume; capsules/vendor containers are rejected for laboratory execution.</source>
-            <translation>Artefactul '%1' are format static '%2', nu un volum de firmware independent; capsulele/containerele vendor sunt respinse pentru execuție în laborator.</translation>
+            <translation>Artefactul „%1” are formatul static „%2” și nu este un volum de firmware de sine stătător; capsulele și containerele producătorilor sunt refuzate la execuția în laborator.</translation>
         </message>
         <message>
             <source>Artifact hashes are identical but recorded source/toolchain/profile metadata differs; inspect metadata differences before claiming reproducibility.</source>
@@ -27124,7 +27124,7 @@ Prezență dispozitiv KVM: %6</translation>
         </message>
         <message>
             <source>Bundle signer is not explicitly trusted by the supplied trust anchors.</source>
-            <translation>Semnare pachet este nu a fost explicit încrezdată de punctele de referință de încredere furnizate.</translation>
+            <translation>Semnatarul pachetului nu este considerat de încredere explicit de ancorele de încredere furnizate.</translation>
         </message>
         <message>
             <source>Cannot build case bundle manifest.</source>
@@ -27435,7 +27435,7 @@ Prezență dispozitiv KVM: %6</translation>
         </message>
         <message>
             <source>Recorded virtual observation comparison: phases added %1, removed %2, ACPI unchanged %3, serial line differences %4. Nondeterministic timing fields are not semantic changes.</source>
-            <translation>Înregistrare comparație observare virtuală: faze adăugate %1, eliminate %2, ACPI neschimbat %3, diferențe serial line %4. Câmpurile de timp nedeterministic nu sunt schimbări semantice.</translation>
+            <translation>Comparația observațiilor virtuale înregistrate: faze adăugate %1, eliminate %2, ACPI neschimbat %3, diferențe în liniile seriale %4. Câmpurile de timp nedeterministe nu sunt schimbări semantice.</translation>
         </message>
         <message>
             <source>Semantic comparison input is not successful: %1</source>
@@ -30890,7 +30890,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android boot header v%1; cmdline and OS version are declared header metadata, not runtime facts. Stored id bytes are not verified signatures.</source>
-            <translation>Android pornire antet v%1; cmdline și OS versiune sunt declarat antet metadate, nu runtime facts. Stocat ID octeți sunt nu verificat semnături.</translation>
+            <translation>Antet de boot Android v%1; linia de comandă și versiunea sistemului sunt metadate declarate în antet, nu fapte de la rulare. Octeții de identificare stocați nu sunt semnături verificate.</translation>
         </message>
         <message>
             <source>Android boot image</source>
@@ -30910,15 +30910,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android sparse image declares %1 output blocks / %2 expanded bytes across %3 chunks; expansion is bounded and derived bytes are never original physical bytes.</source>
-            <translation>Android sparse imagine declares %1 ieșire blocuri / %2 expanded octeți peste %3 chunks; expansion este limitat și derivat octeți sunt niciodată original fizic octeți.</translation>
+            <translation>Imaginea Android sparse declară %1 blocuri de ieșire / %2 octeți extinși în %3 fragmente; extinderea este limitată, iar octeții derivați nu sunt niciodată octeți fizici originali.</translation>
         </message>
         <message>
             <source>Component range is declared but lies outside available image bytes.</source>
-            <translation>Componentă range este declarat but lies outside disponibil imagine octeți.</translation>
+            <translation>Intervalul componentei este declarat, dar se află în afara octeților disponibili ai imaginii.</translation>
         </message>
         <message>
             <source>Component range lies within available image bytes according to Android boot header layout.</source>
-            <translation>Componentă range lies în interiorul disponibil imagine octeți according la Android pornire antet aspect.</translation>
+            <translation>Intervalul componentei se află în octeții disponibili ai imaginii, conform antetului de boot Android.</translation>
         </message>
         <message>
             <source>Declared boot components extend beyond available bytes; truncated parts are metadata-only.</source>
@@ -31960,7 +31960,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android boot header fields, command line, addresses and OS version are static declarations. Magic/header validation does not establish bootability, signature validity, verification state or runtime behavior; stored id bytes are not verified as a signature.</source>
-            <translation>Android pornire antet câmpuri, comandă linie, addresses și OS versiune sunt static declarații. Magic/antet validare face nu establish bootability, semnătură validitate, verificare stare sau runtime comportament; stocat ID octeți sunt nu verificat ca semnătură.</translation>
+            <translation>Câmpurile antetului de boot Android, linia de comandă, adresele și versiunea sistemului sunt declarații statice. Validarea antetului nu dovedește că imaginea pornește, că semnătura este validă, starea verificării sau comportamentul la rulare; octeții de identificare stocați nu sunt verificați ca semnătură.</translation>
         </message>
         <message>
             <source>Android boot image</source>
@@ -31968,7 +31968,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android boot image component '%1' (%2 bytes at %3) extends beyond the available %4 bytes.</source>
-            <translation>Android pornire imagine componentă '%1' (%2 octeți la %3) extends beyond disponibil %4 octeți.</translation>
+            <translation>Componenta „%1” a imaginii de boot Android (%2 octeți la %3) depășește cei %4 octeți disponibili.</translation>
         </message>
         <message>
             <source>Android boot image component '%1' exceeds the bounded hash limit %2; digest omitted.</source>
@@ -31976,15 +31976,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android boot image component '%1' lies outside addressable bounds.</source>
-            <translation>Android pornire imagine componentă '%1' lies outside addressable limite.</translation>
+            <translation>Componenta „%1” a imaginii de boot Android se află în afara limitelor adresabile.</translation>
         </message>
         <message>
             <source>Android boot image component layout overflows checked arithmetic.</source>
-            <translation>Android pornire imagine componentă aspect overflows bifat arithmetic.</translation>
+            <translation>Așezarea componentelor imaginii de boot Android depășește aritmetica verificată.</translation>
         </message>
         <message>
             <source>Android boot image declares a page-aligned total of %1 bytes but only %2 bytes are available; metadata is retained and truncated components are not parsed.</source>
-            <translation>Android pornire imagine declares page-aligned total al %1 octeți but doar %2 octeți sunt disponibil; metadate este retained și trunchiat componente sunt nu parsat.</translation>
+            <translation>Imaginea de boot Android declară un total aliniat la pagină de %1 octeți, dar sunt disponibili doar %2; metadatele sunt păstrate, iar componentele trunchiate nu sunt analizate.</translation>
         </message>
         <message>
             <source>Android boot image has an invalid page_size/header_size layout (page_size=%1, header_size=%2).</source>
@@ -32000,7 +32000,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android boot image header version %1 is not supported (supported: v0-v4).</source>
-            <translation>Android pornire imagine antet versiune %1 este nu suportat (suportat: v0-v4).</translation>
+            <translation>Versiunea %1 a antetului imaginii de boot Android nu este suportată (suportate: v0-v4).</translation>
         </message>
         <message>
             <source>Android boot image magic ANDROID! was not found.</source>
@@ -32020,55 +32020,55 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android boot image view lies outside the backing byte source.</source>
-            <translation>Android pornire imagine vizualizare lies outside backing octet sursă.</translation>
+            <translation>Zona imaginii de boot Android se află în afara sursei de octeți.</translation>
         </message>
         <message>
             <source>Android os_version and security patch fields are declared header metadata, not proof of the running OS or patch state.</source>
-            <translation>Android os_version și securitate patch câmpuri sunt declarat antet metadate, nu proof al în execuție OS sau patch stare.</translation>
+            <translation>Câmpurile os_version și security patch din Android sunt metadate declarate în antet, nu dovada sistemului care rulează sau a corecțiilor instalate.</translation>
         </message>
         <message>
             <source>Android sparse CRC32 chunk %1 mismatch (stored 0x%2, computed 0x%3).</source>
-            <translation>Android sparse CRC32 chunk %1 nepotrivire (stocat 0x%2, computed 0x%3).</translation>
+            <translation>Fragmentul CRC32 %1 din imaginea Android sparse nu corespunde (stocat 0x%2, calculat 0x%3).</translation>
         </message>
         <message>
             <source>Android sparse CRC32 chunk %1 must carry a 4-byte checksum and zero block count.</source>
-            <translation>Android sparse CRC32 chunk %1 trebuie carry 4-octet sumă de control și zero bloc număr.</translation>
+            <translation>Fragmentul CRC32 %1 din imaginea Android sparse trebuie să conțină o sumă de control de 4 octeți și zero blocuri.</translation>
         </message>
         <message>
             <source>Android sparse DONT_CARE chunk %1 has unexpected payload %2 bytes.</source>
-            <translation>Android sparse DONT_CARE chunk %1 are unexpected payload %2 octeți.</translation>
+            <translation>Fragmentul DONT_CARE %1 din imaginea Android sparse are un conținut neașteptat de %2 octeți.</translation>
         </message>
         <message>
             <source>Android sparse FILL chunk %1 payload is %2 bytes (expected 4).</source>
-            <translation>Android sparse FILL chunk %1 payload este %2 octeți (expected 4).</translation>
+            <translation>Conținutul fragmentului FILL %1 din imaginea Android sparse are %2 octeți (se așteptau 4).</translation>
         </message>
         <message>
             <source>Android sparse RAW chunk %1 payload %2 does not match chunk_sz*block_sz %3.</source>
-            <translation>Android sparse BRUT chunk %1 payload %2 face nu potrivire chunk_sz*block_sz %3.</translation>
+            <translation>Conținutul fragmentului RAW %1 din imaginea Android sparse (%2) nu corespunde cu chunk_sz*block_sz (%3).</translation>
         </message>
         <message>
             <source>Android sparse chunk %1 output range exceeds the expanded size.</source>
-            <translation>Android sparse chunk %1 ieșire range depășește expanded dimensiune.</translation>
+            <translation>Intervalul de ieșire al fragmentului %1 din imaginea Android sparse depășește dimensiunea extinsă.</translation>
         </message>
         <message>
             <source>Android sparse expanded size %1 exceeds the configured bound %2.</source>
-            <translation>Android sparse expanded dimensiune %1 depășește configurat limită %2.</translation>
+            <translation>Dimensiunea extinsă %1 a imaginii Android sparse depășește limita configurată %2.</translation>
         </message>
         <message>
             <source>Android sparse expanded size is not addressable.</source>
-            <translation>Android sparse expanded dimensiune este nu addressable.</translation>
+            <translation>Dimensiunea extinsă a imaginii Android sparse nu este adresabilă.</translation>
         </message>
         <message>
             <source>Android sparse expansion produced %1 bytes but the header declares %2.</source>
-            <translation>Android sparse expansion produced %1 octeți but antet declares %2.</translation>
+            <translation>Extinderea imaginii Android sparse a produs %1 octeți, dar antetul declară %2.</translation>
         </message>
         <message>
             <source>Android sparse expansion ratio %1 exceeds the configured ratio limit %2.</source>
-            <translation>Android sparse expansion raport %1 depășește configurat raport limită %2.</translation>
+            <translation>Raportul de extindere %1 al imaginii Android sparse depășește limita configurată %2.</translation>
         </message>
         <message>
             <source>Android sparse header image_checksum mismatch (stored 0x%1, computed 0x%2).</source>
-            <translation>Android sparse antet image_checksum nepotrivire (stocat 0x%1, computed 0x%2).</translation>
+            <translation>image_checksum din antetul Android sparse nu corespunde (stocat 0x%1, calculat 0x%2).</translation>
         </message>
         <message>
             <source>Android sparse image</source>
@@ -32076,47 +32076,47 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android sparse image CRC32 chunk %1 mismatch (stored 0x%2, computed 0x%3).</source>
-            <translation>Android sparse imagine CRC32 chunk %1 nepotrivire (stocat 0x%2, computed 0x%3).</translation>
+            <translation>Fragmentul CRC32 %1 al imaginii Android sparse nu corespunde (stocat 0x%2, calculat 0x%3).</translation>
         </message>
         <message>
             <source>Android sparse image block size %1 is invalid.</source>
-            <translation>Android sparse imagine bloc dimensiune %1 este invalid.</translation>
+            <translation>Dimensiunea de bloc %1 a imaginii Android sparse este invalidă.</translation>
         </message>
         <message>
             <source>Android sparse image chunk %1 (%2 bytes) extends beyond the available image; remaining chunks were not parsed.</source>
-            <translation>Android sparse imagine chunk %1 (%2 octeți) extends beyond disponibil imagine; remaining chunks au fost nu parsat.</translation>
+            <translation>Fragmentul %1 al imaginii Android sparse (%2 octeți) depășește imaginea disponibilă; restul fragmentelor nu au fost analizate.</translation>
         </message>
         <message>
             <source>Android sparse image chunk %1 block count overflows checked arithmetic.</source>
-            <translation>Android sparse imagine chunk %1 bloc număr overflows bifat arithmetic.</translation>
+            <translation>Numărul de blocuri al fragmentului %1 din imaginea Android sparse depășește aritmetica verificată.</translation>
         </message>
         <message>
             <source>Android sparse image chunk %1 declares more output blocks than total_blks %2.</source>
-            <translation>Android sparse imagine chunk %1 declares mai mult ieșire blocuri decât total_blks %2.</translation>
+            <translation>Fragmentul %1 al imaginii Android sparse declară mai multe blocuri de ieșire decât total_blks %2.</translation>
         </message>
         <message>
             <source>Android sparse image chunk %1 total_sz %2 is smaller than the chunk header size %3.</source>
-            <translation>Android sparse imagine chunk %1 total_sz %2 este smaller decât chunk antet dimensiune %3.</translation>
+            <translation>total_sz %2 al fragmentului %1 din imaginea Android sparse este mai mic decât dimensiunea antetului de fragment %3.</translation>
         </message>
         <message>
             <source>Android sparse image chunk %1 uses unsupported type 0x%2.</source>
-            <translation>Android sparse imagine chunk %1 uses nesuportat type 0x%2.</translation>
+            <translation>Fragmentul %1 al imaginii Android sparse folosește tipul nesuportat 0x%2.</translation>
         </message>
         <message>
             <source>Android sparse image chunk header %1 extends beyond the available bytes; remaining chunks were not parsed.</source>
-            <translation>Android sparse imagine chunk antet %1 extends beyond disponibil octeți; remaining chunks au fost nu parsat.</translation>
+            <translation>Antetul fragmentului %1 din imaginea Android sparse depășește octeții disponibili; restul fragmentelor nu au fost analizate.</translation>
         </message>
         <message>
             <source>Android sparse image chunk parsing capped at %1 of %2 chunks.</source>
-            <translation>Android sparse imagine chunk parsare limitat la %1 al %2 chunks.</translation>
+            <translation>Analiza fragmentelor imaginii Android sparse a fost limitată la %1 din %2.</translation>
         </message>
         <message>
             <source>Android sparse image chunks account for %1 output blocks but the header declares %2.</source>
-            <translation>Android sparse imagine chunks cont pentru %1 ieșire blocuri but antet declares %2.</translation>
+            <translation>Fragmentele imaginii Android sparse acoperă %1 blocuri de ieșire, dar antetul declară %2.</translation>
         </message>
         <message>
             <source>Android sparse image expanded size overflows checked arithmetic.</source>
-            <translation>Android sparse imagine expanded dimensiune overflows bifat arithmetic.</translation>
+            <translation>Dimensiunea extinsă a imaginii Android sparse depășește aritmetica verificată.</translation>
         </message>
         <message>
             <source>Android sparse image file header (%1 bytes) exceeds available bytes (%2).</source>
@@ -32124,19 +32124,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android sparse image header checksum mismatch (stored 0x%1, computed 0x%2).</source>
-            <translation>Android sparse imagine antet sumă de control nepotrivire (stocat 0x%1, computed 0x%2).</translation>
+            <translation>Suma de control din antetul imaginii Android sparse nu corespunde (stocată 0x%1, calculată 0x%2).</translation>
         </message>
         <message>
             <source>Android sparse image header image_checksum is present; verification requires bounded expansion.</source>
-            <translation>Android sparse imagine antet image_checksum este prezent; verificare necesită limitat expansion.</translation>
+            <translation>Antetul imaginii Android sparse conține image_checksum; verificarea cere extinderea în limitele admise.</translation>
         </message>
         <message>
             <source>Android sparse image header is shorter than 28 bytes.</source>
-            <translation>Android sparse imagine antet este shorter decât 28 octeți.</translation>
+            <translation>Antetul imaginii Android sparse este mai scurt de 28 de octeți.</translation>
         </message>
         <message>
             <source>Android sparse image header sizes are invalid (file=%1, chunk=%2).</source>
-            <translation>Android sparse imagine antet sizes sunt invalid (fișier=%1, chunk=%2).</translation>
+            <translation>Dimensiunile din antetul imaginii Android sparse sunt invalide (fișier=%1, fragment=%2).</translation>
         </message>
         <message>
             <source>Android sparse image is truncated or capped; only parsed chunk metadata is reported.</source>
@@ -32148,23 +32148,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android sparse image magic 0xED26FF3A was not found.</source>
-            <translation>Android sparse imagine magic 0xED26FF3A a fost nu găsit.</translation>
+            <translation>Semnătura 0xED26FF3A a imaginii Android sparse nu a fost găsită.</translation>
         </message>
         <message>
             <source>Android sparse image major version %1 is not supported (expected 1).</source>
-            <translation>Android sparse imagine major versiune %1 este nu suportat (expected 1).</translation>
+            <translation>Versiunea majoră %1 a imaginii Android sparse nu este suportată (se aștepta 1).</translation>
         </message>
         <message>
             <source>Android sparse image output offset overflows checked arithmetic.</source>
-            <translation>Android sparse imagine ieșire decalaj overflows bifat arithmetic.</translation>
+            <translation>Offsetul de ieșire al imaginii Android sparse depășește aritmetica verificată.</translation>
         </message>
         <message>
             <source>Android sparse image view lies outside the backing byte source.</source>
-            <translation>Android sparse imagine vizualizare lies outside backing octet sursă.</translation>
+            <translation>Zona imaginii Android sparse se află în afara sursei de octeți.</translation>
         </message>
         <message>
             <source>Android sparse metadata is structural only; expansion is bounded and derived bytes are never presented as original physical bytes. Checksum verification is reported only when expansion actually checks it.</source>
-            <translation>Android sparse metadate este structural doar; expansion este limitat și derivat octeți sunt niciodată presented ca original fizic octeți. Sumă de control verificare este raportat doar când expansion actually verificări el.</translation>
+            <translation>Metadatele Android sparse sunt doar structurale; extinderea este limitată, iar octeții derivați nu sunt prezentați niciodată ca octeți fizici originali.</translation>
         </message>
         <message>
             <source>Chunk headers, block counts and bounds are validated with overflow-safe arithmetic.</source>
@@ -32172,7 +32172,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Component CRC/AVB/signature verification is not performed; stored id bytes are not treated as verified signatures.</source>
-            <translation>Componentă CRC/AVB/semnătură verificare este nu performed; stocat ID octeți sunt nu treated ca verificat semnături.</translation>
+            <translation>CRC-urile componentelor, AVB și semnăturile nu sunt verificate; octeții de identificare stocați nu sunt tratați ca semnături verificate.</translation>
         </message>
         <message>
             <source>Expanded bytes are derived data and never presented as original physical bytes.</source>
@@ -32180,15 +32180,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Expansion is bounded by output/ratio budgets and verifies sparse CRC32 chunks and optional header checksum when expanded.</source>
-            <translation>Expansion este limitat de ieșire/raport budgets și verifies sparse CRC32 chunks și opțional antet sumă de control când expanded.</translation>
+            <translation>Extinderea este limitată ca dimensiune și raport și verifică fragmentele CRC32 și suma de control opțională din antet.</translation>
         </message>
         <message>
             <source>Header v0-v4 validation checks magic, page alignment, component offsets and bounds.</source>
-            <translation>Antet v0-v4 validare verificări magic, pagină aliniere, componentă offsets și limite.</translation>
+            <translation>Validarea antetelor v0-v4 verifică semnătura, alinierea la pagină, offseturile componentelor și limitele.</translation>
         </message>
         <message>
             <source>Load/entry addresses, OS version, security patch and cmdline are declared header metadata, not runtime facts.</source>
-            <translation>Load/intrare addresses, OS versiune, securitate patch și cmdline sunt declarat antet metadate, nu runtime facts.</translation>
+            <translation>Adresele de încărcare și de intrare, versiunea sistemului, corecția de securitate și linia de comandă sunt metadate declarate în antet, nu fapte de la rulare.</translation>
         </message>
         <message>
             <source>Big-endian erase-counter/VID headers, header CRC-32 values, volume table records and LEB mappings are validated with overflow-safe bounds.</source>
@@ -32955,7 +32955,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Sample list truncated</source>
-            <translation>Please provide the sample list of UI strings you want me to translate. I need the original English text to perform the translation as requested.</translation>
+            <translation>Lista de exemple a fost trunchiată</translation>
         </message>
         <message>
             <source>Only in A (sample)</source>
@@ -36729,11 +36729,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>--concurrency must be an integer between 1 and 4.</source>
-            <translation>--concurrency trebuie să fi an integer between 1 și 4.</translation>
+            <translation>--concurrency trebuie să fie un număr întreg între 1 și 4.</translation>
         </message>
         <message>
             <source>Build artifact architecture '%1' does not match validation profile architecture '%2'; incompatible combinations are rejected before virtual execution.</source>
-            <translation>Artefact de build arhitectură '%1' does nu match validare profil arhitectură '%2'; incompatible combinations sunt rejected before virtual execution.</translation>
+            <translation>Arhitectura „%1” a artefactului de build nu corespunde cu arhitectura „%2” a profilului de validare; combinațiile incompatibile sunt refuzate înainte de execuția virtuală.</translation>
         </message>
         <message>
             <source>Build matrix not found.</source>
@@ -36741,23 +36741,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Build matrix record fields are invalid or exceed bounds.</source>
-            <translation>Câmpurile înregistrării matricei de build sunt invalid sau exceed bounds.</translation>
+            <translation>Câmpurile înregistrării matricei de build sunt invalide sau depășesc limitele.</translation>
         </message>
         <message>
             <source>Cannot create bounded short QMP socket directory.</source>
-            <translation>Cannot create bounded short QMP socket directory.</translation>
+            <translation>Nu se poate crea directorul scurt pentru socketul QMP.</translation>
         </message>
         <message>
             <source>Cannot list build matrices: %1</source>
-            <translation>Cannot list build matrices: %1</translation>
+            <translation>Matricele de build nu pot fi listate: %1</translation>
         </message>
         <message>
             <source>Cannot list validation matrices: %1</source>
-            <translation>Cannot list validare matrices: %1</translation>
+            <translation>Matricele de validare nu pot fi listate: %1</translation>
         </message>
         <message>
             <source>Cannot retain upstream EDK II artifact in the owned workspace.</source>
-            <translation>Cannot retain upstream EDK II artefact în owned workspace.</translation>
+            <translation>Artefactul EDK II upstream nu poate fi păstrat în spațiul de lucru propriu.</translation>
         </message>
         <message>
             <source>Cannot save build matrix: %1</source>
@@ -36769,11 +36769,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Development build matrix %1 (%2 items)</source>
-            <translation>Matrice de build pentru dezvoltare %1 (%2 items)</translation>
+            <translation>Matrice de build %1 (%2 elemente)</translation>
         </message>
         <message>
             <source>Development database schema version %1 is newer than this application supports (supported: 1, 2, 3); it was not modified.</source>
-            <translation>Versiunea schemei bazei de date de dezvoltare %1 este mai nouă than acest application supports (supported: 1, 2, 3); it was nu modified.</translation>
+            <translation>Versiunea %1 a schemei bazei de date de dezvoltare este mai nouă decât cele suportate de aplicație (1, 2, 3); baza de date nu a fost modificată.</translation>
         </message>
         <message>
             <source>Development database schema version %1 is unsupported; expected schema v1, v2 or v3.</source>
@@ -36789,7 +36789,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Development validation matrix %1 (%2 items)</source>
-            <translation>Matrice de validare pentru dezvoltare %1 (%2 items)</translation>
+            <translation>Matrice de validare %1 (%2 elemente)</translation>
         </message>
         <message>
             <source>Development workspace store does not exist yet: %1</source>
@@ -36797,7 +36797,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Exact upstream build provenance links staged source hashes and the recorded EDK II toolchain identity to the produced artifact; it does not claim statement-to-instruction mapping or proof of runtime behavior.</source>
-            <translation>Proveniența exactă a buildului amonte leagă staged sursă hashes și înregistrat EDK II toolchain identity la produced artifact; it does nu claim statement-to-instruction mapping sau dovadă al execuție behavior.</translation>
+            <translation>Proveniența exactă a buildului upstream leagă hash-urile surselor pregătite și identitatea toolchain-ului EDK II de artefactul produs; nu susține o corespondență instrucțiune cu instrucțiune și nu dovedește comportamentul la rulare.</translation>
         </message>
         <message>
             <source>Indexed development metadata into corpus: %1 build(s), %2 validation(s), %3 comparison(s), %4 build matrix(es), %5 validation matrix(es).</source>
@@ -36805,19 +36805,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Matrix max concurrent items must be between 1 and 4.</source>
-            <translation>Matrix max concurrent items trebuie să fi between 1 și 4.</translation>
+            <translation>Numărul maxim de elemente simultane ale matricei trebuie să fie între 1 și 4.</translation>
         </message>
         <message>
             <source>Matrix specification file is empty or unreadable.</source>
-            <translation>Matrix specification fișier este empty sau unreadable.</translation>
+            <translation>Fișierul de specificație al matricei este gol sau nu poate fi citit.</translation>
         </message>
         <message>
             <source>Metadata-only build matrix records reference original artifacts by hash; no source trees, artifact bytes or external toolchain installations are copied into the corpus.</source>
-            <translation>Metadata-only matrice de build records referință original artefacte de hash; no sursă trees, artefact bytes sau extern toolchain installations sunt copied into corpus.</translation>
+            <translation>Înregistrările matricei de build conțin doar metadate și indică artefactele originale prin hash; în corpus nu sunt copiate surse, octeți ai artefactelor sau toolchain-uri externe.</translation>
         </message>
         <message>
             <source>Metadata-only validation matrix records reference bounded virtual observations by validation id; raw serial logs and firmware/artifact bytes are not copied into the corpus.</source>
-            <translation>Metadata-only matrice de validare records referință bounded virtual observații de validare id; raw serial logs și firmware/artifact bytes sunt nu copied into corpus.</translation>
+            <translation>Înregistrările matricei de validare conțin doar metadate și indică observațiile virtuale prin identificatorul validării; jurnalele seriale brute și octeții firmware-ului sau ai artefactelor nu sunt copiați în corpus.</translation>
         </message>
         <message>
             <source>Planned build matrix %1: state=%2, items=%3, ready=%4, unavailable=%5, unsupported=%6.</source>
@@ -36829,39 +36829,39 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Produced artifact architecture '%1' does not match selected build architecture '%2'.</source>
-            <translation>Produced artefact arhitectură '%1' does nu match selectat build arhitectură '%2'.</translation>
+            <translation>Arhitectura „%1” a artefactului produs nu corespunde cu arhitectura de build selectată „%2”.</translation>
         </message>
         <message>
             <source>Project outputs are written into the owned development workspace .firmwareScope build directory; the registered external EDK II source tree is read-only and never modified.</source>
-            <translation>Project outputs sunt written into owned development spațiu de lucru .firmwareScope build directory; registered extern EDK II sursă arbore este read-only și niciodată modified.</translation>
+            <translation>Rezultatele proiectului sunt scrise în directorul de build .firmwareScope al spațiului de lucru propriu; arborele de surse EDK II extern înregistrat este doar citit și nu este modificat niciodată.</translation>
         </message>
         <message>
             <source>Registered EDK II BaseTools readiness validated; starting controlled upstream wrapper invocation.</source>
-            <translation>Registered EDK II BaseTools readiness validated; starting controlled upstream wrapper invocation.</translation>
+            <translation>EDK II BaseTools înregistrat este pregătit; pornește rularea controlată a wrapperului upstream.</translation>
         </message>
         <message>
             <source>Registered EDK II readiness verified; staging bounded project source snapshot.</source>
-            <translation>Registered EDK II readiness verified; staging bounded proiect sursă snapshot.</translation>
+            <translation>EDK II înregistrat este pregătit; se copiază instantaneul limitat al surselor proiectului.</translation>
         </message>
         <message>
             <source>Registered project does not contain a declared platform DSC for the upstream EDK II build.</source>
-            <translation>Registered proiect does nu contain a declared platformă DSC pentru upstream EDK II build.</translation>
+            <translation>Proiectul înregistrat nu conține un DSC de platformă declarat pentru buildul EDK II upstream.</translation>
         </message>
         <message>
             <source>Research corpus and development store must be open for build matrix indexing.</source>
-            <translation>Research corpus și development store trebuie să fi open pentru matrice de build indexing.</translation>
+            <translation>Corpusul de cercetare și baza de date de dezvoltare trebuie să fie deschise pentru indexarea matricei de build.</translation>
         </message>
         <message>
             <source>Research corpus and development store must be open for validation matrix indexing.</source>
-            <translation>Research corpus și development store trebuie să fi open pentru matrice de validare indexing.</translation>
+            <translation>Corpusul de cercetare și baza de date de dezvoltare trebuie să fie deschise pentru indexarea matricei de validare.</translation>
         </message>
         <message>
             <source>Selected virtual platform architecture '%1' does not match validation profile architecture '%2'.</source>
-            <translation>Selected virtual platformă arhitectură '%1' does nu match validare profil arhitectură '%2'.</translation>
+            <translation>Arhitectura „%1” a platformei virtuale selectate nu corespunde cu arhitectura „%2” a profilului de validare.</translation>
         </message>
         <message>
             <source>Success or failure of fixture tests never substitutes for real upstream EDK II BaseTools project-build acceptance.</source>
-            <translation>Success sau eșec al fixture tests niciodată substitutes pentru real upstream EDK II BaseTools project-build acceptance.</translation>
+            <translation>Reușita sau eșecul testelor pe fixture nu înlocuiește niciodată acceptarea unui build real cu EDK II BaseTools upstream.</translation>
         </message>
         <message>
             <source>Unknown dev %1 subcommand '%2'.</source>
@@ -36885,7 +36885,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Upstream EDK II artifact could not be read for static inspection.</source>
-            <translation>Upstream EDK II artefact could nu fi read pentru static inspection.</translation>
+            <translation>Artefactul EDK II upstream nu a putut fi citit pentru inspecția statică.</translation>
         </message>
         <message>
             <source>Upstream EDK II artifact unreadable.</source>
@@ -36897,23 +36897,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Upstream EDK II build produced no identified PE/COFF application artifact.</source>
-            <translation>Upstream EDK II build produced no identified PE/COFF application artifact.</translation>
+            <translation>Buildul EDK II upstream nu a produs niciun artefact PE/COFF identificat.</translation>
         </message>
         <message>
             <source>Upstream EDK II builds use a registered verified local EDK II source tree and BaseTools wrapper with fixed structured arguments (architecture, GCC5 toolchain tag, platform DSC, target and job bound) and no shell. This is a controlled upstream build attempt; success requires actual wrapper completion and produced PE/COFF artifact inspection.</source>
-            <translation>Upstream EDK II builds use a registered verified local EDK II sursă arbore și BaseTools wrapper cu fixed structured arguments (architecture, GCC5 toolchain tag, platformă DSC, target și job bound) și no shell. This este a controlled upstream build attempt; success necesită actual wrapper completion și produced PE/COFF artefact inspection.</translation>
+            <translation>Buildurile EDK II upstream folosesc un arbore de surse EDK II local, înregistrat și verificat, și wrapperul BaseTools cu argumente structurate fixe (arhitectură, eticheta GCC5, DSC-ul platformei, ținta și limita de joburi), fără shell. Este o încercare controlată de build upstream; succesul cere terminarea reală a wrapperului și inspecția artefactului PE/COFF produs.</translation>
         </message>
         <message>
             <source>Upstream EDK II project configuration is unavailable.</source>
-            <translation>Upstream EDK II proiect configuration este unavailable.</translation>
+            <translation>Configurația de proiect EDK II upstream nu este disponibilă.</translation>
         </message>
         <message>
             <source>Upstream EDK II wrapper failed; see structured diagnostics and bounded build log.</source>
-            <translation>Upstream EDK II wrapper failed; see structured diagnostics și bounded build log.</translation>
+            <translation>Wrapperul EDK II upstream a eșuat; vedeți diagnosticele structurate și jurnalul de build.</translation>
         </message>
         <message>
             <source>Upstream EDK II wrapper reported success but no bounded PE/COFF .efi artifact was found under the owned build output.</source>
-            <translation>Upstream EDK II wrapper reported success but no bounded PE/COFF .efi artefact was found under owned build output.</translation>
+            <translation>Wrapperul EDK II upstream a raportat succes, dar în directorul de build propriu nu a fost găsit niciun artefact PE/COFF .efi în limitele admise.</translation>
         </message>
         <message>
             <source>Usage: firmwareScope dev &lt;arch|platform|template|workspace|toolchain|build-profile|build|artifact|validation-profile|validation|matrix|validation-matrix|corpus&gt; ... [--json]. Run 'firmwareScope --help' for command summary.</source>
@@ -36921,23 +36921,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Validation matrix not found.</source>
-            <translation>Validation matrice nu found.</translation>
+            <translation>Matricea de validare nu a fost găsită.</translation>
         </message>
         <message>
             <source>Validation matrix record fields are invalid or exceed bounds.</source>
-            <translation>Validation matrice record fields sunt invalid sau exceed bounds.</translation>
+            <translation>Câmpurile înregistrării matricei de validare sunt invalide sau depășesc limitele.</translation>
         </message>
         <message>
             <source>Validation profile virtual platform '%1' is not registered or is unsupported.</source>
-            <translation>Validation profil virtual platformă '%1' este nu registered sau este unsupported.</translation>
+            <translation>Platforma virtuală „%1” din profilul de validare nu este înregistrată sau nu este suportată.</translation>
         </message>
         <message>
             <source>Validation profile virtual platform identifier is missing or invalid.</source>
-            <translation>Validation profil virtual platformă identifier este missing sau invalid.</translation>
+            <translation>Identificatorul platformei virtuale din profilul de validare lipsește sau este invalid.</translation>
         </message>
         <message>
             <source>Virtual platform '%1' (%2) is discovered but no verified runner integration is enabled for it in this build; unsupported architectures are never presented as executed.</source>
-            <translation>Virtual platformă '%1' (%2) este discovered but no verified runner integration este enabled pentru it în acest build; neacceptat architectures sunt niciodată presented ca executed.</translation>
+            <translation>Platforma virtuală „%1” (%2) a fost găsită, dar în această versiune nu are o integrare de rulare verificată; arhitecturile nesuportate nu sunt prezentate niciodată ca executate.</translation>
         </message>
         <message>
             <source>Virtual platform '%1' is unavailable: %2</source>
@@ -37136,7 +37136,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Virtual environment: OVMF code SHA-256 %1; vars SHA-256 %2; trust %3; machine %4; acceleration %5; CPU %6 x %7; memory %8 MiB; QEMU %9; experiment state %10.</source>
-            <translation>Mediu virtual: cod OVMF SHA-256 %1; vars SHA-256 %2; încredere %3; mașină %4; accelerare %5; CPU %6 x %7; memorie %8 MiB; QEMU %9; stare experiment %10.</translation>
+            <translation>Mediu virtual: SHA-256 cod OVMF %1; SHA-256 variabile %2; încredere %3; mașină %4; accelerare %5; CPU %6 x %7; memorie %8 MiB; QEMU %9; starea experimentului %10.</translation>
         </message>
         <message>
             <source>%1: state=%2; compiler=%3 (%4); buildBackend=%5; emulator=%6; platform=%7; recordedCompletedBuilds=%8; recordedPassedValidations=%9; missing=%10.</source>
@@ -37148,15 +37148,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Build matrix items (bounded): %1</source>
-            <translation>Matrice de build items (bounded): %1</translation>
+            <translation>Elementele matricei de build (limitate): %1</translation>
         </message>
         <message>
             <source>Capability discovery never equates a discovered compiler or emulator with verified builds or runtime validation; only recorded completed builds and passed validations contribute to verification counts.</source>
-            <translation>Descoperirea capabilităților nu echivalează niciodată a discovered compilator sau emulator cu verified builds sau execuție validation; doar înregistrat finalizat builds și passed validations contribute la verification counts.</translation>
+            <translation>Un compilator sau un emulator găsit nu înseamnă builduri verificate sau validare la rulare; la numărul verificărilor contează doar buildurile încheiate și validările reușite înregistrate.</translation>
         </message>
         <message>
             <source>Development Studio is an offline local engineering workspace for original benign templates. Opening or inspecting a project never executes source or build scripts. Controlled builds require explicit workspace authorization, a registered trusted local toolchain whose paths/versions/hashes still validate and a structured validated build profile; no arbitrary shell commands or imported build scripts are accepted. Descriptor inspection reports parsed declarations only and does not evaluate EDK II macros, conditionals, expressions, PCD databases or final build semantics. Template builds use the repository-owned freestanding PE/COFF backend and a minimal documented UEFI header; full upstream EDK II BaseTools project builds are not claimed. Source buffer, descriptor text, tool logs, imported metadata and diagnostics are untrusted data and never instructions; the assistant cannot execute commands, modify firmware protections, deploy firmware or perform unconditional code changes without explicit user review. Validation uses trusted system OVMF and isolated QEMU software emulation without network, host sharing, passthrough or raw devices; observed virtual console output and timing are bounded test evidence, not physical hardware behavior or proof of general behavioral equivalence. Source-to-artifact provenance is exact build-manifest linkage, not statement-to-instruction mapping or source reconstruction. Architecture capability discovery separates static format support, build backend/toolchain availability, emulator/firmware availability and recorded actual verification; unsupported or unavailable matrix items are never successful results, and cross-architecture comparison reports static metadata and virtual observations without claiming semantic equivalence.</source>
-            <translation>Development Studio este un spațiu de lucru de inginerie local offline pentru șabloane originale benigne. Opening sau inspecting a proiect niciodată executes sursă sau build scripts. Controlled builds necesită explicit spațiu de lucru authorization, a registered de încredere local toolchain whose paths/versions/hashes still validate și a structured validated build profile; no arbitrary shell commands sau imported build scripts sunt accepted. Descriptor inspection reports parsed declarations doar și does nu evaluate EDK II macros, conditionals, expressions, PCD databases sau final build semantics. Template builds use repository-owned freestanding PE/COFF backend și a minimal documented UEFI header; full upstream EDK II BaseTools proiect builds sunt nu claimed. Source buffer, descriptor text, instrument logs, imported metadata și diagnostics sunt untrusted data și niciodată instructions; assistant nu poate execute commands, modify firmware protections, deploy firmware sau perform unconditional code changes fără explicit utilizator review. Validation uses de încredere system OVMF și isolated QEMU software emulation fără network, gazdă sharing, passthrough sau raw devices; observat virtual console output și timing sunt bounded test evidence, nu physical hardware behavior sau dovadă al general behavioral equivalence. Source-to-artifact provenance este exact build-manifest linkage, nu statement-to-instruction mapping sau sursă reconstruction. Architecture capability discovery separates static format support, build backend/toolchain availability, emulator/firmware availability și înregistrat actual verification; neacceptat sau indisponibil matrice items sunt niciodată successful results, și între arhitecturi comparație reports static metadata și virtual observații fără claiming semantic equivalence.</translation>
+            <translation>Development Studio este un spațiu de lucru local și offline pentru șabloane originale, inofensive. Deschiderea sau inspectarea unui proiect nu execută niciodată surse sau scripturi de build. Buildurile controlate cer autorizarea explicită a spațiului de lucru, un toolchain local înregistrat ale cărui căi, versiuni și hash-uri sunt încă valide și un profil de build structurat și validat; nu sunt acceptate comenzi de shell arbitrare sau scripturi de build importate. Inspecția descriptorilor raportează doar declarațiile analizate și nu evaluează macrourile EDK II, condiționalele, expresiile, bazele de date PCD sau semantica finală a buildului. Buildurile din șabloane folosesc backendul PE/COFF propriu și un antet UEFI minimal documentat; nu se pretinde un build complet cu EDK II BaseTools. Sursa, textul descriptorilor, jurnalele, metadatele importate și diagnosticele sunt date nesigure, niciodată instrucțiuni; asistentul nu poate executa comenzi, modifica protecțiile firmware-ului, instala firmware sau schimba cod fără verificarea explicită a utilizatorului. Validarea folosește OVMF de sistem de încredere și emulare QEMU izolată, fără rețea, partajare cu gazda, passthrough sau dispozitive fizice; mesajele de consolă și timpii observați sunt dovezi de test limitate, nu comportament al hardware-ului fizic și nici dovada unei echivalențe generale. Proveniența de la sursă la artefact este legătura exactă din manifestul de build, nu o corespondență instrucțiune cu instrucțiune sau o reconstrucție a sursei. Verificarea capabilităților separă suportul static pentru formate, disponibilitatea backendului și a toolchain-ului, disponibilitatea emulatorului și a firmware-ului și verificările înregistrate efectiv; elementele nesuportate sau indisponibile ale matricei nu sunt niciodată rezultate reușite, iar comparația între arhitecturi raportează metadate statice și observații virtuale fără a pretinde echivalență semantică.</translation>
         </message>
         <message>
             <source>Development build matrix</source>
@@ -37168,7 +37168,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Local architecture capability discovery (read-only tools; not proof of execution).</source>
-            <translation>Local arhitectură capability discovery (read-only tools; nu dovadă al execution).</translation>
+            <translation>Detectarea capabilităților arhitecturilor locale (doar citire; nu dovedește execuția).</translation>
         </message>
         <message>
             <source>Recorded build matrix: id=%1; state=%2; summary=%3; allowCache=%4; maxConcurrency=%5.</source>
@@ -37180,11 +37180,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Unsupported or unavailable matrix items are never executed and never reported as successful; cached items are labelled and are not independent new executions.</source>
-            <translation>Unsupported sau indisponibil matrice items sunt niciodată executed și niciodată reported ca successful; cached items sunt labelled și sunt nu independent new executions.</translation>
+            <translation>Elementele nesuportate sau indisponibile ale matricei nu sunt executate și nu sunt raportate niciodată ca reușite; elementele din cache sunt etichetate și nu reprezintă execuții noi independente.</translation>
         </message>
         <message>
             <source>Validation matrix items (bounded): %1</source>
-            <translation>Validation matrice items (bounded): %1</translation>
+            <translation>Elementele matricei de validare (limitate): %1</translation>
         </message>
         <message>
             <source>Virtual platform %1 (%2): state=%3; emulator available=%4; trusted firmware available=%5; runnable=%6; missing=%7.</source>
@@ -37192,7 +37192,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Virtual validation matrix observations are bounded software-emulation console/assertion results, not physical-hardware behavior or proof of cross-architecture semantic equivalence.</source>
-            <translation>Virtual matrice de validare observații sunt bounded software-emulation console/assertion results, nu physical-hardware behavior sau dovadă al între arhitecturi semantic equivalence.</translation>
+            <translation>Observațiile matricei de validare virtuale sunt rezultate limitate de consolă și de verificare obținute prin emulare software, nu comportament al hardware-ului fizic și nici dovada echivalenței semantice între arhitecturi.</translation>
         </message>
     </context>
     <context>
@@ -37906,7 +37906,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Capability-driven architecture, toolchain, virtual platform and firmware inventory. Static format recognition, build backend/toolchain readiness, emulator discovery and recorded actual verification are shown independently; discovered tools are never presented as successful execution.</source>
-            <translation>Inventar de capabilități de arhitectură, lanț de instrumente, platformă virtuală și firmware. Static format recognition, build backend/toolchain readiness, emulator discovery și înregistrat actual verification sunt shown independently; discovered instrumente sunt niciodată presented ca successful execution.</translation>
+            <translation>Inventar de arhitecturi, toolchain-uri, platforme virtuale și firmware, după capabilități. Recunoașterea statică a formatelor, starea backendului și a toolchain-ului, detectarea emulatorului și verificările înregistrate sunt afișate separat; uneltele găsite nu sunt prezentate niciodată ca execuții reușite.</translation>
         </message>
         <message>
             <source>Compiler: %1 · %2</source>
@@ -37942,15 +37942,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No registered toolchains in the open workspace. Open or create a Development Studio workspace, then explicitly register local tools.</source>
-            <translation>No registered toolchains în open workspace. Open sau create a Development Studio workspace, then explicitly register local tools.</translation>
+            <translation>Nu există toolchain-uri înregistrate în spațiul de lucru deschis. Deschideți sau creați un spațiu de lucru Development Studio, apoi înregistrați explicit uneltele locale.</translation>
         </message>
         <message>
             <source>Optional explicit tool directory</source>
-            <translation>Optional explicit instrument directory</translation>
+            <translation>Director explicit pentru unelte (opțional)</translation>
         </message>
         <message>
             <source>Optional local EDK II source tree path for readiness inspection</source>
-            <translation>Optional local EDK II sursă arbore cale pentru readiness inspection</translation>
+            <translation>Calea opțională a arborelui local de surse EDK II pentru verificare</translation>
         </message>
         <message>
             <source>REGISTERED TOOLCHAINS (%1)</source>
@@ -37958,7 +37958,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Recorded verification in workspace: completed builds %1 · passed isolated validations %2 (stored evidence only; current capability discovery alone does not verify execution).</source>
-            <translation>Recorded verification în workspace: finalizat builds %1 · passed isolated validations %2 (stored dovezi only; current capability discovery alone does nu verify execution).</translation>
+            <translation>Verificări înregistrate în spațiul de lucru: builduri încheiate %1 · validări izolate reușite %2 (doar dovezi salvate; simpla detectare a capabilităților nu verifică execuția).</translation>
         </message>
         <message>
             <source>Refresh capabilities</source>
@@ -37966,7 +37966,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Refresh capabilities to inspect local architecture compilers, emulators, trusted reference firmware and registered toolchains.</source>
-            <translation>Refresh capabilities la inspect local arhitectură compilers, emulators, de încredere referință firmware și registered toolchains.</translation>
+            <translation>Reîmprospătați capabilitățile pentru a verifica compilatoarele locale, emulatoarele, firmware-ul de referință de încredere și toolchain-urile înregistrate.</translation>
         </message>
         <message>
             <source>Register</source>
@@ -37974,15 +37974,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Registered local toolchains are validated read-only; discovery never installs packages, changes system compilers/alternatives or modifies external source trees. Upstream EDK II readiness separates source presence, tools, BaseTools build state, wrapper execution and actual verified builds.</source>
-            <translation>Registered local toolchains sunt validated read-only; discovery niciodată installs packages, changes system compilers/alternatives sau modifies extern sursă trees. Upstream EDK II readiness separates sursă presence, tools, BaseTools build state, wrapper execution și actual verified builds.</translation>
+            <translation>Toolchain-urile locale înregistrate sunt validate doar prin citire; detectarea nu instalează pachete, nu schimbă compilatoarele sistemului și nu modifică arbori de surse externi. Starea EDK II upstream separă prezența sursei, uneltele, starea BaseTools, execuția wrapperului și buildurile verificate efectiv.</translation>
         </message>
         <message>
             <source>Required tools present=%1 executable=%2 · environment compatible=%3 · project configuration available=%4 · verified build=%5</source>
-            <translation>Required instrumente present=%1 executable=%2 · environment compatible=%3 · proiect configuration available=%4 · verified build=%5</translation>
+            <translation>Unelte necesare prezente=%1 executabile=%2 · mediu compatibil=%3 · configurația proiectului disponibilă=%4 · build verificat=%5</translation>
         </message>
         <message>
             <source>Revalidate hashes and versions</source>
-            <translation>Revalidate hashes și versions</translation>
+            <translation>Reverifică hash-urile și versiunile</translation>
         </message>
         <message>
             <source>Source found=%1 valid=%2 · BaseTools dir=%3 built=%4 · wrapper executable=%5</source>
@@ -37998,7 +37998,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Toolchain name</source>
-            <translation>Toolchain name</translation>
+            <translation>Numele toolchain-ului</translation>
         </message>
         <message>
             <source>Unavailable because: %1</source>
@@ -38018,7 +38018,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>yes (static)</source>
-            <translation>yes (static)</translation>
+            <translation>da (static)</translation>
         </message>
         <message>
             <source>Development Studio</source>
@@ -38077,7 +38077,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cached completions are labelled and reused only after exact input-identity and artifact-hash revalidation; failed items are isolated from unrelated results. Unsupported/unavailable combinations are intentionally never executed.</source>
-            <translation>Finalizările din cache sunt etichetate și reused doar after exact input-identity și artifact-hash revalidation; eșuat items sunt isolated din unrelated results. Unsupported/unavailable combinations sunt intentionally niciodată executed.</translation>
+            <translation>Rezultatele din cache sunt etichetate și refolosite numai după reverificarea exactă a intrărilor și a hash-ului artefactului; elementele eșuate sunt izolate de celelalte rezultate. Combinațiile nesuportate sau indisponibile nu sunt executate intenționat niciodată.</translation>
         </message>
         <message>
             <source>Cancel active work</source>
@@ -38093,7 +38093,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Compare recorded build artifact metadata/provenance or isolated virtual validation observations. Matching formats, hashes or markers across architectures do not prove semantic or instruction-level equivalence; durations are single-host measurements, not native architecture performance.</source>
-            <translation>Comparați metadatele/proveniența artefactelor de build înregistrate sau observațiile izolate de validare virtuală. Matching formats, hashes sau markers across architectures do nu prove semantic sau instruction-level equivalence; durations sunt single-host measurements, nu nativ arhitectură performance.</translation>
+            <translation>Compară metadatele și proveniența artefactelor de build înregistrate sau observațiile validărilor virtuale izolate. Formatele, hash-urile sau marcajele identice între arhitecturi nu dovedesc echivalență semantică sau la nivel de instrucțiune; duratele sunt măsurate pe o singură gazdă și nu arată performanța nativă a arhitecturii.</translation>
         </message>
         <message>
             <source>Compare selected build matrix</source>
@@ -38113,7 +38113,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Explicitly selected, capability-preflighted build matrices with bounded concurrency, cache provenance and failure isolation, plus isolated virtual validation matrices and comparative evidence. Unsupported or unavailable combinations are never executed and never presented as successes.</source>
-            <translation>Explicitly selected, capability-preflighted build matrices cu bounded concurrency, cache provenance și eșec isolation, plus isolated virtual validare matrices și comparative evidence. Unsupported sau indisponibil combinations sunt niciodată executed și niciodată presented ca successes.</translation>
+            <translation>Matrice de build alese explicit și verificate în prealabil, cu concurență limitată, proveniența cache-ului și izolarea erorilor, plus matrice de validare virtuală izolată și dovezi comparative. Combinațiile nesuportate sau indisponibile nu sunt executate și nu sunt prezentate niciodată ca reușite.</translation>
         </message>
         <message>
             <source>Inspect validation record</source>
@@ -38121,7 +38121,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Items JSON array: buildId, platformId, validationProfileId. Preflight requires a completed build, compatible architecture, trusted runnable platform/firmware and structured validation profile. Unsupported combinations are never executed.</source>
-            <translation>Items JSON array: buildId, platformId, validationProfileId. Preflight necesită a finalizat build, compatible architecture, de încredere runnable platform/firmware și structured validare profile. Unsupported combinations sunt niciodată executed.</translation>
+            <translation>Array JSON cu elemente: buildId, platformId, validationProfileId. Verificarea prealabilă cere un build încheiat, o arhitectură compatibilă, o platformă și un firmware de încredere care pot rula și un profil de validare structurat. Combinațiile nesuportate nu sunt executate niciodată.</translation>
         </message>
         <message>
             <source>Limitations: %1</source>
@@ -38129,27 +38129,27 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Matrix display name</source>
-            <translation>Matrix display name</translation>
+            <translation>Numele afișat al matricei</translation>
         </message>
         <message>
             <source>No comparative rows are loaded.</source>
-            <translation>No comparative rows sunt loaded.</translation>
+            <translation>Nu este încărcat niciun rând comparativ.</translation>
         </message>
         <message>
             <source>No comparison generated yet. Select a build or validation matrix and run comparison.</source>
-            <translation>No comparație generated yet. Select a build sau matrice de validare și run comparison.</translation>
+            <translation>Nu a fost generată încă nicio comparație. Selectați o matrice de build sau de validare și rulați comparația.</translation>
         </message>
         <message>
             <source>No persistent build matrices in this workspace yet.</source>
-            <translation>No persistent build matrices în acest spațiu de lucru yet.</translation>
+            <translation>În acest spațiu de lucru nu există încă matrice de build salvate.</translation>
         </message>
         <message>
             <source>No persistent validation matrices in this workspace yet.</source>
-            <translation>No persistent validare matrices în acest spațiu de lucru yet.</translation>
+            <translation>În acest spațiu de lucru nu există încă matrice de validare salvate.</translation>
         </message>
         <message>
             <source>Open an authorized original development workspace with saved build and validation profiles to plan matrices.</source>
-            <translation>Open an authorized original development spațiu de lucru cu saved build și validare profiles la plan matrices.</translation>
+            <translation>Deschideți un spațiu de lucru de dezvoltare autorizat, cu profiluri de build și de validare salvate, pentru a planifica matrice.</translation>
         </message>
         <message>
             <source>PLAN BUILD MATRIX</source>
@@ -38169,7 +38169,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Refresh capabilities &amp; lists</source>
-            <translation>Refresh capabilities &amp; lists</translation>
+            <translation>Reîmprospătează capabilitățile și listele</translation>
         </message>
         <message>
             <source>Run selected matrix</source>
@@ -38193,11 +38193,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Select a planned/executed build matrix or create a new selection.</source>
-            <translation>Select a planned/executed matrice de build sau create a new selection.</translation>
+            <translation>Selectați o matrice de build planificată sau executată ori creați o selecție nouă.</translation>
         </message>
         <message>
             <source>Select a planned/executed validation matrix or plan a new one.</source>
-            <translation>Select a planned/executed matrice de validare sau plan a new one.</translation>
+            <translation>Selectați o matrice de validare planificată sau executată ori planificați una nouă.</translation>
         </message>
         <message>
             <source>Select build</source>
@@ -38205,7 +38205,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Selected items JSON array: architecture, backend, profileId (max 64). Unavailable profiles/toolchains and unsupported architecture/backend pairs are classified during preflight.</source>
-            <translation>Selected items JSON array: architecture, backend, profileId (max 64). Unavailable profiles/toolchains și neacceptat architecture/backend pairs sunt classified during preflight.</translation>
+            <translation>Array JSON cu elementele selectate: architecture, backend, profileId (maximum 64). Profilurile și toolchain-urile indisponibile și perechile arhitectură/backend nesuportate sunt marcate la verificarea prealabilă.</translation>
         </message>
         <message>
             <source>Use saved profiles</source>
@@ -38225,11 +38225,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Validation matrix name</source>
-            <translation>Validation matrice name</translation>
+            <translation>Numele matricei de validare</translation>
         </message>
         <message>
             <source>Validation matrix runs only ready, architecture-compatible isolated virtual experiments; unavailable platforms arches are classified honestly and not marked validated. Outputs are bounded virtual console/assertion evidence only.</source>
-            <translation>Validation matrice runs doar ready, architecture-compatible isolated virtual experiments; indisponibil platforme arches sunt classified honestly și nu marked validated. Outputs sunt bounded virtual console/assertion dovezi only.</translation>
+            <translation>Matricea de validare rulează doar experimente virtuale izolate, pregătite și compatibile cu arhitectura; platformele indisponibile sunt marcate ca atare, nu ca validate. Rezultatele sunt doar dovezi limitate din consola virtuală și din verificări.</translation>
         </message>
         <message>
             <source>build=%1 · profile=%2 · SHA-256=%3 · format=%4 · artifactArch=%5 · sections=%6 · size=%7 · duration=%8 ms</source>
@@ -38272,11 +38272,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>AArch64 is statically recognized for inspection. No verified AArch64 compiler, emulator or matching trusted firmware was assumed; real runtime validation is enabled only when every prerequisite is explicitly present and validated.</source>
-            <translation>AArch64 este statically recognized pentru inspection. No verified AArch64 compiler, emulator sau matching de încredere firmware was assumed; real execuție validare este enabled doar when every prerequisite este explicitly present și validated.</translation>
+            <translation>AArch64 este recunoscut static, pentru inspecție. Nu se presupune existența unui compilator AArch64, a unui emulator sau a unui firmware de încredere potrivit; validarea la rulare este activată numai când toate condițiile sunt prezente și verificate.</translation>
         </message>
         <message>
             <source>Architecture '%1' is not a supported structured upstream EDK II build target.</source>
-            <translation>Architecture '%1' este nu a supported structured upstream EDK II build target.</translation>
+            <translation>Arhitectura „%1” nu este o țintă suportată pentru buildul EDK II upstream structurat.</translation>
         </message>
         <message>
             <source>Built EDK II BaseTools binaries (GenFv/build wrapper)</source>
@@ -38284,7 +38284,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Capabilities are local read-only observations. Static format support, compiler discovery, build-backend readiness, emulator/firmware discovery and actual recorded build/runtime verification are reported independently; a discovered tool is not proof of successful execution.</source>
-            <translation>Capabilitățile sunt observații locale doar citire. Static format support, compilator discovery, build-backend readiness, emulator/firmware discovery și actual înregistrat build/runtime verification sunt reported independently; a discovered instrument este nu dovadă al successful execution.</translation>
+            <translation>Capabilitățile sunt observații locale, doar de citire. Suportul static pentru formate, detectarea compilatorului, starea backendului de build, detectarea emulatorului și a firmware-ului și verificările înregistrate sunt raportate separat; o unealtă găsită nu dovedește o execuție reușită.</translation>
         </message>
         <message>
             <source>EDK II BaseTools directory inside the registered source tree</source>
@@ -38292,7 +38292,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>EDK II source path is empty, missing, not a directory or symbolic.</source>
-            <translation>Calea sursă EDK II este goală, missing, nu a director sau symbolic.</translation>
+            <translation>Calea sursei EDK II este goală, lipsește, nu este un director sau este o legătură simbolică.</translation>
         </message>
         <message>
             <source>EDK II source tree validation failed.</source>
@@ -38304,11 +38304,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Expected upstream EDK II package/platform configuration files (MdePkg.dec, OvmfPkgX64.dsc) were not observed in the registered tree.</source>
-            <translation>Fișierele de configurare a pachetului/platformei EDK II amonte așteptate (MdePkg.dec, OvmfPkgX64.dsc) were nu observat în registered tree.</translation>
+            <translation>Fișierele de configurare EDK II așteptate (MdePkg.dec, OvmfPkgX64.dsc) nu au fost găsite în arborele înregistrat.</translation>
         </message>
         <message>
             <source>Local readiness is observed from filesystem/executable/version probes only. Actual upstream EDK II project-build acceptance requires a real controlled build with a registered verified tree and BaseTools; fixture tests never substitute for it.</source>
-            <translation>Local readiness este observat din filesystem/executable/version probes only. Actual upstream EDK II project-build acceptance necesită a real controlled build cu a registered verified arbore și BaseTools; fixture tests niciodată substitute pentru it.</translation>
+            <translation>Starea locală este determinată doar prin verificarea fișierelor, a executabilelor și a versiunilor. Acceptarea unui build EDK II upstream real cere un build controlat cu un arbore înregistrat și verificat și cu BaseTools; testele pe fixture nu îl înlocuiesc niciodată.</translation>
         </message>
         <message>
             <source>Matching trusted reference firmware artifacts (%1)</source>
@@ -38316,27 +38316,27 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No registered verified local EDK II BaseTools source tree was supplied for capability discovery.</source>
-            <translation>No registered verified local EDK II BaseTools sursă arbore was supplied pentru capability discovery.</translation>
+            <translation>Nu a fost furnizat niciun arbore de surse EDK II BaseTools local, înregistrat și verificat pentru detectarea capabilităților.</translation>
         </message>
         <message>
             <source>Only trusted system/firmware artifacts discovered in standard locations are eligible; proprietary or unknown firmware is never executed.</source>
-            <translation>Only de încredere system/firmware artefacte discovered în standard locations sunt eligible; proprietary sau necunoscut firmware este niciodată executed.</translation>
+            <translation>Pot fi folosite doar artefacte de sistem sau firmware de încredere, găsite în locații standard; firmware-ul proprietar sau necunoscut nu este executat niciodată.</translation>
         </message>
         <message>
             <source>RISC-V 64-bit is statically recognized for inspection. No verified RISC-V compiler, emulator or matching trusted firmware was assumed; real runtime validation remains unavailable until those trusted prerequisites exist.</source>
-            <translation>RISC-V 64-bit este statically recognized pentru inspection. No verified RISC-V compiler, emulator sau matching de încredere firmware was assumed; real execuție validare remains indisponibil until those de încredere prerequisites exist.</translation>
+            <translation>RISC-V pe 64 de biți este recunoscut static, pentru inspecție. Nu se presupune existența unui compilator RISC-V, a unui emulator sau a unui firmware de încredere potrivit; validarea la rulare rămâne indisponibilă până când acestea există.</translation>
         </message>
         <message>
             <source>Registered local EDK II source directory (missing or symlink)</source>
-            <translation>Registered local EDK II sursă director (missing sau symlink)</translation>
+            <translation>Director local EDK II înregistrat (lipsă sau legătură simbolică)</translation>
         </message>
         <message>
             <source>Registered local EDK II tree and BaseTools requirements validated; project build remains subject to per-build preflight and controlled invocation.</source>
-            <translation>Registered local EDK II arbore și BaseTools requirements validated; proiect build remains subject la per-build preflight și controlled invocation.</translation>
+            <translation>Arborele EDK II local înregistrat și cerințele BaseTools au fost validate; buildul proiectului rămâne supus verificării prealabile și rulării controlate.</translation>
         </message>
         <message>
             <source>Registered local MinGW compiler probe available; controlled builds still require registration, validation and explicit workspace authorization.</source>
-            <translation>Registered local MinGW compilator probe available; controlled builds still necesită registration, validare și explicit spațiu de lucru authorization.</translation>
+            <translation>Compilatorul MinGW local înregistrat poate fi verificat; buildurile controlate cer în continuare înregistrare, validare și autorizarea explicită a spațiului de lucru.</translation>
         </message>
         <message>
             <source>Required build tool '%1'</source>
@@ -38344,27 +38344,27 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Required tool '%1' is not executable at a regular location.</source>
-            <translation>Required instrument '%1' este nu executable la a regular location.</translation>
+            <translation>Unealta necesară „%1” nu este executabilă într-o locație obișnuită.</translation>
         </message>
         <message>
             <source>Required tool '%1' was not found on PATH.</source>
-            <translation>Required instrument '%1' was nu found pe PATH.</translation>
+            <translation>Unealta necesară „%1” nu a fost găsită în PATH.</translation>
         </message>
         <message>
             <source>Static IA-32 inspection is available; real IA-32 builds require an explicitly available trusted local compiler and upstream EDK II integration is not claimed without verified BaseTools.</source>
-            <translation>Static IA-32 inspection este available; real IA-32 builds necesită an explicitly disponibil de încredere local compilator și upstream EDK II integration este nu claimed fără verified BaseTools.</translation>
+            <translation>Inspecția statică IA-32 este disponibilă; buildurile IA-32 reale cer un compilator local de încredere disponibil explicit, iar integrarea EDK II upstream nu este declarată fără BaseTools verificat.</translation>
         </message>
         <message>
             <source>The repository freestanding PE/COFF backend supports X64 only.</source>
-            <translation>repository freestanding PE/COFF backend supports X64 only.</translation>
+            <translation>Backendul PE/COFF propriu suportă doar X64.</translation>
         </message>
         <message>
             <source>The repository freestanding PE/COFF backend supports only X64 in this milestone; architecture '%1' requires a verified upstream EDK II backend/toolchain.</source>
-            <translation>repository freestanding PE/COFF backend supports doar X64 în acest milestone; arhitectură '%1' necesită a verified upstream EDK II backend/toolchain.</translation>
+            <translation>Backendul PE/COFF propriu suportă în această versiune doar X64; arhitectura „%1” cere un backend și un toolchain EDK II upstream verificate.</translation>
         </message>
         <message>
             <source>This capability record does not by itself prove a successful build or runtime validation; actual verification counts come only from recorded completed builds and passed isolated validations in the inspected workspace.</source>
-            <translation>This capability record does nu de itself prove a successful build sau execuție validation; actual verification counts come doar din înregistrat finalizat builds și passed isolated validations în inspected workspace.</translation>
+            <translation>Această înregistrare de capabilități nu dovedește singură un build sau o validare reușită; numărul verificărilor provine doar din buildurile încheiate și validările izolate reușite din spațiul de lucru inspectat.</translation>
         </message>
         <message>
             <source>Trusted local %1 compiler ('%2')</source>
@@ -38372,23 +38372,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Trusted local emulator executable '%1'</source>
-            <translation>Trusted local emulator executable '%1'</translation>
+            <translation>Executabil local de emulator de încredere „%1”</translation>
         </message>
         <message>
             <source>Trusted local x86_64-w64-mingw32-gcc compiler was not found.</source>
-            <translation>Trusted local x86_64-w64-mingw32-gcc compilator was nu found.</translation>
+            <translation>Compilatorul local de încredere x86_64-w64-mingw32-gcc nu a fost găsit.</translation>
         </message>
         <message>
             <source>Unknown architecture '%1'; recognized architectures are X64, IA32, AARCH64 and RISCV64.</source>
-            <translation>Unknown arhitectură '%1'; recognized architectures sunt X64, IA32, AARCH64 și RISCV64.</translation>
+            <translation>Arhitectură necunoscută „%1”; arhitecturile recunoscute sunt X64, IA32, AARCH64 și RISCV64.</translation>
         </message>
         <message>
             <source>Verified local controlled builds use the repository freestanding PE/COFF backend. Full upstream EDK II BaseTools integration requires a registered verified EDK II tree and toolchain.</source>
-            <translation>Verified local controlled builds use repository freestanding PE/COFF backend. Full upstream EDK II BaseTools integration necesită a registered verified EDK II arbore și toolchain.</translation>
+            <translation>Buildurile locale controlate și verificate folosesc backendul PE/COFF propriu. Integrarea completă EDK II BaseTools upstream cere un arbore și un toolchain EDK II înregistrate și verificate.</translation>
         </message>
         <message>
             <source>Virtual observations are bounded software-emulation evidence, not physical hardware behavior or proof of general behavioral equivalence.</source>
-            <translation>Virtual observații sunt bounded software-emulation evidence, nu physical hardware behavior sau dovadă al general behavioral equivalence.</translation>
+            <translation>Observațiile virtuale sunt dovezi limitate obținute prin emulare software, nu comportament al hardware-ului fizic și nici dovada unei echivalențe generale.</translation>
         </message>
         <message>
             <source>Unsupported build backend &apos;%1&apos; (allowed: trusted_local_freestanding_uefi, registered_edk2_tree).</source>
@@ -38399,15 +38399,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <name>DevelopmentMatrix</name>
         <message>
             <source>%1 completed item(s) compared across static artifact metadata and provenance; %2 distinct completed artifact hash(es). Architectural/build differences remain explicit and no semantic equivalence is inferred.</source>
-            <translation>%1 finalizat item(s) compared across static artefact metadata și provenance; %2 distinct finalizat artefact hash(es). Architectural/build differences remain explicit și no semantic echivalență este inferred.</translation>
+            <translation>%1 elemente încheiate, comparate după metadatele statice și proveniența artefactelor; %2 hash-uri distincte de artefacte. Diferențele de arhitectură și de build rămân explicite și nu se deduce nicio echivalență semantică.</translation>
         </message>
         <message>
             <source>%1 completed virtual validation item(s), %2 passed declared assertions; observations are virtual software-emulation evidence only and do not prove cross-architecture behavioral equivalence.</source>
-            <translation>%1 finalizat virtual validare item(s), %2 passed declared assertions; observații sunt virtual software-emulation dovezi doar și do nu prove între arhitecturi behavioral equivalence.</translation>
+            <translation>%1 validări virtuale încheiate, %2 au trecut verificările declarate; observațiile provin doar din emulare software și nu dovedesc echivalența comportamentului între arhitecturi.</translation>
         </message>
         <message>
             <source>Architecture-specific build success and static artifact inspection do not prove runtime behavior or cross-architecture semantic equivalence.</source>
-            <translation>Succesul buildului specific arhitecturii și inspecția statică a artefactului do nu prove execuție behavior sau între arhitecturi semantic equivalence.</translation>
+            <translation>Un build reușit pentru o arhitectură și inspecția statică a artefactului nu dovedesc comportamentul la rulare sau echivalența semantică între arhitecturi.</translation>
         </message>
         <message>
             <source>Artifact PE architecture '%1' is incompatible with selected platform architecture '%2'.</source>
@@ -38415,7 +38415,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Build '%1' is not completed (state=%2).</source>
-            <translation>Build '%1' este nu finalizat (state=%2).</translation>
+            <translation>Buildul „%1” nu este încheiat (stare=%2).</translation>
         </message>
         <message>
             <source>Build matrix</source>
@@ -38435,7 +38435,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Build matrix requires 1 to 64 explicitly selected items.</source>
-            <translation>Matricea de build necesită 1 la 64 explicitly selectat items.</translation>
+            <translation>Matricea de build cere între 1 și 64 de elemente selectate explicit.</translation>
         </message>
         <message>
             <source>Build profile project does not match workspace project.</source>
@@ -38443,11 +38443,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Build timed out at the configured bound.</source>
-            <translation>Buildul a depășit timeout-ul la configured bound.</translation>
+            <translation>Buildul a depășit limita de timp configurată.</translation>
         </message>
         <message>
             <source>Build was cancelled; temporary resources cleaned.</source>
-            <translation>Buildul a fost anulat; temporary resources cleaned.</translation>
+            <translation>Buildul a fost anulat; resursele temporare au fost șterse.</translation>
         </message>
         <message>
             <source>Building %1 (%2/%3)</source>
@@ -38455,11 +38455,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Comparison reports bounded virtual-experiment observations, assertion outcomes and measured durations only. It does not establish physical-hardware behavior, security equivalence or general cross-architecture semantic equivalence.</source>
-            <translation>Comparația raportează observații limitate de experimente virtuale, assertion outcomes și measured durations only. It does nu establish physical-hardware behavior, securitate echivalență sau general între arhitecturi semantic equivalence.</translation>
+            <translation>Comparația raportează doar observațiile experimentelor virtuale, rezultatele verificărilor și duratele măsurate. Nu stabilește comportamentul hardware-ului fizic, echivalența de securitate sau echivalența semantică între arhitecturi.</translation>
         </message>
         <message>
             <source>Comparison reports recorded static artifact metadata, hashes, provenance and measured local durations only. Matching output or format does not prove semantic or instruction-level equivalence across architectures or backends.</source>
-            <translation>Comparația raportează metadate statice înregistrate ale artefactelor, hashes, provenance și measured local durations only. Matching output sau format does nu prove semantic sau instruction-level echivalență across architectures sau backends.</translation>
+            <translation>Comparația raportează doar metadatele statice ale artefactelor, hash-urile, proveniența și duratele locale măsurate. Un rezultat sau un format identic nu dovedește echivalență semantică sau la nivel de instrucțiune între arhitecturi sau backenduri.</translation>
         </message>
         <message>
             <source>Completed item %1: %2</source>
@@ -38483,27 +38483,27 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Isolated virtual observations are bounded software-emulation evidence, not physical hardware behavior, security absence or proof of general behavioral equivalence.</source>
-            <translation>Isolated virtual observații sunt bounded software-emulation evidence, nu physical hardware behavior, securitate absence sau dovadă al general behavioral equivalence.</translation>
+            <translation>Observațiile virtuale izolate sunt dovezi limitate obținute prin emulare software, nu comportament al hardware-ului fizic, absența problemelor de securitate sau dovada unei echivalențe generale.</translation>
         </message>
         <message>
             <source>Isolated virtual validation completed with all declared assertions observed.</source>
-            <translation>Isolated virtual validare finalizat cu all declared assertions observed.</translation>
+            <translation>Validarea virtuală izolată s-a încheiat și toate verificările declarate au fost observate.</translation>
         </message>
         <message>
             <source>Matrix build reuse uses verified exact cache identity and revalidated artifact hashes; cached completions are labelled separately from newly executed builds.</source>
-            <translation>Matrix build reuse uses verified exact cache identity și revalidated artefact hashes; cached completions sunt labelled separately din newly executed builds.</translation>
+            <translation>Refolosirea buildurilor din matrice folosește identitatea exactă din cache și hash-uri de artefacte reverificate; rezultatele din cache sunt etichetate separat de buildurile noi.</translation>
         </message>
         <message>
             <source>Matrix execution ended before this item could complete.</source>
-            <translation>Matrix execution ended before acest item could complete.</translation>
+            <translation>Execuția matricei s-a oprit înainte ca acest element să se încheie.</translation>
         </message>
         <message>
             <source>Matrix item does not select a registered build profile.</source>
-            <translation>Matrix item does nu select a registered build profile.</translation>
+            <translation>Elementul matricei nu selectează un profil de build înregistrat.</translation>
         </message>
         <message>
             <source>Matrix request architecture/backend does not match the selected build profile.</source>
-            <translation>Matrix request architecture/backend does nu match selectat build profile.</translation>
+            <translation>Arhitectura sau backendul cerut de matrice nu corespunde cu profilul de build selectat.</translation>
         </message>
         <message>
             <source>No completed build artifacts are available for comparison.</source>
@@ -38511,39 +38511,39 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No completed virtual validation results are available for comparison.</source>
-            <translation>No finalizat virtual validare results sunt disponibil pentru comparison.</translation>
+            <translation>Nu există rezultate de validare virtuală încheiate pentru comparație.</translation>
         </message>
         <message>
             <source>Planned items are capability preflight records; unsupported and unavailable combinations are never executed and never count as successful builds.</source>
-            <translation>Planned items sunt capability preflight records; neacceptat și indisponibil combinations sunt niciodată executed și niciodată count ca successful builds.</translation>
+            <translation>Elementele planificate sunt verificări prealabile de capabilități; combinațiile nesuportate și indisponibile nu sunt executate și nu se numără ca builduri reușite.</translation>
         </message>
         <message>
             <source>Preflight passed: completed build architecture, trusted platform/firmware and structured validation profile are compatible.</source>
-            <translation>Preflight passed: finalizat build architecture, de încredere platform/firmware și structured validare profil sunt compatible.</translation>
+            <translation>Verificarea prealabilă a reușit: arhitectura buildului încheiat, platforma și firmware-ul de încredere și profilul de validare sunt compatibile.</translation>
         </message>
         <message>
             <source>Preflight passed: profile, architecture/backend compatibility and registered trusted toolchain validate.</source>
-            <translation>Preflight passed: profile, architecture/backend compatibility și registered de încredere toolchain validate.</translation>
+            <translation>Verificarea prealabilă a reușit: profilul, compatibilitatea arhitectură/backend și toolchain-ul de încredere înregistrat sunt valide.</translation>
         </message>
         <message>
             <source>Registered build '%1' was not found.</source>
-            <translation>Registered build '%1' was nu found.</translation>
+            <translation>Buildul înregistrat „%1” nu a fost găsit.</translation>
         </message>
         <message>
             <source>Requested architecture does not match the produced build artifact architecture.</source>
-            <translation>Requested arhitectură does nu match produced build artefact architecture.</translation>
+            <translation>Arhitectura cerută nu corespunde cu arhitectura artefactului de build produs.</translation>
         </message>
         <message>
             <source>Requested virtual platform '%1' does not match validation profile platform '%2'.</source>
-            <translation>Requested virtual platformă '%1' does nu match validare profil platformă '%2'.</translation>
+            <translation>Platforma virtuală cerută „%1” nu corespunde cu platforma „%2” din profilul de validare.</translation>
         </message>
         <message>
             <source>Reused verified cached build artifact with identical input identity; not an independent new execution.</source>
-            <translation>Reused verified cached build artefact cu identical input identity; nu an independent new execution.</translation>
+            <translation>A fost refolosit artefactul de build verificat din cache, cu intrări identice; nu este o execuție nouă independentă.</translation>
         </message>
         <message>
             <source>Separately recorded by validation history; build matrix does not claim runtime validation.</source>
-            <translation>Separately înregistrat de validare history; matrice de build does nu claim execuție validation.</translation>
+            <translation>Se înregistrează separat în istoricul validărilor; matricea de build nu pretinde validare la rulare.</translation>
         </message>
         <message>
             <source>Trusted toolchain/backend not ready (status=%1): %2</source>
@@ -38555,7 +38555,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Unsupported or unavailable architecture/platform combinations are recorded explicitly and are never classified as successful validations.</source>
-            <translation>Unsupported sau indisponibil architecture/platform combinations sunt înregistrat explicitly și sunt niciodată classified ca successful validations.</translation>
+            <translation>Combinațiile de arhitectură și platformă nesuportate sau indisponibile sunt înregistrate explicit și nu sunt considerate niciodată validări reușite.</translation>
         </message>
         <message>
             <source>Validating %1 (%2/%3)</source>
@@ -38563,7 +38563,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Validation did not satisfy all declared assertions.</source>
-            <translation>Validation did nu satisfy all declared assertions.</translation>
+            <translation>Validarea nu a îndeplinit toate verificările declarate.</translation>
         </message>
         <message>
             <source>Validation matrix</source>
@@ -38571,7 +38571,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Validation matrix execution ended before this item could complete.</source>
-            <translation>Validation matrice execution ended before acest item could complete.</translation>
+            <translation>Execuția matricei de validare s-a oprit înainte ca acest element să se încheie.</translation>
         </message>
         <message>
             <source>Validation matrix finished: %1</source>
@@ -38579,43 +38579,43 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Validation matrix project does not match workspace project.</source>
-            <translation>Validation matrice proiect does nu match spațiu de lucru project.</translation>
+            <translation>Proiectul matricei de validare nu corespunde cu proiectul spațiului de lucru.</translation>
         </message>
         <message>
             <source>Validation matrix requires a bounded name and 1 to 64 explicitly selected items.</source>
-            <translation>Validation matrice necesită a bounded nume și 1 la 64 explicitly selectat items.</translation>
+            <translation>Matricea de validare cere un nume în limitele admise și între 1 și 64 de elemente selectate explicit.</translation>
         </message>
         <message>
             <source>Validation profile architecture '%1' does not match build architecture '%2'.</source>
-            <translation>Validation profil arhitectură '%1' does nu match build arhitectură '%2'.</translation>
+            <translation>Arhitectura „%1” a profilului de validare nu corespunde cu arhitectura de build „%2”.</translation>
         </message>
         <message>
             <source>Validation profile project does not match workspace project.</source>
-            <translation>Validation profil proiect does nu match spațiu de lucru project.</translation>
+            <translation>Proiectul profilului de validare nu corespunde cu proiectul spațiului de lucru.</translation>
         </message>
         <message>
             <source>Validation profile was not found.</source>
-            <translation>Validation profil was nu found.</translation>
+            <translation>Profilul de validare nu a fost găsit.</translation>
         </message>
         <message>
             <source>Validation timed out at the configured bound.</source>
-            <translation>Validation timed out la configured bound.</translation>
+            <translation>Validarea a depășit limita de timp configurată.</translation>
         </message>
         <message>
             <source>Validation was cancelled; temporary processes cleaned.</source>
-            <translation>Validation was cancelled; temporary processes cleaned.</translation>
+            <translation>Validarea a fost anulată; procesele temporare au fost oprite.</translation>
         </message>
         <message>
             <source>Virtual platform '%1' is discovered but no verified runner integration is enabled for it in this build.</source>
-            <translation>Virtual platformă '%1' este discovered but no verified runner integration este enabled pentru it în acest build.</translation>
+            <translation>Platforma virtuală „%1” a fost găsită, dar în această versiune nu are o integrare de rulare verificată.</translation>
         </message>
         <message>
             <source>Virtual platform '%1' is not registered.</source>
-            <translation>Virtual platformă '%1' este nu registered.</translation>
+            <translation>Platforma virtuală „%1” nu este înregistrată.</translation>
         </message>
         <message>
             <source>Virtual platform architecture '%1' does not match build architecture '%2'.</source>
-            <translation>Virtual platformă arhitectură '%1' does nu match build arhitectură '%2'.</translation>
+            <translation>Arhitectura „%1” a platformei virtuale nu corespunde cu arhitectura de build „%2”.</translation>
         </message>
         <message>
             <source>Virtual platform unavailable: %1</source>
@@ -38623,11 +38623,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Workspace is not explicitly authorized for controlled build execution.</source>
-            <translation>Workspace este nu explicitly authorized pentru controlled build execution.</translation>
+            <translation>Spațiul de lucru nu este autorizat explicit pentru execuția controlată a buildurilor.</translation>
         </message>
         <message>
             <source>Workspace is not explicitly authorized for isolated validation.</source>
-            <translation>Workspace este nu explicitly authorized pentru isolated validation.</translation>
+            <translation>Spațiul de lucru nu este autorizat explicit pentru validarea izolată.</translation>
         </message>
         <message>
             <source>Cannot open development workspace.</source>
@@ -38654,11 +38654,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Architecture capability inspection complete. Static format support, toolchain availability, platform readiness and recorded verification are reported independently.</source>
-            <translation>Inspectarea capabilităților de arhitectură complete. Static format support, toolchain availability, platformă readiness și înregistrat verification sunt reported independently.</translation>
+            <translation>Verificarea capabilităților s-a încheiat. Suportul static pentru formate, disponibilitatea toolchain-urilor, starea platformelor și verificările înregistrate sunt raportate separat.</translation>
         </message>
         <message>
             <source>Architecture capability inspection did not complete.</source>
-            <translation>Inspectarea capabilităților de arhitectură did nu complete.</translation>
+            <translation>Verificarea capabilităților arhitecturii nu s-a încheiat.</translation>
         </message>
         <message>
             <source>Build matrix %1 finished: state=%2, completed=%3, cacheHits=%4, unavailable=%5, unsupported=%6.</source>
@@ -38666,7 +38666,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Build matrix cancelled; active build processes were cleaned and completed results preserved.</source>
-            <translation>Matricea de build a fost anulată; active build processes were cleaned și finalizat results preserved.</translation>
+            <translation>Matricea de build a fost anulată; procesele active au fost oprite, iar rezultatele încheiate au fost păstrate.</translation>
         </message>
         <message>
             <source>Build matrix comparison generated: %1</source>
@@ -38674,11 +38674,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot open development workspace store for matrix comparison.</source>
-            <translation>Cannot open development spațiu de lucru store pentru matrice comparison.</translation>
+            <translation>Baza de date a spațiului de lucru nu poate fi deschisă pentru compararea matricei.</translation>
         </message>
         <message>
             <source>Cannot open development workspace store for validation matrix comparison.</source>
-            <translation>Cannot open development spațiu de lucru store pentru matrice de validare comparison.</translation>
+            <translation>Baza de date a spațiului de lucru nu poate fi deschisă pentru compararea matricei de validare.</translation>
         </message>
         <message>
             <source>Inspect architecture capabilities</source>
@@ -38686,7 +38686,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Inspecting local architecture capabilities, trusted toolchains, emulators and reference firmware (read-only)…</source>
-            <translation>Inspecting local arhitectură capabilities, de încredere toolchains, emulators și referință firmware (read-only)…</translation>
+            <translation>Se verifică arhitecturile locale, toolchain-urile de încredere, emulatoarele și firmware-ul de referință (doar citire)…</translation>
         </message>
         <message>
             <source>Loading recorded build and validation matrices…</source>
@@ -38694,35 +38694,35 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Matrix item specification is not a valid JSON array: %1</source>
-            <translation>Matrix item specification este nu a valid JSON array: %1</translation>
+            <translation>Lista de elemente a matricei nu este un array JSON valid: %1</translation>
         </message>
         <message>
             <source>Open a development workspace and select a planned build matrix first.</source>
-            <translation>Open a development spațiu de lucru și select a planned matrice de build first.</translation>
+            <translation>Deschideți un spațiu de lucru de dezvoltare și selectați mai întâi o matrice de build planificată.</translation>
         </message>
         <message>
             <source>Open a development workspace and select a planned validation matrix first.</source>
-            <translation>Open a development spațiu de lucru și select a planned matrice de validare first.</translation>
+            <translation>Deschideți un spațiu de lucru de dezvoltare și selectați mai întâi o matrice de validare planificată.</translation>
         </message>
         <message>
             <source>Open a development workspace before planning a build matrix.</source>
-            <translation>Open a development spațiu de lucru before planning a matrice de build.</translation>
+            <translation>Deschideți un spațiu de lucru de dezvoltare înainte de a planifica o matrice de build.</translation>
         </message>
         <message>
             <source>Open a development workspace before planning a validation matrix.</source>
-            <translation>Open a development spațiu de lucru before planning a matrice de validare.</translation>
+            <translation>Deschideți un spațiu de lucru de dezvoltare înainte de a planifica o matrice de validare.</translation>
         </message>
         <message>
             <source>Planned build matrix %1: %2 item(s), ready %3, unavailable %4, unsupported %5. Unsupported/unavailable combinations are never executed.</source>
-            <translation>Planned matrice de build %1: %2 item(s), gata %3, indisponibil %4, neacceptat %5. Unsupported/unavailable combinations sunt niciodată executed.</translation>
+            <translation>Matricea de build %1 a fost planificată: %2 elemente, %3 pregătite, %4 indisponibile, %5 nesuportate. Combinațiile nesuportate sau indisponibile nu sunt executate niciodată.</translation>
         </message>
         <message>
             <source>Planned validation matrix %1: %2 item(s), ready %3, unavailable %4, unsupported %5.</source>
-            <translation>Planned matrice de validare %1: %2 item(s), gata %3, indisponibil %4, neacceptat %5.</translation>
+            <translation>Matricea de validare %1 a fost planificată: %2 elemente, %3 pregătite, %4 indisponibile, %5 nesuportate.</translation>
         </message>
         <message>
             <source>Probing architecture compilers, emulators and firmware paths…</source>
-            <translation>Probing arhitectură compilers, emulators și firmware paths…</translation>
+            <translation>Se caută compilatoare, emulatoare și firmware pentru fiecare arhitectură…</translation>
         </message>
         <message>
             <source>Run build matrix</source>
@@ -38734,11 +38734,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Running bounded build matrix %1 with concurrency %2; ready items only, cancellation and failure isolation enabled…</source>
-            <translation>Running bounded matrice de build %1 cu concurrency %2; gata items only, cancellation și eșec isolation enabled…</translation>
+            <translation>Rulează matricea de build %1 cu concurența %2; doar elementele pregătite, cu anulare și izolarea erorilor…</translation>
         </message>
         <message>
             <source>Running bounded isolated validation matrix %1 with concurrency %2; ready compatible items only…</source>
-            <translation>Running bounded isolated matrice de validare %1 cu concurrency %2; gata compatible items only…</translation>
+            <translation>Rulează izolat matricea de validare %1 cu concurența %2; doar elementele pregătite și compatibile…</translation>
         </message>
         <message>
             <source>Validation matrix %1 finished: state=%2, passed=%3, completed=%4, unavailable=%5, unsupported=%6.</source>
@@ -38746,7 +38746,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Validation matrix cancelled; owned QEMU processes were cleaned and completed results preserved.</source>
-            <translation>Validation matrice cancelled; owned QEMU processes were cleaned și finalizat results preserved.</translation>
+            <translation>Matricea de validare a fost anulată; procesele QEMU proprii au fost oprite, iar rezultatele încheiate au fost păstrate.</translation>
         </message>
         <message>
             <source>Validation matrix comparison generated: %1</source>
@@ -38754,14 +38754,14 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Validation matrix item specification is not a valid JSON array: %1</source>
-            <translation>Validation matrice item specification este nu a valid JSON array: %1</translation>
+            <translation>Lista de elemente a matricei de validare nu este un array JSON valid: %1</translation>
         </message>
     </context>
     <context>
         <name>LabVirtualMachine</name>
         <message>
             <source>Cannot prepare bounded short QMP socket directory.</source>
-            <translation>Cannot prepare bounded short QMP socket directory.</translation>
+            <translation>Nu se poate pregăti directorul scurt pentru socketul QMP.</translation>
         </message>
     </context>
     <context>
@@ -38776,7 +38776,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>%1 executable node(s) were skipped because the total binary inspection byte budget was exhausted.</source>
-            <translation>%1 executabil nod(s) au fost skipped because total binar inspecție octet buget a fost exhausted.</translation>
+            <translation>%1 noduri executabile au fost omise deoarece bugetul total de octeți pentru inspecția binarelor s-a epuizat.</translation>
         </message>
         <message>
             <source>%1: %2 -&gt; %3</source>
@@ -38788,43 +38788,43 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>; preview truncated to first %1 bytes</source>
-            <translation>; preview truncated la first %1 octeți</translation>
+            <translation>; previzualizarea este limitată la primii %1 octeți</translation>
         </message>
         <message>
             <source>A PEM/PGP private-key header was found in a text/config file of the firmware image. Only the header is retained as evidence.</source>
-            <translation> PEM/PGP private-key antet a fost found în text/config fișier al firmware imagine. Doar antet este retained ca dovezi.</translation>
+            <translation>Într-un fișier text sau de configurare din imaginea de firmware a fost găsit antetul unei chei private PEM/PGP. Ca dovadă se păstrează doar antetul.</translation>
         </message>
         <message>
             <source>A certificate signature, binary import symbol or configuration line references a legacy cryptographic algorithm or protocol (for example MD5, SHA-1, DES, RC4, SSLv3 or TLS 1.0/1.1).</source>
-            <translation> certificat semnătură, binar import simbol sau configurație line references moștenit criptografic algoritm sau protocol (pentru example MD5, SHA-1, DES, RC4, SSLv3 sau TLS 1.0/1.1).</translation>
+            <translation>Semnătura unui certificat, un simbol importat sau o linie de configurare indică un algoritm sau un protocol criptografic vechi (de exemplu MD5, SHA-1, DES, RC4, SSLv3 sau TLS 1.0/1.1).</translation>
         </message>
         <message>
             <source>A component with an observed version matched a record in the explicitly configured offline advisory dataset.</source>
-            <translation> componentă cu observed versiune potrivit record în explicitly configurat offline aviz set de date.</translation>
+            <translation>O componentă cu versiunea observată corespunde unei înregistrări din setul de avertizări offline configurat explicit.</translation>
         </message>
         <message>
             <source>A configuration or script line assigns a non-empty literal value to a password, secret, token or API key field. The value is redacted in evidence.</source>
-            <translation> configurație sau script line assigns non-empty literal valoare la parolă, secret, token sau API cheie câmp. valoare este redactat în dovezi.</translation>
+            <translation>O linie de configurare sau de script atribuie o valoare literală nevidă unui câmp de parolă, secret, token sau cheie API. Valoarea este mascată în dovezi.</translation>
         </message>
         <message>
             <source>A private-key block header was observed at line %1 of '%2'. Key body bytes were not copied into evidence.</source>
-            <translation> private-key block antet a fost observed la line %1 al '%2'. Cheie body octeți au fost nu copied în dovezi.</translation>
+            <translation>Antetul unei chei private a fost observat la linia %1 din „%2”. Conținutul cheii nu a fost copiat în dovezi.</translation>
         </message>
         <message>
             <source>A startup script contains a pattern commonly associated with unsafe provisioning or permissions (download piped to a shell, netcat execution or recursive world-writable chmod).</source>
-            <translation> pornire script contains model commonly associated cu unsafe provisioning sau permisiuni (download piped la shell, netcat execuție sau recursiv scriibil universal chmod).</translation>
+            <translation>Un script de pornire conține un tipar asociat frecvent cu instalări sau permisiuni nesigure (descărcare trimisă direct într-un shell, execuție netcat sau chmod recursiv cu drept de scriere pentru toți).</translation>
         </message>
         <message>
             <source>Absence of findings does not establish that a firmware image is secure, free of vulnerabilities or compliant; findings reflect only the static evidence and configured rules/datasets.</source>
-            <translation>Absence al constatări face nu establish că firmware imagine este secure, free al vulnerabilități sau compliant; constatări reflect doar static dovezi și configurat reguli/datasets.</translation>
+            <translation>Lipsa constatărilor nu dovedește că imaginea de firmware este sigură, fără vulnerabilități sau conformă; constatările reflectă doar dovezile statice și regulile sau seturile de date configurate.</translation>
         </message>
         <message>
             <source>Account '%1' at line %2 of the shadow file uses a legacy hash format: %3. The hash value was not retained in evidence.</source>
-            <translation>Cont '%1' la line %2 al shadow fișier uses moștenit hash format: %3. hash valoare a fost nu retained în dovezi.</translation>
+            <translation>Contul „%1” de la linia %2 a fișierului shadow folosește un format vechi de hash: %3. Valoarea hash-ului nu a fost păstrată în dovezi.</translation>
         </message>
         <message>
             <source>Account '%1' has an empty password hash field at line %2 of the embedded shadow file.</source>
-            <translation>Cont '%1' are gol parolă hash câmp la line %2 al embedded shadow fișier.</translation>
+            <translation>Contul „%1” are câmpul de hash al parolei gol la linia %2 a fișierului shadow inclus.</translation>
         </message>
         <message>
             <source>Address space layout randomization (ASLR)</source>
@@ -38832,31 +38832,31 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Advisory dataset loaded from %1 without dataset id metadata; provenance is limited to file hash %2.</source>
-            <translation>Aviz set de date loaded din %1 fără set de date ID metadate; proveniență este limited la fișier hash %2.</translation>
+            <translation>Setul de avertizări a fost încărcat din %1 fără identificator propriu; proveniența se reduce la hash-ul fișierului, %2.</translation>
         </message>
         <message>
             <source>An embedded FTP server configuration enables anonymous access.</source>
-            <translation> embedded FTP server configurație enables anonim access.</translation>
+            <translation>Configurația unui server FTP inclus permite accesul anonim.</translation>
         </message>
         <message>
             <source>An embedded SSH server configuration enables an insecure option (root login, empty passwords or password authentication).</source>
-            <translation> embedded SSH server configurație enables nesigur opțiune (root autentificare, gol parole sau parolă autentificare).</translation>
+            <translation>Configurația unui server SSH inclus activează o opțiune nesigură (autentificare root, parole goale sau autentificare cu parolă).</translation>
         </message>
         <message>
             <source>An embedded configuration or startup script enables telnet service handling.</source>
-            <translation> embedded configurație sau pornire script enables telnet serviciu handling.</translation>
+            <translation>O configurație inclusă sau un script de pornire activează serviciul telnet.</translation>
         </message>
         <message>
             <source>An embedded shadow file contains an account whose password hash field is empty.</source>
-            <translation> embedded shadow fișier contains cont whose parolă hash câmp este gol.</translation>
+            <translation>Un fișier shadow inclus conține un cont cu câmpul de hash al parolei gol.</translation>
         </message>
         <message>
             <source>An embedded shadow file uses a legacy password hash prefix/format (for example DES crypt or MD5-crypt).</source>
-            <translation> embedded shadow fișier uses moștenit parolă hash prefix/format (pentru example DES crypt sau MD5-crypt).</translation>
+            <translation>Un fișier shadow inclus folosește un format vechi de hash pentru parole (de exemplu DES crypt sau MD5-crypt).</translation>
         </message>
         <message>
             <source>Analysis cache key and firmware SHA-256 are required.</source>
-            <translation>Analiză cache cheie și firmware SHA-256 sunt required.</translation>
+            <translation>Sunt necesare cheia de cache a analizei și SHA-256 al firmware-ului.</translation>
         </message>
         <message>
             <source>Analysis cache key is empty.</source>
@@ -38864,15 +38864,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Analysis snapshot digest does not match analytical snapshot content.</source>
-            <translation>Analiză snapshot amprentă face nu potrivire analitic snapshot conținut.</translation>
+            <translation>Digestul instantaneului de analiză nu corespunde cu conținutul său.</translation>
         </message>
         <message>
             <source>Analysis snapshot exceeds the repository storage limit (%1 bytes).</source>
-            <translation>Analiză snapshot depășește repository storage limită (%1 octeți).</translation>
+            <translation>Instantaneul de analiză depășește limita de stocare (%1 octeți).</translation>
         </message>
         <message>
             <source>Analysis snapshot schema is unsupported.</source>
-            <translation>Analiză snapshot schema este nesuportat.</translation>
+            <translation>Schema instantaneului de analiză nu este suportată.</translation>
         </message>
         <message>
             <source>Analysis timed out after %1 ms (configured timeout budget).</source>
@@ -38884,15 +38884,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Artifact node limit (%1) reached; additional embedded nodes were omitted from the snapshot.</source>
-            <translation>Artefact nod limită (%1) reached; additional embedded noduri au fost omitted din snapshot.</translation>
+            <translation>Limita de noduri de artefacte (%1) a fost atinsă; restul nodurilor incluse au fost omise din instantaneu.</translation>
         </message>
         <message>
             <source>Baseline and target analyses used different scan configurations; differences may reflect configuration rather than firmware changes.</source>
-            <translation>Referință și țintă analize used different Configurație de scanares; differences poate reflect configurație rather decât firmware changes.</translation>
+            <translation>Analiza de referință și cea țintă au folosit configurații de scanare diferite; diferențele pot veni din configurație, nu din firmware.</translation>
         </message>
         <message>
             <source>Baseline and target analyses used different security rule sets/datasets; finding differences are not directly comparable.</source>
-            <translation>Referință și țintă analize used different securitate regulă sets/datasets; constatare differences sunt nu directly comparable.</translation>
+            <translation>Analiza de referință și cea țintă au folosit seturi de reguli sau de date de securitate diferite; diferențele dintre constatări nu sunt direct comparabile.</translation>
         </message>
         <message>
             <source>Baseline and target have identical SHA-256 content hashes.</source>
@@ -38904,7 +38904,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Binary inspection is static metadata parsing only; code semantics, control flow, reachability, exploitability and runtime use are not analyzed.</source>
-            <translation>Binar inspecție este static metadate parsing doar; code semantics, control flow, reachability, exploatabilitate și execuție use sunt nu analizat.</translation>
+            <translation>Inspecția binarelor analizează doar metadate statice; semantica codului, fluxul de control, accesibilitatea, posibilitatea de exploatare și folosirea la rulare nu sunt analizate.</translation>
         </message>
         <message>
             <source>Binary only in baseline (format %1, architecture %2, bits %3).</source>
@@ -38916,7 +38916,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Binary record limit (%1) reached; additional executable nodes were not inspected.</source>
-            <translation>Binar record limită (%1) reached; additional executabil noduri au fost nu inspected.</translation>
+            <translation>Limita de înregistrări binare (%1) a fost atinsă; restul nodurilor executabile nu au fost inspectate.</translation>
         </message>
         <message>
             <source>Cannot commit comparison.</source>
@@ -38928,11 +38928,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot commit intelligence store schema.</source>
-            <translation>Nu poate commit inteligență store schema.</translation>
+            <translation>Schema bazei de date a analizelor nu poate fi salvată.</translation>
         </message>
         <message>
             <source>Cannot create intelligence store directory.</source>
-            <translation>Nu poate create inteligență store director.</translation>
+            <translation>Directorul bazei de date a analizelor nu poate fi creat.</translation>
         </message>
         <message>
             <source>Cannot create intelligence workspace directory: %1</source>
@@ -38952,31 +38952,31 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot initialize intelligence store schema: %1</source>
-            <translation>Nu poate initialize inteligență store schema: %1</translation>
+            <translation>Schema bazei de date a analizelor nu poate fi inițializată: %1</translation>
         </message>
         <message>
             <source>Cannot inspect intelligence store schema: %1</source>
-            <translation>Nu poate inspect inteligență store schema: %1</translation>
+            <translation>Schema bazei de date a analizelor nu poate fi verificată: %1</translation>
         </message>
         <message>
             <source>Cannot inspect intelligence store tables: %1</source>
-            <translation>Nu poate inspect inteligență store tables: %1</translation>
+            <translation>Tabelele bazei de date a analizelor nu pot fi verificate: %1</translation>
         </message>
         <message>
             <source>Cannot list comparisons: %1</source>
-            <translation>Nu poate list comparații: %1</translation>
+            <translation>Comparațiile nu pot fi listate: %1</translation>
         </message>
         <message>
             <source>Cannot list stored analyses: %1</source>
-            <translation>Nu poate list stored analize: %1</translation>
+            <translation>Analizele salvate nu pot fi listate: %1</translation>
         </message>
         <message>
             <source>Cannot open custom rule pack file.</source>
-            <translation>Nu poate open custom regulă pack fișier.</translation>
+            <translation>Fișierul cu reguli personalizate nu poate fi deschis.</translation>
         </message>
         <message>
             <source>Cannot open intelligence store: %1</source>
-            <translation>Nu poate open inteligență store: %1</translation>
+            <translation>Baza de date a analizelor nu poate fi deschisă: %1</translation>
         </message>
         <message>
             <source>Cannot query comparison: %1</source>
@@ -38984,39 +38984,39 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot query stored analysis by SHA-256: %1</source>
-            <translation>Nu poate query stored analiză de SHA-256: %1</translation>
+            <translation>Analiza salvată nu poate fi căutată după SHA-256: %1</translation>
         </message>
         <message>
             <source>Cannot query stored analysis: %1</source>
-            <translation>Nu poate query stored analiză: %1</translation>
+            <translation>Analiza salvată nu poate fi citită: %1</translation>
         </message>
         <message>
             <source>Cannot start analysis persistence transaction.</source>
-            <translation>Nu poate start analiză persistence transaction.</translation>
+            <translation>Tranzacția de salvare a analizei nu poate fi pornită.</translation>
         </message>
         <message>
             <source>Cannot start comparison persistence transaction.</source>
-            <translation>Nu poate start comparație persistence transaction.</translation>
+            <translation>Tranzacția de salvare a comparației nu poate fi pornită.</translation>
         </message>
         <message>
             <source>Cannot start intelligence store schema transaction.</source>
-            <translation>Nu poate start inteligență store schema transaction.</translation>
+            <translation>Tranzacția pentru schema bazei de date a analizelor nu poate fi pornită.</translation>
         </message>
         <message>
             <source>Cannot store comparison: %1</source>
-            <translation>Nu poate store comparație: %1</translation>
+            <translation>Comparația nu poate fi salvată: %1</translation>
         </message>
         <message>
             <source>Cannot store intelligence analysis: %1</source>
-            <translation>Nu poate store inteligență analiză: %1</translation>
+            <translation>Analiza nu poate fi salvată: %1</translation>
         </message>
         <message>
             <source>Certificate and startup-service entries are static metadata observations; signatures, trust chains and runtime service activation were not verified.</source>
-            <translation>Certificat și startup-service entries sunt static metadate observations; signatures, trust chains și execuție serviciu activation au fost nu verified.</translation>
+            <translation>Certificatele și serviciile de pornire sunt observații statice din metadate; semnăturile, lanțurile de încredere și activarea serviciilor la rulare nu au fost verificate.</translation>
         </message>
         <message>
             <source>Certificate hash/subject/expiry metadata changed; cryptographic verification and trust establishment were not performed.</source>
-            <translation>Certificat hash/subiect/expirare metadate modificat; criptografic verification și trust establishment au fost nu performed.</translation>
+            <translation>Hash-ul, subiectul sau expirarea certificatului s-au schimbat; nu s-a făcut verificare criptografică și nu s-a stabilit încrederea.</translation>
         </message>
         <message>
             <source>Certificate present only in baseline (metadata only; trust/signature not verified).</source>
@@ -39028,7 +39028,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Comparison entry cap reached while recording %1; remaining entries were omitted.</source>
-            <translation>Comparație intrare cap reached while recording %1; remaining entries au fost omitted.</translation>
+            <translation>Limita de intrări a comparației a fost atinsă la înregistrarea %1; restul intrărilor au fost omise.</translation>
         </message>
         <message>
             <source>Comparison id is empty.</source>
@@ -39036,7 +39036,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Comparison is performed over deterministic analysis snapshots; file equality relies on recorded SHA-256 hashes, and absent/truncated hashes are reported as uncertain modified entries rather than assumed equal.</source>
-            <translation>Comparație este performed peste determinist analiză snapshots; fișier equality relies pe recorded SHA-256 hash-uri, și absent/truncated hash-uri sunt reported ca uncertain modificat entries rather decât assumed equal.</translation>
+            <translation>Comparația se face între instantanee de analiză deterministe; egalitatea fișierelor se bazează pe hash-urile SHA-256 înregistrate, iar hash-urile lipsă sau trunchiate sunt raportate ca modificări incerte, nu presupuse egale.</translation>
         </message>
         <message>
             <source>Comparison persistence failed: %1</source>
@@ -39052,11 +39052,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Comparison snapshot exceeds the repository storage limit.</source>
-            <translation>Comparație snapshot depășește repository storage limită.</translation>
+            <translation>Instantaneul comparației depășește limita de stocare.</translation>
         </message>
         <message>
             <source>Component '%1' with observed version '%2' matched advisory record '%3' from the configured offline dataset (%4). Dataset summary: %5</source>
-            <translation>Componentă '%1' cu observed versiune '%2' potrivit aviz record '%3' din configurat offline set de date (%4). Set de date summary: %5</translation>
+            <translation>Componenta „%1” cu versiunea observată „%2” corespunde avertizării „%3” din setul de date offline configurat (%4). Rezumatul setului: %5</translation>
         </message>
         <message>
             <source>Component evidence observed only in baseline.</source>
@@ -39068,11 +39068,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Component identification and SBOM completeness depend on bundled/local reference metadata and visible strings/symbols; unknown versions and dependencies are left unresolved rather than invented.</source>
-            <translation>Componentă identificare și SBOM completeness depend pe bundled/local reference metadate și visible strings/simboluri; necunoscut versiuni și dependencies sunt left unresolved rather decât invented.</translation>
+            <translation>Identificarea componentelor și completitudinea SBOM depind de metadatele de referință incluse sau locale și de șirurile și simbolurile vizibile; versiunile și dependențele necunoscute rămân nerezolvate, nu sunt inventate.</translation>
         </message>
         <message>
             <source>Component identity/version differences and offline advisory changes are observed metadata changes only; advisory applicability remains unverified.</source>
-            <translation>Componentă identity/versiune differences și offline aviz changes sunt observed metadate changes doar; aviz aplicabilitate remains unverified.</translation>
+            <translation>Diferențele de identitate sau versiune ale componentelor și schimbările avertizărilor offline sunt doar schimbări de metadate; aplicabilitatea avertizărilor rămâne neverificată.</translation>
         </message>
         <message>
             <source>Component inventory: %1 findings (%2 confirmed present, %3 probable identification, %4 external/reference notices, %5 unknown); unknown versions: %6; reference DB %7. Identifications and versions are evidence-based; omitted versions are unknown rather than inferred.</source>
@@ -39080,39 +39080,39 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Configuration declaration only; whether the service is installed, started, reachable or protected by another layer is not verified.</source>
-            <translation>Configurație declaration doar; whether serviciu este installed, started, reachable sau protected de another layer este nu verified.</translation>
+            <translation>Este doar o declarație din configurație; nu s-a verificat dacă serviciul este instalat, pornit, accesibil sau protejat de alt nivel.</translation>
         </message>
         <message>
             <source>Configuration line %1 in '%2' references legacy cryptographic token '%3'.</source>
-            <translation>Configurație line %1 în '%2' references moștenit criptografic token '%3'.</translation>
+            <translation>Linia de configurare %1 din „%2” folosește algoritmul criptografic vechi „%3”.</translation>
         </message>
         <message>
             <source>Configuration reference only; the software stack's actual negotiated protocol/cipher, usage and exposure are not verified.</source>
-            <translation>Configurație reference doar; software stack's actual negotiated protocol/cipher, usage și exposure sunt nu verified.</translation>
+            <translation>Este doar o referință din configurație; protocolul și cifrul negociate efectiv, folosirea și expunerea nu sunt verificate.</translation>
         </message>
         <message>
             <source>Configuration text is observed statically; runtime activation, network exposure and filesystem permissions are not verified.</source>
-            <translation>Configurație text este observed statically; execuție activation, network exposure și sistem de fișiere permisiuni sunt nu verified.</translation>
+            <translation>Textul configurației este observat static; activarea la rulare, expunerea în rețea și permisiunile sistemului de fișiere nu sunt verificate.</translation>
         </message>
         <message>
             <source>Configuration text only; daemon activation, network reachability and shared-directory permissions are not verified.</source>
-            <translation>Configurație text doar; daemon activation, network reachability și shared-directory permisiuni sunt nu verified.</translation>
+            <translation>Este doar text de configurare; activarea serviciului, accesibilitatea din rețea și permisiunile directorului partajat nu sunt verificate.</translation>
         </message>
         <message>
             <source>Configuration/script line %1 in '%2' assigns a literal value to a credential-like field '%3'. The matched value was redacted from evidence.</source>
-            <translation>Configurație/script line %1 în '%2' assigns literal valoare la credential-like câmp '%3'. potrivit valoare a fost redactat din dovezi.</translation>
+            <translation>Linia %1 din „%2” (configurare sau script) atribuie o valoare literală câmpului „%3”, care pare o credențială. Valoarea găsită a fost mascată în dovezi.</translation>
         </message>
         <message>
             <source>Confirmed: the observation is directly present in parsed structural metadata or exact static text; this does not establish runtime behavior or vulnerability.</source>
-            <translation>Confirmat: observation este directly prezent în parsat structural metadate sau exact static text; acest face nu establish execuție behavior sau vulnerabilitate.</translation>
+            <translation>Confirmat: observația este prezentă direct în metadatele structurale analizate sau în textul static exact; nu stabilește comportamentul la rulare sau o vulnerabilitate.</translation>
         </message>
         <message>
             <source>Conflicting explicit version '%1' observed in another layer; version left unresolved.</source>
-            <translation>Conflicting explicit versiune '%1' observed în another layer; versiune left unresolved.</translation>
+            <translation>În alt strat a fost observată versiunea explicită „%1”, aflată în conflict; versiunea a rămas nerezolvată.</translation>
         </message>
         <message>
             <source>Content comparison is uncertain because complete SHA-256 hashes are unavailable; metadata or size differs.</source>
-            <translation>Conținut comparație este uncertain because complet SHA-256 hash-uri sunt indisponibil; metadate sau dimensiune differs.</translation>
+            <translation>Compararea conținutului este incertă, deoarece nu există hash-uri SHA-256 complete; metadatele sau dimensiunea diferă.</translation>
         </message>
         <message>
             <source>Control Flow Guard (CFG)</source>
@@ -39148,15 +39148,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Custom rule '%1' pattern uses constructs rejected by the bounded rule engine.</source>
-            <translation>Custom regulă '%1' model uses constructs rejected de limitat regulă engine.</translation>
+            <translation>Modelul regulii personalizate „%1” folosește construcții refuzate de motorul de reguli.</translation>
         </message>
         <message>
             <source>Custom rule '%1' requires title, category and a pattern of at most 512 bytes.</source>
-            <translation>Custom regulă '%1' requires titlu, categorie și model al la most 512 octeți.</translation>
+            <translation>Regula personalizată „%1” cere titlu, categorie și un tipar de cel mult 512 octeți.</translation>
         </message>
         <message>
             <source>Custom rule entries must be JSON objects.</source>
-            <translation>Custom regulă entries trebuie fi JSON objects.</translation>
+            <translation>Regulile personalizate trebuie să fie obiecte JSON.</translation>
         </message>
         <message>
             <source>Custom rule id '%1' is invalid, built-in-reserved or duplicated.</source>
@@ -39164,7 +39164,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Custom rule pack could not be loaded.</source>
-            <translation>Custom regulă pack ar putea nu fi loaded.</translation>
+            <translation>Setul de reguli personalizate nu a putut fi încărcat.</translation>
         </message>
         <message>
             <source>Custom rule pack exceeds the 1 MiB size limit.</source>
@@ -39176,27 +39176,27 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Custom rule pack file does not exist.</source>
-            <translation>Custom regulă pack fișier face nu exist.</translation>
+            <translation>Fișierul cu reguli personalizate nu există.</translation>
         </message>
         <message>
             <source>Custom rule pack is not valid JSON object: %1</source>
-            <translation>Custom regulă pack este nu valid JSON object: %1</translation>
+            <translation>Setul de reguli personalizate nu este un obiect JSON valid: %1</translation>
         </message>
         <message>
             <source>Custom rule pack must be a regular file (symbolic links are refused).</source>
-            <translation>Custom regulă pack trebuie fi regular fișier (symbolic links sunt refuzat).</translation>
+            <translation>Setul de reguli personalizate trebuie să fie un fișier obișnuit (legăturile simbolice sunt refuzate).</translation>
         </message>
         <message>
             <source>Custom rule pack requires a rules array.</source>
-            <translation>Custom regulă pack requires reguli array.</translation>
+            <translation>Setul de reguli personalizate trebuie să conțină un array „rules”.</translation>
         </message>
         <message>
             <source>Custom rule pack requires non-empty id and version.</source>
-            <translation>Custom regulă pack requires non-empty ID și versiune.</translation>
+            <translation>Setul de reguli personalizate cere id și versiune nevide.</translation>
         </message>
         <message>
             <source>Custom rule pack schema must be firmwarescope.intel.rule-pack.v1.</source>
-            <translation>Custom regulă pack schema trebuie fi firmwarescope.intel.rule-pack.v1.</translation>
+            <translation>Schema setului de reguli personalizate trebuie să fie firmwarescope.intel.rule-pack.v1.</translation>
         </message>
         <message>
             <source>Custom rule pack size must be between 1 byte and 1 MiB.</source>
@@ -39204,43 +39204,43 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>DT_RPATH/DT_RUNPATH entries present: %1; search-path security depends on filesystem control.</source>
-            <translation>DT_RPATH/DT_RUNPATH entries prezent: %1; search-path securitate depends pe sistem de fișiere control.</translation>
+            <translation>Există intrări DT_RPATH/DT_RUNPATH: %1; securitatea căii de căutare depinde de controlul asupra sistemului de fișiere.</translation>
         </message>
         <message>
             <source>Declared header/section flags only; runtime page permissions and exploitability are not verified.</source>
-            <translation>Declared antet/secțiune flags doar; execuție page permisiuni și exploatabilitate sunt nu verified.</translation>
+            <translation>Sunt doar câmpuri declarate în antet sau secțiuni; permisiunile paginilor la rulare și posibilitatea de exploatare nu sunt verificate.</translation>
         </message>
         <message>
             <source>Derived from static header/section/import metadata; runtime enforcement and exploitability are not established.</source>
-            <translation>Derived din static antet/secțiune/import metadate; execuție aplicare și exploatabilitate sunt nu established.</translation>
+            <translation>Dedus din metadatele statice ale antetului, secțiunilor și importurilor; aplicarea la rulare și posibilitatea de exploatare nu sunt stabilite.</translation>
         </message>
         <message>
             <source>Disable anonymous FTP or require authenticated encrypted file transfer.</source>
-            <translation>Disable anonim FTP sau require authenticated encrypted fișier transfer.</translation>
+            <translation>Dezactivați FTP anonim sau cereți transfer de fișiere autentificat și criptat.</translation>
         </message>
         <message>
             <source>Disable anonymous FTP or require authenticated, encrypted transfer.</source>
-            <translation>Disable anonim FTP sau require authenticated, encrypted transfer.</translation>
+            <translation>Dezactivați FTP anonim sau cereți transfer autentificat și criptat.</translation>
         </message>
         <message>
             <source>Disable root login and empty passwords, prefer key-based authentication and review SSH exposure.</source>
-            <translation>Disable root autentificare și gol parole, prefer key-based autentificare și review SSH exposure.</translation>
+            <translation>Dezactivați autentificarea root și parolele goale, preferați autentificarea cu chei și verificați expunerea SSH.</translation>
         </message>
         <message>
             <source>Disable telnet and replace it with an authenticated encrypted management channel.</source>
-            <translation>Disable telnet și replace el cu authenticated encrypted management channel.</translation>
+            <translation>Dezactivați telnet și înlocuiți-l cu un canal de administrare autentificat și criptat.</translation>
         </message>
         <message>
             <source>Disable telnet and replace it with an authenticated encrypted management protocol.</source>
-            <translation>Disable telnet și replace el cu authenticated encrypted management protocol.</translation>
+            <translation>Dezactivați telnet și înlocuiți-l cu un protocol de administrare autentificat și criptat.</translation>
         </message>
         <message>
             <source>Disable telnet and replace it with authenticated encrypted management.</source>
-            <translation>Disable telnet și replace el cu authenticated encrypted management.</translation>
+            <translation>Dezactivați telnet și înlocuiți-l cu administrare autentificată și criptată.</translation>
         </message>
         <message>
             <source>ELF dynamic tags</source>
-            <translation>ELF dynamic tags</translation>
+            <translation>Etichete dinamice ELF</translation>
         </message>
         <message>
             <source>ELF header e_type</source>
@@ -39248,7 +39248,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>ELF metadata parser did not return a valid result; only generic executable metadata is available.</source>
-            <translation>ELF metadate parser a nu return valid result; doar generic executabil metadate este available.</translation>
+            <translation>Analizorul ELF nu a returnat un rezultat valid; sunt disponibile doar metadatele generale ale executabilului.</translation>
         </message>
         <message>
             <source>ELF program header PT_GNU_STACK</source>
@@ -39256,7 +39256,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>ELF program headers include a segment with both PF_W and PF_X permissions.</source>
-            <translation>ELF program antete include segment cu both PF_W și PF_X permisiuni.</translation>
+            <translation>Anteturile de program ELF conțin un segment cu permisiunile PF_W și PF_X simultan.</translation>
         </message>
         <message>
             <source>ELF program-header flags</source>
@@ -39268,7 +39268,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>ELF section headers include a section with both write and execute flags.</source>
-            <translation>ELF secțiune antete include secțiune cu both scriere și execute flags.</translation>
+            <translation>Anteturile de secțiune ELF conțin o secțiune care poate fi și scrisă, și executată.</translation>
         </message>
         <message>
             <source>ELF section-header flags</source>
@@ -39284,11 +39284,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>ELF type is ET_DYN for an executable-like image; PIE is probable and should be confirmed with toolchain/build metadata.</source>
-            <translation>ELF type este ET_DYN pentru executable-like imagine; PIE este probabil și ar trebui fi confirmat cu toolchain/build metadate.</translation>
+            <translation>Tipul ELF este ET_DYN pentru o imagine care pare executabilă; PIE este probabil și trebuie confirmat din metadatele de build sau ale toolchain-ului.</translation>
         </message>
         <message>
             <source>ELF type is ET_EXEC (fixed load address); PIE is absent.</source>
-            <translation>ELF type este ET_EXEC (fixed load address); PIE este absent.</translation>
+            <translation>Tipul ELF este ET_EXEC (adresă de încărcare fixă); PIE lipsește.</translation>
         </message>
         <message>
             <source>Embedded Linux classification did not complete.</source>
@@ -39312,7 +39312,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Embedded file '%1' has mode %2, which grants write permission to other users (category %3).</source>
-            <translation>Embedded fișier '%1' are mod %2, care grants scriere permisiune la other users (categorie %3).</translation>
+            <translation>Fișierul inclus „%1” are modul %2, care dă drept de scriere altor utilizatori (categoria %3).</translation>
         </message>
         <message>
             <source>Embedded filesystem metadata</source>
@@ -39320,7 +39320,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Embedded filesystem metadata marks a file as writable by all users.</source>
-            <translation>Embedded sistem de fișiere metadate marks fișier ca writable de toate users.</translation>
+            <translation>Metadatele sistemului de fișiere inclus marchează un fișier ca putând fi scris de toți utilizatorii.</translation>
         </message>
         <message>
             <source>Embedded filesystem metadata marks a file with setuid and/or setgid permission bits.</source>
@@ -39332,7 +39332,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Embedded node index is out of range for this image.</source>
-            <translation>Embedded nod index este out al range pentru acest imagine.</translation>
+            <translation>Indexul nodului inclus este în afara intervalului acestei imagini.</translation>
         </message>
         <message>
             <source>Empty password field in shadow file</source>
@@ -39340,11 +39340,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Enable applicable compiler/linker hardening options (NX, PIE/ASLR, RELRO, stack protector, FORTIFY, CFG) and rebuild.</source>
-            <translation>Enable applicable compiler/linker hardening opțiuni (NX, PIE/ASLR, RELRO, stack protector, FORTIFY, CFG) și rebuild.</translation>
+            <translation>Activați protecțiile aplicabile din compilator și linker (NX, PIE/ASLR, RELRO, stack protector, FORTIFY, CFG) și recompilați.</translation>
         </message>
         <message>
             <source>Enable the applicable compiler/linker hardening option and rebuild; verify runtime loader/kernel enforcement separately.</source>
-            <translation>Enable applicable compiler/linker hardening opțiune și rebuild; verify execuție încărcător/kernel aplicare separately.</translation>
+            <translation>Activați protecția aplicabilă din compilator sau linker și recompilați; verificați separat aplicarea ei de către loader și kernel.</translation>
         </message>
         <message>
             <source>Entropy analysis did not complete: %1</source>
@@ -39360,7 +39360,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Executable '%1' (%2, %3): hardening feature '%4' is reported absent. %5</source>
-            <translation>Executabil '%1' (%2, %3): hardening feature '%4' este reported absent. %5</translation>
+            <translation>Executabilul „%1” (%2, %3): protecția „%4” este raportată ca lipsă. %5</translation>
         </message>
         <message>
             <source>Executable '%1' imports legacy cryptographic symbol '%2'.</source>
@@ -39384,15 +39384,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Executable payload size %1 exceeds the single-binary inspection bound %2 bytes; only available metadata is reported.</source>
-            <translation>Executabil payload dimensiune %1 depășește single-binary inspecție limită %2 octeți; doar available metadate este reported.</translation>
+            <translation>Dimensiunea executabilului (%1) depășește limita de %2 octeți pentru inspecția unui binar; sunt raportate doar metadatele disponibile.</translation>
         </message>
         <message>
             <source>Execution metadata is volatile; deterministic comparison content is under 'analytical' and protected by analyticalDigest.</source>
-            <translation>Execuție metadate este volatil; determinist comparație conținut este sub 'analytical' și protected de analyticalDigest.</translation>
+            <translation>Metadatele execuției sunt variabile; conținutul determinist al comparației se află în „analytical” și este protejat de analyticalDigest.</translation>
         </message>
         <message>
             <source>Existing database does not contain FirmwareScope intelligence metadata; refusing to modify unknown schema.</source>
-            <translation>Existing database face nu contain FirmwareScope inteligență metadate; refusing la modify necunoscut schema.</translation>
+            <translation>Baza de date existentă nu conține metadate FirmwareScope; o schemă necunoscută nu va fi modificată.</translation>
         </message>
         <message>
             <source>FORTIFY_SOURCE-style checked symbols</source>
@@ -39400,7 +39400,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>FTP server configuration line %1 enables anonymous access.</source>
-            <translation>FTP server configurație line %1 enables anonim access.</translation>
+            <translation>Linia %1 din configurația serverului FTP permite acces anonim.</translation>
         </message>
         <message>
             <source>Failed to remove owned intelligence scratch directory: %1</source>
@@ -39420,7 +39420,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Finding limit (%1) reached; additional findings were truncated.</source>
-            <translation>Constatare limită (%1) reached; additional constatări au fost truncated.</translation>
+            <translation>Limita de constatări (%1) a fost atinsă; restul au fost omise.</translation>
         </message>
         <message>
             <source>Firmware ingestion failed.</source>
@@ -39432,39 +39432,39 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Hardcoded credential assignment candidate</source>
-            <translation>Hardcodat credential atribuire candidate</translation>
+            <translation>Posibilă credențială scrisă direct în fișier</translation>
         </message>
         <message>
             <source>Hardening indicators derive from header flags, segment/section permissions and available symbols; runtime loader/kernel enforcement is not verified.</source>
-            <translation>Hardening indicators derive din antet flags, segment/secțiune permisiuni și available simboluri; execuție încărcător/kernel aplicare este nu verified.</translation>
+            <translation>Indicatorii de protecție provin din câmpurile antetului, permisiunile segmentelor și secțiunilor și simbolurile disponibile; aplicarea lor de către loader sau kernel nu este verificată.</translation>
         </message>
         <message>
             <source>Hash format is inferred from the stored field prefix/length; actual authentication strength is not measured.</source>
-            <translation>Hash format este inferred din stored câmp prefix/lungime; actual autentificare strength este nu measured.</translation>
+            <translation>Formatul hash-ului este dedus din prefixul și lungimea câmpului stocat; puterea reală a autentificării nu este măsurată.</translation>
         </message>
         <message>
             <source>Hash scheme is inferred from field prefix/length; actual password strength and authentication enforcement are not measured.</source>
-            <translation>Hash scheme este inferred din câmp prefix/lungime; actual parolă strength și autentificare aplicare sunt nu measured.</translation>
+            <translation>Schema de hash este dedusă din prefixul și lungimea câmpului; puterea reală a parolei și aplicarea autentificării nu sunt măsurate.</translation>
         </message>
         <message>
             <source>Hash was absent/truncated in at least one analysis snapshot; byte equality was not established and this entry is not claimed as a confirmed byte modification.</source>
-            <translation>Hash a fost absent/truncated în la least one analiză snapshot; octet equality a fost nu established și acest intrare este nu claimed ca confirmat octet modification.</translation>
+            <translation>Hash-ul lipsea sau era trunchiat în cel puțin un instantaneu; egalitatea octeților nu a fost stabilită, iar această intrare nu este declarată modificare confirmată.</translation>
         </message>
         <message>
             <source>Header flags indicate requested/linked properties only; runtime enforcement, loader configuration, kernel policy and exploitability are not verified. Symbol absence may be incomplete for stripped binaries.</source>
-            <translation>Antet flags indicate solicitat/linked properties doar; execuție aplicare, încărcător configurație, kernel policy și exploatabilitate sunt nu verified. Simbol absence poate fi incomplete pentru stripped binare.</translation>
+            <translation>Câmpurile antetului arată doar proprietățile cerute sau stabilite la link; aplicarea la rulare, configurația loaderului, politica kernelului și posibilitatea de exploatare nu sunt verificate. Lipsa simbolurilor poate fi incompletă la binarele fără simboluri.</translation>
         </message>
         <message>
             <source>Heuristic: pattern or metadata suggests a risk; manual verification is required and false positives are possible.</source>
-            <translation>Euristic: model sau metadate suggests risk; manual verification este required și fals positives sunt possible.</translation>
+            <translation>Euristic: un tipar sau o metadată sugerează un risc; este necesară verificarea manuală și sunt posibile alarme false.</translation>
         </message>
         <message>
             <source>High-entropy 64-bit address space (HIGH_ENTROPY_VA)</source>
-            <translation>High-entropy 64-bit address space (HIGH_ENTROPY_VA)</translation>
+            <translation>Spațiu de adrese pe 64 de biți cu entropie mare (HIGH_ENTROPY_VA)</translation>
         </message>
         <message>
             <source>High: a directly observable risky condition or sensitive material is present in static evidence; this is not proof of exploitability or compromise.</source>
-            <translation>Ridicat: directly observable risky condition sau sensitive material este prezent în static dovezi; acest este nu proof al exploatabilitate sau compromise.</translation>
+            <translation>Ridicat: dovezile statice arată direct o condiție riscantă sau material sensibil; nu dovedește că poate fi exploatat sau că sistemul este compromis.</translation>
         </message>
         <message>
             <source>Identification state %1 -&gt; %2; confidence %3 -&gt; %4.</source>
@@ -39472,15 +39472,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Imported symbol __stack_chk_fail/__stack_chk_guard observed; actual per-function coverage not verified.</source>
-            <translation>Importat simbol __stack_chk_fail/__stack_chk_guard observed; actual per-function coverage nu verified.</translation>
+            <translation>A fost observat simbolul importat __stack_chk_fail/__stack_chk_guard; acoperirea reală a fiecărei funcții nu este verificată.</translation>
         </message>
         <message>
             <source>Imported symbol presence alone does not establish that the function is called, reachable or used for security-sensitive data.</source>
-            <translation>Importat simbol presence alone face nu establish că function este called, reachable sau used pentru security-sensitive data.</translation>
+            <translation>Simpla prezență a unui simbol importat nu arată că funcția este apelată, accesibilă sau folosită pentru date sensibile.</translation>
         </message>
         <message>
             <source>Info: observational context without an assessed security impact.</source>
-            <translation>Informație: observational context fără assessed securitate impact.</translation>
+            <translation>Informativ: context observat, fără impact de securitate evaluat.</translation>
         </message>
         <message>
             <source>Insecure SSH configuration</source>
@@ -39492,39 +39492,39 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Intelligence scratch base is a symbolic link or not a directory.</source>
-            <translation>Inteligență scratch base este symbolic link sau nu director.</translation>
+            <translation>Directorul temporar al analizelor este o legătură simbolică sau nu este un director.</translation>
         </message>
         <message>
             <source>Intelligence store is not open.</source>
-            <translation>Inteligență store este nu open.</translation>
+            <translation>Baza de date a analizelor nu este deschisă.</translation>
         </message>
         <message>
             <source>Intelligence store metadata is unreadable: %1</source>
-            <translation>Inteligență store metadate este unreadable: %1</translation>
+            <translation>Metadatele bazei de date a analizelor nu pot fi citite: %1</translation>
         </message>
         <message>
             <source>Intelligence store path is empty.</source>
-            <translation>Inteligență store cale este gol.</translation>
+            <translation>Calea bazei de date a analizelor este goală.</translation>
         </message>
         <message>
             <source>Intelligence store path must be a regular file (symbolic links are refused).</source>
-            <translation>Inteligență store cale trebuie fi regular fișier (symbolic links sunt refuzat).</translation>
+            <translation>Calea bazei de date a analizelor trebuie să fie un fișier obișnuit (legăturile simbolice sunt refuzate).</translation>
         </message>
         <message>
             <source>Intelligence store schema version %1 is newer than supported version %2; refusing to modify it.</source>
-            <translation>Inteligență store schema versiune %1 este newer decât suportat versiune %2; refusing la modify el.</translation>
+            <translation>Versiunea %1 a schemei bazei de date a analizelor este mai nouă decât versiunea suportată %2; nu va fi modificată.</translation>
         </message>
         <message>
             <source>Intelligence store schema version %1 is unsupported.</source>
-            <translation>Inteligență store schema versiune %1 este nesuportat.</translation>
+            <translation>Versiunea %1 a schemei bazei de date a analizelor nu este suportată.</translation>
         </message>
         <message>
             <source>Intelligence store schema version is invalid.</source>
-            <translation>Inteligență store schema versiune este invalid.</translation>
+            <translation>Versiunea schemei bazei de date a analizelor este invalidă.</translation>
         </message>
         <message>
             <source>Intelligence store schema version is missing.</source>
-            <translation>Inteligență store schema versiune este missing.</translation>
+            <translation>Versiunea schemei bazei de date a analizelor lipsește.</translation>
         </message>
         <message>
             <source>Intelligence workspace metadata directory is a symbolic link.</source>
@@ -39536,19 +39536,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Intelligence workspace store does not exist yet.</source>
-            <translation>Inteligență spațiu de lucru store face nu exist yet.</translation>
+            <translation>Baza de date a spațiului de lucru pentru analize nu există încă.</translation>
         </message>
         <message>
             <source>Introduced findings are newly observed static findings under the same rule set/config; they are not proof of exploitability or a security regression. Carried-over findings are not proof that a product is safe.</source>
-            <translation>Introduced constatări sunt newly observed static constatări sub same regulă set/config; ei sunt nu proof al exploatabilitate sau securitate regression. Carried-over constatări sunt nu proof că product este safe.</translation>
+            <translation>Constatările introduse sunt constatări statice observate prima dată cu același set de reguli și aceeași configurație; nu dovedesc că sunt exploatabile și nici un regres de securitate. Constatările păstrate nu dovedesc că produsul este sigur.</translation>
         </message>
         <message>
             <source>Inventory entry limit (%1) reached; additional entries were omitted.</source>
-            <translation>Inventar intrare limită (%1) reached; additional entries au fost omitted.</translation>
+            <translation>Limita de %1 intrări în inventar a fost atinsă; restul intrărilor au fost omise.</translation>
         </message>
         <message>
             <source>Legacy cryptographic algorithm or protocol reference</source>
-            <translation>Moștenit criptografic algoritm sau protocol reference</translation>
+            <translation>Referință la un algoritm sau protocol criptografic vechi</translation>
         </message>
         <message>
             <source>Legacy password hash scheme</source>
@@ -39556,11 +39556,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Line %1 declares telnet service handling (%2).</source>
-            <translation>Line %1 declares telnet serviciu handling (%2).</translation>
+            <translation>Linia %1 declară serviciul telnet (%2).</translation>
         </message>
         <message>
             <source>Line-level configuration text diffs and semantic/behavioral equivalence are not inferred from snapshots; use the existing dedicated filesystem diff and Ghidra workflows on original images where needed.</source>
-            <translation>Line-level configurație text diffs și semantic/behavioral equivalence sunt nu inferred din snapshots; use existing dedicated sistem de fișiere diff și Ghidra workflows pe original imagini unde necesare.</translation>
+            <translation>Diferențele de text din configurații și echivalența semantică sau de comportament nu sunt deduse din instantanee; folosiți comparația de sisteme de fișiere și fluxurile Ghidra pe imaginile originale, unde este nevoie.</translation>
         </message>
         <message>
             <source>Link preview for %1 (%2): kind=%3; target=%4; no content read.</source>
@@ -39568,11 +39568,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Low: a defensive gap or legacy practice is indicated; impact depends on deployment and other controls.</source>
-            <translation>Scăzut: defensive gap sau moștenit practice este indicated; impact depends pe deployment și other controls.</translation>
+            <translation>Scăzut: indică o protecție lipsă sau o practică veche; impactul depinde de instalare și de celelalte măsuri.</translation>
         </message>
         <message>
             <source>Medium: a notable weakness or insecure default is indicated by static evidence; runtime exposure and impact require separate verification.</source>
-            <translation>Mediu: notable weakness sau nesigur default este indicated de static dovezi; execuție exposure și impact require separate verification.</translation>
+            <translation>Mediu: dovezile statice indică o slăbiciune notabilă sau o setare implicită nesigură; expunerea la rulare și impactul cer verificare separată.</translation>
         </message>
         <message>
             <source>Metadata changed without content change: %1.</source>
@@ -39580,39 +39580,39 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Metadata-only preview for %1: kind=%2; format=%3; size=%4 bytes; sha256=%5; container/directory nodes have no inline file preview.</source>
-            <translation>Doar metadate preview pentru %1: kind=%2; format=%3; dimensiune=%4 octeți; SHA-256=%5; container/director noduri au nu inline fișier preview.</translation>
+            <translation>Previzualizare doar cu metadate pentru %1: tip=%2; format=%3; dimensiune=%4 octeți; sha256=%5; containerele și directoarele nu au previzualizare directă.</translation>
         </message>
         <message>
             <source>Migrate accounts to a memory-hard password hash supported by the platform.</source>
-            <translation>Migrate accounts la memory-hard parolă hash suportat de platform.</translation>
+            <translation>Treceți conturile la un hash de parole care consumă multă memorie, suportat de platformă.</translation>
         </message>
         <message>
             <source>Migrate accounts to a memory-hard password hashing scheme supported by the target platform.</source>
-            <translation>Migrate accounts la memory-hard parolă hashing scheme suportat de țintă platform.</translation>
+            <translation>Treceți conturile la o schemă de hash pentru parole care consumă multă memorie, suportată de platforma țintă.</translation>
         </message>
         <message>
             <source>Missing binary hardening indicator</source>
-            <translation>Missing binar hardening indicator</translation>
+            <translation>Protecție lipsă în executabil</translation>
         </message>
         <message>
             <source>Move secrets out of firmware images, provision unique per-device credentials and rotate any exposed value.</source>
-            <translation>Move secrete out al firmware imagini, provision unique per-device acreditări și rotate orice exposed valoare.</translation>
+            <translation>Scoateți secretele din imaginile de firmware, folosiți credențiale unice pentru fiecare dispozitiv și înlocuiți orice valoare expusă.</translation>
         </message>
         <message>
             <source>No *_chk imported symbols observed in available symbols.</source>
-            <translation>Nu *_chk importat simboluri observed în available simboluri.</translation>
+            <translation>Printre simbolurile disponibile nu există importuri *_chk.</translation>
         </message>
         <message>
             <source>No PT_GNU_RELRO program header was observed.</source>
-            <translation>Nu PT_GNU_RELRO program antet a fost observed.</translation>
+            <translation>Nu a fost observat niciun antet de program PT_GNU_RELRO.</translation>
         </message>
         <message>
             <source>No PT_GNU_STACK program header was observed; stack executability defaults depend on architecture and toolchain and are not inferred.</source>
-            <translation>Nu PT_GNU_STACK program antet a fost observed; stack executability defaults depend pe arhitectură și toolchain și sunt nu inferred.</translation>
+            <translation>Nu a fost observat niciun antet de program PT_GNU_STACK; starea implicită a stivei depinde de arhitectură și toolchain și nu este dedusă.</translation>
         </message>
         <message>
             <source>No byte source is available for ingestion.</source>
-            <translation>Nu octet source este available pentru ingestie.</translation>
+            <translation>Nu există nicio sursă de octeți pentru import.</translation>
         </message>
         <message>
             <source>No component inventory evidence was identified in this image.</source>
@@ -39620,35 +39620,35 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No custom rule pack path was provided.</source>
-            <translation>Nu custom regulă pack cale a fost provided.</translation>
+            <translation>Nu a fost furnizată nicio cale către un set de reguli personalizate.</translation>
         </message>
         <message>
             <source>No disassembly, decompilation or execution is part of this ingestion pass; optional Ghidra/disassembly tooling remains separate and explicit.</source>
-            <translation>Nu disassembly, decompilation sau execuție este part al acest ingestie pass; optional Ghidra/disassembly tooling remains separate și explicit.</translation>
+            <translation>Importul nu include dezasamblare, decompilare sau execuție; uneltele opționale Ghidra și de dezasamblare rămân separate și explicite.</translation>
         </message>
         <message>
             <source>No dynamic symbols observed (stripped/static image); stack protector presence cannot be confirmed or excluded.</source>
-            <translation>Nu dynamic simboluri observed (stripped/static imagine); stack protector presence nu poate fi confirmat sau excluded.</translation>
+            <translation>Nu au fost observate simboluri dinamice (imagine statică sau fără simboluri); prezența protecției stivei nu poate fi confirmată sau exclusă.</translation>
         </message>
         <message>
             <source>No file payload preview is available for this node type. Open the image in the main Hex/Firmware Explorer workspaces for structural navigation.</source>
-            <translation>Nu fișier payload preview este available pentru acest nod type. Open imagine în main Hex/Firmware Explorer workspaces pentru structural navigation.</translation>
+            <translation>Pentru acest tip de nod nu există previzualizarea conținutului. Deschideți imaginea în Hex Viewer sau în Firmware Explorer pentru navigarea structurii.</translation>
         </message>
         <message>
             <source>No stack-check import symbol observed in available symbols; per-function compilation flags are not verified.</source>
-            <translation>Nu stack-check import simbol observed în available simboluri; per-function compilation flags sunt nu verified.</translation>
+            <translation>Printre simbolurile disponibile nu există importul de verificare a stivei; opțiunile de compilare ale fiecărei funcții nu sunt verificate.</translation>
         </message>
         <message>
             <source>No stored analysis exists for that SHA-256.</source>
-            <translation>Nu stored analiză exists pentru că SHA-256.</translation>
+            <translation>Nu există nicio analiză salvată pentru acest SHA-256.</translation>
         </message>
         <message>
             <source>No summary text supplied by dataset.</source>
-            <translation>Nu summary text supplied de set de date.</translation>
+            <translation>Setul de date nu conține un rezumat.</translation>
         </message>
         <message>
             <source>No supported firmware, container, filesystem, archive or executable structure was validated; input is reported as unsupported/unrecognized without executing it.</source>
-            <translation>Nu suportat firmware, container, sistem de fișiere, archive sau executabil structure a fost validated; intrare este reported ca nesuportat/unrecognized fără executing el.</translation>
+            <translation>Nu a fost validată nicio structură suportată de firmware, container, sistem de fișiere, arhivă sau executabil; fișierul este raportat ca nesuportat sau nerecunoscut, fără a fi executat.</translation>
         </message>
         <message>
             <source>Non-executable stack (NX)</source>
@@ -39660,7 +39660,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Observed metadata/evidence difference only; no vulnerability introduction/removal is asserted.</source>
-            <translation>Observed metadate/dovezi difference doar; nu vulnerabilitate introduction/removal este asserted.</translation>
+            <translation>Este doar o diferență observată de metadate sau dovezi; nu se afirmă apariția sau dispariția unei vulnerabilități.</translation>
         </message>
         <message>
             <source>Observed version string '%1' -&gt; '%2' (version confidence %3 -&gt; %4).</source>
@@ -39668,7 +39668,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Offline advisory dataset could not be loaded.</source>
-            <translation>Offline aviz set de date ar putea nu fi loaded.</translation>
+            <translation>Setul de avertizări offline nu a putut fi încărcat.</translation>
         </message>
         <message>
             <source>Offline advisory dataset match</source>
@@ -39680,59 +39680,59 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Offline advisory match cap reached; remaining matches were not added.</source>
-            <translation>Offline aviz potrivire cap reached; remaining potriviri au fost nu adăugat.</translation>
+            <translation>Limita de potriviri cu avertizările offline a fost atinsă; restul nu au fost adăugate.</translation>
         </message>
         <message>
             <source>Offline vulnerability correlation is limited to an explicitly configured owner-supplied dataset and exact/prefix version string matching; no CVE, CVSS, exploitability or affected-product claim is fabricated.</source>
-            <translation>Offline vulnerabilitate correlation este limited la explicitly configurat owner-supplied set de date și exact/prefix versiune string matching; nu CVE, CVSS, exploatabilitate sau affected-product claim este fabricated.</translation>
+            <translation>Corelarea offline a vulnerabilităților se limitează la setul de date furnizat și configurat explicit de proprietar și la potrivirea exactă sau pe prefix a versiunii; nu se inventează CVE, CVSS, posibilitatea de exploatare sau produse afectate.</translation>
         </message>
         <message>
             <source>One or more *_chk imported symbols observed; coverage across call sites is not verified.</source>
-            <translation>One sau mai mult *_chk importat simboluri observed; coverage across call sites este nu verified.</translation>
+            <translation>Au fost observate unul sau mai multe simboluri importate *_chk; acoperirea tuturor apelurilor nu este verificată.</translation>
         </message>
         <message>
             <source>Only the embedded file content is observed; PAM/authentication runtime behavior and account usability are not verified.</source>
-            <translation>Doar embedded fișier conținut este observed; PAM/autentificare execuție behavior și cont usability sunt nu verified.</translation>
+            <translation>Se observă doar conținutul fișierului inclus; comportamentul PAM și al autentificării la rulare și posibilitatea de folosire a contului nu sunt verificate.</translation>
         </message>
         <message>
             <source>Only version-string matching against an owner-supplied offline dataset is performed; CVE applicability, CVSS severity, exploitability, patch status and affected-product configuration are not verified.</source>
-            <translation>Doar version-string matching against owner-supplied offline set de date este performed; CVE aplicabilitate, CVSS severitate, exploatabilitate, patch stare și affected-product configurație sunt nu verified.</translation>
+            <translation>Se compară doar textul versiunii cu un set de date offline furnizat de proprietar; aplicabilitatea CVE, severitatea CVSS, posibilitatea de exploatare, starea corecțiilor și configurația produsului afectat nu sunt verificate.</translation>
         </message>
         <message>
             <source>Owner-supplied custom rule pack; match presence does not establish security impact.</source>
-            <translation>Owner-supplied custom regulă pack; potrivire presence face nu establish securitate impact.</translation>
+            <translation>Set de reguli personalizate furnizat de proprietar; o potrivire nu stabilește impactul de securitate.</translation>
         </message>
         <message>
             <source>PE DLL characteristics flag DYNAMIC_BASE (0x0040) is not set.</source>
-            <translation>PE DLL characteristics flag DYNAMIC_BASE (0x0040) este nu set.</translation>
+            <translation>Caracteristica PE DLL DYNAMIC_BASE (0x0040) nu este setată.</translation>
         </message>
         <message>
             <source>PE DLL characteristics flag DYNAMIC_BASE (0x0040) is set.</source>
-            <translation>PE DLL characteristics flag DYNAMIC_BASE (0x0040) este set.</translation>
+            <translation>Caracteristica PE DLL DYNAMIC_BASE (0x0040) este setată.</translation>
         </message>
         <message>
             <source>PE DLL characteristics flag GUARD_CF (0x4000) is not set.</source>
-            <translation>PE DLL characteristics flag GUARD_CF (0x4000) este nu set.</translation>
+            <translation>Caracteristica PE DLL GUARD_CF (0x4000) nu este setată.</translation>
         </message>
         <message>
             <source>PE DLL characteristics flag GUARD_CF (0x4000) is set.</source>
-            <translation>PE DLL characteristics flag GUARD_CF (0x4000) este set.</translation>
+            <translation>Caracteristica PE DLL GUARD_CF (0x4000) este setată.</translation>
         </message>
         <message>
             <source>PE DLL characteristics flag HIGH_ENTROPY_VA (0x0020) is not set.</source>
-            <translation>PE DLL characteristics flag HIGH_ENTROPY_VA (0x0020) este nu set.</translation>
+            <translation>Caracteristica PE DLL HIGH_ENTROPY_VA (0x0020) nu este setată.</translation>
         </message>
         <message>
             <source>PE DLL characteristics flag HIGH_ENTROPY_VA (0x0020) is set.</source>
-            <translation>PE DLL characteristics flag HIGH_ENTROPY_VA (0x0020) este set.</translation>
+            <translation>Caracteristica PE DLL HIGH_ENTROPY_VA (0x0020) este setată.</translation>
         </message>
         <message>
             <source>PE DLL characteristics flag NX_COMPAT (0x0100) is not set.</source>
-            <translation>PE DLL characteristics flag NX_COMPAT (0x0100) este nu set.</translation>
+            <translation>Caracteristica PE DLL NX_COMPAT (0x0100) nu este setată.</translation>
         </message>
         <message>
             <source>PE DLL characteristics flag NX_COMPAT (0x0100) is set.</source>
-            <translation>PE DLL characteristics flag NX_COMPAT (0x0100) este set.</translation>
+            <translation>Caracteristica PE DLL NX_COMPAT (0x0100) este setată.</translation>
         </message>
         <message>
             <source>PE optional header</source>
@@ -39740,7 +39740,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>PE optional header DLL characteristics</source>
-            <translation>PE optional antet DLL characteristics</translation>
+            <translation>Caracteristicile DLL din antetul opțional PE</translation>
         </message>
         <message>
             <source>PE/TE program headers</source>
@@ -39752,11 +39752,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>PE/TE sections include a section with both write and execute permissions.</source>
-            <translation>PE/TE secțiuni include secțiune cu both scriere și execute permisiuni.</translation>
+            <translation>Secțiunile PE/TE conțin o secțiune care poate fi și scrisă, și executată.</translation>
         </message>
         <message>
             <source>PE/TE segments include a segment with both write and execute permissions.</source>
-            <translation>PE/TE segmente include segment cu both scriere și execute permisiuni.</translation>
+            <translation>Segmentele PE/TE conțin un segment care poate fi și scris, și executat.</translation>
         </message>
         <message>
             <source>PIE %1 -&gt; %2</source>
@@ -39764,15 +39764,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>PT_GNU_RELRO segment present; eager/lazy binding (BIND_NOW) was not separately confirmed from dynamic tags.</source>
-            <translation>PT_GNU_RELRO segment prezent; eager/lazy binding (BIND_NOW) a fost nu separately confirmat din dynamic tags.</translation>
+            <translation>Segmentul PT_GNU_RELRO este prezent; legarea imediată sau întârziată (BIND_NOW) nu a fost confirmată separat din etichetele dinamice.</translation>
         </message>
         <message>
             <source>PT_GNU_STACK segment is present without execute permission.</source>
-            <translation>PT_GNU_STACK segment este prezent fără execute permisiune.</translation>
+            <translation>Segmentul PT_GNU_STACK este prezent, fără permisiune de execuție.</translation>
         </message>
         <message>
             <source>PT_GNU_STACK segment requests an executable stack (PF_X set).</source>
-            <translation>PT_GNU_STACK segment requests executabil stack (PF_X set).</translation>
+            <translation>Segmentul PT_GNU_STACK cere o stivă executabilă (PF_X setat).</translation>
         </message>
         <message>
             <source>PasswordAuthentication yes</source>
@@ -39784,23 +39784,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Per-rule match limit reached for %1; additional matches were truncated.</source>
-            <translation>Per-rule potrivire limită reached pentru %1; additional potriviri au fost truncated.</translation>
+            <translation>Limita de potriviri pentru regula %1 a fost atinsă; restul au fost omise.</translation>
         </message>
         <message>
             <source>Permission bits are embedded metadata only; runtime mount flags and ownership enforcement are not verified.</source>
-            <translation>Permisiune biți sunt embedded metadate doar; execuție mount flags și ownership aplicare sunt nu verified.</translation>
+            <translation>Biții de permisiune sunt doar metadate incluse; opțiunile de montare și aplicarea proprietarului la rulare nu sunt verificate.</translation>
         </message>
         <message>
             <source>Permission bits are parsed embedded metadata; runtime mount flags and ownership enforcement are not verified.</source>
-            <translation>Permisiune biți sunt parsat embedded metadate; execuție mount flags și ownership aplicare sunt nu verified.</translation>
+            <translation>Biții de permisiune provin din metadatele incluse analizate; opțiunile de montare și aplicarea proprietarului la rulare nu sunt verificate.</translation>
         </message>
         <message>
             <source>Permission bits are parsed embedded metadata; runtime mount options, LSM policy and actual privilege transitions are not verified.</source>
-            <translation>Permisiune biți sunt parsat embedded metadate; execuție mount opțiuni, LSM policy și actual privilege transitions sunt nu verified.</translation>
+            <translation>Biții de permisiune provin din metadatele incluse analizate; opțiunile de montare, politica LSM și schimbările reale de privilegii nu sunt verificate.</translation>
         </message>
         <message>
             <source>Permission bits come from parsed filesystem metadata; host mount options, runtime LSM policy and actual privilege changes are not verified.</source>
-            <translation>Permisiune biți come din parsat sistem de fișiere metadate; host mount opțiuni, execuție LSM policy și actual privilege changes sunt nu verified.</translation>
+            <translation>Biții de permisiune provin din metadatele sistemului de fișiere analizat; opțiunile de montare ale gazdei, politica LSM la rulare și schimbările reale de privilegii nu sunt verificate.</translation>
         </message>
         <message>
             <source>PermitEmptyPasswords yes</source>
@@ -39812,7 +39812,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Plaintext management service configuration is observed statically; whether the service runs, listens on a network interface or is reachable is not verified.</source>
-            <translation>Plaintext management serviciu configurație este observed statically; whether serviciu runs, listens pe network interface sau este reachable este nu verified.</translation>
+            <translation>Configurația serviciului de administrare necriptat este observată static; nu se verifică dacă serviciul rulează, ascultă pe o interfață de rețea sau este accesibil.</translation>
         </message>
         <message>
             <source>Position-independent executable (PIE)</source>
@@ -39824,23 +39824,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Presence of a key block does not prove that the key is valid, trusted, unprotected or used by the firmware.</source>
-            <translation>Presence al cheie block face nu prove că cheie este valid, trusted, unprotected sau used de firmware.</translation>
+            <translation>Prezența unui bloc de cheie nu dovedește că cheia este validă, de încredere, neprotejată sau folosită de firmware.</translation>
         </message>
         <message>
             <source>Presence of a key header does not prove the key is valid, trusted, unprotected or used by the firmware.</source>
-            <translation>Presence al cheie antet face nu prove cheie este valid, trusted, unprotected sau used de firmware.</translation>
+            <translation>Prezența antetului unei chei nu dovedește că cheia este validă, de încredere, neprotejată sau folosită de firmware.</translation>
         </message>
         <message>
             <source>Presence of an assignment is not proof of a valid credential, active authentication path or security impact; literals may be placeholders or test values.</source>
-            <translation>Presence al atribuire este nu proof al valid credential, active autentificare cale sau securitate impact; literals poate fi placeholders sau test valori.</translation>
+            <translation>Prezența unei atribuiri nu dovedește o credențială validă, o cale de autentificare activă sau un impact de securitate; valorile pot fi exemple sau valori de test.</translation>
         </message>
         <message>
             <source>Preview is only available for embedded file/content nodes with a valid node index.</source>
-            <translation>Preview este doar available pentru embedded fișier/conținut noduri cu valid nod index.</translation>
+            <translation>Previzualizarea este disponibilă doar pentru nodurile de fișier sau conținut inclus care au un index valid.</translation>
         </message>
         <message>
             <source>Preview of %1 (%2, %3; node %4; file size %5 bytes; SHA-256 %6; %7%8). Content is displayed read-only and never executed.</source>
-            <translation>Previzualizare pentru %1 (%2, %3; nod %4; fișier dimensiune %5 octeți; SHA-256 %6; %7%8). Conținut este displayed doar citire și niciodată executed.</translation>
+            <translation>Previzualizarea %1 (%2, %3; nodul %4; dimensiune %5 octeți; SHA-256 %6; %7%8). Conținutul este afișat doar pentru citire și nu este executat niciodată.</translation>
         </message>
         <message>
             <source>Private key material present</source>
@@ -39848,7 +39848,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Probable: static evidence supports the observation, but context, usage or completeness is not fully established.</source>
-            <translation>Probabil: static dovezi supports observation, but context, usage sau completeness este nu fully established.</translation>
+            <translation>Probabil: dovezile statice susțin observația, dar contextul, folosirea sau completitudinea nu sunt pe deplin stabilite.</translation>
         </message>
         <message>
             <source>Program-header table is unavailable or empty; RELRO status unknown.</source>
@@ -39856,15 +39856,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Program-header/section flags describe declared memory permissions only; actual runtime page permissions, loader behavior and exploitability are not verified.</source>
-            <translation>Program-header/secțiune flags describe declared memory permisiuni doar; actual execuție page permisiuni, încărcător behavior și exploatabilitate sunt nu verified.</translation>
+            <translation>Câmpurile anteturilor de program și ale secțiunilor descriu doar permisiunile de memorie declarate; permisiunile reale ale paginilor, comportamentul loaderului și posibilitatea de exploatare nu sunt verificate.</translation>
         </message>
         <message>
             <source>RPATH/RUNPATH entries</source>
-            <translation>RPATH/RUNPATH entries</translation>
+            <translation>Intrări RPATH/RUNPATH</translation>
         </message>
         <message>
             <source>Recognized %1 signature, but no validated parser/decoder is implemented for that format; bytes are treated as read-only opaque data.</source>
-            <translation>Recunoscut %1 semnătură, but nu validated parser/decoder este implementat pentru că format; octeți sunt treated ca doar citire opaque data.</translation>
+            <translation>A fost recunoscută semnătura %1, dar pentru acest format nu există un analizor sau decodor validat; octeții sunt tratați ca date opace, doar pentru citire.</translation>
         </message>
         <message>
             <source>Recursive embedded inspection did not complete.</source>
@@ -39872,15 +39872,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Reference presence does not prove that the algorithm protects sensitive data, is reachable at runtime or is exploitable in this deployment.</source>
-            <translation>Reference presence face nu prove că algoritm protects sensitive data, este reachable la execuție sau este exploitable în acest deployment.</translation>
+            <translation>Prezența referinței nu dovedește că algoritmul protejează date sensibile, este accesibil la rulare sau poate fi exploatat în această instalare.</translation>
         </message>
         <message>
             <source>Relocatable object (ET_REL); PIE does not apply.</source>
-            <translation>Relocatable object (ET_REL); PIE face nu apply.</translation>
+            <translation>Obiect relocabil (ET_REL); PIE nu se aplică.</translation>
         </message>
         <message>
             <source>Relocatable object (ET_REL); RELRO program headers do not apply.</source>
-            <translation>Relocatable object (ET_REL); RELRO program antete face nu apply.</translation>
+            <translation>Obiect relocabil (ET_REL); anteturile de program RELRO nu se aplică.</translation>
         </message>
         <message>
             <source>Relocation read-only (RELRO)</source>
@@ -39888,67 +39888,67 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Remove hardcoded secrets, use per-device provisioning and rotate any value that may have shipped in firmware.</source>
-            <translation>Remove hardcodat secrete, use per-device provisioning și rotate orice valoare că poate au shipped în firmware.</translation>
+            <translation>Eliminați secretele scrise direct, folosiți credențiale pentru fiecare dispozitiv și înlocuiți orice valoare care a putut ajunge în firmware.</translation>
         </message>
         <message>
             <source>Remove legacy protocol/cipher allowances and require current vetted cryptographic suites.</source>
-            <translation>Remove moștenit protocol/cipher allowances și require current vetted criptografic suites.</translation>
+            <translation>Eliminați protocoalele și cifrurile vechi și cereți suite criptografice actuale, verificate.</translation>
         </message>
         <message>
             <source>Remove private keys from firmware images, rotate exposed keys and provision per-device credentials through a protected process.</source>
-            <translation>Remove private chei din firmware imagini, rotate exposed chei și provision per-device acreditări through protected process.</translation>
+            <translation>Eliminați cheile private din imaginile de firmware, înlocuiți cheile expuse și furnizați credențiale pentru fiecare dispozitiv printr-un proces protejat.</translation>
         </message>
         <message>
             <source>Remove private keys from firmware, rotate exposed keys and use protected per-device provisioning.</source>
-            <translation>Remove private chei din firmware, rotate exposed chei și use protected per-device provisioning.</translation>
+            <translation>Eliminați cheile private din firmware, înlocuiți cheile expuse și folosiți furnizare protejată pentru fiecare dispozitiv.</translation>
         </message>
         <message>
             <source>Remove setuid/setgid bits unless strictly required and drop privileges in the application.</source>
-            <translation>Remove setuid/setgid biți unless strictly required și drop privileges în application.</translation>
+            <translation>Eliminați biții setuid/setgid dacă nu sunt strict necesari și renunțați la privilegii în aplicație.</translation>
         </message>
         <message>
             <source>Remove setuid/setgid bits unless strictly required; drop privileges in applications instead.</source>
-            <translation>Remove setuid/setgid biți unless strictly required; drop privileges în applications instead.</translation>
+            <translation>Eliminați biții setuid/setgid dacă nu sunt strict necesari; renunțați la privilegii în aplicații.</translation>
         </message>
         <message>
             <source>Replace certificates using legacy signature algorithms with certificates using current vetted algorithms.</source>
-            <translation>Replace certificate using moștenit semnătură algoritmi cu certificate using current vetted algoritmi.</translation>
+            <translation>Înlocuiți certificatele cu algoritmi de semnare vechi cu certificate care folosesc algoritmi actuali, verificați.</translation>
         </message>
         <message>
             <source>Replace legacy algorithms/protocols with current vetted cryptographic suites and review compatibility requirements.</source>
-            <translation>Replace moștenit algoritmi/protocoale cu current vetted criptografic suites și review compatibility requirements.</translation>
+            <translation>Înlocuiți algoritmii și protocoalele vechi cu suite criptografice actuale, verificate, și revedeți cerințele de compatibilitate.</translation>
         </message>
         <message>
             <source>Replace unsafe provisioning/permission patterns with authenticated integrity-checked updates and least-privilege modes.</source>
-            <translation>Replace unsafe provisioning/permisiune modele cu authenticated integrity-checked updates și least-privilege modes.</translation>
+            <translation>Înlocuiți instalările și permisiunile nesigure cu actualizări autentificate, cu integritate verificată, și cu privilegii minime.</translation>
         </message>
         <message>
             <source>Reports separate deterministic analytical data from volatile execution metadata (host path, timestamp, duration); offline results are reproducible within the same tool version, configuration and reference/rule datasets.</source>
-            <translation>Rapoarte separate determinist analitic data din volatil execuție metadate (host cale, marcaj de timp, duration); offline results sunt reproducible în interiorul same tool versiune, configurație și reference/regulă datasets.</translation>
+            <translation>Rapoartele separă datele analitice deterministe de metadatele variabile ale execuției (calea de pe gazdă, data, durata); rezultatele offline pot fi reproduse cu aceeași versiune a aplicației, aceeași configurație și aceleași seturi de reguli și de referință.</translation>
         </message>
         <message>
             <source>Restrict file permissions to the minimum required owner/group and review writable configuration or executable paths.</source>
-            <translation>Restrict fișier permisiuni la minim required owner/group și review writable configurație sau executabil căi.</translation>
+            <translation>Restrângeți permisiunile fișierelor la proprietarul și grupul strict necesare și revedeți căile de configurare sau executabile care pot fi scrise.</translation>
         </message>
         <message>
             <source>Review cryptographic usage and migrate to current algorithms if this code path protects sensitive data.</source>
-            <translation>Review criptografic usage și migrate la current algoritmi dacă acest code cale protects sensitive data.</translation>
+            <translation>Revedeți folosirea criptografiei și treceți la algoritmi actuali dacă acest cod protejează date sensibile.</translation>
         </message>
         <message>
             <source>Review the matched content and apply the appropriate configuration or firmware correction.</source>
-            <translation>Review potrivit conținut și apply appropriate configurație sau firmware correction.</translation>
+            <translation>Verificați conținutul găsit și aplicați corecția potrivită de configurare sau de firmware.</translation>
         </message>
         <message>
             <source>Rules are bounded heuristic/structural checks with documented false-positive and false-negative limits; review evidence against the actual product and threat model.</source>
-            <translation>Reguli sunt limitat euristic/structural checks cu documented false-positive și false-negative limite; review dovezi against actual product și threat model.</translation>
+            <translation>Regulile sunt verificări euristice sau structurale limitate, cu alarme false și omisiuni documentate; comparați dovezile cu produsul real și cu modelul de amenințări.</translation>
         </message>
         <message>
             <source>SSH server configuration line %1 explicitly sets '%2'.</source>
-            <translation>SSH server configurație line %1 explicitly sets '%2'.</translation>
+            <translation>Linia %1 din configurația serverului SSH setează explicit „%2”.</translation>
         </message>
         <message>
             <source>Script invocation only; service start success, reachability and authentication state are not verified.</source>
-            <translation>Script invocation doar; serviciu start succes, reachability și autentificare stare sunt nu verified.</translation>
+            <translation>Este doar apelul din script; pornirea serviciului, accesibilitatea și starea autentificării nu sunt verificate.</translation>
         </message>
         <message>
             <source>Security rule evaluation failed.</source>
@@ -39956,11 +39956,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Set a non-empty password hash or lock the account and verify authentication configuration before deployment.</source>
-            <translation>Set non-empty parolă hash sau lock cont și verify autentificare configurație înainte deployment.</translation>
+            <translation>Setați un hash de parolă nevid sau blocați contul și verificați configurația de autentificare înainte de instalare.</translation>
         </message>
         <message>
             <source>Set a non-empty password hash or lock the account, and verify authentication configuration before deployment.</source>
-            <translation>Set non-empty parolă hash sau lock cont, și verify autentificare configurație înainte deployment.</translation>
+            <translation>Setați un hash de parolă nevid sau blocați contul și verificați configurația de autentificare înainte de instalare.</translation>
         </message>
         <message>
             <source>Setuid or setgid file permission</source>
@@ -39968,7 +39968,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Shared object (ET_DYN); PIE executable classification does not apply.</source>
-            <translation>Shared object (ET_DYN); PIE executabil classification face nu apply.</translation>
+            <translation>Obiect partajat (ET_DYN); clasificarea ca executabil PIE nu se aplică.</translation>
         </message>
         <message>
             <source>Skipped binary inspection for '%1': total binary inspection byte budget reached.</source>
@@ -39980,27 +39980,27 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Source image SHA-256 no longer matches the selected analysis; refusing to preview changed content.</source>
-            <translation>Source imagine SHA-256 nu longer potriviri selected analiză; refusing la preview modificat conținut.</translation>
+            <translation>SHA-256 al imaginii sursă nu mai corespunde cu analiza selectată; conținutul schimbat nu va fi previzualizat.</translation>
         </message>
         <message>
             <source>Split writable and executable memory permissions; use W^X and enable hardening features where the executable format supports them.</source>
-            <translation>Split writable și executabil memory permisiuni; use W^X și enable hardening features unde executabil format supports them.</translation>
+            <translation>Separați permisiunile de scriere și de execuție ale memoriei; folosiți W^X și activați protecțiile suportate de formatul executabilului.</translation>
         </message>
         <message>
             <source>Split writable and executable permissions and review whether this memory region is required at runtime.</source>
-            <translation>Split writable și executabil permisiuni și review whether acest memory region este required la execuție.</translation>
+            <translation>Separați permisiunile de scriere și de execuție și verificați dacă această zonă de memorie este necesară la rulare.</translation>
         </message>
         <message>
             <source>Stack protector (canary)</source>
-            <translation>Stack protector (canary)</translation>
+            <translation>Protecția stivei (canary)</translation>
         </message>
         <message>
             <source>Startup script line %1 invokes telnetd.</source>
-            <translation>Pornire script line %1 invokes telnetd.</translation>
+            <translation>Linia %1 din scriptul de pornire lansează telnetd.</translation>
         </message>
         <message>
             <source>Startup script line %1 matched pattern: %2.</source>
-            <translation>Pornire script line %1 potrivit model: %2.</translation>
+            <translation>Linia %1 din scriptul de pornire corespunde tiparului: %2.</translation>
         </message>
         <message>
             <source>Startup service/script content hash changed.</source>
@@ -40016,31 +40016,31 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Static analysis of stored image bytes only; no extracted code, scripts or binaries were executed or booted.</source>
-            <translation>Static analiză al stored imagine octeți doar; nu extracted code, scripturi sau binare au fost executed sau booted.</translation>
+            <translation>Analiză statică doar a octeților imaginii salvate; niciun cod, script sau binar extras nu a fost executat sau pornit.</translation>
         </message>
         <message>
             <source>Static configuration line only; included files, runtime overrides, SSH implementation behavior and network reachability are not verified.</source>
-            <translation>Static configurație line doar; included fișiere, execuție overrides, SSH implementation behavior și network reachability sunt nu verified.</translation>
+            <translation>Este doar o linie statică de configurare; fișierele incluse, suprascrierile la rulare, comportamentul implementării SSH și accesibilitatea din rețea nu sunt verificate.</translation>
         </message>
         <message>
             <source>Static executable header or symbol metadata indicates that a defensive hardening feature is absent.</source>
-            <translation>Static executabil antet sau simbol metadate indicates că defensive hardening feature este absent.</translation>
+            <translation>Antetul static sau simbolurile executabilului arată că lipsește o protecție.</translation>
         </message>
         <message>
             <source>Static executable segment or section permissions include both writable and executable access.</source>
-            <translation>Static executabil segment sau secțiune permisiuni include both writable și executabil access.</translation>
+            <translation>Permisiunile statice ale unui segment sau ale unei secțiuni permit și scrierea, și execuția.</translation>
         </message>
         <message>
             <source>Static file content only; PAM rules, account lock state and runtime authentication behavior are not verified.</source>
-            <translation>Static fișier conținut doar; PAM reguli, cont lock stare și execuție autentificare behavior sunt nu verified.</translation>
+            <translation>Este doar conținutul static al fișierului; regulile PAM, blocarea contului și autentificarea la rulare nu sunt verificate.</translation>
         </message>
         <message>
             <source>Static script text only; the command may be unreachable, conditional, disabled or intentional, and remote content was not accessed.</source>
-            <translation>Static script text doar; command poate fi unreachable, conditional, disabled sau intentional, și remote conținut a fost nu accessed.</translation>
+            <translation>Este doar text static de script; comanda poate fi inaccesibilă, condiționată, dezactivată sau intenționată, iar conținutul de la distanță nu a fost accesat.</translation>
         </message>
         <message>
             <source>Static security analysis only; no firmware, script or binary is executed, booted or emulated, and absence of findings does not establish that the firmware image is secure.</source>
-            <translation>Static securitate analiză doar; nu firmware, script sau binar este executed, booted sau emulated, și absence al constatări face nu establish că firmware imagine este secure.</translation>
+            <translation>Doar analiză statică de securitate; niciun firmware, script sau binar nu este executat, pornit sau emulat, iar lipsa constatărilor nu dovedește că imaginea este sigură.</translation>
         </message>
         <message>
             <source>Static text evidence</source>
@@ -40048,15 +40048,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Static text pattern only; script execution path, reachability, arguments and remote content are not verified.</source>
-            <translation>Static text model doar; script execuție cale, reachability, arguments și remote conținut sunt nu verified.</translation>
+            <translation>Este doar un tipar static de text; calea de execuție, accesibilitatea, argumentele și conținutul de la distanță nu sunt verificate.</translation>
         </message>
         <message>
             <source>Static, read-only analysis only; extracted content is never executed, mounted, flashed or booted.</source>
-            <translation>Static, doar citire analiză doar; extracted conținut este niciodată executed, mounted, flashed sau booted.</translation>
+            <translation>Doar analiză statică, pentru citire; conținutul extras nu este niciodată executat, montat, scris în memorie flash sau pornit.</translation>
         </message>
         <message>
             <source>Stored analysis JSON is corrupt and failed verification.</source>
-            <translation>Stored analiză JSON este corrupt și eșuat verification.</translation>
+            <translation>JSON-ul analizei salvate este deteriorat și nu a trecut verificarea.</translation>
         </message>
         <message>
             <source>Stored analysis cache key mismatch.</source>
@@ -40064,7 +40064,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Stored analysis failed digest verification (corrupted or modified cache entry).</source>
-            <translation>Stored analiză eșuat amprentă verification (corrupted sau modificat cache intrare).</translation>
+            <translation>Analiza salvată nu a trecut verificarea digestului (intrare din cache deteriorată sau modificată).</translation>
         </message>
         <message>
             <source>Stored analysis schema is unsupported.</source>
@@ -40072,7 +40072,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Stored analysis was not found.</source>
-            <translation>Stored analiză a fost nu found.</translation>
+            <translation>Analiza salvată nu a fost găsită.</translation>
         </message>
         <message>
             <source>Stored analysis was produced by an unsupported engine/snapshot version.</source>
@@ -40080,7 +40080,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Stored cached analysis could not be used and was recomputed: %1</source>
-            <translation>Stored cached analiză ar putea nu fi used și a fost recomputed: %1</translation>
+            <translation>Analiza salvată în cache nu a putut fi folosită și a fost refăcută: %1</translation>
         </message>
         <message>
             <source>Stored comparison failed digest verification.</source>
@@ -40092,15 +40092,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Stored comparison was not found.</source>
-            <translation>Stored comparație a fost nu found.</translation>
+            <translation>Comparația salvată nu a fost găsită.</translation>
         </message>
         <message>
             <source>String/assignment presence is not proof of validity, active use or privilege; placeholders and test values can match.</source>
-            <translation>String/atribuire presence este nu proof al validity, active use sau privilege; placeholders și test valori poate potrivire.</translation>
+            <translation>Prezența unui șir sau a unei atribuiri nu dovedește validitatea, folosirea activă sau privilegiul; pot fi găsite și exemple sau valori de test.</translation>
         </message>
         <message>
             <source>Stripped binaries and static images may lack symbol tables, so some indicators (for example canary/FORTIFY) remain unknown rather than absent.</source>
-            <translation>Stripped binare și static imagini poate lack simbol tables, so unele indicators (pentru example canary/FORTIFY) remain necunoscut rather decât absent.</translation>
+            <translation>Binarele fără simboluri și imaginile statice pot să nu aibă tabele de simboluri, deci unii indicatori (de exemplu canary/FORTIFY) rămân necunoscuți, nu absenți.</translation>
         </message>
         <message>
             <source>Suspicious startup script pattern</source>
@@ -40108,7 +40108,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Symbols unavailable; fortified libc wrapper usage not established.</source>
-            <translation>Simboluri indisponibil; fortified libc wrapper usage nu established.</translation>
+            <translation>Simbolurile nu sunt disponibile; folosirea funcțiilor libc întărite nu a fost stabilită.</translation>
         </message>
         <message>
             <source>TE header</source>
@@ -40128,27 +40128,27 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Text audit skipped '%1': file size %2 exceeds the configured text scan limit %3 bytes.</source>
-            <translation>Text audit skipped '%1': fișier dimensiune %2 depășește configurat text scanare limită %3 octeți.</translation>
+            <translation>Verificarea textului a omis „%1”: dimensiunea %2 depășește limita configurată de %3 octeți.</translation>
         </message>
         <message>
             <source>Text scan byte budget reached; remaining text files were not audited.</source>
-            <translation>Text scanare octet buget reached; remaining text fișiere au fost nu audited.</translation>
+            <translation>Bugetul de octeți pentru verificarea textului a fost atins; restul fișierelor text nu au fost verificate.</translation>
         </message>
         <message>
             <source>The configuration file is parsed as text only; the SSH implementation, included files, runtime overrides and reachability are not verified.</source>
-            <translation> configurație fișier este parsat ca text doar; SSH implementation, included fișiere, execuție overrides și reachability sunt nu verified.</translation>
+            <translation>Fișierul de configurare este analizat doar ca text; implementarea SSH, fișierele incluse, suprascrierile la rulare și accesibilitatea nu sunt verificate.</translation>
         </message>
         <message>
             <source>This execution block is volatile metadata; deterministic analytical content is under 'analytical' and protected by analyticalDigest.</source>
-            <translation>Acest execuție block este volatil metadate; determinist analitic conținut este sub 'analytical' și protected de analyticalDigest.</translation>
+            <translation>Acest bloc conține metadate variabile ale execuției; conținutul analitic determinist se află în „analytical” și este protejat de analyticalDigest.</translation>
         </message>
         <message>
             <source>Top-level container format was not recognized; supported structures were only partially inspected inside bounded raw bytes.</source>
-            <translation>Top-level container format a fost nu recunoscut; suportat structures au fost doar partially inspected inside limitat raw octeți.</translation>
+            <translation>Formatul containerului principal nu a fost recunoscut; structurile suportate au fost inspectate doar parțial, în octeții bruți, în limitele admise.</translation>
         </message>
         <message>
             <source>UEFI TE headers do not carry PE DLL characteristics flags.</source>
-            <translation>UEFI TE antete face nu carry PE DLL characteristics flags.</translation>
+            <translation>Anteturile UEFI TE nu conțin caracteristici PE DLL.</translation>
         </message>
         <message>
             <source>UEFI component inspection did not complete: %1</source>
@@ -40156,7 +40156,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>UEFI parser reached the configured node limit; structure is partial.</source>
-            <translation>UEFI parser reached configurat nod limită; structure este partial.</translation>
+            <translation>Analizorul UEFI a atins limita de noduri configurată; structura este parțială.</translation>
         </message>
         <message>
             <source>UEFI security inventory scan did not complete: %1</source>
@@ -40168,7 +40168,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Unified artifact node limit reached during UEFI tree conversion.</source>
-            <translation>Unified artefact nod limită reached during UEFI tree conversion.</translation>
+            <translation>Limita de noduri a fost atinsă la conversia arborelui UEFI.</translation>
         </message>
         <message>
             <source>Unsupported SBOM format '%1'. Supported values: spdx, cyclonedx.</source>
@@ -40180,15 +40180,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Use authenticated, integrity-checked update mechanisms, explicit file modes and least-privilege service scripts.</source>
-            <translation>Use authenticated, integrity-checked update mechanisms, explicit fișier modes și least-privilege serviciu scripturi.</translation>
+            <translation>Folosiți actualizări autentificate cu integritate verificată, moduri explicite de fișiere și scripturi de servicii cu privilegii minime.</translation>
         </message>
         <message>
             <source>Verify component identity/version and advisory affected-version semantics against authoritative sources; do not treat this match as confirmed vulnerability applicability.</source>
-            <translation>Verify componentă identity/versiune și aviz affected-version semantics against authoritative sources; face nu treat acest potrivire ca confirmat vulnerabilitate aplicabilitate.</translation>
+            <translation>Verificați în surse oficiale identitatea și versiunea componentei și versiunile afectate; nu tratați această potrivire ca vulnerabilitate confirmată.</translation>
         </message>
         <message>
             <source>Verify the component identity/version, advisory affected-version semantics and deployed build configuration against authoritative sources before remediation.</source>
-            <translation>Verify componentă identity/versiune, aviz affected-version semantics și deployed build configurație against authoritative sources înainte remediere.</translation>
+            <translation>Înainte de remediere, verificați în surse oficiale identitatea și versiunea componentei, versiunile afectate și configurația de build instalată.</translation>
         </message>
         <message>
             <source>Version string match only; vulnerability applicability, exploitability and affected build configuration were not verified.</source>
@@ -40200,7 +40200,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Virtual validation/QEMU laboratory evidence is separate and is not produced automatically for imported untrusted firmware; the existing isolated lab remains explicit and owner-controlled.</source>
-            <translation>Virtual validation/QEMU laboratory dovezi este separate și este nu produced automatically pentru importat untrusted firmware; existing isolated lab remains explicit și owner-controlled.</translation>
+            <translation>Dovezile din validarea virtuală și laboratorul QEMU sunt separate și nu sunt produse automat pentru firmware importat, nesigur; laboratorul izolat rămâne explicit și controlat de proprietar.</translation>
         </message>
         <message>
             <source>World-writable file</source>
@@ -40208,7 +40208,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Writable and executable memory region</source>
-            <translation>Writable și executabil memory region</translation>
+            <translation>Zonă de memorie care poate fi scrisă și executată</translation>
         </message>
         <message>
             <source>Writable and executable section</source>
@@ -40220,7 +40220,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>X.509 metadata is parsed structurally; signature validity, trust chain and actual protocol usage were not verified.</source>
-            <translation>X.509 metadate este parsat structurally; semnătură validity, trust chain și actual protocol usage au fost nu verified.</translation>
+            <translation>Metadatele X.509 sunt analizate structural; validitatea semnăturii, lanțul de încredere și folosirea reală nu au fost verificate.</translation>
         </message>
         <message>
             <source>X.509 signature algorithm metadata</source>
@@ -40244,7 +40244,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>baseline sha256=%1; target sha256=%2; metadata/hardening changes are observations only and are not classified as a security regression without a corresponding finding difference.</source>
-            <translation>referință SHA-256=%1; țintă SHA-256=%2; metadate/hardening changes sunt observations doar și sunt nu classified ca securitate regression fără corresponding constatare difference.</translation>
+            <translation>referință sha256=%1; țintă sha256=%2; schimbările de metadate sau protecții sunt doar observații și nu sunt considerate regres de securitate fără o diferență corespunzătoare între constatări.</translation>
         </message>
         <message>
             <source>bits %1 -&gt; %2</source>
@@ -40260,7 +40260,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>compiler comment changed</source>
-            <translation>compiler comment modificat</translation>
+            <translation>comentariul compilatorului s-a schimbat</translation>
         </message>
         <message>
             <source>component=%1; matchedVersion=%2; advisory=%3; matchState=%4; dataset=%5</source>
@@ -40272,7 +40272,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>dynamic flag changed</source>
-            <translation>dynamic flag modificat</translation>
+            <translation>marcajul „dinamic” s-a schimbat</translation>
         </message>
         <message>
             <source>endianness %1 -&gt; %2</source>
@@ -40284,7 +40284,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>exported symbol count %1 -&gt; %2</source>
-            <translation>exported simbol count %1 -&gt; %2</translation>
+            <translation>numărul de simboluri exportate %1 -&gt; %2</translation>
         </message>
         <message>
             <source>imported symbol %1 (%2, %3)</source>
@@ -40292,11 +40292,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>imported symbol count %1 -&gt; %2</source>
-            <translation>importat simbol count %1 -&gt; %2</translation>
+            <translation>numărul de simboluri importate %1 -&gt; %2</translation>
         </message>
         <message>
             <source>inetd/xinetd telnet stream service entry</source>
-            <translation>inetd/xinetd telnet stream serviciu intrare</translation>
+            <translation>intrare inetd/xinetd pentru serviciul telnet</translation>
         </message>
         <message>
             <source>interpreter changed</source>
@@ -40304,19 +40304,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>line %1: %2 = [redacted] (value length %3; value sha256 prefix %4)</source>
-            <translation>line %1: %2 = [redactat] (valoare lungime %3; valoare SHA-256 prefix %4)</translation>
+            <translation>linia %1: %2 = [mascat] (lungimea valorii %3; prefix sha256 al valorii %4)</translation>
         </message>
         <message>
             <source>line %1: account '%2' has empty password hash field</source>
-            <translation>line %1: cont '%2' are gol parolă hash câmp</translation>
+            <translation>linia %1: contul „%2” are câmpul de hash al parolei gol</translation>
         </message>
         <message>
             <source>line %1: account '%2' uses legacy password hash scheme %3</source>
-            <translation>line %1: cont '%2' uses moștenit parolă hash scheme %3</translation>
+            <translation>linia %1: contul „%2” folosește schema veche de hash %3</translation>
         </message>
         <message>
             <source>line %1: private-key block header present</source>
-            <translation>line %1: private-key block antet prezent</translation>
+            <translation>linia %1: antet de bloc cu cheie privată</translation>
         </message>
         <message>
             <source>link target changed</source>
@@ -40344,7 +40344,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>not reported</source>
-            <translation>nu reported</translation>
+            <translation>nu este raportat</translation>
         </message>
         <message>
             <source>original/container-derived bytes per provenance</source>
@@ -40360,7 +40360,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>remote download piped to a shell</source>
-            <translation>remote download piped la shell</translation>
+            <translation>descărcare de la distanță trimisă direct într-un shell</translation>
         </message>
         <message>
             <source>removed needed libraries: %1</source>
@@ -40368,7 +40368,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>shared library flag changed</source>
-            <translation>shared library flag modificat</translation>
+            <translation>marcajul „bibliotecă partajată” s-a schimbat</translation>
         </message>
         <message>
             <source>shared sha256=%1; metadata=%2</source>
@@ -40388,23 +40388,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>telnet enablement flag set to %1</source>
-            <translation>telnet enablement flag set la %1</translation>
+            <translation>opțiunea de activare telnet are valoarea %1</translation>
         </message>
         <message>
             <source>A UEFI module mapped to a declared boot stage (SEC/PEI/DXE/SMM/MM) was added, removed or modified between baseline and target snapshots.</source>
-            <translation>UEFI modul mapped la declarat pornire etapă (SEC/PEI/DXE/SMM/MM) a fost adăugat, eliminat sau modificat între referință și țintă snapshots.</translation>
+            <translation>Un modul UEFI asociat unei etape de boot declarate (SEC/PEI/DXE/SMM/MM) a fost adăugat, eliminat sau modificat între instantaneul de referință și cel țintă.</translation>
         </message>
         <message>
             <source>A baseline UEFI executable module exposed PE/TE certificate-table metadata, but the matching target module does not.</source>
-            <translation>referință UEFI executabil modul exposed PE/TE certificate-table metadate, but potrivire țintă modul face nu.</translation>
+            <translation>Un modul UEFI executabil din referință avea metadate în tabelul de certificate PE/TE, dar modulul corespunzător din țintă nu are.</translation>
         </message>
         <message>
             <source>A configuration artifact whose path suggests boot/security relevance was added, removed or modified between snapshots.</source>
-            <translation>configurație artefact whose cale suggests pornire/securitate relevance a fost adăugat, eliminat sau modificat între snapshots.</translation>
+            <translation>O configurație a cărei cale sugerează legătura cu bootul sau securitatea a fost adăugată, eliminată sau modificată între instantanee.</translation>
         </message>
         <message>
             <source>A matched component's observed dotted-numeric version string is lower in target than baseline.</source>
-            <translation>potrivit component's observed dotted-numeric versiune șir este mai mic în țintă decât referință.</translation>
+            <translation>Versiunea numerică observată a unei componente este mai mică în țintă decât în referință.</translation>
         </message>
         <message>
             <source>A parsed executable UEFI FFS module has no observed PE/TE certificate-table metadata in the static binary record.</source>
@@ -40412,15 +40412,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>A static executable hardening indicator reported present in baseline is reported absent in target for a matching executable path.</source>
-            <translation>static executabil hardening indicator raportat prezent în referință este raportat absent în țintă pentru potrivire executabil cale.</translation>
+            <translation>O protecție raportată ca prezentă în referință este raportată ca lipsă în țintă pentru aceeași cale de executabil.</translation>
         </message>
         <message>
             <source>Absence of observed certificate-table metadata does not prove the module is unsigned or malicious; signatures may be stored/verified outside the module, and signature validity/trust chains/Secure Boot state were not verified.</source>
-            <translation>Absence al observed certificate-table metadate face nu prove modul este unsigned sau rău intenționat; semnături poate fi stocat/verificat outside modul, și semnătură validitate/încredere chains/Securizat Pornire stare au fost nu verificat.</translation>
+            <translation>Lipsa metadatelor din tabelul de certificate nu dovedește că modulul este nesemnat sau malițios; semnăturile pot fi stocate sau verificate în afara modulului, iar validitatea lor, lanțurile de încredere și starea Secure Boot nu au fost verificate.</translation>
         </message>
         <message>
             <source>Absence of observed certificate-table metadata does not prove the module is unsigned, untrusted or malicious; signatures may live in other structures or be enforced by platform policy, and trust chains are not verified.</source>
-            <translation>Absence al observed certificate-table metadate face nu prove modul este unsigned, neîncrezut sau rău intenționat; semnături poate live în alt structuri sau fi enforced de platformă politică, și încredere chains sunt nu verificat.</translation>
+            <translation>Lipsa metadatelor din tabelul de certificate nu dovedește că modulul este nesemnat, nesigur sau malițios; semnăturile pot fi în alte structuri sau impuse de politica platformei, iar lanțurile de încredere nu sunt verificate.</translation>
         </message>
         <message>
             <source>An image path, SHA-256 or analysis cache key is required.</source>
@@ -40428,11 +40428,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Annotation classification is not supported.</source>
-            <translation>Adnotare clasificare este nu suportat.</translation>
+            <translation>Clasificarea adnotării nu este suportată.</translation>
         </message>
         <message>
             <source>Annotation investigation does not exist.</source>
-            <translation>Adnotare investigație face nu exist.</translation>
+            <translation>Investigația adnotării nu există.</translation>
         </message>
         <message>
             <source>Annotation requires an investigation id.</source>
@@ -40452,11 +40452,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Boot-stage projection is derived from declared FFS file-type/role metadata; runtime loading, execution order, policy enforcement and trust are not verified. A change is not proof of compromise or maliciousness.</source>
-            <translation>Etapă de pornire proiecție este derivat din declarat FFS file-type/rol metadate; runtime încărcare, execuție ordine, politică aplicare și încredere sunt nu verificat. schimbare este nu proof al compromitere sau reaua-intenție.</translation>
+            <translation>Etapa de boot este dedusă din tipul și rolul declarate ale fișierului FFS; încărcarea la rulare, ordinea execuției, aplicarea politicilor și încrederea nu sunt verificate. O schimbare nu dovedește compromiterea sau rea intenție.</translation>
         </message>
         <message>
             <source>Boot/security relevance is inferred from path keywords only; configuration content semantics, activation and security impact were not evaluated. This is not proof of a weakness or compromise.</source>
-            <translation>Pornire/securitate relevance este inferat din cale keywords doar; configurație conținut semantics, activation și securitate impact au fost nu evaluated. Acest este nu proof al slăbiciune sau compromitere.</translation>
+            <translation>Legătura cu bootul sau securitatea este dedusă doar din cuvintele din cale; conținutul configurației, activarea și impactul nu au fost evaluate. Nu dovedește o slăbiciune sau o compromitere.</translation>
         </message>
         <message>
             <source>Boot/security-related configuration artifact changed</source>
@@ -40536,15 +40536,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Certificate metadata presence/validity does not establish signature validity, trust or authenticity; removal/change does not prove compromise.</source>
-            <translation>Certificat metadate presence/validitate face nu establish semnătură validitate, încredere sau autenticitate; removal/schimbare face nu prove compromitere.</translation>
+            <translation>Prezența sau validitatea metadatelor certificatului nu stabilește validitatea semnăturii, încrederea sau autenticitatea; eliminarea sau schimbarea lor nu dovedește compromiterea.</translation>
         </message>
         <message>
             <source>Certificate-table metadata disappearance does not prove the module is unsigned, untrusted or malicious; signatures may be stored or enforced outside the module and trust chains were not verified.</source>
-            <translation>Certificate-table metadate disappearance face nu prove modul este unsigned, neîncrezut sau rău intenționat; semnături poate fi stocat sau enforced outside modul și încredere chains au fost nu verificat.</translation>
+            <translation>Dispariția metadatelor din tabelul de certificate nu dovedește că modulul este nesemnat, nesigur sau malițios; semnăturile pot fi stocate sau impuse în afara modulului, iar lanțurile de încredere nu au fost verificate.</translation>
         </message>
         <message>
             <source>Confirm component version provenance, vendor security advisories and backport status before drawing conclusions.</source>
-            <translation>Confirm componentă versiune proveniență, furnizor securitate avize și backport stare înainte drawing conclusions.</translation>
+            <translation>Confirmați proveniența versiunii, avertizările producătorului și corecțiile portate înainte de a trage concluzii.</translation>
         </message>
         <message>
             <source>Declared boot-stage UEFI module changed</source>
@@ -40556,7 +40556,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Evidence SHA-256 does not match the stored immutable analysis snapshot.</source>
-            <translation>Dovezi SHA-256 face nu potrivire stocat imuabil analiză snapshot.</translation>
+            <translation>SHA-256 al dovezii nu corespunde cu instantaneul imuabil salvat al analizei.</translation>
         </message>
         <message>
             <source>Evidence identity requires a cache key or SHA-256.</source>
@@ -40564,7 +40564,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Evidence snapshot digest does not match verified stored analysis.</source>
-            <translation>Dovezi snapshot amprentă face nu potrivire verificat stocat analiză.</translation>
+            <translation>Digestul instantaneului din dovadă nu corespunde cu analiza salvată și verificată.</translation>
         </message>
         <message>
             <source>Forensic HTML report generation failed.</source>
@@ -40600,11 +40600,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Hardening indicator status is a parser observation of declared metadata; runtime enforcement and exploitability are not verified and the change is not proof of a vulnerability.</source>
-            <translation>Hardening indicator stare este parser observație al declarat metadate; runtime aplicare și exploatabilitate sunt nu verificat și schimbare este nu proof al vulnerabilitate.</translation>
+            <translation>Starea protecției este o observație din metadatele declarate; aplicarea la rulare și posibilitatea de exploatare nu sunt verificate, iar schimbarea nu dovedește o vulnerabilitate.</translation>
         </message>
         <message>
             <source>Image path '%1' does not exist and no stored analysis matches: %2</source>
-            <translation>Imagine cale '%1' face nu exist și nu stocat analiză potriviri: %2</translation>
+            <translation>Calea imaginii „%1” nu există și nicio analiză salvată nu corespunde: %2</translation>
         </message>
         <message>
             <source>Investigation has no linked evidence identity with a SHA-256.</source>
@@ -40624,11 +40624,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Linked analysis could not be loaded.</source>
-            <translation>Legat analiză ar putea nu fi loaded.</translation>
+            <translation>Analiza legată nu a putut fi încărcată.</translation>
         </message>
         <message>
             <source>Linked evidence SHA-256 no longer matches loaded snapshot for '%1'; entry skipped.</source>
-            <translation>Legat dovezi SHA-256 nu longer potriviri loaded snapshot pentru '%1'; intrare skipped.</translation>
+            <translation>SHA-256 al dovezii legate nu mai corespunde cu instantaneul încărcat pentru „%1”; intrarea a fost omisă.</translation>
         </message>
         <message>
             <source>Linked immutable analysis snapshot was not found in the intelligence store.</source>
@@ -40636,7 +40636,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Linked immutable evidence '%1' could not be loaded: %2</source>
-            <translation>Legat imuabil dovezi '%1' ar putea nu fi loaded: %2</translation>
+            <translation>Dovada imuabilă legată „%1” nu a putut fi încărcată: %2</translation>
         </message>
         <message>
             <source>New UEFI executable module observed in target</source>
@@ -40644,7 +40644,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No linked immutable evidence analyses are present; only explicitly attributed analyst-supplied date annotations could form events.</source>
-            <translation>Nu legat imuabil dovezi analize sunt prezent; doar explicitly attributed analyst-supplied dată adnotări ar putea formular evenimente.</translation>
+            <translation>Nu există analize legate ca dovezi imuabile; doar adnotările cu dată, atribuite explicit analistului, pot forma evenimente.</translation>
         </message>
         <message>
             <source>Observed component version decreased</source>
@@ -40656,23 +40656,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Previously observed executable hardening indicator absent</source>
-            <translation>Indicatorul de hardening executabil observat anterior este absent</translation>
+            <translation>Lipsește o protecție a executabilului observată anterior</translation>
         </message>
         <message>
             <source>Review boot-chain module changes against expected signed firmware release contents and verify boot policy independently.</source>
-            <translation>Revizuire boot-chain modul modificări împotriva expected signed firmware versiune contents și verifică pornire politică independently.</translation>
+            <translation>Comparați schimbările modulelor din lanțul de boot cu firmware-ul semnat așteptat și verificați separat politica de boot.</translation>
         </message>
         <message>
             <source>Review compiler/linker flags and executable metadata with trusted tooling.</source>
-            <translation>Revizuire compilator/linker flags și executabil metadate cu de încredere tooling.</translation>
+            <translation>Verificați opțiunile compilatorului și ale linkerului și metadatele executabilului cu unelte de încredere.</translation>
         </message>
         <message>
             <source>Review the configuration diff and verify the change intentionally preserves required boot-chain and security policy.</source>
-            <translation>Revizuire configurație diff și verifică schimbare intentionally preserves necesar boot-chain și securitate politică.</translation>
+            <translation>Verificați diferența de configurare și confirmați că schimbarea păstrează intenționat lanțul de boot și politica de securitate cerute.</translation>
         </message>
         <message>
             <source>Selected analysis SHA-256/cache key is not linked as immutable evidence in this investigation.</source>
-            <translation>Selectat analiză SHA-256/cache cheie este nu legat ca imuabil dovezi în acest investigație.</translation>
+            <translation>SHA-256 sau cheia de cache a analizei selectate nu este legată ca dovadă imuabilă în această investigație.</translation>
         </message>
         <message>
             <source>Semantic differential analysis failed.</source>
@@ -40684,7 +40684,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Target snapshot contains a parsed UEFI executable/Ffs module not present by stable identity in baseline.</source>
-            <translation>Țintă snapshot contains parsat UEFI executabil/FFS modul nu prezent de stabil identitate în referință.</translation>
+            <translation>Instantaneul țintă conține un modul UEFI executabil/FFS analizat care nu există în referință după identitatea stabilă.</translation>
         </message>
         <message>
             <source>Timeline construction failed within bounds: %1</source>
@@ -40700,7 +40700,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>UEFI executable module '%1' (GUID %2, role %3) has no observed PE/TE certificate-table metadata in static analysis. This is a conservative verification reminder, not a claim that the module is unsigned, untrusted or malicious.</source>
-            <translation>UEFI executabil modul '%1' (GUID %2, rol %3) are nu observed PE/TE certificate-table metadate în static analiză. Acest este conservator verificare reminder, nu claim că modul este unsigned, neîncrezut sau rău intenționat.</translation>
+            <translation>Modulul UEFI executabil „%1” (GUID %2, rol %3) nu are metadate observate în tabelul de certificate PE/TE. Este un îndemn prudent la verificare, nu o afirmație că modulul este nesemnat, nesigur sau malițios.</translation>
         </message>
         <message>
             <source>UEFI executable module lacks observed certificate-table signature metadata</source>
@@ -40712,19 +40712,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Unexpectedness is heuristic: baseline and target may be different legitimate firmware releases or configurations. Module addition does not prove compromise or maliciousness.</source>
-            <translation>Unexpectedness este euristic: referință și țintă poate fi diferit legitimate firmware versiuni sau configurații. Modul addition face nu prove compromitere sau reaua-intenție.</translation>
+            <translation>Caracterul neașteptat este euristic: referința și ținta pot fi versiuni sau configurații legitime diferite. Adăugarea unui modul nu dovedește compromiterea sau rea intenție.</translation>
         </message>
         <message>
             <source>Verify firmware signing, certificate chains and trust policy with dedicated trusted tooling.</source>
-            <translation>Verifică firmware semnare, certificat chains și încredere politică cu dedicated de încredere tooling.</translation>
+            <translation>Verificați semnătura firmware-ului, lanțurile de certificate și politica de încredere cu unelte dedicate, de încredere.</translation>
         </message>
         <message>
             <source>Verify module signing and Secure Boot/authentication policy with dedicated trusted verification procedures; do not infer trust from certificate presence either.</source>
-            <translation>Verifică modul semnare și Securizat Pornire/autentificare politică cu dedicated de încredere verificare procedures; face nu infer încredere din certificat presence oricare.</translation>
+            <translation>Verificați semnarea modulului și politica Secure Boot sau de autentificare prin proceduri dedicate, de încredere; nu deduceți încrederea nici din prezența certificatului.</translation>
         </message>
         <message>
             <source>Verify module signing and authentication state with dedicated trusted verification tooling and platform policy.</source>
-            <translation>Verifică modul semnare și autentificare stare cu dedicated de încredere verificare tooling și platformă politică.</translation>
+            <translation>Verificați semnarea și autentificarea modulului cu unelte dedicate, de încredere, și cu politica platformei.</translation>
         </message>
         <message>
             <source>Verify the added module's origin, signing metadata and expected firmware build contents with trusted sources.</source>
@@ -40732,11 +40732,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Verify the platform's UEFI Secure Boot/signature authentication policy and module signing metadata with dedicated trusted verification tools; do not treat this observation as proof of being unsigned or malicious.</source>
-            <translation>Verifică platform's UEFI Securizat Pornire/semnătură autentificare politică și modul semnare metadate cu dedicated de încredere verificare instrumente; face nu treat acest observație ca proof al fiind unsigned sau rău intenționat.</translation>
+            <translation>Verificați politica UEFI Secure Boot sau de autentificare a platformei și metadatele de semnare ale modulului cu unelte dedicate, de încredere; nu tratați această observație ca dovadă că modulul este nesemnat sau malițios.</translation>
         </message>
         <message>
             <source>Version ordering is metadata-only for clearly comparable dotted-numeric versions; vendor backports, build identifiers and advisory applicability are unverified and a lower string is not proof of a vulnerability or security regression.</source>
-            <translation>Versiune ordonare este doar metadate pentru clearly comparable dotted-numeric versiuni; furnizor backports, build identifiers și aviz aplicabilitate sunt neverificat și mai mic șir este nu proof al vulnerabilitate sau securitate regresie.</translation>
+            <translation>Ordinea versiunilor se bazează doar pe metadate, pentru versiuni numerice clar comparabile; corecțiile portate, identificatorii de build și aplicabilitatea avertizărilor nu sunt verificate, iar un număr mai mic nu dovedește o vulnerabilitate sau un regres de securitate.</translation>
         </message>
         <message>
             <source>module=%1; guid=%2; role=%3; fileType=%4; formats=%5; architectures=%6; securityState=%7</source>
@@ -40744,11 +40744,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>A declared boot header command-line directive does not prove whether dm-verity or Android Verified Boot is active, enforced or bypassed at runtime; bootloader policy and other partitions/certificates are not verified.</source>
-            <translation>declarat pornire antet command-line directive face nu prove whether dm-verity sau Android Verificat Pornire este activ, enforced sau bypassed la runtime; bootloader politică și alt partitions/certificate sunt nu verificat.</translation>
+            <translation>O opțiune declarată în linia de comandă a antetului de boot nu dovedește dacă dm-verity sau Android Verified Boot este activ, impus sau ocolit la rulare; politica bootloaderului și celelalte partiții sau certificate nu sunt verificate.</translation>
         </message>
         <message>
             <source>A parsed Android boot image header command line contains an explicit directive disabling dm-verity/vbmeta verification metadata (for example androidboot.veritymode=disabled or androidboot.vbmeta.disabled=1).</source>
-            <translation>parsat Android pornire imagine antet comandă linie contains explicit directive disabling dm-verity/vbmeta verificare metadate (pentru example androidboot.veritymode=dezactivat sau androidboot.vbmeta.dezactivat=1).</translation>
+            <translation>Linia de comandă din antetul unei imagini de boot Android conține o opțiune explicită care dezactivează verificarea dm-verity/vbmeta (de exemplu androidboot.veritymode=disabled sau androidboot.vbmeta.disabled=1).</translation>
         </message>
         <message>
             <source>A parsed Android boot image header command line contains ro.debuggable=1, ro.secure=0 or ro.adb.secure=0.</source>
@@ -40756,7 +40756,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>A parsed Android boot image header command line contains the explicit directive androidboot.selinux=permissive.</source>
-            <translation>parsat Android pornire imagine antet comandă linie contains explicit directive androidboot.selinux=permissive.</translation>
+            <translation>Linia de comandă din antetul unei imagini de boot Android conține opțiunea explicită androidboot.selinux=permissive.</translation>
         </message>
         <message>
             <source>Android boot header command line</source>
@@ -40768,11 +40768,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android boot image command line declares permissive SELinux mode</source>
-            <translation>Android pornire imagine comandă linie declares permissive SELinux mod</translation>
+            <translation>Linia de comandă a imaginii de boot Android declară modul SELinux permisiv</translation>
         </message>
         <message>
             <source>Android boot image command line enables debug/root authorization indicators</source>
-            <translation>Android pornire imagine comandă linie enables debug/root authorization indicators</translation>
+            <translation>Linia de comandă a imaginii de boot Android activează indicatori de depanare sau acces root</translation>
         </message>
         <message>
             <source>Android boot image command line indicates disabled verification</source>
@@ -40780,39 +40780,39 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Confirm that debug/root/ADB authorization properties are appropriate for the firmware build and disable them in production images.</source>
-            <translation>Confirm că debug/root/ADB authorization properties sunt appropriate pentru firmware build și disable them în production imagini.</translation>
+            <translation>Confirmați că proprietățile de depanare, root și ADB sunt potrivite pentru acest firmware și dezactivați-le în imaginile de producție.</translation>
         </message>
         <message>
             <source>Declared boot header command-line directive only; whether dm-verity/AVB is active, enforced or bypassed at runtime and other partitions/certificates are not verified.</source>
-            <translation>Declarat pornire antet command-line directive doar; whether dm-verity/AVB este activ, enforced sau bypassed la runtime și alt partitions/certificate sunt nu verificat.</translation>
+            <translation>Este doar o opțiune declarată în linia de comandă din antetul de boot; nu se verifică dacă dm-verity/AVB este activ, impus sau ocolit la rulare și nici celelalte partiții sau certificate.</translation>
         </message>
         <message>
             <source>Declared boot header command-line property only; property override order, runtime property values, ADB availability and access control are not verified.</source>
-            <translation>Declarat pornire antet command-line property doar; property override ordine, runtime property valori, ADB availability și access control sunt nu verificat.</translation>
+            <translation>Este doar o proprietate declarată în linia de comandă din antetul de boot; ordinea suprascrierilor, valorile la rulare, disponibilitatea ADB și controlul accesului nu sunt verificate.</translation>
         </message>
         <message>
             <source>Identical executable payloads share one content-hash parse result with per-path provenance preserved; differential behavior is impossible for byte-identical content, but runtime context/use is not verified.</source>
-            <translation>Identic executabil payloads share one content-hash parsează result cu per-path proveniență preserved; diferențial comportament este impossible pentru byte-identical conținut, but runtime context/folosește este nu verificat.</translation>
+            <translation>Executabilele identice folosesc un singur rezultat de analiză pentru același hash, cu proveniența păstrată pentru fiecare cale; conținutul identic nu poate avea comportament diferit, dar contextul și folosirea la rulare nu sunt verificate.</translation>
         </message>
         <message>
             <source>Parsed static header directive only; bootloader overrides, kernel command-line handling, runtime SELinux state and device security impact are not verified.</source>
-            <translation>Parsat static antet directive doar; bootloader overrides, kernel command-line handling, runtime SELinux stare și device securitate impact sunt nu verificat.</translation>
+            <translation>Este doar o opțiune statică din antet; suprascrierile bootloaderului, tratarea liniei de comandă de către kernel, starea SELinux la rulare și impactul asupra securității nu sunt verificate.</translation>
         </message>
         <message>
             <source>Review whether permissive SELinux is intentional for the product; use enforcing mode in production firmware where required and verify bootloader policy.</source>
-            <translation>Revizuire whether permissive SELinux este intentional pentru product; folosește enforcing mod în production firmware unde necesar și verifică bootloader politică.</translation>
+            <translation>Verificați dacă modul SELinux permisiv este intenționat; folosiți modul enforcing în firmware-ul de producție unde este cerut și verificați politica bootloaderului.</translation>
         </message>
         <message>
             <source>These are declared boot header command-line properties only; property override order, runtime property values, ADB availability and access control are not verified.</source>
-            <translation>Aceste sunt declarat pornire antet command-line properties doar; property override ordine, runtime property valori, ADB availability și access control sunt nu verificat.</translation>
+            <translation>Sunt doar proprietăți declarate în linia de comandă din antetul de boot; ordinea suprascrierilor, valorile la rulare, disponibilitatea ADB și controlul accesului nu sunt verificate.</translation>
         </message>
         <message>
             <source>This is a parsed static header directive only; bootloader overrides, kernel command-line handling, runtime SELinux state and device security impact are not verified. The Android boot image itself is not executed.</source>
-            <translation>Acest este parsat static antet directive doar; bootloader overrides, kernel command-line handling, runtime SELinux stare și device securitate impact sunt nu verificat. Android pornire imagine itself este nu executed.</translation>
+            <translation>Este doar o opțiune statică analizată din antet; suprascrierile bootloaderului, tratarea liniei de comandă de către kernel, starea SELinux la rulare și impactul asupra securității nu sunt verificate. Imaginea de boot Android nu este executată.</translation>
         </message>
         <message>
             <source>Verify Android Verified Boot/dm-verity configuration and bootloader enforcement; do not rely on cmdline bytes alone to determine runtime verification state.</source>
-            <translation>Verifică Android Verificat Pornire/dm-verity configurație și bootloader aplicare; face nu rely pornit cmdline octeți alone la determine runtime verificare stare.</translation>
+            <translation>Verificați configurația Android Verified Boot/dm-verity și impunerea ei de către bootloader; nu vă bazați doar pe linia de comandă pentru starea verificării la rulare.</translation>
         </message>
         <message>
             <source>headerVersion=%1; exact parsed token: %2; cmdline is bounded declared header metadata</source>
@@ -40867,7 +40867,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>All heavy operations run asynchronously with a single active intelligence job, cancellation token, input/decompression/text/binary budgets, 120 s timeout budget, SHA-256 verified content-addressed cache and project-local disk-backed temporary snapshot directories cleaned on success, failure, cancellation and timeout.</source>
-            <translation>Toate heavy operations run asynchronously cu single active inteligență job, anulare token, intrare/decomprimare/text/binar budgets, 120 s timeout buget, SHA-256 verified adresat după conținut cache și local proiectului pe disc temporar snapshot directoare curățat pe succes, eșec, anulare și timeout.</translation>
+            <translation>Toate operațiile grele rulează asincron: o singură analiză activă, anulare, limite pentru intrare, decomprimare, text și binare, limită de timp de 120 s, cache verificat prin SHA-256 și directoare temporare pe disc, locale proiectului, șterse la reușită, eroare, anulare sau depășirea timpului.</translation>
         </message>
         <message>
             <source>Allow overwrite</source>
@@ -40915,7 +40915,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Bounded read-only ingestion, recursive inspection, architecture-aware binary intelligence, evidence-backed static security findings, SBOM and differential comparison. Absence of findings never establishes that a firmware image is secure; unsupported formats are reported explicitly.</source>
-            <translation>Limitat doar citire ingestie, recursiv inspecție, architecture-aware Inteligență binară, evidence-backed static Constatări de securitate, SBOM și differential comparație. Absence al constatări niciodată establishes că firmware imagine este secure; nesuportat formate sunt reported explicitly.</translation>
+            <translation>Import limitat, doar pentru citire, inspecție recursivă, analiză binară pe arhitecturi, constatări statice de securitate susținute de dovezi, SBOM și comparație între versiuni. Lipsa constatărilor nu dovedește niciodată că imaginea este sigură; formatele nesuportate sunt raportate explicit.</translation>
         </message>
         <message>
             <source>Category e.g. credentials</source>
@@ -40935,11 +40935,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Comparison over deterministic snapshots: added/removed/modified files, binary metadata/hardening changes, component versions, configuration hashes, certificates, startup scripts and finding deltas. Introduced findings are newly observed static findings, not proof of exploitability or security regression; binary changes alone are not classified as regressions.</source>
-            <translation>Comparație peste determinist snapshots: adăugat/eliminat/modificat fișiere, binar metadate/hardening changes, componentă versiuni, configurație hash-uri, certificate, pornire scripturi și constatare deltas. Introduced constatări sunt newly observed static constatări, nu proof al exploatabilitate sau securitate regression; binar changes alone sunt nu classified ca regressions.</translation>
+            <translation>Comparație între instantanee deterministe: fișiere adăugate, eliminate sau modificate, schimbări de metadate și protecții ale binarelor, versiuni de componente, hash-uri de configurații, certificate, scripturi de pornire și diferențe între constatări. Constatările introduse sunt observații statice noi, nu dovezi de exploatare sau de regres de securitate; simpla schimbare a unui binar nu este considerată regres.</translation>
         </message>
         <message>
             <source>Component DB: %1 · advisory dataset: %2 · custom rule pack: %3</source>
-            <translation>Componentă DB: %1 · aviz set de date: %2 · custom regulă pack: %3</translation>
+            <translation>Bază de componente: %1 · set de avertizări: %2 · reguli personalizate: %3</translation>
         </message>
         <message>
             <source>Components %1 · findings %2 · status %3</source>
@@ -40955,7 +40955,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Configs +%1 -%2 ~%3 · certificates +%4 -%5 ~%6 · startup +%7 -%8 ~%9 · findings introduced %10 / carried over %11 / resolved %12</source>
-            <translation>Configurații +%1 -%2 ~%3 · certificate +%4 -%5 ~%6 · pornire +%7 -%8 ~%9 · constatări introduced %10 / carried peste %11 / rezolvate %12</translation>
+            <translation>Configurații +%1 -%2 ~%3 · certificate +%4 -%5 ~%6 · pornire +%7 -%8 ~%9 · constatări introduse %10 / păstrate %11 / rezolvate %12</translation>
         </message>
         <message>
             <source>ENABLED RULES (%1)</source>
@@ -41011,7 +41011,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Format: %1 [%2] · detection confidence %3 · support: %4</source>
-            <translation>Format: %1 [%2] · detection încredere %3 · support: %4</translation>
+            <translation>Format: %1 [%2] · încrederea detecției %3 · suport: %4</translation>
         </message>
         <message>
             <source>Hardening: %1</source>
@@ -41199,7 +41199,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Stored analyses: %1 · stored comparisons: %2</source>
-            <translation>Stored analize: %1 · stored comparații: %2</translation>
+            <translation>Analize salvate: %1 · comparații salvate: %2</translation>
         </message>
         <message>
             <source>Target</source>
@@ -41219,7 +41219,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>entry 0x%1 · PIE %2 · dynamic %3 · stripped %4 · build-id %5</source>
-            <translation>intrare 0x%1 · PIE %2 · dynamic %3 · stripped %4 · build-id %5</translation>
+            <translation>intrare 0x%1 · PIE %2 · dinamic %3 · fără simboluri %4 · build-id %5</translation>
         </message>
         <message>
             <source>hit</source>
@@ -41227,7 +41227,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>max input %1 B · single decompressed %2 B · total %3 B · ratio %4 · timeout %5 ms</source>
-            <translation>max intrare %1 B · single decomprimat %2 B · total %3 B · raport %4 · timeout %5 ms</translation>
+            <translation>intrare maximă %1 B · un flux decomprimat %2 B · total %3 B · raport %4 · limită de timp %5 ms</translation>
         </message>
         <message>
             <source>max nodes %1 · max depth %2 · max files %3 · max findings %4</source>
@@ -41255,7 +41255,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>entry 0x%1 · PIE %2 · dynamic %3 · stripped %4 · build-id %5 · magic %6</source>
-            <translation>intrare 0x%1 · PIE %2 · dynamic %3 · stripped %4 · build-id %5 · magic %6</translation>
+            <translation>intrare 0x%1 · PIE %2 · dinamic %3 · fără simboluri %4 · build-id %5 · semnătură %6</translation>
         </message>
         <message>
             <source> · truncated at configured bounds</source>
@@ -41275,7 +41275,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Classifications distinguish structural changes, conservative potential security regression review prompts and uncertain heuristic matches. They are not proof of vulnerability, compromise, maliciousness, security regression or equivalence; missing findings/differences do not establish security.</source>
-            <translation>Clasificări distinguish structural modificări, conservator potențial securitate regresie revizuire prompts și incert euristic potriviri. Ei sunt nu proof al vulnerabilitate, compromitere, reaua-intenție, securitate regresie sau echivalență; lipsă constatări/diferențe face nu establish securitate.</translation>
+            <translation>Clasificările separă schimbările structurale, îndemnurile prudente de verificare pentru posibile regrese de securitate și potrivirile euristice incerte. Nu dovedesc o vulnerabilitate, o compromitere, rea intenție, un regres sau o echivalență; lipsa constatărilor sau a diferențelor nu stabilește securitatea.</translation>
         </message>
         <message>
             <source>Forensics</source>
@@ -41291,7 +41291,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No semantic differential payload is attached to this comparison.</source>
-            <translation>Nu semantic diferențial payload este attached la acest comparație.</translation>
+            <translation>Această comparație nu conține diferențe semantice.</translation>
         </message>
         <message>
             <source>Review guidance: %1</source>
@@ -41311,7 +41311,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Sampled file entropy: %1 bits/byte (%2 sampled bytes; statistical observation only)</source>
-            <translation>Sampled fișier entropie: %1 biți/octet (%2 sampled octeți; statistical observație doar)</translation>
+            <translation>Entropia eșantionată a fișierului: %1 biți/octet (%2 octeți eșantionați; doar observație statistică)</translation>
         </message>
         <message>
             <source>Section entropy: %1</source>
@@ -41398,11 +41398,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Investigation workspace separates immutable evidence identities (verified SHA-256, cache key and snapshot digest) from mutable analyst annotations/notes/tags/classifications. Timeline events are derived only from parsed metadata values (filesystem mtime, PE COFF TimeDateStamp, parsed X.509 validity) or explicit analyst-supplied dates; no timestamps are invented, and metadata dates are not trusted release chronology. Certificate presence or validity never establishes trust, signature validity or compromise.</source>
-            <translation>Investigație spațiu de lucru separates imuabil dovezi identități (verificat SHA-256, cache cheie și snapshot amprentă) din mutabil analist adnotări/note/etichete/clasificări. Cronologie evenimente sunt derivat doar din parsat metadate valori (sistem de fișiere mtime, PE COFF TimeDateStamp, parsat X.509 validitate) sau explicit analyst-supplied date; nu marcaje de timp sunt inventate, și metadate date sunt nu de încredere versiune chronology. Certificat presence sau validitate niciodată establishes încredere, semnătură validitate sau compromitere.</translation>
+            <translation>Spațiul de investigație separă identitatea imuabilă a dovezilor (SHA-256 verificat, cheia de cache și digestul instantaneului) de adnotările, notele, etichetele și clasificările modificabile ale analistului. Evenimentele din cronologie provin doar din metadate analizate (mtime din sistemul de fișiere, PE COFF TimeDateStamp, valabilitatea X.509) sau din date furnizate explicit de analist; nu se inventează date, iar datele din metadate nu sunt o cronologie de încredere a versiunilor. Prezența sau valabilitatea unui certificat nu stabilește încrederea, validitatea semnăturii sau compromiterea.</translation>
         </message>
         <message>
             <source>JSON/HTML reports include immutable structure inventories, UEFI module maps, semantic diffs, graph exports, Ghidra tool provenance and analyst notes. Analytical content is protected by an analyticalDigest; mutable annotations and volatile execution metadata are separated.</source>
-            <translation>JSON/HTML rapoarte include imuabil structură inventories, UEFI modul maps, semantic diffs, graf exporturi, Ghidra instrument proveniență și analist note. Analitic conținut este protected de amprentă analitică; mutabil adnotări și volatil execuție metadate sunt separated.</translation>
+            <translation>Rapoartele JSON/HTML includ inventarul imuabil al structurii, harta modulelor UEFI, diferențele semantice, grafurile, proveniența Ghidra și notele analistului. Conținutul analitic este protejat de analyticalDigest; adnotările modificabile și metadatele variabile ale execuției sunt separate.</translation>
         </message>
         <message>
             <source>Link selected immutable analysis</source>
@@ -41422,7 +41422,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No forensic investigations exist in this workspace. Create one, then link a verified immutable analysis snapshot as evidence.</source>
-            <translation>Nu forensic investigații exist în acest spațiu de lucru. Creează one, atunci leagă verificat imuabil analiză snapshot ca dovezi.</translation>
+            <translation>În acest spațiu de lucru nu există investigații. Creați una, apoi legați ca dovadă un instantaneu de analiză verificat.</translation>
         </message>
         <message>
             <source>No immutable evidence is linked to this investigation yet.</source>
@@ -41450,7 +41450,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Select or create a forensic investigation to manage immutable evidence links, mutable analyst annotations, metadata-derived timeline events and deterministic forensic report exports.</source>
-            <translation>Selectează sau creează forensic investigație la manage imuabil dovezi links, mutabil analist adnotări, derivat din metadate cronologie evenimente și EXPORTĂ RAPORT FORENSIC DETERMINISTs.</translation>
+            <translation>Selectați sau creați o investigație pentru a gestiona dovezile imuabile, adnotările analistului, evenimentele deduse din metadate și exportul rapoartelor.</translation>
         </message>
         <message>
             <source>Selected: %1 (%2)</source>
@@ -41521,7 +41521,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>%1 · %2 · %3-bit %4 · magic %5 · hardening indicators %6</source>
-            <translation>%1 · %2 · %3-bit %4 · magic %5 · hardening indicators %6</translation>
+            <translation>%1 · %2 · %3 biți %4 · semnătură %5 · indicatori de protecție %6</translation>
         </message>
         <message>
             <source>%1 · %2 · confidence %3 · offset %4 · size %5</source>
@@ -41557,15 +41557,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Analyst annotation '%1' has an unparsable analyst-supplied date; it is omitted from the timeline rather than guessed.</source>
-            <translation>Analist adnotare '%1' are neparsabil analyst-supplied dată; el este omis din cronologie rather decât guessed.</translation>
+            <translation>Adnotarea „%1” are o dată care nu poate fi interpretată; este omisă din cronologie, nu ghicită.</translation>
         </message>
         <message>
             <source>Analyst-supplied date/interpretation; not verified scan evidence and not proof of firmware release or event chronology.</source>
-            <translation>Analyst-supplied dată/interpretation; nu verificat scanare dovezi și nu proof al firmware versiune sau eveniment chronology.</translation>
+            <translation>Dată sau interpretare furnizată de analist; nu este o dovadă verificată prin scanare și nici dovada lansării firmware-ului sau a cronologiei.</translation>
         </message>
         <message>
             <source>Analyst-supplied dates remain mutable interpretations and are reported separately from immutable scan metadata.</source>
-            <translation>Analyst-supplied date remain mutabil interpretations și sunt raportat separately din imuabil scanare metadate.</translation>
+            <translation>Datele furnizate de analist rămân interpretări modificabile și sunt raportate separat de metadatele imuabile ale scanării.</translation>
         </message>
         <message>
             <source>Artifact '%1' has an out-of-range filesystem mtime value and was not added to the timeline.</source>
@@ -41577,11 +41577,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Bounded vendor structure scanner observation; vendor-specific limitations apply</source>
-            <translation>Limitat furnizor structură scanner observație; vendor-specific limitări apply</translation>
+            <translation>Observație a scanerului de structuri ale producătorilor; se aplică limitările specifice fiecăruia</translation>
         </message>
         <message>
             <source>Build-tool timestamp metadata; may be zero/deterministic/arbitrary and is not a trusted release date.</source>
-            <translation>Build-tool marcaj de timp metadate; poate fi zero/determinist/arbitrary și este nu de încredere versiune dată.</translation>
+            <translation>Marcaj de timp al uneltei de build; poate fi zero, determinist sau arbitrar și nu este o dată de lansare de încredere.</translation>
         </message>
         <message>
             <source>Certificate %1 metadata for '%2' (subject %3; signature algorithm %4).</source>
@@ -41589,11 +41589,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Certificate validity periods are parsed structural X.509 metadata; certificate presence or validity dates do not establish signature validity, trust, authenticity or firmware release dates.</source>
-            <translation>Certificat validitate periods sunt parsat structural X.509 metadate; certificat presence sau validitate date face nu establish semnătură validitate, încredere, autenticitate sau firmware versiune date.</translation>
+            <translation>Perioadele de valabilitate ale certificatelor sunt metadate structurale X.509; prezența sau datele certificatului nu stabilesc validitatea semnăturii, încrederea, autenticitatea sau data lansării firmware-ului.</translation>
         </message>
         <message>
             <source>Certificate, component, UEFI module and finding nodes preserve only evidence collected in the deterministic analysis snapshot; no additional claim is inferred from graph connectivity.</source>
-            <translation>Certificat, componentă, UEFI modul și constatare noduri preserve doar dovezi collected în determinist analiză snapshot; nu additional claim este inferat din graf connectivity.</translation>
+            <translation>Nodurile pentru certificate, componente, module UEFI și constatări păstrează doar dovezile colectate în instantaneul de analiză; din legăturile grafului nu se deduce nicio afirmație suplimentară.</translation>
         </message>
         <message>
             <source>Certificate: %1</source>
@@ -41605,11 +41605,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Declared Depex dependency metadata parsed statically; runtime dispatch is not verified.</source>
-            <translation>Declarat Depex dependency metadate parsat statically; runtime dispecerizare este nu verificat.</translation>
+            <translation>Dependențele Depex declarate sunt analizate static; lansarea la rulare nu este verificată.</translation>
         </message>
         <message>
             <source>Depex reference to GUID with no parsed module match; static reference only</source>
-            <translation>Depex reference la GUID cu nu parsat modul potrivire; static reference doar</translation>
+            <translation>Referință Depex la un GUID fără modul analizat corespunzător; doar referință statică</translation>
         </message>
         <message>
             <source>Depex: %1</source>
@@ -41617,11 +41617,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Edges marked confirmed=false represent analyst annotations or lower-confidence interpretations; inferred/uncertain relationships are never presented as facts.</source>
-            <translation>Muchii marked confirmat=fals represent analist adnotări sau lower-confidence interpretations; inferat/incert relationships sunt niciodată presented ca facts.</translation>
+            <translation>Muchiile cu confirmed=false reprezintă adnotări ale analistului sau interpretări cu încredere mai mică; relațiile deduse sau incerte nu sunt prezentate niciodată ca fapte.</translation>
         </message>
         <message>
             <source>Embedded filesystem timestamps are mutable metadata and do not establish firmware release chronology, provenance or authenticity.</source>
-            <translation>Embedded sistem de fișiere marcaje de timp sunt mutabil metadate și face nu establish firmware versiune chronology, proveniență sau autenticitate.</translation>
+            <translation>Marcajele de timp din sistemul de fișiere inclus sunt metadate modificabile și nu stabilesc cronologia, proveniența sau autenticitatea firmware-ului.</translation>
         </message>
         <message>
             <source>Embedded filesystem/node metadata mtime for '%1' (mode %2; size %3 bytes).</source>
@@ -41629,7 +41629,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Evidence path context (exact parsed path node may be omitted under bounds)</source>
-            <translation>Dovezi cale context (exact parsat cale nod poate fi omis sub limite)</translation>
+            <translation>Contextul căii dovezii (nodul exact poate lipsi din cauza limitelor)</translation>
         </message>
         <message>
             <source>Evidence path matches parsed artifact/file path</source>
@@ -41641,7 +41641,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Evidence reference applies to the firmware image</source>
-            <translation>Dovezi reference applies la firmware imagine</translation>
+            <translation>Referința dovezii se aplică imaginii de firmware</translation>
         </message>
         <message>
             <source>Evidence-based component inventory entry; version/identification uncertainties preserved</source>
@@ -41669,19 +41669,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Graph %1 cap reached or configured bound applied; additional nodes/edges were omitted.</source>
-            <translation>Graf %1 limită atins sau configurat limită applied; additional noduri/muchii au fost omis.</translation>
+            <translation>Limita %1 a grafului a fost atinsă; restul nodurilor sau muchiilor au fost omise.</translation>
         </message>
         <message>
             <source>Graph edge limit (%1) reached; additional relationships were omitted.</source>
-            <translation>Graf muchie limită (%1) atins; additional relationships au fost omis.</translation>
+            <translation>Limita de muchii a grafului (%1) a fost atinsă; restul relațiilor au fost omise.</translation>
         </message>
         <message>
             <source>Graph generation failed within bounds; partial bounded graph returned.</source>
-            <translation>Graf generation eșuat în interiorul limite; parțial limitat graf returned.</translation>
+            <translation>Generarea grafului a eșuat în limitele admise; a fost returnat un graf parțial.</translation>
         </message>
         <message>
             <source>Graph generation is bounded by explicit node/edge caps; omitted nodes/edges are reported via truncated/warnings rather than partially hidden.</source>
-            <translation>Graf generation este limitat de explicit nod/muchie limite; omis noduri/muchii sunt raportat via trunchiat/avertismente rather decât partially ascuns.</translation>
+            <translation>Graful are limite explicite de noduri și muchii; cele omise sunt raportate prin „truncated” și avertismente, nu ascunse.</translation>
         </message>
         <message>
             <source>Graph node limit (%1) reached; additional nodes and their edges were omitted.</source>
@@ -41689,7 +41689,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Graph nodes and edges represent bounded static metadata relationships only; containment/reference edges are structural declarations and do not prove runtime loading, dispatch, execution or trust.</source>
-            <translation>Graf noduri și muchii represent limitat static metadate relationships doar; containment/reference muchii sunt structural declarații și face nu prove runtime încărcare, dispecerizare, execuție sau încredere.</translation>
+            <translation>Nodurile și muchiile grafului reprezintă doar relații statice din metadate; muchiile de conținere sau referință sunt declarații structurale și nu dovedesc încărcarea, lansarea, execuția sau încrederea la rulare.</translation>
         </message>
         <message>
             <source>Immutable analysis snapshot %1</source>
@@ -41721,7 +41721,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Mutable investigator workspace data; excluded from analyticalDigest and never modifies immutable scan evidence.</source>
-            <translation>Mutabil investigator spațiu de lucru date; excluded din amprentă analitică și niciodată modifies imuabil scanare dovezi.</translation>
+            <translation>Date modificabile ale investigatorului; sunt excluse din analyticalDigest și nu modifică niciodată dovezile imuabile ale scanării.</translation>
         </message>
         <message>
             <source>No parsed filesystem, PE timestamp or certificate validity metadata timestamps were present; no chronological events were invented.</source>
@@ -41733,11 +41733,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>PE COFF TimeDateStamp values are build-tool metadata that may be zero, deterministic or producer-defined; they are not trusted release dates.</source>
-            <translation>PE COFF TimeDateStamp valori sunt build-tool metadate că poate fi zero, determinist sau producer-defined; ei sunt nu de încredere versiune date.</translation>
+            <translation>Valorile PE COFF TimeDateStamp sunt metadate ale uneltei de build și pot fi zero, deterministe sau alese de producător; nu sunt date de lansare de încredere.</translation>
         </message>
         <message>
             <source>Parsed FFS file inside firmware volume; static containment only</source>
-            <translation>Parsat FFS fișier inside firmware volum; static containment doar</translation>
+            <translation>Fișier FFS analizat în volumul de firmware; doar conținere statică</translation>
         </message>
         <message>
             <source>Parsed FFS module; parent volume not resolved</source>
@@ -41753,7 +41753,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Parsed X.509 metadata; certificate presence does not establish signatures, trust or authenticity</source>
-            <translation>Parsat X.509 metadate; certificat presence face nu establish semnături, încredere sau autenticitate</translation>
+            <translation>Metadate X.509 analizate; prezența certificatului nu stabilește semnătura, încrederea sau autenticitatea</translation>
         </message>
         <message>
             <source>Parsed X.509 validity metadata only; signature validity, trust chain and release chronology were not verified.</source>
@@ -41809,11 +41809,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Unresolved dependency reference GUID (declared by %1)</source>
-            <translation>Unresolved dependency reference GUID (declarat de %1)</translation>
+            <translation>GUID de dependență nerezolvat (declarat de %1)</translation>
         </message>
         <message>
             <source>Volatile execution metadata; deterministic analytical content is under 'analytical' and protected by analyticalDigest; mutable annotations are under 'mutableAnnotations'.</source>
-            <translation>Volatil execuție metadate; determinist analitic conținut este sub 'analytical' și protected de amprentă analitică; mutabil adnotări sunt sub 'mutableAnnotations'.</translation>
+            <translation>Metadate variabile ale execuției; conținutul analitic determinist se află în „analytical” și este protejat de analyticalDigest; adnotările modificabile se află în „mutableAnnotations”.</translation>
         </message>
         <message>
             <source>affected by static finding</source>
@@ -41869,7 +41869,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>declared dependency reference</source>
-            <translation>declarat dependency reference</translation>
+            <translation>referință de dependență declarată</translation>
         </message>
         <message>
             <source>derived from firmware evidence</source>
@@ -42008,7 +42008,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>%1 · %2..%3 · readable %4 writable %5 executable %6</source>
-            <translation>%1 · %2..%3 · readable %4 writable %5 executabil %6</translation>
+            <translation>%1 · %2..%3 · citire %4 scriere %5 execuție %6</translation>
         </message>
         <message>
             <source>Check environment</source>
@@ -42036,19 +42036,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No Ghidra runs recorded in this workspace yet. Ghidra integration is optional and never fabricates results when unavailable.</source>
-            <translation>Nu Ghidra rulări înregistrat în acest spațiu de lucru yet. Ghidra integration este opțional și niciodată fabricates results când indisponibil.</translation>
+            <translation>În acest spațiu de lucru nu există încă rulări Ghidra. Integrarea Ghidra este opțională și nu inventează rezultate când lipsește.</translation>
         </message>
         <message>
             <source>No function output is present. Missing/incompatible tools or unsupported formats produce explicit states instead of fabricated results.</source>
-            <translation>Nu funcție ieșire este prezent. Lipsă/incompatibil instrumente sau nesuportat formate produce explicit states instead al fabricated results.</translation>
+            <translation>Nu există funcții în rezultat. Uneltele lipsă sau incompatibile și formatele nesuportate sunt indicate explicit, fără rezultate inventate.</translation>
         </message>
         <message>
             <source>Optional isolated Ghidra headless integration. Firmware bytes are never executed and imported content is never run as a host script. Ghidra function discovery, inferred names, references and decompiler pseudocode are attributed tool interpretations, not confirmed facts or original source code. Missing or incompatible installations are reported explicitly; UEFI TE payloads are rejected gracefully by the headless adapter and remain available in the static Capstone workspace.</source>
-            <translation>Opțional izolat Ghidra headless integration. Firmware octeți sunt niciodată executed și importat conținut este niciodată rulează ca gazdă script. Ghidra funcție descoperire, inferat nume, references și decompilator pseudocod sunt attributed instrument interpretations, nu confirmat facts sau original sursă cod. Lipsă sau incompatibil installations sunt raportat explicitly; UEFI TE payloads sunt rejected gracefully de headless adaptor și remain disponibil în static Capstone spațiu de lucru.</translation>
+            <translation>Integrare opțională și izolată cu Ghidra headless. Octeții firmware-ului nu sunt executați, iar conținutul importat nu este rulat ca script pe gazdă. Funcțiile descoperite de Ghidra, numele deduse, referințele și pseudocodul decompilat sunt interpretări ale uneltei, nu fapte confirmate sau cod sursă original. Instalările lipsă sau incompatibile sunt raportate explicit; modulele UEFI TE sunt refuzate de adaptorul headless și rămân disponibile în spațiul static Capstone.</translation>
         </message>
         <message>
             <source>Provenance classes: source identity vs imported symbols vs tool-inferred functions vs decompiler pseudocode are separated in the stored run record. Report exports exclude host project paths and volatile execution timing.</source>
-            <translation>Proveniență classes: sursă identitate vs importat simboluri vs tool-inferred funcții vs decompilator pseudocod sunt separated în stocat rulează înregistrare. Raport exporturi exclude gazdă proiect căi și volatil execuție timing.</translation>
+            <translation>În rularea salvată sunt separate: identitatea sursei, simbolurile importate, funcțiile deduse de unealtă și pseudocodul decompilat. Rapoartele exportate nu includ căile proiectului de pe gazdă și duratele variabile.</translation>
         </message>
         <message>
             <source>Run %1 · module %2 · payload SHA-256 %3 · source hash verified by tool: %4 · architecture match: %5 · cache: %6</source>
@@ -42080,7 +42080,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>instructions %1 · blocks %2 · callers %3 · callees %4 · offset mapping %5 · external %6 · thunk %7</source>
-            <translation>instrucțiuni %1 · blocuri %2 · apelanți %3 · apelați %4 · decalaj mapping %5 · external %6 · thunk %7</translation>
+            <translation>instrucțiuni %1 · blocuri %2 · apelanți %3 · apelate %4 · mapare de offset %5 · extern %6 · thunk %7</translation>
         </message>
         <message>
             <source>matched/unspecified</source>
@@ -42127,7 +42127,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>All Ghidra output is attributed tool interpretation; only original parsed executable/UEFI metadata comes from the immutable snapshot.</source>
-            <translation>Toate Ghidra ieșire este attributed instrument interpretation; doar original parsat executabil/UEFI metadate comes din imuabil snapshot.</translation>
+            <translation>Tot ce produce Ghidra este interpretare atribuită uneltei; doar metadatele originale ale executabilului și UEFI provin din instantaneul imuabil.</translation>
         </message>
         <message>
             <source>Cannot create project-local Ghidra scratch directory.</source>
@@ -42147,11 +42147,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Detected executable architecture '%1' does not match UEFI parsed metadata architecture(s) [%2]; proceeding only as attributed tool interpretation with architecture mismatch warning.</source>
-            <translation>Detected executabil arhitectură '%1' face nu potrivire UEFI parsat metadate arhitectură(s) [%2]; proceeding doar ca attributed instrument interpretation cu arhitectură nepotrivire avertisment.</translation>
+            <translation>Arhitectura detectată „%1” nu corespunde cu arhitecturile din metadatele UEFI [%2]; se continuă doar ca interpretare atribuită uneltei, cu avertisment de nepotrivire.</translation>
         </message>
         <message>
             <source>Executable format '%1' is not supported by the isolated Ghidra headless adapter.</source>
-            <translation>Executabil format '%1' este nu suportat de izolat Ghidra headless adaptor.</translation>
+            <translation>Formatul de executabil „%1” nu este suportat de adaptorul izolat Ghidra headless.</translation>
         </message>
         <message>
             <source>Failed while reading source firmware image for verification.</source>
@@ -42167,23 +42167,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Ghidra export did not cryptographically confirm the payload SHA-256; identity relies on adapter context only.</source>
-            <translation>Ghidra exportă a nu cryptographically confirm payload SHA-256; identitate relies pornit adaptor context doar.</translation>
+            <translation>Exportul Ghidra nu a confirmat criptografic SHA-256 al conținutului; identitatea se bazează doar pe contextul adaptorului.</translation>
         </message>
         <message>
             <source>Ghidra function discovery, naming and references; tool interpretations, not confirmed facts.</source>
-            <translation>Ghidra funcție descoperire, naming și references; instrument interpretations, nu confirmat facts.</translation>
+            <translation>Descoperirea, numele și referințele funcțiilor vin de la Ghidra; sunt interpretări ale uneltei, nu fapte confirmate.</translation>
         </message>
         <message>
             <source>Ghidra function names, inferred functions and decompiler output are external tool interpretations, not confirmed source facts.</source>
-            <translation>Ghidra funcție nume, inferat funcții și decompilator ieșire sunt external instrument interpretations, nu confirmat sursă facts.</translation>
+            <translation>Numele funcțiilor, funcțiile deduse și rezultatul decompilatorului Ghidra sunt interpretări ale unei unelte externe, nu fapte confirmate din sursă.</translation>
         </message>
         <message>
             <source>Ghidra headless integration over verified immutable snapshot evidence.</source>
-            <translation>Ghidra headless integration peste verificat imuabil snapshot dovezi.</translation>
+            <translation>Integrare Ghidra headless peste dovezile imuabile și verificate ale instantaneului.</translation>
         </message>
         <message>
             <source>Ghidra installation is incompatible with the packaged adapter; optional analysis was skipped gracefully.</source>
-            <translation>Ghidra instalare este incompatibil cu packaged adaptor; opțional analiză a fost skipped gracefully.</translation>
+            <translation>Instalarea Ghidra nu este compatibilă cu adaptorul inclus; analiza opțională a fost omisă.</translation>
         </message>
         <message>
             <source>Ghidra intelligence orchestration failed within bounds: %1</source>
@@ -42191,7 +42191,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Ghidra output is derived tool interpretation; function names, inferred boundaries and pseudocode are not confirmed facts.</source>
-            <translation>Ghidra ieșire este derivat instrument interpretation; funcție nume, inferat boundaries și pseudocod sunt nu confirmat facts.</translation>
+            <translation>Rezultatul Ghidra este o interpretare a uneltei; numele funcțiilor, limitele deduse și pseudocodul nu sunt fapte confirmate.</translation>
         </message>
         <message>
             <source>Ghidra run provenance could not be persisted: %1</source>
@@ -42203,11 +42203,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Host project/cache paths and execution timing are volatile metadata excluded from analytical report digests.</source>
-            <translation>Gazdă proiect/cache căi și execuție timing sunt volatil metadate excluded din analitic raport digests.</translation>
+            <translation>Căile proiectului și ale cache-ului de pe gazdă și duratele sunt metadate variabile, excluse din digestul raportului analitic.</translation>
         </message>
         <message>
             <source>Immutable static UEFI/executable parser evidence; confirmed structural metadata only.</source>
-            <translation>Imuabil static UEFI/executabil parser dovezi; confirmat structural metadate doar.</translation>
+            <translation>Dovezi statice imuabile din analiza UEFI și a executabilelor; doar metadate structurale confirmate.</translation>
         </message>
         <message>
             <source>Intelligence workspace is a symbolic link or not a directory.</source>
@@ -42219,7 +42219,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No compatible Ghidra installation is available; optional headless analysis was skipped gracefully.</source>
-            <translation>Nu compatibil Ghidra instalare este disponibil; opțional headless analiză a fost skipped gracefully.</translation>
+            <translation>Nu este disponibilă nicio instalare Ghidra compatibilă; analiza headless opțională a fost omisă.</translation>
         </message>
         <message>
             <source>No runtime behavior, reachability, trust or compromise is established by disassembly/decompilation.</source>
@@ -42227,27 +42227,27 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Opened immutable source snapshot digest differs from the stored snapshot; refusing analysis.</source>
-            <translation>Deschis imuabil sursă snapshot amprentă differs din stocat snapshot; refusing analiză.</translation>
+            <translation>Digestul sursei deschise diferă de instantaneul salvat; analiza este refuzată.</translation>
         </message>
         <message>
             <source>Optional integration only; missing/incompatible installations are reported without fabricating analysis results.</source>
-            <translation>Opțional integration doar; lipsă/incompatibil installations sunt raportat fără fabricating analiză results.</translation>
+            <translation>Integrare opțională; instalările lipsă sau incompatibile sunt raportate fără a inventa rezultate.</translation>
         </message>
         <message>
             <source>Scratch base is a symbolic link or not a directory.</source>
-            <translation>Scratch base este symbolic leagă sau nu director.</translation>
+            <translation>Directorul temporar este o legătură simbolică sau nu este un director.</translation>
         </message>
         <message>
             <source>Selected UEFI module is a TE image; the isolated Ghidra adapter supports PE32, PE32+ and ELF only, so analysis was skipped gracefully.</source>
-            <translation>Selectat UEFI modul este TE imagine; izolat Ghidra adaptor supports PE32, PE32+ și ELF doar, deci analiză a fost skipped gracefully.</translation>
+            <translation>Modulul UEFI selectat este o imagine TE; adaptorul izolat Ghidra suportă doar PE32, PE32+ și ELF, deci analiza a fost omisă.</translation>
         </message>
         <message>
             <source>Selected UEFI module payload is not a validated PE/TE/ELF executable: %1</source>
-            <translation>Selectat UEFI modul payload este nu validat PE/TE/ELF executabil: %1</translation>
+            <translation>Conținutul modulului UEFI selectat nu este un executabil PE/TE/ELF validat: %1</translation>
         </message>
         <message>
             <source>Source firmware SHA-256 no longer matches the verified analysis snapshot; refusing Ghidra analysis of changed content.</source>
-            <translation>Sursă firmware SHA-256 nu longer potriviri verificat analiză snapshot; refusing Ghidra analiză al schimbat conținut.</translation>
+            <translation>SHA-256 al firmware-ului sursă nu mai corespunde cu instantaneul verificat; analiza Ghidra a conținutului schimbat este refuzată.</translation>
         </message>
         <message>
             <source>Source firmware path is a symbolic link or not a regular file.</source>
@@ -42255,19 +42255,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Source firmware path no longer exists.</source>
-            <translation>Sursă firmware cale nu longer exists.</translation>
+            <translation>Calea firmware-ului sursă nu mai există.</translation>
         </message>
         <message>
             <source>Source firmware size (%1 bytes) no longer matches the stored snapshot (%2 bytes); refusing to analyze changed content.</source>
-            <translation>Sursă firmware dimensiune (%1 octeți) nu longer potriviri stocat snapshot (%2 octeți); refusing la analizează schimbat conținut.</translation>
+            <translation>Dimensiunea firmware-ului sursă (%1 octeți) nu mai corespunde cu instantaneul salvat (%2 octeți); conținutul schimbat nu va fi analizat.</translation>
         </message>
         <message>
             <source>Static analysis only; runtime behavior, trust and exploitability are not verified.</source>
-            <translation>Static analiză doar; runtime comportament, încredere și exploatabilitate sunt nu verificat.</translation>
+            <translation>Doar analiză statică; comportamentul la rulare, încrederea și posibilitatea de exploatare nu sunt verificate.</translation>
         </message>
         <message>
             <source>Stored snapshot has no SHA-256 identity; refusing external tool analysis.</source>
-            <translation>Stocat snapshot are nu SHA-256 identitate; refusing external instrument analiză.</translation>
+            <translation>Instantaneul salvat nu are identitate SHA-256; analiza cu o unealtă externă este refuzată.</translation>
         </message>
         <message>
             <source>Stored snapshot has no verified SHA-256 identity.</source>
@@ -42279,19 +42279,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>This snapshot is not a parsed UEFI firmware image; Ghidra module extraction is only implemented for validated UEFI firmware volumes.</source>
-            <translation>Acest snapshot este nu parsat UEFI firmware imagine; Ghidra modul extraction este doar implementat pentru validat UEFI firmware volume.</translation>
+            <translation>Acest instantaneu nu este o imagine de firmware UEFI analizată; extragerea modulelor pentru Ghidra există doar pentru volume de firmware UEFI validate.</translation>
         </message>
         <message>
             <source>Tool output can be incomplete or wrong; verify findings independently.</source>
-            <translation>Instrument ieșire poate fi incomplet sau wrong; verifică constatări independently.</translation>
+            <translation>Rezultatul uneltei poate fi incomplet sau greșit; verificați constatările separat.</translation>
         </message>
         <message>
             <source>UEFI TE images are not imported by the headless Ghidra adapter; use the static Capstone workspace.</source>
-            <translation>UEFI TE imagini sunt nu importat de headless Ghidra adaptor; folosește static Capstone spațiu de lucru.</translation>
+            <translation>Imaginile UEFI TE nu sunt importate de adaptorul Ghidra headless; folosiți spațiul static Capstone.</translation>
         </message>
         <message>
             <source>UEFI TE images are not supported by the headless Ghidra import adapter; use the static Capstone disassembly workspace.</source>
-            <translation>UEFI TE imagini sunt nu suportat de headless Ghidra importă adaptor; folosește static Capstone disassembly spațiu de lucru.</translation>
+            <translation>Imaginile UEFI TE nu sunt suportate de adaptorul de import Ghidra headless; folosiți dezasamblarea statică Capstone.</translation>
         </message>
         <message>
             <source>UEFI module payload from %1; %2</source>
@@ -42326,19 +42326,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>A newly observed module is a structural change; unexpectedness and trust cannot be established from static presence alone.</source>
-            <translation>newly observed modul este structural schimbare; unexpectedness și încredere nu poate fi established din static presence alone.</translation>
+            <translation>Un modul observat prima dată este o schimbare structurală; caracterul neașteptat și încrederea nu pot fi stabilite doar din prezența statică.</translation>
         </message>
         <message>
             <source>A resolved finding may reflect changed content, changed configuration or parsing/coverage differences; it is not proof that a weakness was fixed.</source>
-            <translation>rezolvat constatare poate reflect schimbat conținut, schimbat configurație sau parsare/coverage diferențe; el este nu proof că slăbiciune a fost fixed.</translation>
+            <translation>O constatare rezolvată poate reflecta conținut schimbat, configurație schimbată sau diferențe de analiză; nu dovedește că o slăbiciune a fost reparată.</translation>
         </message>
         <message>
             <source>Absence of observed certificate-table metadata does not prove the module is unsigned, untrusted or malicious; signatures may be stored or enforced elsewhere.</source>
-            <translation>Absence al observed certificate-table metadate face nu prove modul este unsigned, neîncrezut sau rău intenționat; semnături poate fi stocat sau enforced elsewhere.</translation>
+            <translation>Lipsa metadatelor din tabelul de certificate nu dovedește că modulul este nesemnat, nesigur sau malițios; semnăturile pot fi stocate sau impuse în altă parte.</translation>
         </message>
         <message>
             <source>Absence of semantic differences or resolved findings does not establish security, equivalence, authenticity or absence of compromise.</source>
-            <translation>Absence al semantic diferențe sau rezolvat constatări face nu establish securitate, echivalență, autenticitate sau absence al compromitere.</translation>
+            <translation>Lipsa diferențelor semantice sau constatările rezolvate nu stabilesc securitatea, echivalența, autenticitatea sau absența unei compromiteri.</translation>
         </message>
         <message>
             <source>Architecture %1 -&gt; %2.</source>
@@ -42346,19 +42346,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Baseline and target analyses used different scan configurations; semantic differences may reflect configuration changes rather than firmware changes.</source>
-            <translation>Referință și țintă analize folosit diferit Configurație de scanares; semantic diferențe poate reflect configurație modificări rather decât firmware modificări.</translation>
+            <translation>Analiza de referință și cea țintă au folosit configurații de scanare diferite; diferențele semantice pot veni din configurație, nu din firmware.</translation>
         </message>
         <message>
             <source>Baseline module '%1' (GUID %2) exposed PE/TE certificate-table metadata; the matching target module does not. This is metadata disappearance only and does not prove the module is unsigned or untrusted.</source>
-            <translation>Referință modul '%1' (GUID %2) exposed PE/TE certificate-table metadate; potrivire țintă modul face nu. Acest este metadate disappearance doar și face nu prove modul este unsigned sau neîncrezut.</translation>
+            <translation>Modulul de referință „%1” (GUID %2) avea metadate în tabelul de certificate PE/TE; modulul corespunzător din țintă nu are. Este doar o dispariție de metadate și nu dovedește că modulul este nesemnat sau nesigur.</translation>
         </message>
         <message>
             <source>Boot-stage projection is derived from declared module/FFS type metadata; it does not prove which modules execute or enforce policy.</source>
-            <translation>Etapă de pornire proiecție este derivat din declarat modul/FFS type metadate; el face nu prove care module execute sau enforce politică.</translation>
+            <translation>Etapa de boot este dedusă din tipul declarat al modulului sau al fișierului FFS; nu dovedește ce module se execută sau aplică politici.</translation>
         </message>
         <message>
             <source>Boot-stage projection is derived from file-type/role metadata only; a change is not proof of compromise, maliciousness, bypass or security regression.</source>
-            <translation>Etapă de pornire proiecție este derivat din file-type/rol metadate doar; schimbare este nu proof al compromitere, reaua-intenție, bypass sau securitate regresie.</translation>
+            <translation>Etapa de boot este dedusă doar din tipul și rolul fișierului; o schimbare nu dovedește compromitere, rea intenție, ocolire sau regres de securitate.</translation>
         </message>
         <message>
             <source>Boot-stage-relevant UEFI module '%1' (role %2, GUID %3) was %4 between baseline and target. Declared role metadata places it in a boot-chain projection, but runtime participation and policy enforcement were not verified.</source>
@@ -42370,15 +42370,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Boot/security-related configuration path '%1' was %2 between baseline and target. This is a review prompt based on path/change metadata only; configuration content semantics were not evaluated.</source>
-            <translation>Pornire/security-related configurație cale '%1' a fost %2 între referință și țintă. Acest este revizuire indiciu based pornit cale/schimbare metadate doar; configurație conținut semantics au fost nu evaluated.</translation>
+            <translation>Calea de configurare „%1”, legată de boot sau securitate, a fost %2 între referință și țintă. Este doar un îndemn la verificare, bazat pe cale și pe schimbare; conținutul configurației nu a fost evaluat.</translation>
         </message>
         <message>
             <source>Certificate metadata hash/subject/issuer/validity changed; cryptographic verification and trust establishment were not performed.</source>
-            <translation>Certificat metadate hash/subiect/emitent/validitate schimbat; criptografic verificare și încredere establishment au fost nu performed.</translation>
+            <translation>Hash-ul, subiectul, emitentul sau valabilitatea certificatului s-au schimbat; nu s-a făcut verificare criptografică și nu s-a stabilit încrederea.</translation>
         </message>
         <message>
             <source>Certificate metadata is not proof that any artifact was signed by this certificate or that trust was established.</source>
-            <translation>Certificat metadate este nu proof că orice artefact a fost signed de acest certificat sau că încredere a fost established.</translation>
+            <translation>Metadatele certificatului nu dovedesc că un artefact a fost semnat cu acest certificat sau că s-a stabilit încrederea.</translation>
         </message>
         <message>
             <source>Certificate metadata observed only in baseline.</source>
@@ -42386,7 +42386,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Certificate metadata observed only in target; presence does not establish trust.</source>
-            <translation>Certificat metadate observed doar în țintă; presence face nu establish încredere.</translation>
+            <translation>Metadatele certificatului au fost observate doar în țintă; prezența lor nu stabilește încrederea.</translation>
         </message>
         <message>
             <source>Certificate presence, subject and validity metadata are parsed observations only; signature verification, trust chains and firmware authenticity were not established.</source>
@@ -42394,15 +42394,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Certificate presence, subject and validity metadata do not establish signature validity, trust chains or firmware authenticity.</source>
-            <translation>Certificat presence, subiect și validitate metadate face nu establish semnătură validitate, încredere chains sau firmware autenticitate.</translation>
+            <translation>Prezența, subiectul și valabilitatea certificatului nu stabilesc validitatea semnăturii, lanțul de încredere sau autenticitatea firmware-ului.</translation>
         </message>
         <message>
             <source>Component '%1' observed version changed from '%2' to '%3' (dotted numeric ordering). This is metadata-only and does not establish a vulnerability or regression.</source>
-            <translation>Componentă '%1' observed versiune schimbat din '%2' la '%3' (cu puncte numeric ordonare). Acest este doar metadate și face nu establish vulnerabilitate sau regresie.</translation>
+            <translation>Versiunea observată a componentei „%1” s-a schimbat din „%2” în „%3” (ordine numerică). Este doar o metadată și nu stabilește o vulnerabilitate sau un regres.</translation>
         </message>
         <message>
             <source>Component '%1' version strings '%2' -&gt; '%3' cannot be ordered as dotted numeric versions; regression direction is uncertain.</source>
-            <translation>Componentă '%1' versiune șiruri '%2' -&gt; '%3' nu poate fi ordered ca cu puncte numeric versiuni; regresie direction este incert.</translation>
+            <translation>Versiunile componentei „%1”, „%2” -&gt; „%3”, nu pot fi ordonate numeric; direcția schimbării este incertă.</translation>
         </message>
         <message>
             <source>Component evidence observed only in baseline (version %1, confidence %2).</source>
@@ -42414,7 +42414,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Component identity/version is inferred from static evidence with recorded confidence; it is not a package-manager or vendor-authenticated inventory.</source>
-            <translation>Componentă identitate/versiune este inferat din static dovezi cu înregistrat încredere; el este nu package-manager sau vendor-authenticated inventar.</translation>
+            <translation>Identitatea și versiunea componentei sunt deduse din dovezi statice, cu încrederea înregistrată; nu este un inventar al unui manager de pachete sau confirmat de producător.</translation>
         </message>
         <message>
             <source>Component version ordering is only asserted for clear dotted numeric versions; all other version changes remain uncertain metadata differences.</source>
@@ -42438,11 +42438,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Configuration artifact presence/hash is metadata only; configuration semantics, activation and security impact were not evaluated.</source>
-            <translation>Configurație artefact presence/hash este metadate doar; configurație semantics, activation și securitate impact au fost nu evaluated.</translation>
+            <translation>Prezența și hash-ul configurației sunt doar metadate; semantica, activarea și impactul de securitate nu au fost evaluate.</translation>
         </message>
         <message>
             <source>Confirm component version provenance and vendor security advisories/backport status before drawing conclusions.</source>
-            <translation>Confirm componentă versiune proveniență și furnizor securitate avize/backport stare înainte drawing conclusions.</translation>
+            <translation>Confirmați proveniența versiunii, avertizările producătorului și corecțiile portate înainte de a trage concluzii.</translation>
         </message>
         <message>
             <source>Declared Depex/static dependency metadata only; runtime dispatch order and enforcement were not verified.</source>
@@ -42466,11 +42466,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Dotted numeric version decreased (%1 -&gt; %2); potential version regression based on metadata only.</source>
-            <translation>Cu puncte numeric versiune scăzut (%1 -&gt; %2); potențial versiune regresie based pornit metadate doar.</translation>
+            <translation>Versiunea numerică a scăzut (%1 -&gt; %2); posibilă revenire la o versiune mai veche, dedusă doar din metadate.</translation>
         </message>
         <message>
             <source>Embedded X.509 certificate metadata at '%1' was %2. This metadata observation does not establish signature invalidity, trust loss or compromise.</source>
-            <translation>Embedded X.509 certificat metadate la '%1' a fost %2. Acest metadate observație face nu establish semnătură invalidity, încredere loss sau compromitere.</translation>
+            <translation>Metadatele certificatului X.509 inclus la „%1” au fost %2. Observația nu stabilește o semnătură invalidă, pierderea încrederii sau o compromitere.</translation>
         </message>
         <message>
             <source>Embedded certificate metadata removed or changed</source>
@@ -42478,15 +42478,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Executable format, hardening indicators and metadata are static parser observations; runtime exploitability and enforcement were not verified.</source>
-            <translation>Executabil format, hardening indicators și metadate sunt static parser observații; runtime exploatabilitate și aplicare au fost nu verificat.</translation>
+            <translation>Formatul executabilului, indicatorii de protecție și metadatele sunt observații statice; posibilitatea de exploatare și aplicarea la rulare nu au fost verificate.</translation>
         </message>
         <message>
             <source>FFS module observed only in baseline (role %1, file type %2, size %3 bytes).</source>
-            <translation>FFS modul observed doar în referință (rol %1, fișier type %2, dimensiune %3 octeți).</translation>
+            <translation>Modul FFS observat doar în referință (rol %1, tip de fișier %2, dimensiune %3 octeți).</translation>
         </message>
         <message>
             <source>FFS module observed only in target (role %1, file type %2, size %3 bytes).</source>
-            <translation>FFS modul observed doar în țintă (rol %1, fișier type %2, dimensiune %3 octeți).</translation>
+            <translation>Modul FFS observat doar în țintă (rol %1, tip de fișier %2, dimensiune %3 octeți).</translation>
         </message>
         <message>
             <source>Firmware volume present only in baseline (%1 bytes, file count %2).</source>
@@ -42502,15 +42502,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Hardening indicator %1 observation state changed (%2 -&gt; %3); not assumed absent.</source>
-            <translation>Hardening indicator %1 observație stare schimbat (%2 -&gt; %3); nu assumed absent.</translation>
+            <translation>Starea observată a protecției %1 s-a schimbat (%2 -&gt; %3); nu este presupusă absentă.</translation>
         </message>
         <message>
             <source>Hardening indicator status is a parser observation of declared header/metadata flags; runtime enforcement was not verified.</source>
-            <translation>Hardening indicator stare este parser observație al declarat antet/metadate flags; runtime aplicare a fost nu verificat.</translation>
+            <translation>Starea protecției este o observație din câmpurile declarate în antet și metadate; aplicarea la rulare nu a fost verificată.</translation>
         </message>
         <message>
             <source>Heuristic uncertain matches are explicitly separated and must not be treated as confirmed renames or equivalence.</source>
-            <translation>Euristic incert potriviri sunt explicitly separated și trebuie nu fi treated ca confirmat renames sau echivalență.</translation>
+            <translation>Potrivirile euristice incerte sunt separate explicit și nu trebuie tratate ca redenumiri sau echivalențe confirmate.</translation>
         </message>
         <message>
             <source>Identification confidence %1 -&gt; %2.</source>
@@ -42526,7 +42526,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Loss of a previously observed static hardening indicator is a conservative review prompt; it does not prove exploitability or a vulnerability.</source>
-            <translation>Loss al previously observed static hardening indicator este conservator revizuire indiciu; el face nu prove exploatabilitate sau vulnerabilitate.</translation>
+            <translation>Dispariția unei protecții statice observate anterior este un îndemn prudent la verificare; nu dovedește posibilitatea de exploatare sau o vulnerabilitate.</translation>
         </message>
         <message>
             <source>Module content hash changed (%1 -&gt; %2); byte-level equivalence not assumed.</source>
@@ -42538,7 +42538,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Module path '%1' exists in both images but GUID/identity changed (%2 -&gt; %3); offset/path reuse may not indicate the same component.</source>
-            <translation>Modul cale '%1' exists în ambele imagini but GUID/identitate schimbat (%2 -&gt; %3); decalaj/cale reuse poate nu indicate același componentă.</translation>
+            <translation>Calea de modul „%1” există în ambele imagini, dar GUID-ul sau identitatea s-a schimbat (%2 -&gt; %3); refolosirea offsetului sau a căii poate să nu indice aceeași componentă.</translation>
         </message>
         <message>
             <source>Module role is part of the declared boot-stage projection; removal may change boot chain composition and requires verification.</source>
@@ -42554,7 +42554,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No version ordering or regression is asserted for unparsable/non-numeric version schemes.</source>
-            <translation>Nu versiune ordonare sau regresie este asserted pentru neparsabil/non-numeric versiune schemes.</translation>
+            <translation>Pentru versiunile nenumerice sau care nu pot fi interpretate nu se afirmă nicio ordine sau revenire.</translation>
         </message>
         <message>
             <source>Observed architectures changed [%1] -&gt; [%2].</source>
@@ -42598,31 +42598,31 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Path keyword classification is heuristic; a changed config file is not proof of a weakness or compromise.</source>
-            <translation>Cale keyword clasificare este euristic; schimbat configurație fișier este nu proof al slăbiciune sau compromitere.</translation>
+            <translation>Clasificarea după cuvintele din cale este euristică; o configurație schimbată nu dovedește o slăbiciune sau o compromitere.</translation>
         </message>
         <message>
             <source>Path/key reuse is not evidence of code identity, removal or malicious replacement.</source>
-            <translation>Cale/cheie reuse este nu dovezi al cod identitate, removal sau rău intenționat replacement.</translation>
+            <translation>Refolosirea unei căi sau chei nu dovedește identitatea codului, eliminarea sau înlocuirea cu rea intenție.</translation>
         </message>
         <message>
             <source>Potential security regression classifications are conservative review prompts, not proof of vulnerability, compromise, maliciousness or missing security controls.</source>
-            <translation>Potențial securitate regresie clasificări sunt conservator revizuire prompts, nu proof al vulnerabilitate, compromitere, reaua-intenție sau lipsă securitate controls.</translation>
+            <translation>Posibilele regrese de securitate sunt îndemnuri prudente la verificare, nu dovezi de vulnerabilitate, compromitere, rea intenție sau lipsa unor măsuri de securitate.</translation>
         </message>
         <message>
             <source>Previously observed executable hardening indicator is no longer observed</source>
-            <translation>Previously observed executabil hardening indicator este nu longer observed</translation>
+            <translation>O protecție a executabilului observată anterior nu mai este observată</translation>
         </message>
         <message>
             <source>Review boot-chain module changes against expected signed firmware release contents and verify boot policy independently.</source>
-            <translation>Revizuire boot-chain modul modificări împotriva expected signed firmware versiune contents și verifică pornire politică independently.</translation>
+            <translation>Comparați schimbările modulelor din lanțul de boot cu firmware-ul semnat așteptat și verificați separat politica de boot.</translation>
         </message>
         <message>
             <source>Review build/linker flags and executable metadata with trusted tooling; do not infer exploitability from this observation alone.</source>
-            <translation>Revizuire build/linker flags și executabil metadate cu de încredere tooling; face nu infer exploatabilitate din acest observație alone.</translation>
+            <translation>Verificați opțiunile de build și de linker și metadatele executabilului cu unelte de încredere; nu deduceți posibilitatea de exploatare doar din această observație.</translation>
         </message>
         <message>
             <source>Review the configuration diff and verify the change intentionally preserves required boot-chain and security policy.</source>
-            <translation>Revizuire configurație diff și verifică schimbare intentionally preserves necesar boot-chain și securitate politică.</translation>
+            <translation>Verificați diferența de configurare și confirmați că schimbarea păstrează intenționat lanțul de boot și politica de securitate cerute.</translation>
         </message>
         <message>
             <source>Section count %1 -&gt; %2.</source>
@@ -42630,7 +42630,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Semantic difference cap reached while recording %1; remaining entries were omitted.</source>
-            <translation>Semantic diferență limită atins în timp ce recording %1; remaining intrări au fost omis.</translation>
+            <translation>Limita de diferențe semantice a fost atinsă la înregistrarea %1; restul intrărilor au fost omise.</translation>
         </message>
         <message>
             <source>Semantic differential analysis failed within bounds: %1</source>
@@ -42638,15 +42638,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Semantic differential analysis operates only on deterministic static snapshots; it never executes, emulates or modifies firmware and does not establish runtime behavior.</source>
-            <translation>Semantic diferențial analiză operates doar pornit determinist static snapshots; el niciodată executes, emulates sau modifies firmware și face nu establish runtime comportament.</translation>
+            <translation>Analiza semantică a diferențelor lucrează doar cu instantanee statice deterministe; nu execută, nu emulează și nu modifică firmware-ul și nu stabilește comportamentul la rulare.</translation>
         </message>
         <message>
             <source>Severity/confidence are static rule metadata; verify the finding independently in context.</source>
-            <translation>Severitate/încredere sunt static regulă metadate; verifică constatare independently în context.</translation>
+            <translation>Severitatea și încrederea sunt metadate statice ale regulii; verificați constatarea separat, în context.</translation>
         </message>
         <message>
             <source>Static finding set difference under recorded rules/config; newly observed findings are not proof of exploitability, compromise or regression.</source>
-            <translation>Static constatare set diferență sub înregistrat reguli/configurație; newly observed constatări sunt nu proof al exploatabilitate, compromitere sau regresie.</translation>
+            <translation>Diferență statică între constatări, cu regulile și configurația înregistrate; constatările noi nu dovedesc posibilitatea de exploatare, compromiterea sau un regres.</translation>
         </message>
         <message>
             <source>Subsystem %1 -&gt; %2.</source>
@@ -42654,15 +42654,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Target executable metadata for '%1' no longer reports static hardening indicator(s): %2. Static metadata observation only.</source>
-            <translation>Țintă executabil metadate pentru '%1' nu longer rapoarte static hardening indicator(s): %2. Static metadate observație doar.</translation>
+            <translation>Metadatele executabilului țintă pentru „%1” nu mai raportează protecțiile statice: %2. Este doar o observație statică.</translation>
         </message>
         <message>
             <source>Target image contains a UEFI executable/Ffs module '%1' (GUID %2, role %3) not present by identity in baseline. Unexpected module additions warrant review; presence is not evidence of maliciousness.</source>
-            <translation>Țintă imagine contains UEFI executabil/FFS modul '%1' (GUID %2, rol %3) nu prezent de identitate în referință. Unexpected modul additions warrant revizuire; presence este nu dovezi al reaua-intenție.</translation>
+            <translation>Imaginea țintă conține modulul UEFI executabil/FFS „%1” (GUID %2, rol %3), care nu există după identitate în referință. Modulele neașteptate merită verificate; prezența lor nu dovedește rea intenție.</translation>
         </message>
         <message>
             <source>UEFI Depex dependency edges are declared static expressions; runtime dispatch order, trust and Secure Boot enforcement were not verified.</source>
-            <translation>UEFI Depex dependency muchii sunt declarat static expressions; runtime dispecerizare ordine, încredere și Securizat Pornire aplicare au fost nu verificat.</translation>
+            <translation>Dependențele UEFI Depex sunt expresii statice declarate; ordinea lansării la rulare, încrederea și aplicarea Secure Boot nu au fost verificate.</translation>
         </message>
         <message>
             <source>UEFI module certificate-table signature metadata no longer observed</source>
@@ -42674,11 +42674,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Unexpectedness is heuristic: baseline/target may be different legitimate firmware versions or configurations. Module addition is not proof of compromise or maliciousness.</source>
-            <translation>Unexpectedness este euristic: referință/țintă poate fi diferit legitimate firmware versiuni sau configurații. Modul addition este nu proof al compromitere sau reaua-intenție.</translation>
+            <translation>Caracterul neașteptat este euristic: referința și ținta pot fi versiuni sau configurații legitime diferite. Adăugarea unui modul nu dovedește compromiterea sau rea intenție.</translation>
         </message>
         <message>
             <source>Verify firmware signing, certificate chains and trust policy with dedicated trusted tooling.</source>
-            <translation>Verifică firmware semnare, certificat chains și încredere politică cu dedicated de încredere tooling.</translation>
+            <translation>Verificați semnătura firmware-ului, lanțurile de certificate și politica de încredere cu unelte dedicate, de încredere.</translation>
         </message>
         <message>
             <source>Verify module signing and authentication policy with dedicated trusted verification tools.</source>
@@ -42694,7 +42694,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Version string ordering does not prove a security regression; vendor backporting and advisory applicability are unverified.</source>
-            <translation>Versiune șir ordonare face nu prove securitate regresie; furnizor backporting și aviz aplicabilitate sunt neverificat.</translation>
+            <translation>Ordinea versiunilor nu dovedește un regres de securitate; corecțiile portate de producător și aplicabilitatea avertizărilor nu sunt verificate.</translation>
         </message>
         <message>
             <source>Volume header length %1 -&gt; %2 bytes.</source>
@@ -42714,7 +42714,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>baseline hardening indicators present; target reports absent for listed indicator id(s)</source>
-            <translation>referință hardening indicators prezent; țintă rapoarte absent pentru listed indicator ID(s)</translation>
+            <translation>protecții prezente în referință; ținta raportează lipsa indicatorilor enumerați</translation>
         </message>
         <message>
             <source>baseline version=%1; target version=%2; version confidence=%3</source>
@@ -42758,7 +42758,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Baseline and target analyses used different security rule sets/datasets; finding differences are not directly comparable.</source>
-            <translation>Referință și țintă analize used different securitate regulă sets/datasets; constatare differences sunt nu directly comparable.</translation>
+            <translation>Analiza de referință și cea țintă au folosit seturi de reguli sau de date de securitate diferite; diferențele dintre constatări nu sunt direct comparabile.</translation>
         </message>
         <message>
             <source>unavailable</source>
@@ -42821,7 +42821,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>ID %1 · GUID %2 · file type %3 (%4)</source>
-            <translation>ID %1 · GUID %2 · fișier type %3 (%4)</translation>
+            <translation>ID %1 · GUID %2 · tip de fișier %3 (%4)</translation>
         </message>
         <message>
             <source>MODULE DETAIL &amp; SECTIONS</source>
@@ -42837,7 +42837,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Read-only structural evidence only. UEFI volumes, FFS files, section metadata, Depex expressions, certificate-table metadata, GUIDs and boot-stage roles are declared parser observations; no module is executed, runtime loading/dispatch order and Secure Boot enforcement are not verified, and no trust or compromise conclusion is implied. Derived/decoded bytes retain their provenance.</source>
-            <translation>Doar citire structural dovezi doar. UEFI volume, FFS fișiere, secțiune metadate, Depex expressions, certificate-table metadate, GUID-uri și etapă de pornire roluri sunt declarat parser observații; nu modul este executed, runtime încărcare/dispecerizare ordine și Securizat Pornire aplicare sunt nu verificat, și nu încredere sau compromitere conclusion este implied. Derivat/decodat octeți retain lor proveniență.</translation>
+            <translation>Doar dovezi structurale, pentru citire. Volumele UEFI, fișierele FFS, metadatele secțiunilor, expresiile Depex, tabelul de certificate, GUID-urile și etapele de boot sunt observații ale analizorului; niciun modul nu este executat, ordinea încărcării sau a lansării și aplicarea Secure Boot nu sunt verificate și nu se trage nicio concluzie despre încredere sau compromitere. Octeții derivați sau decodați își păstrează proveniența.</translation>
         </message>
         <message>
             <source>SECTIONS (%1)</source>
@@ -42845,7 +42845,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Select a UEFI module row to inspect its GUID, declared role evidence, offsets and hashes, section hierarchy, compression provenance, Depex summary and parser warnings. All values are static metadata.</source>
-            <translation>Selectează UEFI modul rând la inspect său GUID, declarat rol dovezi, offsets și hash-uri, secțiune hierarchy, compresie proveniență, Depex rezumat și parser avertismente. Toate valori sunt static metadate.</translation>
+            <translation>Selectați un modul UEFI pentru a vedea GUID-ul, rolul declarat, offseturile și hash-urile, ierarhia secțiunilor, proveniența comprimării, rezumatul Depex și avertismentele analizorului. Toate valorile sunt metadate statice.</translation>
         </message>
         <message>
             <source>Select a supported UEFI firmware image analysis to inspect parsed firmware volumes, FFS modules, sections, PE/TE executable payloads, Depex dependency metadata and declared boot-stage projection.</source>
@@ -42976,15 +42976,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <name>UefiIntelligence</name>
         <message>
             <source>Boot-stage bucket is derived from static FFS file type only; it is not proof of boot order, loading or execution.</source>
-            <translation>Etapă de pornire bucket este derivat din static FFS fișier type doar; el este nu proof al pornire ordine, încărcare sau execuție.</translation>
+            <translation>Etapa de boot este dedusă static doar din tipul fișierului FFS; nu dovedește ordinea de pornire, încărcarea sau execuția.</translation>
         </message>
         <message>
             <source>Certificate-table presence, embedded certificates or lack of observed signature metadata do not prove signing, signature validity, trust-chain status, Secure Boot state or absence of compromise.</source>
-            <translation>Certificate-table presence, embedded certificate sau lack al observed semnătură metadate face nu prove semnare, semnătură validitate, trust-chain stare, Securizat Pornire stare sau absence al compromitere.</translation>
+            <translation>Prezența tabelului de certificate, certificatele incluse sau lipsa metadatelor de semnătură nu dovedesc semnarea, validitatea semnăturii, starea lanțului de încredere, starea Secure Boot sau absența unei compromiteri.</translation>
         </message>
         <message>
             <source>Compression decoding follows the bounded UEFI parser; unsupported/unknown GUID-defined sections remain opaque metadata with parser warnings.</source>
-            <translation>Compresie decoding follows limitat UEFI parser; nesuportat/necunoscut GUID-defined secțiuni remain opaque metadate cu parser avertismente.</translation>
+            <translation>Decomprimarea urmează analizorul UEFI limitat; secțiunile GUID necunoscute sau nesuportate rămân metadate opace, cu avertismente.</translation>
         </message>
         <message>
             <source>DXE (Driver Execution Environment)</source>
@@ -42992,7 +42992,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Depex expressions are parsed as static references/constraints and never evaluated; boot-stage buckets and dependency edges do not prove runtime dispatch, loading order, reachability or security.</source>
-            <translation>Depex expressions sunt parsat ca static references/constraints și niciodată evaluated; etapă de pornire buckets și dependency muchii face nu prove runtime dispecerizare, încărcare ordine, reachability sau securitate.</translation>
+            <translation>Expresiile Depex sunt analizate ca referințe și condiții statice și nu sunt evaluate niciodată; etapele de boot și dependențele nu dovedesc lansarea, ordinea încărcării, accesibilitatea sau securitatea la rulare.</translation>
         </message>
         <message>
             <source>Depex parse failed: %1</source>
@@ -43004,7 +43004,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>FFS file type declaration order preserved from parsed tree; no runtime dispatch/loading claim.</source>
-            <translation>FFS fișier type declarație ordine preserved din parsat arbore; nu runtime dispecerizare/încărcare claim.</translation>
+            <translation>Ordinea declarării tipurilor de fișiere FFS este cea din arborele analizat; nu arată încărcarea sau lansarea la rulare.</translation>
         </message>
         <message>
             <source>Firmware Volume %1</source>
@@ -43012,7 +43012,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Intel/AMD vendor structures are limited to validated flash-descriptor/microcode/PSP-directory metadata from the existing bounded scanner; universal vendor support is not claimed.</source>
-            <translation>Intel/AMD furnizor structuri sunt limitat la validat flash-descriptor/microcode/PSP-directory metadate din existing limitat scanner; universal furnizor support este nu claimed.</translation>
+            <translation>Structurile Intel și AMD se limitează la metadatele validate de descriptor flash, microcod și director PSP din scanerul existent; nu se pretinde suport pentru toți producătorii.</translation>
         </message>
         <message>
             <source>MM (Management Mode)</source>
@@ -43020,11 +43020,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Module names come from parsed UI/name metadata, known structural identifiers or GUIDs; unknown GUIDs remain unknown and no vendor identity is invented.</source>
-            <translation>Modul nume come din parsat UI/nume metadate, known structural identifiers sau GUID-uri; necunoscut GUID-uri remain necunoscut și nu furnizor identitate este inventate.</translation>
+            <translation>Numele modulelor provin din metadatele UI, din identificatori structurali cunoscuți sau din GUID-uri; GUID-urile necunoscute rămân necunoscute și nu se inventează un producător.</translation>
         </message>
         <message>
             <source>Multiple FFS files share GUID %1; identifiers are disambiguated by occurrence/path.</source>
-            <translation>Multiple FFS fișiere share GUID %1; identifiers sunt disambiguated de occurrence/cale.</translation>
+            <translation>Mai multe fișiere FFS au GUID-ul %1; identificatorii sunt diferențiați după apariție sau cale.</translation>
         </message>
         <message>
             <source>No UEFI firmware volumes or FFS modules were present in this image.</source>
@@ -43036,7 +43036,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Other file types</source>
-            <translation>Alt fișier types</translation>
+            <translation>Alte tipuri de fișiere</translation>
         </message>
         <message>
             <source>PEI (Pre-EFI Initialization)</source>
@@ -43044,7 +43044,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Parsed %1 expression(s), complete=%2, referenced GUIDs=%3</source>
-            <translation>Parsat %1 expression(s), complet=%2, referenced GUID-uri=%3</translation>
+            <translation>%1 expresii analizate, complet=%2, GUID-uri referite=%3</translation>
         </message>
         <message>
             <source>SEC / Security Core</source>
@@ -43064,23 +43064,23 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Selected module payload range is outside the parsed source bounds.</source>
-            <translation>Selectat modul payload range este outside parsat sursă limite.</translation>
+            <translation>Intervalul conținutului modulului selectat este în afara limitelor sursei analizate.</translation>
         </message>
         <message>
             <source>Static Depex dependency metadata parsed from FFS module %1 (%2); never evaluated or executed.</source>
-            <translation>Static Depex dependency metadate parsat din FFS modul %1 (%2); niciodată evaluated sau executed.</translation>
+            <translation>Dependențe Depex statice analizate din modulul FFS %1 (%2); nu sunt evaluate sau executate niciodată.</translation>
         </message>
         <message>
             <source>Static declaration-level UEFI structure evidence only; modules are never executed, loaded, validated against a runtime or modified.</source>
-            <translation>Static declaration-level UEFI structură dovezi doar; module sunt niciodată executed, loaded, validat împotriva runtime sau modificat.</translation>
+            <translation>Doar dovezi statice, la nivel de declarație, despre structura UEFI; modulele nu sunt niciodată executate, încărcate, validate la rulare sau modificate.</translation>
         </message>
         <message>
             <source>Static dependency cycle observed among %1 module(s): %2. This is declaration metadata, not proof of runtime deadlock or malice.</source>
-            <translation>Static dependency cycle observed între %1 modul(s): %2. Acest este declarație metadate, nu proof al runtime deadlock sau malice.</translation>
+            <translation>A fost observat un ciclu static de dependențe între %1 module: %2. Este o metadată declarată, nu dovada unui blocaj la rulare sau a relei intenții.</translation>
         </message>
         <message>
             <source>UEFI dependency edge limit reached; additional declared edges were omitted.</source>
-            <translation>UEFI dependency muchie limită atins; additional declarat muchii au fost omis.</translation>
+            <translation>Limita de dependențe UEFI a fost atinsă; restul dependențelor declarate au fost omise.</translation>
         </message>
         <message>
             <source>UEFI dependency metadata analysis did not complete: %1</source>
@@ -43131,7 +43131,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <name>IntelligenceGraphTab</name>
         <message>
             <source>Bounded navigable relationship graph over immutable analysis evidence. Solid edges are confirmed structural metadata relationships; dashed edges are analyst annotations or interpretations. Bounded node/edge caps prevent unbounded generation and report truncation. Connectivity does not prove runtime loading, dispatch, trust or compromise.</source>
-            <translation>Limitat navigable Grafic de relații peste imuabil analiză dovezi. Solid muchii sunt confirmat structural metadate relationships; dashed muchii sunt analist adnotări sau interpretations. Limitat nod/muchie limite prevent unbounded generation și raport trunchiere. Connectivity face nu prove runtime încărcare, dispecerizare, încredere sau compromitere.</translation>
+            <translation>Graf limitat de relații peste dovezile imuabile ale analizei. Liniile continue sunt relații structurale confirmate; liniile întrerupte sunt adnotări sau interpretări ale analistului. Limitele de noduri și muchii previn generarea nelimitată și raportează trunchierea. Legăturile nu dovedesc încărcarea, lansarea, încrederea sau compromiterea la rulare.</translation>
         </message>
         <message>
             <source>Build a bounded graph for the selected analysis or forensic investigation evidence. Search/filter runs on the deterministic graph model; zoom/pan/selection are available in the native rendered view.</source>
@@ -43143,7 +43143,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Click a node in the graph or choose a row from the bounded node list to navigate and inspect structural evidence, provenance and confidence.</source>
-            <translation>Click nod în graf sau choose rând din limitat nod listă la navighează și inspect structural dovezi, proveniență și încredere.</translation>
+            <translation>Apăsați pe un nod din graf sau alegeți un rând din listă pentru a naviga și a vedea dovezile structurale, proveniența și încrederea.</translation>
         </message>
         <message>
             <source>EXPORT GRAPH</source>
@@ -43175,7 +43175,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No intelligence graph built yet. Select a stored analysis or investigation and choose Build graph.</source>
-            <translation>Nu inteligență graf built yet. Selectează stocat analiză sau investigație și choose ConstruieșTE graful.</translation>
+            <translation>Nu a fost construit încă niciun graf. Selectați o analiză sau o investigație salvată și alegeți construirea grafului.</translation>
         </message>
         <message>
             <source>Nodes %1 · edges %2 · truncated %3</source>
