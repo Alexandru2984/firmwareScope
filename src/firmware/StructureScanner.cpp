@@ -149,7 +149,7 @@ bool validateIntelMicrocode(const ByteSource &source, uint64_t offset, uint32_t 
         return false;
     if (revision == 0 || processorSignature == 0 || loaderRevision > 0x100 || platformMask > 0xFFFFFFFFu)
         return false;
-    // Date is encoded as packed BCD-like YYYYMMDD; validate the month/day ranges only after checksum.
+    // Date is packed BCD in MMDDYYYY order; validate the month/day ranges only after checksum.
     if (date == 0 || date == 0xFFFFFFFFu)
         return false;
     // Intel microcode checksum: sum of all 32-bit little-endian words in the update equals zero.
@@ -189,8 +189,9 @@ void scanIntelMicrocode(const ByteSource &source, const StructureScanOptions &op
         if (progress)
             progress(chunkStart, limit);
         const uint64_t chunkEnd = std::min<uint64_t>(limit, chunkStart + kScanChunk);
-        const Bytes data = source.read(chunkStart, chunkEnd - chunkStart);
-        for (uint64_t i = 0; i + kIntelMicrocodeHeaderSize <= data.size() && found < options.maxMicrocodes; i += 16) {
+        // Read a little further so that a header crossing the end of the chunk is not missed.
+        const Bytes data = source.read(chunkStart, std::min<uint64_t>(limit, chunkEnd + kIntelMicrocodeHeaderSize) - chunkStart);
+        for (uint64_t i = 0; i < chunkEnd - chunkStart && i + kIntelMicrocodeHeaderSize <= data.size() && found < options.maxMicrocodes; i += 16) {
             const uint8_t *p = data.data() + i;
             if (loadU32(p, Endian::Little) != 1)
                 continue;

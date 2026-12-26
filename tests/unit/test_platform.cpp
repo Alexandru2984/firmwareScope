@@ -192,6 +192,21 @@ TEST_CASE("Intel flash descriptor and region metadata are bounded and conservati
     REQUIRE(findStructure(tinyResult, QStringLiteral("intel-flash-descriptor")) == nullptr);
 }
 
+TEST_CASE("microcode headers crossing a scan chunk are found", "[structures][microcode]")
+{
+    const QByteArray microcode = makeIntelMicrocode(1024);
+    for (const qsizetype offset : {256 * 1024 - 32, 256 * 1024 - 16, 256 * 1024}) {
+        QByteArray image(512 * 1024, '\xff');
+        image.replace(offset, microcode.size(), microcode);
+        const StructureScanResult result = scanFirmwareStructures(VectorByteSource(image));
+        const auto matches = std::count_if(result.structures.cbegin(), result.structures.cend(), [offset](const FirmwareStructure &s) {
+            return s.kind == QStringLiteral("intel-microcode") && s.supported && s.physicalOffset == static_cast<uint64_t>(offset);
+        });
+        REQUIRE(matches == 1);
+        REQUIRE(result.structures.size() == 1);
+    }
+}
+
 TEST_CASE("validated Intel microcode metadata detects valid and corrupt updates", "[structures][microcode]")
 {
     QByteArray image(0x1000, static_cast<char>(0xCC));
