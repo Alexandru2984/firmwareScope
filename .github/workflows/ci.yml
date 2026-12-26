@@ -22,7 +22,7 @@ jobs:
       - name: Check patch whitespace and conflict markers
         run: |
           git diff --check HEAD~1 HEAD 2>/dev/null || git diff --check
-          if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- . ':!docs' ':!*.md'; then
+          if git grep -nE '^(<{7}|={7}|>{7})( |$)' -- . ':!docs' ':!*.md'; then
             echo "Conflict marker found"; exit 1
           fi
       - name: Basic C++ style check (tabs in sources)
