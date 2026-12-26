@@ -183,6 +183,19 @@ jobs:
           FIRMWARESCOPE_REPRO_GUI: "OFF"
           FIRMWARESCOPE_REPRO_TARGETS: "firmwareScope firmware_workload"
         run: tools/check_reproducible_builds.sh
+      - name: Build the package and test the extracted copy
+        run: |
+          tools/package_linux.sh build/ci-release "$RUNNER_TEMP/package"
+          mkdir "$RUNNER_TEMP/extracted"
+          tar -xzf "$RUNNER_TEMP"/package/FirmwareScope-*.tar.gz -C "$RUNNER_TEMP/extracted"
+          python3 tools/smoke_packaged_app.py "$(find "$RUNNER_TEMP/extracted" -type f -name firmwareScope)" --output "$RUNNER_TEMP/package-smoke.json"
+      - name: Keep the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: FirmwareScope-linux-x86_64
+          path: ${{ runner.temp }}/package/FirmwareScope-*.tar.gz*
+          if-no-files-found: error
+          retention-days: 30
 
   sanitizers:
     runs-on: ubuntu-24.04

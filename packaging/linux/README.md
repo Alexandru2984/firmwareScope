@@ -1,4 +1,4 @@
-# Linux Packaging Metadata and Manual Acceptance (1.0.0-rc.3)
+# Linux Packaging Metadata and Manual Acceptance
 
 This directory contains original Linux desktop metadata:
 
@@ -6,6 +6,12 @@ This directory contains original Linux desktop metadata:
 - `icons/hicolor/scalable/apps/org.firmwarescope.FirmwareScope.svg` — original vector icon installed to the hicolor scalable theme directory; shapes/paths only, no third-party artwork or fonts.
 
 **No project license has been selected.** No AppStream metainfo is shipped by default because AppStream requires explicit project and metadata license declarations. `tools/generate_appstream_metainfo.py` (and CMake options `FIRMWARESCOPE_PROJECT_LICENSE` / `FIRMWARESCOPE_METADATA_LICENSE`) generates/installs metainfo only after the user supplies both SPDX identifiers; an offline self-test verifies structure and a temporary user-licensed output passed `appstreamcli validate --no-net`. No signing keys, publication, repository upload, root installer, vendor firmware or forced desktop automation are included.
+
+## Published package
+
+The package of a release is built by the `linux-release` CI job on Ubuntu 24.04 (Qt 6.4), after the
+tests of that job pass. The job also extracts the archive and runs `tools/smoke_packaged_app.py` on it.
+A package built on a newer distribution needs the Qt version of that distribution.
 
 ## Build, stage and package
 
@@ -24,9 +30,9 @@ cmake --preset release
 cmake --build --preset release
 rm -rf /tmp/opencode/pkg-artifacts /tmp/opencode/pkg-stage
 tools/package_linux.sh build/release /tmp/opencode/pkg-artifacts
-(cd /tmp/opencode/pkg-artifacts && sha256sum -c FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz.sha256)
+(cd /tmp/opencode/pkg-artifacts && sha256sum -c FirmwareScope-1.6.0-Linux-x86_64.tar.gz.sha256)
 mkdir -p /tmp/opencode/pkg-stage
-tar -xzf /tmp/opencode/pkg-artifacts/FirmwareScope-1.0.0-rc.3-Linux-x86_64.tar.gz -C /tmp/opencode/pkg-stage --strip-components=1
+tar -xzf /tmp/opencode/pkg-artifacts/FirmwareScope-1.6.0-Linux-x86_64.tar.gz -C /tmp/opencode/pkg-stage --strip-components=1
 /tmp/opencode/pkg-stage/usr/bin/firmwareScope --version
 /tmp/opencode/pkg-stage/usr/bin/firmwareScope doctor --json
 desktop-file-validate /tmp/opencode/pkg-stage/usr/share/applications/org.firmwarescope.FirmwareScope.desktop
@@ -45,7 +51,7 @@ Optional AppStream generation only after user licensing decisions:
 ```sh
 python3 tools/generate_appstream_metainfo.py \
   --project-license "<SPDX project license>" --metadata-license "<SPDX metadata license>" \
-  --version 1.0.0-rc.3 --output build/org.firmwarescope.FirmwareScope.metainfo.xml
+  --version 1.6.0 --output build/org.firmwarescope.FirmwareScope.metainfo.xml
 # appstreamcli validate --no-net build/org.firmwarescope.FirmwareScope.metainfo.xml
 ```
 
@@ -59,7 +65,7 @@ python3 tools/generate_appstream_metainfo.py \
 
 Run on a real desktop only when the user chooses. No vendor firmware required; use a synthetic fixture or benign local file.
 
-1. Verify package checksum, `firmwareScope --version` → `FirmwareScope 1.0.0-rc.3`, and `firmwareScope doctor --json` required checks ok (including `laboratory` capabilities when optional tools are installed); ensure extraction/install paths match intended prefix.
+1. Verify package checksum, `firmwareScope --version` → `FirmwareScope 1.6.0`, and `firmwareScope doctor --json` required checks ok (including `laboratory` capabilities when optional tools are installed); ensure extraction/install paths match intended prefix.
 2. Launch from desktop menu or `firmwareScope`; confirm window opens with no console/QML errors and installed SVG icon is used.
 3. Keyboard only: Tab focus buttons/fields, Enter/Space activate controls, arrow keys navigate workspace list and Explorer tree with selected row scrolling into view; verify focus visible in dark/light themes. Test shortcuts (Ctrl+O/W/E/H/K/B/R, Ctrl+Tab, F5/F1, Alt+Left/Right).
 4. Drag sidebar, inspector and dock handles; restart and confirm widths persist and remain usable at minimum 1024×680.
