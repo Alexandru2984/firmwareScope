@@ -25,6 +25,7 @@
 #include "app/AppController.h"
 #include "app/SourceEditor.h"
 #include "app/HexView.h"
+#include "app/MainWindow.h"
 #include "app/Models.h"
 #include "app/OfflineNetwork.h"
 #include "app/VisualItems.h"
@@ -313,11 +314,7 @@ private:
 
     void reloadEngine()
     {
-        const auto roots = engine_->rootObjects();
-        for (QObject *r : roots)
-            delete r;
-        engine_->clearComponentCache();
-        engine_->load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+        QVERIFY(loadMainWindow(*engine_));
         QCoreApplication::processEvents();
     }
 
@@ -339,16 +336,7 @@ private slots:
         temp_ = std::make_unique<GuiScratch>(QStringLiteral("gui-tests"));
         QVERIFY(temp_->isValid());
 
-        qmlRegisterUncreatableType<AppController>("FirmwareScope", 1, 0, "AppController", QStringLiteral("C++"));
-        qmlRegisterUncreatableType<ImageDocument>("FirmwareScope", 1, 0, "ImageDocument", QStringLiteral("C++"));
-        qmlRegisterUncreatableType<FirmwareTreeModel>("FirmwareScope", 1, 0, "FirmwareTreeModel", QStringLiteral("C++"));
-        qmlRegisterUncreatableType<RecordListModel>("FirmwareScope", 1, 0, "RecordListModel", QStringLiteral("C++"));
-        qmlRegisterUncreatableType<SearchFilterProxy>("FirmwareScope", 1, 0, "SearchFilterProxy", QStringLiteral("C++"));
-        qmlRegisterType<HexView>("FirmwareScope", 1, 0, "HexView");
-        qmlRegisterType<EntropyChart>("FirmwareScope", 1, 0, "EntropyChart");
-        qmlRegisterType<DependencyGraphView>("FirmwareScope", 1, 0, "DependencyGraphView");
-        qmlRegisterType<RelationshipGraphView>("FirmwareScope", 1, 0, "RelationshipGraphView");
-        qmlRegisterType<SourceCodeHighlighter>("FirmwareScope", 1, 0, "SourceCodeHighlighter");
+        registerQmlTypes();
 
         app_ = std::make_unique<AppController>();
         engine_ = std::make_unique<QQmlApplicationEngine>();
@@ -357,8 +345,9 @@ private slots:
         QObject::connect(app_.get(), &AppController::languageChangeRequested, this, [this]() {
             QTimer::singleShot(0, this, [this]() { reloadEngine(); });
         });
-        engine_->load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
-        QVERIFY(!engine_->rootObjects().isEmpty());
+        QVERIFY(loadMainWindow(*engine_));
+        // List rows must be created in one step, see loadMainWindow().
+        QVERIFY(engine_->incubationController() == nullptr);
         QVERIFY(engine_->rootObjects().first()->isWindowType());
         checkQml("initial load");
     }

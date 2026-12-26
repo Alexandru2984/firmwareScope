@@ -95,6 +95,8 @@
   status is an error instead of success. Records that cannot be saved add a warning to the result.
 - **Comparison page:** the update summary, structural details and raw bytes have separate views. Raw and
   structural comparisons no longer cancel each other, and hex excerpts are readable on the dark theme.
+- **Lists:** rows below the visible part of a list are created in one step. The garbage collector of the
+  QML engine could destroy a row that was still being created.
 - **Translations:** 888 Romanian strings were stored under the wrong context and appeared in English;
   the catalogue check now rejects such entries.
   About 800 broken Romanian messages were rewritten.

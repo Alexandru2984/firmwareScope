@@ -239,6 +239,7 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
         src/app/IntelligenceController.cpp
         src/app/WorkspaceController.cpp
         src/app/ImageDocument.cpp
+        src/app/MainWindow.cpp
         src/app/Models.cpp
         src/app/HexView.cpp
         src/app/VisualItems.cpp

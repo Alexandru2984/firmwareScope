@@ -6,6 +6,7 @@
 #include "app/Models.h"
 #include "app/OfflineNetwork.h"
 #include "app/HexView.h"
+#include "app/MainWindow.h"
 #include "app/SourceEditor.h"
 #include "app/VisualItems.h"
 #include "core/Version.h"
@@ -168,24 +169,14 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationVersion(QString::fromLatin1(kAppVersion));
     qInstallMessageHandler(messageHandler);
 
-    qmlRegisterUncreatableType<AppController>("FirmwareScope", 1, 0, "AppController", QStringLiteral("C++"));
-    qmlRegisterUncreatableType<ImageDocument>("FirmwareScope", 1, 0, "ImageDocument", QStringLiteral("C++"));
-    qmlRegisterUncreatableType<FirmwareTreeModel>("FirmwareScope", 1, 0, "FirmwareTreeModel", QStringLiteral("C++"));
-    qmlRegisterUncreatableType<RecordListModel>("FirmwareScope", 1, 0, "RecordListModel", QStringLiteral("C++"));
-    qmlRegisterUncreatableType<SearchFilterProxy>("FirmwareScope", 1, 0, "SearchFilterProxy", QStringLiteral("C++"));
-    qmlRegisterType<HexView>("FirmwareScope", 1, 0, "HexView");
-    qmlRegisterType<EntropyChart>("FirmwareScope", 1, 0, "EntropyChart");
-    qmlRegisterType<DependencyGraphView>("FirmwareScope", 1, 0, "DependencyGraphView");
-    qmlRegisterType<RelationshipGraphView>("FirmwareScope", 1, 0, "RelationshipGraphView");
-    qmlRegisterType<SourceCodeHighlighter>("FirmwareScope", 1, 0, "SourceCodeHighlighter");
+    registerQmlTypes();
 
     AppController controller;
     OfflineNetworkAccessManagerFactory offlineNetwork;
     QQmlApplicationEngine engine;
     engine.setNetworkAccessManagerFactory(&offlineNetwork);
     engine.rootContext()->setContextProperty(QStringLiteral("app"), &controller);
-    engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
-    if (engine.rootObjects().isEmpty()) {
+    if (!loadMainWindow(engine)) {
         std::fprintf(stderr, "Cannot load QML engine.\n");
         return 2;
     }
