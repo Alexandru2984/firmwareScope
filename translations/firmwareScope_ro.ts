@@ -3533,7 +3533,7 @@ Stare de ieșire: %4
         </message>
         <message>
             <source>Firmware Intelligence</source>
-            <translation>Inteligență Firmware</translation>
+            <translation>Analiză firmware</translation>
         </message>
     </context>
     <context>
@@ -15748,7 +15748,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Analyze firmware intelligence</source>
-            <translation>Analizează Inteligență Firmware</translation>
+            <translation>Analizează firmware-ul</translation>
         </message>
         <message>
             <source>Analyzing %1…</source>
@@ -15760,11 +15760,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Choose firmware image for static intelligence analysis</source>
-            <translation>Choose firmware imagine pentru static inteligență analiză</translation>
+            <translation>Alegeți imaginea de firmware pentru analiza statică</translation>
         </message>
         <message>
             <source>Compare firmware intelligence</source>
-            <translation>Compară Inteligență Firmware</translation>
+            <translation>Compară firmware-ul</translation>
         </message>
         <message>
             <source>Comparison %1 complete: files +%2/-%3/~%4; findings introduced %5, carried over %6, resolved %7.</source>
@@ -15808,11 +15808,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Export intelligence SBOM</source>
-            <translation>Export inteligență SBOM</translation>
+            <translation>Exportă SBOM-ul analizei</translation>
         </message>
         <message>
             <source>Export intelligence report</source>
-            <translation>Export inteligență raport</translation>
+            <translation>Exportă raportul analizei</translation>
         </message>
         <message>
             <source>Firmware / images (*.bin *.fd *.rom *.img *.cpio *.sqfs *.squashfs *.cramfs *.ext2 *.ext4 *.gz *.xz *.efi *.elf);;All files (*)</source>
@@ -15832,11 +15832,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Firmware intelligence analysis</source>
-            <translation>Inteligență Firmware analiză</translation>
+            <translation>Analiză firmware</translation>
         </message>
         <message>
             <source>Firmware intelligence comparison</source>
-            <translation>Inteligență Comparație firmware</translation>
+            <translation>Comparație firmware</translation>
         </message>
         <message>
             <source>Ingesting firmware in read-only mode: hashing, format detection, recursive inspection, security rules and components…</source>
@@ -15844,7 +15844,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Intelligence analysis cancelled; temporary files were cleaned.</source>
-            <translation>Inteligență analiză anulat; temporar fișiere au fost curățat.</translation>
+            <translation>Analiza a fost anulată; fișierele temporare au fost șterse.</translation>
         </message>
         <message>
             <source>Intelligence analysis cancelled; temporary inventory was cleaned and no partial result replaced the selection.</source>
@@ -15852,7 +15852,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Intelligence analysis failed: %1</source>
-            <translation>Inteligență analiză eșuat: %1</translation>
+            <translation>Analiza a eșuat: %1</translation>
         </message>
         <message>
             <source>Loaded verified stored analysis %1 for %2.</source>
@@ -15900,7 +15900,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Select a firmware image to run bounded read-only static intelligence analysis into the project-local workspace.</source>
-            <translation>Select firmware imagine la run limitat doar citire static inteligență analiză în local proiectului spațiu de lucru.</translation>
+            <translation>Selectați o imagine de firmware pentru analiza statică limitată, doar pentru citire, în spațiul de lucru al proiectului.</translation>
         </message>
         <message>
             <source>Select an embedded artifact row with a valid node index before previewing.</source>
@@ -15912,11 +15912,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Select or run an intelligence analysis before exporting a report.</source>
-            <translation>Select sau run inteligență analiză înainte exporting raport.</translation>
+            <translation>Selectați sau rulați o analiză înainte de a exporta un raport.</translation>
         </message>
         <message>
             <source>Select or run an intelligence analysis before exporting an SBOM.</source>
-            <translation>Select sau run inteligență analiză înainte exporting SBOM.</translation>
+            <translation>Selectați sau rulați o analiză înainte de a exporta un SBOM.</translation>
         </message>
         <message>
             <source>Static analysis in progress…</source>
@@ -15928,7 +15928,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Wrote %1 intelligence report (%2 bytes) to %3.</source>
-            <translation>Scris %1 inteligență raport (%2 octeți) la %3.</translation>
+            <translation>Raportul de analiză %1 (%2 octeți) a fost scris în %3.</translation>
         </message>
         <message>
             <source>Wrote validated %1 SBOM (%2 bytes) to %3.</source>
@@ -15956,11 +15956,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>An intelligence graph job is already running. Wait or cancel it first.</source>
-            <translation>inteligență graf job este already în execuție. Așteaptă sau anulat el primul.</translation>
+            <translation>Un graf este deja în curs de generare. Așteptați sau anulați-l mai întâi.</translation>
         </message>
         <message>
             <source>Annotation was not saved: %1</source>
-            <translation>Adnotare a fost nu salvat: %1</translation>
+            <translation>Adnotarea nu a fost salvată: %1</translation>
         </message>
         <message>
             <source>Bounded graph: %1 node(s), %2 edge(s)%3.</source>
@@ -15968,11 +15968,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Build an intelligence graph before exporting.</source>
-            <translation>Build inteligență graf înainte exporting.</translation>
+            <translation>Construiți graful analizei înainte de export.</translation>
         </message>
         <message>
             <source>Build intelligence relationship graph</source>
-            <translation>Build inteligență Grafic de relații</translation>
+            <translation>Construiește graful de relații</translation>
         </message>
         <message>
             <source>Building bounded deterministic relationship graph…</source>
@@ -15980,11 +15980,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Could not create investigation: %1</source>
-            <translation>Ar putea nu Creează investigație: %1</translation>
+            <translation>Investigația nu a putut fi creată: %1</translation>
         </message>
         <message>
             <source>Could not link immutable evidence: %1</source>
-            <translation>Ar putea nu leagă imuabil dovezi: %1</translation>
+            <translation>Dovada imuabilă nu a putut fi legată: %1</translation>
         </message>
         <message>
             <source>Could not load investigation: %1</source>
@@ -15992,11 +15992,11 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Could not remove annotation: %1</source>
-            <translation>Ar putea nu Elimină adnotarea: %1</translation>
+            <translation>Adnotarea nu a putut fi eliminată: %1</translation>
         </message>
         <message>
             <source>Could not unlink evidence: %1</source>
-            <translation>Ar putea nu Dezagă dovezi: %1</translation>
+            <translation>Dovada nu a putut fi dezlegată: %1</translation>
         </message>
         <message>
             <source>Created forensic investigation '%1'.</source>
@@ -16024,7 +16024,7 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Export intelligence graph</source>
-            <translation>Exportă inteligență graf</translation>
+            <translation>Exportă graful analizei</translation>
         </message>
         <message>
             <source>Forensic report export refused/failed: %1</source>
@@ -16120,15 +16120,15 @@ Text (date neîncrezute din imagine): %4</translation>
         </message>
         <message>
             <source>Select or run an intelligence analysis before building an intelligence graph.</source>
-            <translation>Selectează sau rulează inteligență analiză înainte building inteligență graf.</translation>
+            <translation>Selectați sau rulați o analiză înainte de a construi graful.</translation>
         </message>
         <message>
             <source>Select or run an intelligence analysis before linking immutable evidence.</source>
-            <translation>Selectează sau rulează inteligență analiză înainte linking imuabil dovezi.</translation>
+            <translation>Selectați sau rulați o analiză înainte de a lega dovezi imuabile.</translation>
         </message>
         <message>
             <source>Select or run an intelligence analysis before optional Ghidra analysis.</source>
-            <translation>Selectează sau rulează inteligență analiză înainte opțional Ghidra analiză.</translation>
+            <translation>Selectați sau rulați o analiză înainte de analiza opțională Ghidra.</translation>
         </message>
         <message>
             <source>The original source image path is required to re-verify immutable snapshot evidence for Ghidra analysis.</source>
@@ -21025,7 +21025,7 @@ Fișier: %5 %6</translation>
         </message>
         <message>
             <source>Android boot image v%1 header, page alignment, component table and command line metadata validated within bounds.</source>
-            <translation>Android pornire imagine v%1 antet, pagină aliniere, componentă tabel și comandă linie metadate validat în interiorul limite.</translation>
+            <translation>Antetul imaginii de boot Android v%1, alinierea la pagină, tabelul componentelor și linia de comandă au fost validate în limitele admise.</translation>
         </message>
         <message>
             <source>Android boot kernel</source>
@@ -32004,7 +32004,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Android boot image magic ANDROID! was not found.</source>
-            <translation>Android pornire imagine magic ANDROID! a fost nu găsit.</translation>
+            <translation>Semnătura ANDROID! a imaginii de boot Android nu a fost găsită.</translation>
         </message>
         <message>
             <source>Android boot image recovery_dtbo_offset %1 differs from computed page-aligned offset %2; declared offset is used with validation.</source>
@@ -33513,7 +33513,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Binary Intelligence</source>
-            <translation>Inteligență Binară</translation>
+            <translation>Analiză binară</translation>
         </message>
         <message>
             <source>Binary Research</source>
@@ -38117,7 +38117,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Inspect validation record</source>
-            <translation>Inspect validare record</translation>
+            <translation>Vezi înregistrarea validării</translation>
         </message>
         <message>
             <source>Items JSON array: buildId, platformId, validationProfileId. Preflight requires a completed build, compatible architecture, trusted runnable platform/firmware and structured validation profile. Unsupported combinations are never executed.</source>
@@ -38920,11 +38920,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot commit comparison.</source>
-            <translation>Nu poate commit comparație.</translation>
+            <translation>Comparația nu poate fi salvată.</translation>
         </message>
         <message>
             <source>Cannot commit intelligence analysis.</source>
-            <translation>Nu poate commit inteligență analiză.</translation>
+            <translation>Analiza nu poate fi salvată.</translation>
         </message>
         <message>
             <source>Cannot commit intelligence store schema.</source>
@@ -38936,19 +38936,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot create intelligence workspace directory: %1</source>
-            <translation>Nu poate create inteligență spațiu de lucru director: %1</translation>
+            <translation>Directorul spațiului de lucru pentru analize nu poate fi creat: %1</translation>
         </message>
         <message>
             <source>Cannot create intelligence workspace metadata directory.</source>
-            <translation>Nu poate create inteligență spațiu de lucru metadate director.</translation>
+            <translation>Directorul de metadate al spațiului de lucru pentru analize nu poate fi creat.</translation>
         </message>
         <message>
             <source>Cannot create owned intelligence scratch directory.</source>
-            <translation>Nu poate create deținut inteligență scratch director.</translation>
+            <translation>Directorul temporar propriu al analizei nu poate fi creat.</translation>
         </message>
         <message>
             <source>Cannot create project-local intelligence scratch directory: %1</source>
-            <translation>Nu poate create local proiectului inteligență scratch director: %1</translation>
+            <translation>Directorul temporar al analizei din proiect nu poate fi creat: %1</translation>
         </message>
         <message>
             <source>Cannot initialize intelligence store schema: %1</source>
@@ -39060,11 +39060,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Component evidence observed only in baseline.</source>
-            <translation>Componentă dovezi observed doar în referință.</translation>
+            <translation>Componenta a fost observată doar în referință.</translation>
         </message>
         <message>
             <source>Component evidence observed only in target.</source>
-            <translation>Componentă dovezi observed doar în țintă.</translation>
+            <translation>Componenta a fost observată doar în țintă.</translation>
         </message>
         <message>
             <source>Component identification and SBOM completeness depend on bundled/local reference metadata and visible strings/symbols; unknown versions and dependencies are left unresolved rather than invented.</source>
@@ -39120,15 +39120,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Could not read executable '%1' for binary inspection: %2</source>
-            <translation>Ar putea nu citește executabil '%1' pentru binar inspecție: %2</translation>
+            <translation>Executabilul „%1” nu a putut fi citit pentru inspecția binară: %2</translation>
         </message>
         <message>
             <source>Could not read preview bytes within bounds: %1</source>
-            <translation>Ar putea nu citește preview octeți în interiorul limite: %1</translation>
+            <translation>Octeții pentru previzualizare nu au putut fi citiți în limitele admise: %1</translation>
         </message>
         <message>
             <source>Could not read text candidate '%1' within bounds: %2</source>
-            <translation>Ar putea nu citește text candidate '%1' în interiorul limite: %2</translation>
+            <translation>Fișierul text „%1” nu a putut fi citit în limitele admise: %2</translation>
         </message>
         <message>
             <source>Custom rule '%1' has unsupported appliesTo target '%2'.</source>
@@ -39352,7 +39352,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Entropy analysis failed within limits: %1</source>
-            <translation>Entropie analiză eșuat în interiorul limite: %1</translation>
+            <translation>Analiza entropiei a eșuat în limitele admise: %1</translation>
         </message>
         <message>
             <source>Executable '%1' (%2, %3): %4</source>
@@ -39404,7 +39404,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Failed to remove owned intelligence scratch directory: %1</source>
-            <translation>Eșuat la remove deținut inteligență scratch director: %1</translation>
+            <translation>Directorul temporar propriu al analizei nu a putut fi șters: %1</translation>
         </message>
         <message>
             <source>File content changed: %1 bytes -&gt; %2 bytes, SHA-256 changed.</source>
@@ -39488,7 +39488,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Intelligence persistence failed: %1</source>
-            <translation>Inteligență persistence eșuat: %1</translation>
+            <translation>Analiza nu a putut fi salvată: %1</translation>
         </message>
         <message>
             <source>Intelligence scratch base is a symbolic link or not a directory.</source>
@@ -39528,11 +39528,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Intelligence workspace metadata directory is a symbolic link.</source>
-            <translation>Inteligență spațiu de lucru metadate director este symbolic link.</translation>
+            <translation>Directorul de metadate al spațiului de lucru pentru analize este o legătură simbolică.</translation>
         </message>
         <message>
             <source>Intelligence workspace path is a symbolic link or not a directory.</source>
-            <translation>Inteligență spațiu de lucru cale este symbolic link sau nu director.</translation>
+            <translation>Calea spațiului de lucru pentru analize este o legătură simbolică sau nu este un director.</translation>
         </message>
         <message>
             <source>Intelligence workspace store does not exist yet.</source>
@@ -39780,7 +39780,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Payload hash could not be computed within bounds.</source>
-            <translation>Payload hash ar putea nu fi computed în interiorul limite.</translation>
+            <translation>Hash-ul conținutului nu a putut fi calculat în limitele admise.</translation>
         </message>
         <message>
             <source>Per-rule match limit reached for %1; additional matches were truncated.</source>
@@ -40008,11 +40008,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Startup service/script path observed only in baseline.</source>
-            <translation>Pornire serviciu/script cale observed doar în referință.</translation>
+            <translation>Serviciul sau scriptul de pornire a fost observat doar în referință.</translation>
         </message>
         <message>
             <source>Startup service/script path observed only in target.</source>
-            <translation>Pornire serviciu/script cale observed doar în țintă.</translation>
+            <translation>Serviciul sau scriptul de pornire a fost observat doar în țintă.</translation>
         </message>
         <message>
             <source>Static analysis of stored image bytes only; no extracted code, scripts or binaries were executed or booted.</source>
@@ -40116,7 +40116,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Telnet service enabled in configuration</source>
-            <translation>Telnet serviciu enabled în configurație</translation>
+            <translation>Serviciul telnet este activat în configurație</translation>
         </message>
         <message>
             <source>Temporary snapshot cleanup failed: %1</source>
@@ -40448,7 +40448,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Annotation was not found.</source>
-            <translation>Adnotare a fost nu găsit.</translation>
+            <translation>Adnotarea nu a fost găsită.</translation>
         </message>
         <message>
             <source>Boot-stage projection is derived from declared FFS file-type/role metadata; runtime loading, execution order, policy enforcement and trust are not verified. A change is not proof of compromise or maliciousness.</source>
@@ -40464,7 +40464,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot commit intelligence store schema migration.</source>
-            <translation>Nu poate confirmare inteligență stoc schemă migrare.</translation>
+            <translation>Migrarea schemei bazei de date a analizelor nu poate fi salvată.</translation>
         </message>
         <message>
             <source>Cannot link investigation evidence: %1</source>
@@ -40484,7 +40484,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot migrate intelligence store schema: %1</source>
-            <translation>Nu poate migrate inteligență stoc schemă: %1</translation>
+            <translation>Schema bazei de date a analizelor nu poate fi migrată: %1</translation>
         </message>
         <message>
             <source>Cannot query Ghidra run: %1</source>
@@ -40512,7 +40512,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot start intelligence store schema migration transaction.</source>
-            <translation>Nu poate pornește inteligență stoc schemă migrare tranzacție.</translation>
+            <translation>Tranzacția de migrare a schemei bazei de date a analizelor nu poate fi pornită.</translation>
         </message>
         <message>
             <source>Cannot store Ghidra provenance run: %1</source>
@@ -40532,7 +40532,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot update intelligence store schema version during migration.</source>
-            <translation>Nu poate update inteligență stoc schemă versiune în timpul migrare.</translation>
+            <translation>Versiunea schemei bazei de date a analizelor nu poate fi actualizată la migrare.</translation>
         </message>
         <message>
             <source>Certificate metadata presence/validity does not establish signature validity, trust or authenticity; removal/change does not prove compromise.</source>
@@ -40580,7 +40580,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Forensic reporting failed within bounds: %1</source>
-            <translation>Forensic reporting eșuat în interiorul limite: %1</translation>
+            <translation>Generarea raportului de investigație a eșuat în limitele admise: %1</translation>
         </message>
         <message>
             <source>Ghidra run record exceeds repository storage limit.</source>
@@ -40592,11 +40592,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Ghidra run was not found.</source>
-            <translation>Ghidra rulează a fost nu găsit.</translation>
+            <translation>Rularea Ghidra nu a fost găsită.</translation>
         </message>
         <message>
             <source>Graph intelligence failed within bounds: %1</source>
-            <translation>Graf inteligență eșuat în interiorul limite: %1</translation>
+            <translation>Generarea grafului a eșuat în limitele admise: %1</translation>
         </message>
         <message>
             <source>Hardening indicator status is a parser observation of declared metadata; runtime enforcement and exploitability are not verified and the change is not proof of a vulnerability.</source>
@@ -40620,7 +40620,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Investigation was not found.</source>
-            <translation>Investigație a fost nu găsit.</translation>
+            <translation>Investigația nu a fost găsită.</translation>
         </message>
         <message>
             <source>Linked analysis could not be loaded.</source>
@@ -40632,7 +40632,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Linked immutable analysis snapshot was not found in the intelligence store.</source>
-            <translation>Legat imuabil analiză snapshot a fost nu găsit în inteligență stoc.</translation>
+            <translation>Instantaneul imuabil legat nu a fost găsit în baza de date a analizelor.</translation>
         </message>
         <message>
             <source>Linked immutable evidence '%1' could not be loaded: %2</source>
@@ -40688,7 +40688,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Timeline construction failed within bounds: %1</source>
-            <translation>Cronologie construction eșuat în interiorul limite: %1</translation>
+            <translation>Construirea cronologiei a eșuat în limitele admise: %1</translation>
         </message>
         <message>
             <source>Timeline events are derived only from parsed metadata values or explicit analyst-supplied dates; no timestamps are invented.</source>
@@ -40895,7 +40895,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>BINARY INTELLIGENCE (%1)</source>
-            <translation>Inteligență binară (%1)</translation>
+            <translation>ANALIZĂ BINARĂ (%1)</translation>
         </message>
         <message>
             <source>BINARY, COMPONENT, CONFIG, CERTIFICATE &amp; STARTUP CHANGES</source>
@@ -41003,7 +41003,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Firmware Intelligence</source>
-            <translation>Inteligență Firmware</translation>
+            <translation>Analiză firmware</translation>
         </message>
         <message>
             <source>Firmware image path (regular file; symlinks/non-regular files refused)</source>
@@ -41059,7 +41059,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>OFFLINE EVIDENCE-DRIVEN FIRMWARE INTELLIGENCE</source>
-            <translation>OFFLINE EVIDENCE-DRIVEN Inteligență Firmware</translation>
+            <translation>ANALIZĂ FIRMWARE OFFLINE, BAZATĂ PE DOVEZI</translation>
         </message>
         <message>
             <source>Open in Virtual Lab</source>
@@ -41135,7 +41135,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>SELECTED FIRMWARE INTELLIGENCE</source>
-            <translation>Inteligență firmware selectată</translation>
+            <translation>ANALIZA FIRMWARE-ULUI SELECTAT</translation>
         </message>
         <message>
             <source>SHA-256: %1 · %2 bytes</source>
@@ -41159,7 +41159,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Select a firmware image to begin static intelligence analysis.</source>
-            <translation>Select firmware imagine la begin static inteligență analiză.</translation>
+            <translation>Selectați o imagine de firmware pentru a începe analiza statică.</translation>
         </message>
         <message>
             <source>Select an artifact row, then request a bounded preview.</source>
@@ -41569,11 +41569,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Artifact '%1' has an out-of-range filesystem mtime value and was not added to the timeline.</source>
-            <translation>Artefact '%1' are out-of-range sistem de fișiere mtime valoare și a fost nu adăugat la cronologie.</translation>
+            <translation>Artefactul „%1” are o valoare mtime în afara intervalului și nu a fost adăugat în cronologie.</translation>
         </message>
         <message>
             <source>Binary '%1' has an invalid PE COFF timestamp and was not added to the timeline.</source>
-            <translation>Binar '%1' are invalid PE COFF marcaj de timp și a fost nu adăugat la cronologie.</translation>
+            <translation>Binarul „%1” are un marcaj de timp PE COFF invalid și nu a fost adăugat în cronologie.</translation>
         </message>
         <message>
             <source>Bounded vendor structure scanner observation; vendor-specific limitations apply</source>
@@ -41793,7 +41793,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Timeline construction failed within bounds: %1</source>
-            <translation>Cronologie construction eșuat în interiorul limite: %1</translation>
+            <translation>Construirea cronologiei a eșuat în limitele admise: %1</translation>
         </message>
         <message>
             <source>Timeline event limit reached; remaining metadata/analyst events were omitted.</source>
@@ -41849,15 +41849,15 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>contains FFS module</source>
-            <translation>contains FFS modul</translation>
+            <translation>conține modulul FFS</translation>
         </message>
         <message>
             <source>contains firmware volume</source>
-            <translation>contains firmware volum</translation>
+            <translation>conține volumul de firmware</translation>
         </message>
         <message>
             <source>contains path evidence</source>
-            <translation>contains cale dovezi</translation>
+            <translation>conține dovada căii</translation>
         </message>
         <message>
             <source>contains section</source>
@@ -41865,7 +41865,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>contains validated vendor structure</source>
-            <translation>contains validat furnizor structură</translation>
+            <translation>conține o structură de producător validată</translation>
         </message>
         <message>
             <source>declared dependency reference</source>
@@ -42187,7 +42187,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Ghidra intelligence orchestration failed within bounds: %1</source>
-            <translation>Ghidra inteligență orchestration eșuat în interiorul limite: %1</translation>
+            <translation>Analiza Ghidra a eșuat în limitele admise: %1</translation>
         </message>
         <message>
             <source>Ghidra output is derived tool interpretation; function names, inferred boundaries and pseudocode are not confirmed facts.</source>
@@ -42211,11 +42211,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Intelligence workspace is a symbolic link or not a directory.</source>
-            <translation>Inteligență spațiu de lucru este symbolic leagă sau nu director.</translation>
+            <translation>Spațiul de lucru pentru analize este o legătură simbolică sau nu este un director.</translation>
         </message>
         <message>
             <source>Intelligence workspace metadata directory is unsafe.</source>
-            <translation>Inteligență spațiu de lucru metadate director este nesigur.</translation>
+            <translation>Directorul de metadate al spațiului de lucru pentru analize nu este sigur.</translation>
         </message>
         <message>
             <source>No compatible Ghidra installation is available; optional headless analysis was skipped gracefully.</source>
@@ -42307,11 +42307,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Cannot create intelligence workspace directory: %1</source>
-            <translation>Nu poate create inteligență spațiu de lucru director: %1</translation>
+            <translation>Directorul spațiului de lucru pentru analize nu poate fi creat: %1</translation>
         </message>
         <message>
             <source>Cannot create intelligence workspace metadata directory.</source>
-            <translation>Nu poate create inteligență spațiu de lucru metadate director.</translation>
+            <translation>Directorul de metadate al spațiului de lucru pentru analize nu poate fi creat.</translation>
         </message>
         <message>
             <source>Ghidra headless analysis failed.</source>
@@ -42382,7 +42382,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Certificate metadata observed only in baseline.</source>
-            <translation>Certificat metadate observed doar în referință.</translation>
+            <translation>Metadatele certificatului au fost observate doar în referință.</translation>
         </message>
         <message>
             <source>Certificate metadata observed only in target; presence does not establish trust.</source>
@@ -42406,11 +42406,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Component evidence observed only in baseline (version %1, confidence %2).</source>
-            <translation>Componentă dovezi observed doar în referință (versiune %1, încredere %2).</translation>
+            <translation>Componenta a fost observată doar în referință (versiune %1, încredere %2).</translation>
         </message>
         <message>
             <source>Component evidence observed only in target (version %1, confidence %2).</source>
-            <translation>Componentă dovezi observed doar în țintă (versiune %1, încredere %2).</translation>
+            <translation>Componenta a fost observată doar în țintă (versiune %1, încredere %2).</translation>
         </message>
         <message>
             <source>Component identity/version is inferred from static evidence with recorded confidence; it is not a package-manager or vendor-authenticated inventory.</source>
@@ -42430,11 +42430,11 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Configuration artifact observed only in baseline.</source>
-            <translation>Configurație artefact observed doar în referință.</translation>
+            <translation>Configurația a fost observată doar în referință.</translation>
         </message>
         <message>
             <source>Configuration artifact observed only in target.</source>
-            <translation>Configurație artefact observed doar în țintă.</translation>
+            <translation>Configurația a fost observată doar în țintă.</translation>
         </message>
         <message>
             <source>Configuration artifact presence/hash is metadata only; configuration semantics, activation and security impact were not evaluated.</source>
@@ -42550,7 +42550,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Newly observed executable format %1 (%2).</source>
-            <translation>Newly observed executabil format %1 (%2).</translation>
+            <translation>Format de executabil observat prima dată: %1 (%2).</translation>
         </message>
         <message>
             <source>No version ordering or regression is asserted for unparsable/non-numeric version schemes.</source>
@@ -42634,7 +42634,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>Semantic differential analysis failed within bounds: %1</source>
-            <translation>Semantic diferențial analiză eșuat în interiorul limite: %1</translation>
+            <translation>Analiza semantică a diferențelor a eșuat în limitele admise: %1</translation>
         </message>
         <message>
             <source>Semantic differential analysis operates only on deterministic static snapshots; it never executes, emulates or modifies firmware and does not establish runtime behavior.</source>
@@ -42734,7 +42734,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>none observed</source>
-            <translation>niciunul observed</translation>
+            <translation>niciunul observat</translation>
         </message>
         <message>
             <source>old security state=%1; new security state=%2</source>
@@ -42833,7 +42833,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No structured UEFI module intelligence is present for the selected analysis. Supported UEFI firmware volume images populate this view; unsupported or non-UEFI images remain explicit parser limitations.</source>
-            <translation>Nu structurat UEFI modul inteligență este prezent pentru selectat analiză. Suportat UEFI firmware volum imagini populate acest vizualizare; nesuportat sau non-UEFI imagini remain explicit parser limitări.</translation>
+            <translation>Analiza selectată nu conține module UEFI structurate. Pagina se completează pentru imaginile cu volume de firmware UEFI suportate; imaginile nesuportate sau non-UEFI rămân limitări explicite ale analizorului.</translation>
         </message>
         <message>
             <source>Read-only structural evidence only. UEFI volumes, FFS files, section metadata, Depex expressions, certificate-table metadata, GUIDs and boot-stage roles are declared parser observations; no module is executed, runtime loading/dispatch order and Secure Boot enforcement are not verified, and no trust or compromise conclusion is implied. Derived/decoded bytes retain their provenance.</source>
@@ -43032,7 +43032,7 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>No parsed firmware tree is available for UEFI intelligence.</source>
-            <translation>Nu parsat firmware arbore este disponibil pentru UEFI inteligență.</translation>
+            <translation>Nu există un arbore de firmware analizat pentru UEFI.</translation>
         </message>
         <message>
             <source>Other file types</source>
@@ -43088,19 +43088,19 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         </message>
         <message>
             <source>UEFI executable module payload was not found.</source>
-            <translation>UEFI executabil modul payload a fost nu găsit.</translation>
+            <translation>Conținutul modulului UEFI executabil nu a fost găsit.</translation>
         </message>
         <message>
             <source>UEFI intelligence failed within bounds: %1</source>
-            <translation>UEFI inteligență eșuat în interiorul limite: %1</translation>
+            <translation>Analiza UEFI a eșuat în limitele admise: %1</translation>
         </message>
         <message>
             <source>UEFI intelligence traversal reached its bounded node/visit limit (%1).</source>
-            <translation>UEFI inteligență traversal atins său limitat nod/visit limită (%1).</translation>
+            <translation>Parcurgerea UEFI a atins limita de noduri sau vizite (%1).</translation>
         </message>
         <message>
             <source>UEFI intelligence: %1 firmware volume(s), %2 FFS module(s), %3 section record(s), %4 PE32 / %5 TE module(s), %6 Depex module(s), %7 resolved / %8 unresolved dependency edge(s), %9 vendor structure(s).</source>
-            <translation>UEFI inteligență: %1 firmware volum(s), %2 FFS modul(s), %3 secțiune înregistrare(s), %4 PE32 / %5 TE modul(s), %6 Depex modul(s), %7 rezolvat / %8 unresolved dependency muchie(s), %9 furnizor structură(s).</translation>
+            <translation>Analiză UEFI: %1 volume de firmware, %2 module FFS, %3 secțiuni, %4 module PE32 / %5 TE, %6 module Depex, %7 dependențe rezolvate / %8 nerezolvate, %9 structuri de producător.</translation>
         </message>
         <message>
             <source>UEFI payload selection failed: %1</source>
