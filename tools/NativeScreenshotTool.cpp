@@ -126,6 +126,7 @@ int main(int argc, char **argv)
     QString outputDir;
     QStringList viewportArgs;
     QStringList viewArgs;
+    QStringList compareImages; // optional old and new image for the comparison views
     double scale = 1.0;
     for (int i = 1; i < argc; ++i) {
         const QString a = QString::fromLocal8Bit(argv[i]);
@@ -135,6 +136,8 @@ int main(int argc, char **argv)
             viewportArgs = QString::fromLocal8Bit(argv[++i]).split(QLatin1Char(','), Qt::SkipEmptyParts);
         else if (a == QStringLiteral("--views") && i + 1 < argc)
             viewArgs = QString::fromLocal8Bit(argv[++i]).split(QLatin1Char(','), Qt::SkipEmptyParts);
+        else if (a == QStringLiteral("--compare") && i + 2 < argc)
+            compareImages = {QString::fromLocal8Bit(argv[i + 1]), QString::fromLocal8Bit(argv[i + 2])}, i += 2;
         else if (a == QStringLiteral("--scale") && i + 1 < argc)
             scale = QString::fromLocal8Bit(argv[++i]).toDouble();
     }
@@ -218,9 +221,19 @@ int main(int argc, char **argv)
     controller.selectAcpiRow(0);
     pump(150);
     // Run structural and raw comparisons between the demo image and synthetic ACPI image.
+    int compareOld = 0;
+    int compareNew = acpiIndex;
+    if (compareImages.size() == 2) {
+        for (int *index : {&compareOld, &compareNew}) {
+            const int before = controller.imageCount();
+            controller.openImagePath(compareImages.takeFirst());
+            waitFor([&]() { return controller.imageCount() > before; }, 10000);
+            *index = controller.activeImageIndex();
+        }
+    }
     if (controller.imageCount() >= 2) {
-        controller.setCompareAIndex(0);
-        controller.setCompareBIndex(acpiIndex);
+        controller.setCompareAIndex(compareOld);
+        controller.setCompareBIndex(compareNew);
         controller.runRawCompare();
         waitFor([&]() { return controller.rawCompareState() != QStringLiteral("running"); }, 10000);
         controller.runStructuralCompare();
@@ -359,7 +372,7 @@ int main(int argc, char **argv)
                 page = QStringLiteral("hex");
             else if (view == QStringLiteral("acpi"))
                 page = QStringLiteral("acpi");
-            else if (view == QStringLiteral("compare"))
+            else if (view == QStringLiteral("compare") || view.startsWith(QStringLiteral("compare-")))
                 page = QStringLiteral("compare");
             else if (view == QStringLiteral("embedded"))
                 page = QStringLiteral("embedded");
@@ -414,6 +427,11 @@ int main(int argc, char **argv)
                 controller.setResearchBinaryTab(3);
             controller.setCurrentPage(page);
             pump(180);
+            if (view == QStringLiteral("compare-structure") || view == QStringLiteral("compare-raw")) {
+                if (QObject *comparePage = window->findChild<QObject *>(QStringLiteral("comparePage")))
+                    comparePage->setProperty("view", view.mid(8));
+                pump(120);
+            }
             if (view == QStringLiteral("intelligence")) {
                 if (!intelPopulated) {
                     const QString intelWs = QDir(outputDir).filePath(QStringLiteral(".intel-screenshot-workspace"));
