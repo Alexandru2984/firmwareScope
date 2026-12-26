@@ -276,7 +276,7 @@ QString excerptHtml(const std::shared_ptr<const ByteSource> &source, uint64_t ch
         highlightEnd = start + take;
         displayLen = std::min<uint64_t>(total - rowStart, (highlightEnd - rowStart) + 48 + (highlightEnd - rowStart) % 16);
     }
-    QString html = QStringLiteral("<div style=\"font-family:'DejaVu Sans Mono','Courier New',monospace; font-size:12px; line-height:1.5; white-space:pre; color:inherit;\">");
+    QString html = QStringLiteral("<div style=\"font-family:'DejaVu Sans Mono','Courier New',monospace; font-size:12px; line-height:1.5; white-space:pre;\">");
     for (uint64_t row = rowStart; row < rowStart + displayLen; row += 16) {
         const uint64_t len = std::min<uint64_t>(16, std::min(total - row, rowStart + displayLen - row));
         const Bytes bytes = source->read(row, len);
