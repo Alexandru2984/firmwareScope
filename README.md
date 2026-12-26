@@ -1,58 +1,80 @@
-# FirmwareScope 1.6.0-dev
+# FirmwareScope
 
-**Native, offline-first, read-only firmware research, forensic investigation, evidence-driven firmware intelligence/security analysis, multi-architecture virtual firmware laboratory and explicitly authorized EDK II development workbench** built with C++23, Qt 6 and Qt Quick/QML.
+FirmwareScope is a native Linux workstation for looking inside firmware images. It works offline and
+read-only: it never flashes hardware, touches raw devices, runs code from an image or uploads data.
+It is written in C++23 with Qt 6 and has a desktop application and a full command line.
 
-FirmwareScope opens hostile firmware and binary artifacts read-only, never flashes hardware, accesses raw devices/`/dev/mem`/host EFI variables, executes untrusted firmware or uploads data. FirmwareScope **1.0.0-rc.3** is the final interoperability and release-qualification candidate built on verified rc.2 (`c14c9c3`) and the verified rc.1/0.9 baseline (`665fcae`): rc.3 clarifies and freezes the Exchange v1 canonical JSON profile (`firmwarescope.exchange.canonical-json.v1`) with 80 shared golden vectors and 32 document conformance cases, implements formal deterministic legacy conversion and source digest preservation, separates historical and exchange digests with compatibility alias dedupe, tightens telemetry unit/metric validation, expands real bidirectional HardwareScope 0.10.0 acceptance across all 10 categories, fixes demonstrated narrow-width QML clipping in Research/Security/Laboratory from rc.2 screenshot review, and re-runs the full reliability, endurance, packaging/reproducibility and CI matrix.
+## What it does
 
-> **1.6.0-dev development increment:** tracked on the dedicated `development/1.6.0` branch created from the validated `development/1.5.0` baseline (`30a0890`/`9f6d35e`, preserving `development/1.4.0`/`5401c2e` and `development/1.3.0`/`f4dfb36`), preserving immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`) and all 1.5.0 behavior. `development/1.5.0` preserves the 1.5.0 baseline; no history was rewritten or force-pushed. It adds bounded read-only **UBI/UBIFS filesystem intelligence** (big-endian UBI mapping, node CRC-32 checks, LZO1X/raw-deflate/zstd lazy block decoding), structured read-only **UEFI intelligence** (volumes, FFS modules, sections, PE/TE linkage, Depex dependency metadata, declared boot-stage projection, validated Intel/AMD vendor structures and safe payload selection); optional isolated **Ghidra headless integration** for verified UEFI executable modules with architecture checks, timeouts/cancellation, cache, explicit environment states, interpretation-separated provenance and TE/unsupported-format handling; a **forensic investigation workspace** (immutable evidence identities bound to verified snapshots, mutable analyst annotations/tags/classifications, parsed-metadata-only timeline separated from analyst dates, deterministic JSON/HTML forensic reports separating analyticalDigest, mutable annotations and volatile execution metadata); **semantic differential analysis** beyond hashes (UEFI modules/sections/Depex/boot-stage/volumes, executable metadata/hardening, config artifacts, certificates, component versions, findings, conservative review checks and uncertain heuristic matches); **bounded relationship graph intelligence** (JSON/DOT export, search/kind/inferred filters, native Qt/QML zoom/pan/selection/navigation); conservative security rules/checks (`FSI-UEFI-001`, `FSI-SEM-001..007`) and intelligence SQLite schema v2 additive migration with v1 snapshot/engine compatibility. See [docs/uefi-forensics-1.6.0.md](docs/uefi-forensics-1.6.0.md) and [docs/qualification-1.6.0-dev.md](docs/qualification-1.6.0-dev.md). No 1.6.0 tag, license, signing, publication or main promotion occurred.
+- **Firmware structure:** UEFI volumes, capsules, files and sections, including nested and compressed
+  ones (LZMA, UEFI/Tiano, zlib, LZ4 frames), coreboot images, Intel flash descriptors, microcode and AMD directories.
+- **Comparing two versions:** a short summary of what an update changes (modules added, removed or
+  changed, microcode revisions, protections lost or gained), plus structural and raw byte differences.
+- **Executables:** PE, TE and ELF metadata, hardening flags, Capstone disassembly and optional
+  headless Ghidra analysis.
+- **Embedded firmware:** SquashFS, UBI/UBIFS, CramFS, ext, CPIO, FIT, Android boot images, device
+  trees, partitions, packages and SBOMs (SPDX and CycloneDX).
+- **Security review:** static rules for keys, credentials, services, certificates and missing
+  protections. Every finding shows its evidence.
+- **Research tools:** ACPI tables, entropy, strings, search, image corpora, cases and reports in
+  HTML, JSON, CSV, PDF and text.
+- **Laboratory:** isolated QEMU/OVMF experiments and an EDK II development workspace. Both need
+  explicit authorization and never run imported firmware on real hardware.
+- **Local assistant:** optional, only with a model server on the same machine.
 
-> **1.5.0-dev development increment:** implemented on the existing `development/1.4.0` branch on top of the finalized 1.4.0-dev checkpoint (`5401c2e`, whose code/evidence builds on verified `development/1.3.0`/`f4dfb36`), preserving immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`), `development/1.3.0` and all 1.4.0 behavior. It adds a modular read-only **Firmware Intelligence & Security Analysis** pipeline: project-local immutable snapshot ingestion, format/entropy/recursive embedded and UEFI inspection; architecture-aware ELF/PE/TE binary intelligence with section/segment hashes, symbols, imports/exports, embedded strings, magic signatures and hardening indicators; an extensible static security rule engine (credentials/private keys with redaction, SSH/FTP/telnet/startup-script/config/TLS checks, embedded permissions, certificates, hardening gaps), explicit owner-supplied offline advisory correlation without fabricated CVEs and validated SPDX 2.3/CycloneDX 1.5 SBOM export; deterministic snapshot differential comparison (files, binaries/hardening, components, configs, certificates, startup scripts and introduced/carried/resolved findings); content-addressed SQLite schema-v1 analysis/comparison history with digest verification and project-local disk-backed scratch cleanup/stale recovery; JSON/HTML reports separating deterministic analytical data from volatile execution metadata; native QML **Firmware Intelligence** workspace (Dashboard, Explorer & Previews, Findings, Comparison, Jobs & Reports) with async progress/cancellation and safe bounded previews; `firmwareScope intel ...` CLI and expanded tests/fuzz hooks. See [docs/firmware-intelligence.md](docs/firmware-intelligence.md) and [docs/qualification-1.5.0-dev.md](docs/qualification-1.5.0-dev.md). No 1.5.0 tag, license, signing, publication or main promotion occurred.
+Results are static evidence. FirmwareScope separates confirmed structure from heuristics and says when
+a format is not supported. An image without findings is not proven secure. Read the
+[known limitations](docs/limitations.md) before relying on a result.
 
-> **1.4.0-dev development branch:** `development/1.4.0` builds from verified `development/1.3.0` (`f4dfb36`, code commit `81900ea`) while preserving immutable `main`/`1.0.0-rc.3` (`11e605b`), `development/1.2.0` (`cf546be`) and `development/1.3.0`. It adds a capability-driven `X64`/`IA32`/`AARCH64`/`RISCV64` architecture and trusted virtual-platform registry with independent static/toolchain/backend/emulator/firmware/recorded-verification states; upstream EDK II BaseTools readiness and controlled upstream backend preflight/invocation (honestly unavailable locally without verified upstream prerequisites; freestanding X64 backend preserved); persistent SQLite schema-v3 build/validation matrices with bounded concurrency, cancellation, safe cache provenance, deterministic reports and cross-architecture comparison; native Architecture Explorer/Toolchain Manager/Build Matrix QML workspaces, `dev arch|platform|matrix|validation-matrix` CLI, corpus/case integration and architecture AI scope; plus deterministic disk-backed project-local temporary workspace lifecycle with markers, safe stale recovery, retention and cleanup-failure reporting across acceptance, reproducibility, GUI and endurance tooling. See [docs/multi-architecture-laboratory.md](docs/multi-architecture-laboratory.md) and [docs/qualification-1.4.0-dev.md](docs/qualification-1.4.0-dev.md).
+## Build
 
-> **1.3.0-dev development branch:** `development/1.3.0` builds independently from verified `development/1.2.0` (`cf546be` code/evidence) while preserving immutable `main`/`1.0.0-rc.3` (`11e605b`) and `development/1.2.0`. It adds the **EDK II Firmware Development Studio**: persistent development workspaces (SQLite schema v2 with v1→v2 migration), bounded declaration-level INF/DEC/DSC/FDF inspection, native QML source editor/workspace with syntax highlighting/search/find/replace/goto/modified buffers and external-modification refusal, six original benign self-contained templates, explicit trusted local toolchain registration/revalidation, structured validated profiles, controlled freestanding PE/COFF local builds with deterministic manifests/source-to-artifact provenance, static artifact inspection, exact-hash isolated QEMU/OVMF validation with structured marker assertions/comparison, metadata-only corpus/case evidence integration, JSON/Markdown reports, headless `dev` CLI commands, nine-case development AI evaluation and a `development` assistant scope. Full upstream EDK II BaseTools project builds are not claimed; no flashing, raw devices, arbitrary shell/build-script execution, proprietary source reconstruction or main promotion. See [docs/development-studio.md](docs/development-studio.md) and [docs/qualification-1.3.0-dev.md](docs/qualification-1.3.0-dev.md).
-
-> **1.2.0-dev development branch:** `development/1.2.0` builds independently from verified `development/1.1.0` (`c91fccb` code + `06e428b`/`3303dcf` evidence) while preserving the immutable verified `1.0.0-rc.3` evidence baseline (`11e605b`) on `main` (stable `main` is not merged or rewritten). It adds versioned binary feature records, explainable weighted-Jaccard similarity, bounded indexed candidate search, exact section/segment/content identity, function correspondence metadata, static declared dependency research with bounded reverse-impact projection, SBOM document comparisons, offline advisory correlation, corpus schema v4 additive migration, deterministic labelled binary/function evaluation, and a native QML Binary Research workspace with four tabs. It also fixes a real sectionless-ELF normalized-content identity defect exposed by OpenWrt acceptance (sstrip-style binaries now fall back to hashed supported `PT_LOAD` segment bytes with explicit basis). See [docs/binary-research.md](docs/binary-research.md) and [docs/qualification-1.2.0-dev.md](docs/qualification-1.2.0-dev.md). Final 1.0.0/1.1.0/1.2.0 release, license, production signing and public distribution remain withheld.
-
-> **1.1.0-dev development branch:** `development/1.1.0` builds independently on the immutable verified `1.0.0-rc.3` evidence baseline (`11e605b`). It adds unified bounded embedded research, full FDT/DTB semantics, Intel Flash Descriptor regions, coreboot CBFS, MBR/GPT partition tables, richer FIT/uImage models, architecture-aware executable profiles, generalized address-space/range records, evidence-classified boot-chain/topology views, CLI commands and a native QML Layout & Boot Chain workspace. See [docs/embedded-research.md](docs/embedded-research.md).
-
-> **Status:** `1.0.0-rc.3` is an interoperability- and reliability-qualified **release candidate**, not a final public 1.0.0 release. HardwareScope 0.10.0's Rust implementation still has externally documented defects (binary64 decimal parsing precision, underflow acceptance, malformed legacy acceptance, legacy conversion shape, telemetry validation/exporter defects); FirmwareScope did not weaken validation for them. Project license selection, production signing/publication, native Romanian review and physical desktop/accessibility acceptance remain open external/owner gates. See [docs/release-readiness.md](docs/release-readiness.md), [docs/qualification-rc3.md](docs/qualification-rc3.md), [docs/exchange-canonicalization.md](docs/exchange-canonicalization.md), [docs/hardwarescope-contract-handoff-rc3.md](docs/hardwarescope-contract-handoff-rc3.md), [docs/limitations.md](docs/limitations.md) and [docs/checkpoint.md](docs/checkpoint.md).
-
-## 1.0.0-rc.3 capabilities
-
-| Area | Implemented | Honest boundaries |
-| --- | --- | --- |
-| Exchange canonicalization/interoperability | Frozen `firmwarescope.exchange.canonical-json.v1` strict parser/canonicalizer (`ExchangeCanonical.*`); exact integers, shortest round-trip finite binary64, UTF-8 key order, duplicate-key last-wins, BOM/surrogate/underflow rejection; source/raw/historical digest fields and alias dedupe; formal deterministic legacy conversion preserving original source and rejecting malformed input; shared golden vectors/cases; real bidirectional HardwareScope 0.10.0 acceptance (all 10 categories in matrix, live platform/benchmark + QEMU/OVMF virtual observation, transactional negative imports, redaction) | External HardwareScope Rust parser/legacy/telemetry defects remain and are documented for coordinated Rust adoption; live telemetry export blocked by HardwareScope's own invalid output; ACPI/SMBIOS live export permission-restricted/denied to unprivileged collector on this host; real acceptance used pinned prebuilt artifact only |
-| Telemetry/case-bundle hardening | Open non-empty unit labels (1–32 chars, no implicit conversion), ≤128 unique token metric names; case-bundle `documentCanonical` canonical observation identity, redaction digest/reference write-back, mismatched-pair rejection and lookalike-key redaction regression | Metadata integrity is not factual/physical correctness; invalid external telemetry output is never imported |
-| Static firmware/embedded/executable analysis | UEFI FV/capsule/FFS/sections, bounded UEFI/Tiano decompression, dependency/security inventory, ACPI tables/checksum, optional ACPICA/AML analysis, PE/TE/ELF metadata, Capstone disassembly, embedded formats/filesystems/Linux/packages/SBOMs, safe no-clobber extraction, deterministic JSON/HTML/PDF/CSV/TXT reports | Static/heuristic evidence only; unsupported vendor/encrypted/compressed formats explicit; derived offsets differ from original physical offsets; no behavioral/vulnerability guarantee |
-| 1.1.0-dev embedded research | Unified `EmbeddedResearch` artifact/address-space/boot-chain model; strict FDT semantics (memory/reserved/bus, phandles, interrupts, clocks, chosen/aliases, semantic comparison); Intel IFD FLMAP/FLREG regions; coreboot CBFS; MBR/GPT with CRC validation; authoritative U-Boot legacy/FIT models and safe hash checks; architecture-aware ELF/PE/TE profiles and advisory Ghidra hints; `embedded-research/layout/bootchain/dt/compare-research/compare-dt/exe-profile` CLI; native Layout & Boot Chain QML workspace; additive report/AI/corpus integration | Static/declaration evidence only and distinct declared/observed/inferred/unknown classes; signature nodes are not cryptographically trusted; unsupported LZ4/BZip2 and vendor regions stay explicit; local real inputs include ASUS 317 and RAX40 read-only probes; OpenWrt 23.05.5 official image verified read-only (MBR geometry matched sfdisk; components/SBOM integrated); ASUS 303 requires a user-provided authorized artifact; new Romanian translations machine-assisted with native review pending |
-| 1.2.0-dev binary intelligence/lineage/supply-chain research | Versioned executable feature record schema (`firmwarescope.binary-features.v1`) with section/PT_LOAD-segment content basis; exact full-byte/normalized/section/segment matching across occurrence provenance; weighted-Jaccard similarity with explicit dimensions, coverage, thresholds, matching/conflicting samples and cross-architecture boundaries; bounded inverted-index candidate search with truncation reporting; function feature/correspondence metadata and ambiguous candidates; declared ELF/PE/package dependency resolution states, bounded reverse declared impact and bounded dependency-graph layout/view; SPDX 2.3/CycloneDX 1.5 document comparison with generated-vs-external basis; explicit offline advisory dataset correlation; corpus schema v4 additive features table/indexes; deterministic 17-entry/18-pair evaluation dataset with synthetic cross-architecture ELF64 fixtures and boundary checks; deterministic supply-chain evaluation (7 component cases/8 positives/1 negative control, 2 dependency cases/9 edges, 5 ambiguity cases; measured precision/recall/F1 1.0 and 5/5 ambiguity detection on the small synthetic dataset); 11-case binary AI evaluation dataset and `binary` assistant scope; metadata-only persistent-case evidence attachment via `case add-research-evidence` and UI record action (no auto findings); native Binary Research QML page (Binary Intelligence, Function Compare, Component Evolution, Dependency Research with bounded graph); CLI commands `binary-features`, `binary-similar`, `binary-search`, `binary-exact`, `binary-deps`, `advisory-match`, `sbom-compare`, `binary-eval`, `supply-chain-eval`; Markdown/JSON reports; 20-minute standard endurance rerun (11,269 cycles, QEMU before/after passed) | Static/read-only evidence only; scores are not probabilities, source-code identity, ancestry or behavioral equivalence; dependency resolution is name-based within one inspected scope with no runtime loader proof; advisory version matches are unconfirmed applicability with no vulnerability claim; evaluation metrics are small synthetic regression measurements, not production guarantees; case evidence attachment stores metadata/report digest only and never creates findings; real Ghidra `[real]` acceptance remains blocked locally (Ghidra 12.2 snap requires Java 25; host has Java 17); ASUS 303 remains unavailable; RAX40/OpenWrt corpus indexing can be `partial` under explicit bounds; native Romanian review (7,883 complete messages) and all prior owner/external release gates remain open |
-| 0.7–1.0 research, lab, forensics & workspace baseline preserved |
-| 1.6.0-dev UEFI, forensics, semantic differential & graph intelligence | Structured UEFI volume/module/section/Depex/boot-stage/vendor intelligence with bounded payload selection; optional isolated Ghidra headless orchestration over hash-verified UEFI PE32/PE32+ modules with architecture checks, explicit unavailable/incompatible/unsupported/cancelled/timeout states, cache/provenance persistence and interpretation separation (inferred names/pseudocode never confirmed facts); forensic investigation workspace with immutable verified evidence identities, mutable analyst annotations/tags/classifications, parsed-metadata-only timeline (filesystem mtime, PE COFF timestamp, X.509 validity) separated from analyst dates, and deterministic JSON/HTML forensic reports separating analyticalDigest, mutable annotations and volatile execution metadata; semantic differential analysis of UEFI modules/volumes/sections/Depex/boot stages/executables/configs/certificates/components/findings with structural, conservative potential-regression and uncertain-heuristic classifications; bounded/deterministic relationship graph builder/filter/DOT/JSON and native QML graph view; conservative `FSI-UEFI-001`, `FSI-SEM-001..007` and `FSI-BOOT-001..003` review prompts; structured Android boot image (v0-v4) and Android sparse image parse/bounded expansion with CRC-32/checksum verification and recursive nested analysis; big-endian UBI volume mapping and bounded read-only UBIFS inode/dentry/data parsing with node CRC checks and bounded none/LZO1X/raw-deflate/zstd block decoding; bounded evenly-sampled binary/section entropy observations; content-hash binary/ELF metadata reuse with per-path provenance; SQLite intelligence schema v2 additive migration with v1 snapshot/engine digest-verified compatibility; expanded `intel` CLI and native QML tabs (UEFI Modules, Ghidra RE, Forensics, Relationship Graph) plus semantic comparison view | Static/read-only evidence only; no firmware/scripts/modules executed, flashed or booted; UEFI/Depex/boot-stage/PE/TE/certificate/hardening metadata does not verify runtime loading, dispatch, trust, Secure Boot or compromise; Ghidra tool output and decompiler pseudocode are interpretations, not source facts; missing/incompatible Ghidra or TE payloads are explicit non-results; timeline never invents timestamps and parsed metadata dates are not trusted chronology; semantic regression prompts/uncertain heuristic matches are not proof of vulnerability, fix, maliciousness or equivalence; real Ghidra Java 25 acceptance unavailable locally (host Java 17; fake-headless tests only); native Romanian review pending (10,270 machine-assisted messages); ASUS 303/differential tools/vendor compilers/physical desktop/license/signing/publication remain open |
-| 1.5.0-dev firmware intelligence & security analysis | Read-only unified ingestion over project-local disk-backed immutable snapshots with bounded SHA-256/entropy/recursive embedded filesystem/container/UEFI tree inspection; architecture-aware ELF/PE/TE binary records (sections/segments with bounded hashes, symbols, imports/exports, dynamic deps, build-id/compiler metadata, magic/embedded strings, hardening indicators); structured evidence/finding model with stable IDs, severity/confidence explanations and provenance; extensible built-in + bounded custom-rule-pack static security checks (credential/key redaction, SSH/FTP/telnet/startup/config/crypto, setuid/world-writable permissions, certificates, missing/W^X hardening, optional owner-supplied offline advisory matches); component inventory + validated SPDX 2.3/CycloneDX 1.5 SBOM; deterministic analytical JSON/HTML reports with volatile execution separation; snapshot differential comparison (normalized files, binary/hardening, components, configs, certificates, startup services, introduced/carried/resolved findings); SQLite schema-v1 intelligence workspace history with analytical digest verification and content-addressed cache; native QML Firmware Intelligence workspace (Dashboard/Explorer & safe previews/Findings filters/Comparison/Jobs & Reports) and `intel` CLI; project-local `intel-*` owned scratch cleanup + safe stale recovery; 1.4.0 capabilities/tests preserved | Static/read-only evidence only; no firmware executed/booted; TAR/ZIP/Intel HEX/S-record unsupported (explicit warning), BZip2/LZ4 not decoded, other embedded parser limits remain; no NVD/OSV feed bundled/downloaded (only explicit offline `firmwarescope.advisory-db.v1` exact/prefix version matching, never fabricated CVE/CVSS/exploitability); SBOM validators are repository structural self-checks, unknown versions omitted; hardening indicators from headers/symbols with runtime enforcement unverified; absence of findings never proves security; introduced findings are not proven security regressions; custom rule regexes bounded/validated but owner-supplied; native Romanian review pending (9,470 messages machine-assisted); ASUS 303/Ghidra Java 25/differential tools/physical desktop/license/signing/publication remain open |
-| 1.4.0-dev multi-architecture virtual laboratory & upstream EDK II integration | Capability-driven X64/IA32/AArch64/RISC-V architecture registry separating static format recognition, artifact validation, compiler, build backend, emulator, matching trusted firmware, runnable platform and recorded build/runtime verification; virtual platform registry (`x86_64_q35_ovmf` verified locally; IA32/AArch64/RISC-V explicitly unavailable with missing prerequisites); EDK II readiness diagnostics (source/BaseTools/wrapper/tools/environment/project config/verified build) and controlled `registered_edk2_tree` backend preflight/invocation preserving freestanding X64 backend; architecture-qualified build/validation profiles and manifests v2 (architecture/backend identity/reproducibility/cache identity); Development SQLite schema v3 additive migrations for persistent build/validation matrices; bounded 1–4 concurrency matrix execution with per-item states, failure isolation, cancellation, safe labelled cache reuse and cross-architecture metadata/validation comparison; metadata-only corpus/case integration; native Architecture Explorer/Toolchain Manager and Build Matrix QML workspaces + `dev arch|platform|matrix|validation-matrix` CLI and architecture AI context; project-local disk-backed owned scratch lifecycle with marker/token/PID+start-ticks+boot-ID stale recovery, retention and cleanup-failure reporting across acceptance/repro/endurance/GUI tools and tests | Real upstream EDK II project build acceptance unavailable locally (no verified local EDK II tree/nasm/iasl/BaseTools); upstream backend integration is fixture/preflight-qualified only. Local IA32/AArch64/RISC-V cross-compilers, emulators and matching trusted firmware unavailable; real runtime only x86-64 QEMU/OVMF verified. Virtual observations/timings are single-host software-emulation evidence, not physical hardware or semantic equivalence. Fuzz RSS/throughput is allocator-instrumented, not leak proof. External gates remain open: native Romanian review (8,909 messages machine-assisted), Ghidra Java 25, ASUS 303, differential tools, physical desktop/accessibility/HiDPI acceptance, license/signing/publication; no main promotion, flashing, raw devices, arbitrary script execution or proprietary source reconstruction |
-| Usability/QML | rc.2 Qt 6.4.2 layout-crash fix preserved; rc.3 screenshot review fixed Research Corpus, Security Review and Virtual Firmware Lab narrow-width clipping/overflow; 69 new offscreen captures at 4 viewports/scales with 0 QML warnings; page navigation during concurrent background analyses | Offscreen software renders are not physical desktop/screen-reader/multi-monitor/real-HiDPI acceptance; Romanian translations machine-assisted/unreviewed |
-| Tooling/localization/release | 6,550-message Romanian catalog structurally complete with 389-row prioritized unreviewed RC3 CSV; 17-component CycloneDX BOM; reproducible binaries/archives; extracted package smoke; fault injection, paced endurance, sanitizer/TSan/fuzz/real-tool/CI verification | No license selection, production signing key, public upload/distribution or final 1.0.0 promotion; advisory feed unavailable offline |
-
-## Build, test and CLI
+You need CMake 3.24+, Ninja, a C++23 compiler, Qt 6.4+ (Core, Gui, Sql, Network, Widgets, Qml, Quick,
+Concurrent), Capstone, liblzma, zlib, OpenSSL 3 and Zstandard. External tools such as Ghidra or QEMU are
+optional and never downloaded. See [building](docs/building.md) and
+[platform support](docs/platform-support.md).
 
 ```sh
-cmake --preset debug && cmake --build --preset debug
-QT_QPA_PLATFORM=offscreen ctest --preset debug --output-on-failure
-
 cmake --preset release && cmake --build --preset release
 QT_QPA_PLATFORM=offscreen ctest --preset release --output-on-failure
-
-build/release/firmwareScope doctor --json
-build/release/firmwareScope --help
-build/debug/firmwareScope intel analyze firmware.bin --workspace .artifacts/intel-ws --json
-build/debug/firmwareScope intel list --workspace .artifacts/intel-ws --json
-build/debug/firmwareScope intel compare base.bin target.bin --workspace .artifacts/intel-ws --json
+build/release/firmwareScope
 ```
 
-Required dependencies remain Qt 6.4+ (Core/Gui/Sql/Network; Widgets/Qml/Quick/Concurrent for GUI), Capstone, liblzma, zlib, OpenSSL 3 libcrypto, Zstandard and SQLite via Qt `QSQLITE`; optional external tools are discovered/configured explicitly and never installed/downloaded. See [docs/building.md](docs/building.md), [docs/platform-support.md](docs/platform-support.md) and [docs/dependency-inventory.md](docs/dependency-inventory.md).
+`cmake --preset cli-only` builds the command line without the desktop application.
+`tools/package_linux.sh` creates a TGZ package; see [packaging](packaging/linux/README.md).
 
-Key CLI additions retained from 1.0.0-rc.2 plus rc.3 conformance/interop tools:
+## Command line
+
+```sh
+firmwareScope doctor --json
+firmwareScope inspect firmware.bin --json
+firmwareScope compare OLD NEW --summary
+firmwareScope compare OLD NEW --summary --format html --output update.html
+firmwareScope security firmware.bin --json
+firmwareScope intel analyze firmware.bin --workspace .artifacts/intel-ws --json
+firmwareScope --help
+```
+
+Commands print stable JSON with `--json`. The [CLI policy](docs/cli-policy.md) describes exit codes and
+output rules.
+
+<details>
+<summary>Embedded research commands</summary>
+
+```sh
+firmwareScope embedded-research IMAGE [--json] [--max-nodes N] [--max-depth N]
+firmwareScope layout IMAGE [--json]
+firmwareScope bootchain IMAGE [--json]
+firmwareScope dt IMAGE [--json] [--node /path]
+firmwareScope compare OLD NEW --summary [--json] [--format text|json|html] [--output FILE]
+firmwareScope compare-research A B [--json]
+firmwareScope compare-dt A.dtb B.dtb [--json]
+firmwareScope exe-profile EXECUTABLE [--json]
+```
+
+</details>
+
+<details>
+<summary>Workspace, search and case commands</summary>
 
 ```sh
 firmwareScope workspace demo --output NEW_DIR --json
@@ -66,8 +88,12 @@ firmwareScope case create ... [--template ID | --template-file FILE] --json
 firmwareScope doctor --json
 ```
 
+</details>
 
-1.3.0-dev development studio commands (see [docs/development-studio.md](docs/development-studio.md)):
+<details>
+<summary>Development Studio commands</summary>
+
+See [Development Studio](docs/development-studio.md).
 
 ```sh
 firmwareScope dev template list --json
@@ -90,33 +116,7 @@ firmwareScope dev matrix plan|run|show|list|compare --workspace DIR ... --json
 firmwareScope dev validation-matrix plan|run|show|list|compare --workspace DIR ... --json
 ```
 
-Additional rc.3 verification commands:
-
-```sh
-python3 tools/run_interop_conformance.py --firmware-scope build/release/firmwareScope --hardwarescope-bin /path/to/hardwarescope --output conformance.json
-python3 tools/run_hardwarescope_interop_acceptance.py --firmware-scope build/release/firmwareScope --hardware-scope /path/to/hardwarescope --output acceptance.json
-python3 tools/generate_romanian_review.py
-```
-
-1.1.0-dev embedded research updates: structural component-inventory/SBOM provenance for new formats, OpenWrt 23.05.5 read-only verification, multi-architecture ELF/PE/TE fixtures and complete Romanian catalog translations (7,460 messages; native review pending).
-
-```sh
-firmwareScope embedded-research IMAGE [--json] [--max-nodes N] [--max-depth N]
-firmwareScope layout IMAGE [--json]
-firmwareScope bootchain IMAGE [--json]
-firmwareScope dt IMAGE [--json] [--node /path]
-firmwareScope compare OLD NEW --summary [--json] [--format text|json|html] [--output FILE]
-firmwareScope compare-research A B [--json]
-firmwareScope compare-dt A.dtb B.dtb [--json]
-firmwareScope exe-profile EXECUTABLE [--json]
-```
-
-All earlier 0.7/0.8/0.9 CLI families (`inspect/hash/strings/entropy/validate/compare/report/acpi/security/sbom/formats/embedded/verify/bundle/corpus/research/similar/function-compare/lineage/fs-diff/sbom-diff/source-match/graph/dossier/lab/interop/observation/platform/impact/case/campaign/evidence/dev`) remain available with versioned JSON schemas and documented exit codes (`0,2,3,4,5,64,130`). See [docs/cli-policy.md](docs/cli-policy.md), [docs/user-guide.md](docs/user-guide.md) and [docs/tutorials.md](docs/tutorials.md).
-
-## Packaging and verification
-
-- CPack Linux x86_64 TGZ: `tools/package_linux.sh build/release /tmp/opencode/pkg-artifacts`; archive contains binary, desktop entry, original SVG icon, README/CHANGELOG/limitations/third-party notices and EDK II license; no QEMU/OVMF/EDK II binaries or vendor firmware. No license/publication/signing key included. See [packaging/linux/README.md](packaging/linux/README.md).
-- Interoperability and reliability qualification evidence for rc.3 (canonicalization audit/vectors, formal legacy conversion, telemetry validation, real HardwareScope category acceptance/handoff, case-bundle hardening, screenshot review/fixes, Qt 6.4.2 stress, fault injection/migrations, paced endurance/resources, sanitizers/TSan/fuzzing/real tools, packaging/reproducibility and CI) is recorded with exact outcomes and limitations in [docs/qualification-rc3.md](docs/qualification-rc3.md), [docs/checkpoint.md](docs/checkpoint.md) and [docs/testing.md](docs/testing.md). Historical rc.2 evidence remains in [docs/qualification-rc2.md](docs/qualification-rc2.md). Claims are not made beyond actual recorded evidence.
+</details>
 
 ## Documentation
 
@@ -125,6 +125,9 @@ All earlier 0.7/0.8/0.9 CLI families (`inspect/hash/strings/entropy/validate/com
 - Reliability/owner: [rc.3 qualification report](docs/qualification-rc3.md), [rc.2 qualification report](docs/qualification-rc2.md), [Ghidra crash investigation](docs/crash-investigation-rc2.md), [endurance qualification rc.3](docs/endurance-rc3.md), [endurance qualification rc.2](docs/endurance-rc2.md), [fault injection rc.2](docs/fault-injection-rc2.md), [HardwareScope integration rc.2](docs/hardwarescope-integration-rc2.md), [native screenshot campaign rc.3](docs/screenshot-manifest-rc3.md), [owner acceptance kit rc.3](docs/owner-acceptance-kit-rc3.md), [Romanian review rc.3](docs/romanian-review-rc3.md)
 - Developer/release: [developer guide](docs/developer-guide.md), [architecture](docs/architecture.md), [CLI policy](docs/cli-policy.md), [security model](docs/security-model.md), [security audit](docs/security-audit.md), [testing](docs/testing.md), [performance](docs/performance.md), [dependency inventory](docs/dependency-inventory.md), [release readiness](docs/release-readiness.md), [checkpoint](docs/checkpoint.md)
 
-## Known limitations / external gates
+## Status
 
-See [docs/limitations.md](docs/limitations.md) and [docs/release-readiness.md](docs/release-readiness.md). Principal items: HardwareScope 0.10.0 external artifact still has Rust exact-decimal parsing/legacy/telemetry defects and its live telemetry export fails its own validator on this host; ACPI/SMBIOS live export permission-restricted/denied to unprivileged collector here; no project license/public signing/distribution; no physical desktop/screen-reader/HiDPI or native Romanian review; general Qt 6.4 layout-engine weakness remains third-party; physical hardware/real vendor cold-I/O/virtualization boundaries; no KVM/other arch/physical firmware flashing or proprietary execution; deterministic AI/redaction rubrics are not guarantees; real benchmark/endurance values are single-host measurements.
+Version 1.6.0. The package is not signed and the project has no license yet. The Romanian interface was
+translated with machine help. Tests on a physical desktop with a screen reader, several monitors or
+real HiDPI have not been done. Details: [release readiness](docs/release-readiness.md),
+[changelog](CHANGELOG.md).
