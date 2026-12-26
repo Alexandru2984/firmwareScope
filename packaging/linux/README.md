@@ -11,7 +11,9 @@ This directory contains original Linux desktop metadata:
 
 The package of a release is built by the `linux-release` CI job on Ubuntu 24.04 (Qt 6.4), after the
 tests of that job pass. The job also extracts the archive and runs `tools/smoke_packaged_app.py` on it.
-A package built on a newer distribution needs the Qt version of that distribution.
+Capstone is linked statically,
+because its shared library name differs between distributions. A package built on a newer distribution
+needs the Qt version of that distribution.
 
 ## Build, stage and package
 

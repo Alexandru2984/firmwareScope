@@ -92,7 +92,7 @@ Note: `lupdate` does not extract the project's helper-function calls (`trApp`, `
 - Linux with a POSIX filesystem (`openat`, `linkat`, `fsync`, read-only `mmap`, `madvise`, `posix_fadvise`).
 - CMake ≥ 3.24, Ninja, a C++23 compiler (GCC 13+ or Clang 16+).
 - Qt 6 (minimum declared 6.4; locally verified 6.10.2, CI Ubuntu 24.04 Qt 6.4.2): Core, Gui, Widgets, Qml, Quick, Concurrent, Sql (`QSQLITE` plugin), Network, Test.
-- Capstone development files (verified locally with 5.0.7; Ubuntu package in CI).
+- Capstone development files (verified locally with 5.0.7; Ubuntu package in CI). Set `-DFIRMWARESCOPE_STATIC_CAPSTONE=ON` to link the static library: its shared library name differs between distributions.
 - liblzma and zlib development files.
 - Catch2 v3 if installed; otherwise CMake fetches pinned tag `v3.8.1` via FetchContent.
 - Optional: Clang + compiler-rt for libFuzzer targets; Java 17+/Ghidra 10.x, Java 21+/Ghidra 11.x or **Java 25+/Ghidra 12.x** for optional real Ghidra use; local loopback Ollama or `llama-server` for optional AI; Python 3 for localization/packaging/installer/cross-check self-tests; `desktop-file-validate` and `rsvg-convert` for metadata/icon validation.

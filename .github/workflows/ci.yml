@@ -156,7 +156,7 @@ jobs:
             libqt6sql6-sqlite libqt6network6 libcapstone-dev liblzma-dev zlib1g-dev libssl-dev libzstd-dev catch2 \
             qemu-system-x86 ovmf gcc-mingw-w64-x86-64
       - name: Configure release
-        run: cmake -S . -B build/ci-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
+        run: cmake -S . -B build/ci-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DFIRMWARESCOPE_STATIC_CAPSTONE=ON -DFIRMWARESCOPE_BUILD_TESTS=ON -DFIRMWARESCOPE_BUILD_GUI=ON
       - name: Build release
         run: cmake --build build/ci-release --parallel 4
       - name: Test release build
@@ -188,7 +188,11 @@ jobs:
           tools/package_linux.sh build/ci-release "$RUNNER_TEMP/package"
           mkdir "$RUNNER_TEMP/extracted"
           tar -xzf "$RUNNER_TEMP"/package/FirmwareScope-*.tar.gz -C "$RUNNER_TEMP/extracted"
-          python3 tools/smoke_packaged_app.py "$(find "$RUNNER_TEMP/extracted" -type f -name firmwareScope)" --output "$RUNNER_TEMP/package-smoke.json"
+          BIN="$(find "$RUNNER_TEMP/extracted" -type f -name firmwareScope)"
+          if readelf -d "$BIN" | grep -i capstone; then
+            echo "The package needs the Capstone version of this distribution"; exit 1
+          fi
+          python3 tools/smoke_packaged_app.py "$BIN" --output "$RUNNER_TEMP/package-smoke.json"
       - name: Keep the package
         uses: actions/upload-artifact@v4
         with:
