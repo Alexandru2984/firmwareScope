@@ -77,7 +77,7 @@ def build_bom(binary=None, skip_manifest=False):
     limitations = [
         "This BOM inventories direct build/runtime/optional dependencies from the curated local manifest and does not resolve every transitive package or transitive license.",
         "Optional QEMU, OVMF, EDK II source/BaseTools, ACPICA iasl, Ghidra, JDK, MinGW-w64 and Ollama/llama.cpp are external user-provided tools and are never bundled.",
-        "FirmwareScope itself has no selected project license; no license decision is implied by this inventory.",
+        "FirmwareScope itself is licensed under Apache-2.0; every listed component keeps its own license.",
     ]
     runtime_declared = sum(1 for c in data["components"] if c["role"].startswith("required runtime"))
     props = [
@@ -108,7 +108,7 @@ def build_bom(binary=None, skip_manifest=False):
                 "bom-ref": "firmwarescope-application",
                 "name": "FirmwareScope",
                 "version": version,
-                "licenses": [{"license": {"name": "No project license selected; owner decision required"}}],
+                "licenses": [{"license": {"id": "Apache-2.0"}}],
             },
             "properties": props,
         },
@@ -123,7 +123,7 @@ def self_test():
     assert bom["bomFormat"] == "CycloneDX" and bom["specVersion"] == "1.5"
     assert len(bom["components"]) >= 15
     assert any(c["name"] == "Qt 6" for c in bom["components"])
-    assert "No project license selected" in bom["metadata"]["component"]["licenses"][0]["license"]["name"]
+    assert bom["metadata"]["component"]["licenses"][0]["license"]["id"] == "Apache-2.0"
     assert all(c["licenses"] and c["properties"] for c in bom["components"])
     print(f"dependency inventory self-test OK: {len(bom['components'])} direct components")
     return 0

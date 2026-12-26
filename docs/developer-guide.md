@@ -67,7 +67,7 @@ QT_QPA_PLATFORM=offscreen ctest --preset release --output-on-failure
 
 - Configure: `cmake --preset release` (see [building.md](building.md)); `FIRMWARESCOPE_BUILD_GUI=OFF` builds headless CLI/core; sanitizers option enables ASan/UBSan; fuzz option requires Clang; reproducible option normalizes prefixes/build-id.
 - Release verification order: clean Debug/Release builds + CTest, standalone Catch2 totals, ASan/UBSan, TSan, libFuzzer smoke, localization/format/hygiene, CLI acceptance, real QEMU acceptance, real Ghidra `[real]`, dependency inventory self-test, reproducible A/B hashes, CPack checksums/extracted smoke, remote CI six jobs. Exact commands/results are tracked in `docs/checkpoint.md` and `docs/release-readiness.md`.
-- Packaging: `tools/package_linux.sh build/release OUT_DIR`; packaged smoke must test extracted binary version/doctor/CLI fixtures/demo/corpus/workspace backup/restore, not just build-tree binaries. No project license/publication/signing key is included; owner approvals are release gates.
+- Packaging: `tools/package_linux.sh build/release OUT_DIR`; packaged smoke must test extracted binary version/doctor/CLI fixtures/demo/corpus/workspace backup/restore, not just build-tree binaries. The package contains `LICENSE` and the licenses of the bundled components. No signing key is included.
 
 ## Auditing changes
 

@@ -127,7 +127,12 @@ firmwareScope dev validation-matrix plan|run|show|list|compare --workspace DIR .
 
 ## Status
 
-Version 1.6.0. The package is not signed and the project has no license yet. The Romanian interface was
+Version 1.6.0. The package is not signed. The Romanian interface was
 translated with machine help. Tests on a physical desktop with a screen reader, several monitors or
 real HiDPI have not been done. Details: [release readiness](docs/release-readiness.md),
 [changelog](CHANGELOG.md).
+
+## License
+
+FirmwareScope is licensed under the [Apache License 2.0](LICENSE). Third-party components keep their own
+licenses, see [third-party components](docs/third-party-components.md).

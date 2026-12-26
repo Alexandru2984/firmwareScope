@@ -283,7 +283,7 @@ if(TARGET firmwareScope)
         install(FILES packaging/linux/icons/hicolor/scalable/apps/org.firmwarescope.FirmwareScope.svg
                 DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
     endif()
-    install(FILES README.md CHANGELOG.md docs/limitations.md docs/third-party-components.md
+    install(FILES LICENSE README.md CHANGELOG.md docs/limitations.md docs/third-party-components.md
             DESTINATION ${CMAKE_INSTALL_DOCDIR})
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/edk2/LICENSE.txt")
         install(FILES third_party/edk2/LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR} RENAME LICENSE-EDK2.txt)

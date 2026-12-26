@@ -17,7 +17,7 @@ inventory and deterministic CycloneDX BOM were regenerated for `1.0.0-rc.2`; adv
 not configured offline, so no vulnerability/exploitability conclusion is claimed. Real rc.2
 acceptance used user-provided external tools only (Ghidra 12.2 with bundled JDK 25 from Snap,
 extracted ACPICA iasl 20251212, system QEMU 10.2.1/OVMF and MinGW lab apps); none is bundled or
-committed. FirmwareScope still has no project license selected.
+committed.
 
 ## 1.0.0-rc.1 dependency inventory and distribution status
 
@@ -50,7 +50,7 @@ No new mandatory/bundled third-party component or license was added. `resources/
 - Real ASUS 303 local result: **2 findings**, both external vendor references (AMD and Microsoft); 0 confirmed present, 0 probable identification, 0 unknown notices, 0 advisory matches. Exported SPDX 2.3 (3,680 B) and CycloneDX 1.5 (5,315 B) were internally validated. No confirmed third-party component or version is claimed for that real image.
 
 
-FirmwareScope's own source code is original. No project license has been selected yet; that decision requires the user's approval. The components below are required or optionally integrated at build/runtime and retain their own licenses.
+FirmwareScope's own source code is original and licensed under the [Apache License 2.0](../LICENSE). The components below are required or optionally integrated at build/runtime and retain their own licenses.
 
 | Component | Version used/verified | Role | License / provenance | Selection notes |
 | --- | --- | --- | --- | --- |
@@ -89,4 +89,4 @@ FirmwareScope's own source code is original. No project license has been selecte
 
 ## Dependency license obligations
 
-Qt under LGPL requires appropriate notices and relinking ability when distributing binaries; final packaging/distribution terms must be reviewed once a project license and distribution format are chosen. C++ headers include only public system/library APIs. Verify upstream license texts from installed distributions before publishing binary releases.
+Qt under LGPL requires appropriate notices and relinking ability when distributing binaries; the published package uses the shared Qt libraries of the system and does not include them. C++ headers include only public system/library APIs. Verify upstream license texts from installed distributions before publishing binary releases.

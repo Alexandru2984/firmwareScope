@@ -20,4 +20,4 @@ FirmwareScope is primarily Linux x86_64 software using POSIX process/file APIs (
 
 ## Packaging identity
 
-Linux x86_64 CPack TGZ is the verified distribution artifact. No `.deb`/`.rpm`/AppImage/Flatpak was built or validated; no alternative package format is claimed. No license for FirmwareScope has been selected; owner approval is required before public distribution.
+Linux x86_64 CPack TGZ is the verified distribution artifact. No `.deb`/`.rpm`/AppImage/Flatpak was built or validated; no alternative package format is claimed. FirmwareScope is licensed under the Apache License 2.0.

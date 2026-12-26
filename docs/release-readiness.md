@@ -10,7 +10,6 @@
 
 Still open, and stated in the release notes:
 
-- **License:** none has been chosen, so the default copyright rules apply to the source and the package.
 - **Signature:** the package has a SHA-256 checksum but no signature.
 - **Manual checks:** physical desktop, keyboard only, screen reader, several monitors and real HiDPI have not been tested.
 - **Romanian text:** translated with machine help and corrected in part; a full review by a native speaker is still needed.

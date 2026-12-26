@@ -5,7 +5,7 @@ This directory contains original Linux desktop metadata:
 - `org.firmwarescope.FirmwareScope.desktop` — desktop entry installed to `share/applications`.
 - `icons/hicolor/scalable/apps/org.firmwarescope.FirmwareScope.svg` — original vector icon installed to the hicolor scalable theme directory; shapes/paths only, no third-party artwork or fonts.
 
-**No project license has been selected.** No AppStream metainfo is shipped by default because AppStream requires explicit project and metadata license declarations. `tools/generate_appstream_metainfo.py` (and CMake options `FIRMWARESCOPE_PROJECT_LICENSE` / `FIRMWARESCOPE_METADATA_LICENSE`) generates/installs metainfo only after the user supplies both SPDX identifiers; an offline self-test verifies structure and a temporary user-licensed output passed `appstreamcli validate --no-net`. No signing keys, publication, repository upload, root installer, vendor firmware or forced desktop automation are included.
+FirmwareScope is licensed under the Apache License 2.0. No AppStream metainfo is shipped by default, because AppStream also requires a license for the metadata. `tools/generate_appstream_metainfo.py` (and CMake options `FIRMWARESCOPE_PROJECT_LICENSE` / `FIRMWARESCOPE_METADATA_LICENSE`) generates/installs metainfo only after the user supplies both SPDX identifiers; an offline self-test verifies structure and a temporary user-licensed output passed `appstreamcli validate --no-net`. No signing keys, publication, repository upload, root installer, vendor firmware or forced desktop automation are included.
 
 ## Published package
 
