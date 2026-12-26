@@ -27071,6 +27071,14 @@ Prezență dispozitiv KVM: %6</translation>
             <source>Could not save %1: %2</source>
             <translation>Nu s-a putut salva %1: %2</translation>
         </message>
+        <message>
+            <source>Cannot prepare bounded short QMP socket directory.</source>
+            <translation>Nu se poate pregăti directorul scurt pentru socketul QMP.</translation>
+        </message>
+        <message>
+            <source>EDK II source tree is missing required entry &apos;%1&apos;.</source>
+            <translation>Din arborele sursă EDK II lipsește intrarea necesară &apos;%1&apos;.</translation>
+        </message>
     </context>
     <context>
         <name>CaseWorkflow</name>
@@ -36982,6 +36990,30 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>Could not record build artifacts in history: %1</source>
             <translation>Artefactele compilării nu au putut fi înregistrate în istoric: %1</translation>
+        </message>
+        <message>
+            <source>Option --%1 is a flag and does not take a value.</source>
+            <translation>Opțiunea --%1 este un flag și nu primește o valoare.</translation>
+        </message>
+        <message>
+            <source>Option --%1 requires a value.</source>
+            <translation>Opțiunea --%1 necesită o valoare.</translation>
+        </message>
+        <message>
+            <source>Output directory does not exist: %1</source>
+            <translation>Directorul de ieșire nu există: %1</translation>
+        </message>
+        <message>
+            <source>EDK II source path is empty.</source>
+            <translation>Calea sursă EDK II este goală.</translation>
+        </message>
+        <message>
+            <source>EDK II source tree is missing required entry &apos;%1&apos;.</source>
+            <translation>Din arborele sursă EDK II lipsește intrarea necesară &apos;%1&apos;.</translation>
+        </message>
+        <message>
+            <source>Not available</source>
+            <translation>Nu este disponibil</translation>
         </message>
     </context>
     <context>

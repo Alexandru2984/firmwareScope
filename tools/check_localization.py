@@ -18,6 +18,7 @@ HELPER_RE = re.compile(
     r"QString\s+((?:tr\w*|aqtr))\s*\(\s*const\s+char\s*\*[^)]*\)\s*\{\s*return\s+"
     r"QCoreApplication::translate\(\s*\"([^\"]+)\""
 )
+INCLUDE_RE = re.compile(r"^#include \"([^\"]+)\"", re.M)
 LITERAL = r"((?:\"(?:\\.|[^\"\\])*\"\s*)+)"
 TRANSLATE_CONTEXT_RE = re.compile(r"QCoreApplication::translate\(\s*\"([^\"]+)\"\s*,\s*" + LITERAL)
 QML_CONTEXT_RE = re.compile(r"\bqsTr\(\s*" + LITERAL)
@@ -70,13 +71,26 @@ def extract_context_strings(root_dir: pathlib.Path) -> dict[tuple[str, str], str
         if source:
             found.setdefault((context, source), str(path.relative_to(root_dir)))
 
-    for path in sorted((root_dir / "src").rglob("*")):
-        if path.suffix not in (".cpp", ".h"):
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
+    src_dir = root_dir / "src"
+    texts = {
+        path: path.read_text(encoding="utf-8", errors="replace")
+        for path in sorted(src_dir.rglob("*"))
+        if path.suffix in (".cpp", ".h")
+    }
+    # Helpers defined in a header are also available to every file that includes it.
+    header_helpers = {
+        path.relative_to(src_dir).as_posix(): dict(HELPER_RE.findall(text))
+        for path, text in texts.items()
+        if path.suffix == ".h"
+    }
+    for path, text in texts.items():
         for match in TRANSLATE_CONTEXT_RE.finditer(text):
             add(match.group(1), join_literals(match.group(2)), path)
-        for name, context in dict(HELPER_RE.findall(text)).items():
+        helpers: dict[str, str] = {}
+        for header in INCLUDE_RE.findall(text):
+            helpers.update(header_helpers.get(header, {}))
+        helpers.update(HELPER_RE.findall(text))
+        for name, context in helpers.items():
             for match in re.finditer(r"(?<![\w:.>])" + re.escape(name) + r"\(\s*" + LITERAL, text):
                 add(context, join_literals(match.group(1)), path)
     for path in sorted((root_dir / "qml").rglob("*.qml")):
