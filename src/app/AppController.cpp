@@ -6175,7 +6175,6 @@ void AppController::searchHex(const QString &query, const QString &mode)
     const uint64_t plen = static_cast<uint64_t>(pattern.bytes.size());
     auto source = doc->hexSource_;
     const QPointer<ImageDocument> docPtr(doc);
-    const quint64 gen = compareGeneration_ + 1;
     cancelJobsByTag(QStringLiteral("hexsearch"));
     setHexSearchState({}, -1, trApp("Searching byte stream..."));
     auto hits = std::make_shared<QVector<QPair<uint64_t, uint64_t>>>();
@@ -6201,7 +6200,6 @@ void AppController::searchHex(const QString &query, const QString &mode)
                      setHexSearchState({}, -1, trApp("Search cancelled."));
                  else
                      setHexSearchState({}, -1, trApp("Search failed: %1").arg(error)); });
-    Q_UNUSED(gen);
 }
 
 void AppController::hexNextHit()
