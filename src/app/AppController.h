@@ -1984,6 +1984,7 @@ private:
     void activateDocument(int index, bool force);
     void rebuildDocFindings(ImageDocument *doc);
     void setStatusText(const QString &text);
+    uint64_t rawCompareGeneration_ = 0;
     int selectedGhidraCompareRow_ = -1;
 
     // 1.0 workspace tools, global search, templates, onboarding and navigation history.

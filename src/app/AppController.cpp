@@ -1918,8 +1918,8 @@ void AppController::runRawCompare()
         emit rawCompareChanged();
         return;
     }
-    cancelJobsByTag(QStringLiteral("compare"));
-    const quint64 gen = ++compareGeneration_;
+    cancelJobsByTag(QStringLiteral("compare-raw"));
+    const quint64 gen = ++rawCompareGeneration_;
     rawSourceA_ = docA->fileSource_;
     rawSourceB_ = docB->fileSource_;
     rawNameA_ = docA->name();
@@ -1932,14 +1932,14 @@ void AppController::runRawCompare()
     rawSummary_.clear();
     emit rawCompareChanged();
     auto result = std::make_shared<RawCompareResult>();
-    startJob(trApp("Raw binary comparison"), QStringLiteral("compare"), [result, a = rawSourceA_, b = rawSourceB_](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Raw binary comparison"), QStringLiteral("compare-raw"), [result, a = rawSourceA_, b = rawSourceB_](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  report(5, trApp("Comparing bytes..."));
                  *result = compareRaw(*a, *b, {}, token, [&](uint64_t done, uint64_t total) {
                      report(5 + static_cast<int>(90.0 * (total ? static_cast<double>(done) / static_cast<double>(total) : 1.0)), trApp("Comparing bytes..."));
                  });
                  if (!result->ok)
                      throw std::runtime_error(result->error.toStdString()); }, [this, gen, result]() {
-                 if (gen != compareGeneration_)
+                 if (gen != rawCompareGeneration_)
                      return;
                  rawResult_ = *result;
                  rawReady_ = true;
@@ -2004,7 +2004,7 @@ void AppController::runRawCompare()
                  }
                  showMessage(QStringLiteral("info"), trApp("Raw comparison completed: %1 equal, %2 changed (A), %3 only in A, %4 only in B.")
                                  .arg(rawResult_.equalBytes).arg(rawResult_.changedBytesA).arg(rawResult_.removedBytes).arg(rawResult_.insertedBytes)); }, [this, gen](const QString &error) {
-                 if (gen != compareGeneration_)
+                 if (gen != rawCompareGeneration_)
                      return;
                  if (error == QStringLiteral("__fs_cancelled__")) {
                      rawCompareState_ = QStringLiteral("failed");

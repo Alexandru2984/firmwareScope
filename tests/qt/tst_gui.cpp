@@ -727,7 +727,10 @@ private slots:
         QVERIFY(app_->assistantContextInfo().value(QStringLiteral("error")).toString().isEmpty());
         app_->setCurrentPage(QStringLiteral("compare"));
 
+        // The two comparisons are independent, so starting one must not strand the other.
+        app_->runRawCompare();
         app_->runStructuralCompare();
+        QTRY_VERIFY_WITH_TIMEOUT(app_->rawCompareState() == QStringLiteral("done"), 12000);
         QTRY_VERIFY_WITH_TIMEOUT(app_->structCompareState() == QStringLiteral("done"), 12000);
         QVERIFY(app_->structCompareState() == QStringLiteral("done"));
         QVERIFY(app_->structDiffProxy()->rowCount() > 0);
