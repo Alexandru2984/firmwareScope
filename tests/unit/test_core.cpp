@@ -715,9 +715,9 @@ TEST_CASE("child processes leave no descendants behind", "[core][process]")
         QFile stat(QStringLiteral("/proc/%1/stat").arg(QString::fromLatin1(pid)));
         if (!stat.open(QIODevice::ReadOnly))
             return false;
-        const QByteArray data = stat.readAll();
-        const char state = data.mid(data.lastIndexOf(')') + 2, 1).at(0);
-        return state != 'Z' && state != 'X';
+        // The read is empty when the process ends after the file was opened.
+        const QByteArray state = stat.readAll().split(')').last().trimmed().left(1);
+        return !state.isEmpty() && state != "Z" && state != "X";
     };
     // The first helper detaches from the pipes, the second one keeps them open.
     for (const char *script : {"sleep 60 >/dev/null 2>&1 & echo $!; exit 3", "sleep 60 & echo $!; exit 3"}) {
