@@ -14,9 +14,10 @@ Open the project `/tmp/opencode/fs-demo-a/synthetic-demo.fsproj` in the GUI, sel
 
 ## Tutorial B — Compare two firmware revisions
 
-Use two authorized read-only images (or create two synthetic demo workspaces and use their `synthetic-demo-firmware.fv` files). In the GUI open both images, choose them in **Binary Compare**, run raw and structural comparisons, select a difference row and use **Reveal in tree/Hex** to inspect the evidence. From the CLI:
+Use two authorized read-only images (or create two synthetic demo workspaces and use their `synthetic-demo-firmware.fv` files). In the GUI open both images, choose them in **Binary Compare** and press **Compare versions** for a summary of what changed. For the evidence, run the raw comparison or select a structural difference row and use **Reveal in tree/Hex** to inspect the evidence. From the CLI:
 
 ```sh
+build/release/firmwareScope compare OLD.fv NEW.fv --summary
 build/release/firmwareScope compare OLD.fv NEW.fv --structural --json > /tmp/opencode/struct-compare.json
 build/release/firmwareScope impact --semantic /tmp/opencode/struct-compare.json --old-label R2 --new-label R3 --json > /tmp/opencode/impact.json
 ```

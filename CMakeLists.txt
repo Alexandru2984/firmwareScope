@@ -110,6 +110,7 @@ add_library(firmware_core STATIC
     src/search/Search.cpp
     src/comparison/Compare.cpp
     src/comparison/SemanticCompare.cpp
+    src/comparison/UpdateSummary.cpp
     src/comparison/ExecutableCompare.cpp
     src/guid/GuidDatabase.cpp
     src/graph/RelationshipGraph.cpp

@@ -112,6 +112,8 @@ struct FirmwareImage {
 [[nodiscard]] QString fileTypeLabel(uint8_t type);
 [[nodiscard]] QString sectionTypeKey(uint8_t type);
 [[nodiscard]] QString fileTypeKey(uint8_t type);
+/// Decode the NUL-terminated little-endian UCS-2 string of a UI or version section.
+[[nodiscard]] QString ucs2Text(Bytes data, qsizetype maxChars);
 /// Stable identity key for a parsed node, matching FirmwareTreeModel navigation keys.
 [[nodiscard]] QString firmwareNodeStableKey(const FirmwareNode *node, const QString &parentKey = {});
 

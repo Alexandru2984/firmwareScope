@@ -270,6 +270,9 @@
   `declared`, `observed`, `inferred` and `unknown` classes are kept distinct; no claim is made
   about actual boot success, runtime interrupt numbers, clock rates, driver binding, hardware
   presence or exploitability. Declared load/entry addresses do not prove execution compatibility.
+- **Flash images inside capsules:** firmware volumes are found at any offset, but the structure scanner
+  reports Intel flash descriptors, microcode and AMD directories only at aligned offsets of the file.
+  The update summary is the exception: it finds microcode at the alignment of the volumes.
 - **Format limitations:** FIT signature nodes are recorded but not cryptographically verified;
   supported FIT hashes are checked only for resolved bounded data. CBFS hash attributes are
   preserved as raw metadata, not verified; legacy LZ4 and BZip2 streams are not decoded. MBR extended/EBR

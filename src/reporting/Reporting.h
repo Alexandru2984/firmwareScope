@@ -16,6 +16,7 @@ namespace fs {
 
 struct SemanticComparisonResult;
 struct EmbeddedResearchResult;
+struct UpdateSummary;
 
 enum class ReportFormat {
     Json,
@@ -74,6 +75,11 @@ struct ReportInput {
 [[nodiscard]] QByteArray renderRevisionComparisonExport(const RevisionComparisonResult &comparison, ReportFormat format,
                                                         const QString &nameA, const QString &nameB, const QString &shaA,
                                                         const QString &shaB, QString *error = nullptr);
+
+/// Render a firmware update summary as plain text, JSON or a self-contained HTML report.
+[[nodiscard]] QByteArray renderUpdateSummary(const UpdateSummary &summary, ReportFormat format, const QString &oldName,
+                                             const QString &newName, const QString &oldSha, const QString &newSha,
+                                             QString *error = nullptr);
 
 /// Atomic report writer. When overwrite is false, an existing destination is never replaced.
 bool writeReportFile(const QString &path, const QByteArray &bytes, bool overwrite, QString *error = nullptr);

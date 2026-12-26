@@ -54,17 +54,9 @@ void addWarningLimited(QStringList &list, const QString &warning, int maxItems =
         list.append(warning.left(500));
 }
 
-// Decodes the NUL-terminated little-endian UCS-2 string used by UI and version sections.
 QString boundedUcs2Text(const QByteArray &bytes, int maxChars)
 {
-    QString text;
-    for (qsizetype i = 0; i + 1 < bytes.size() && text.size() < 512; i += 2) {
-        const char16_t unit = loadU16(reinterpret_cast<const uint8_t *>(bytes.constData()) + i, Endian::Little);
-        if (unit == 0)
-            break;
-        text.append(QChar(unit));
-    }
-    text = text.trimmed();
+    const QString text = ucs2Text(Bytes(reinterpret_cast<const uint8_t *>(bytes.constData()), static_cast<size_t>(bytes.size())), 512);
     QString out;
     bool lastSpace = false;
     for (const QChar c : text) {

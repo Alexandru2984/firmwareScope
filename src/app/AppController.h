@@ -14,6 +14,7 @@
 #include "app/Models.h"
 #include "comparison/Compare.h"
 #include "comparison/SemanticCompare.h"
+#include "comparison/UpdateSummary.h"
 #include "core/Cancellation.h"
 #include "executables/Disassembler.h"
 #include "executables/Executable.h"
@@ -518,6 +519,8 @@ class AppController : public QObject {
     Q_PROPERTY(QString structCompareState READ structCompareState NOTIFY structCompareChanged)
     Q_PROPERTY(QString rawCompareError READ rawCompareError NOTIFY rawCompareChanged)
     Q_PROPERTY(QString structCompareError READ structCompareError NOTIFY structCompareChanged)
+    Q_PROPERTY(QAbstractItemModel *updateModel READ updateModel CONSTANT)
+    Q_PROPERTY(QVariantMap updateSummary READ updateSummary NOTIFY structCompareChanged)
     Q_PROPERTY(QAbstractItemModel *semanticModel READ semanticModel CONSTANT)
     Q_PROPERTY(SearchFilterProxy *semanticProxy READ semanticProxy CONSTANT)
     Q_PROPERTY(QVariantMap semanticSummary READ semanticSummary NOTIFY structCompareChanged)
@@ -894,6 +897,8 @@ public:
     QAbstractItemModel *semanticModel() const { return semanticModel_; }
     SearchFilterProxy *semanticProxy() const { return semanticProxy_; }
     QVariantMap semanticSummary() const { return semanticSummary_; }
+    QAbstractItemModel *updateModel() const { return updateModel_; }
+    QVariantMap updateSummary() const { return updateSummaryInfo_; }
     QString semanticFilter() const { return semanticFilter_; }
     void setSemanticFilter(const QString &text);
 
@@ -1412,6 +1417,7 @@ public:
     Q_INVOKABLE void runStructuralCompare();
     Q_INVOKABLE void exportStructuralComparison(const QString &format);
     Q_INVOKABLE void exportSemanticComparisonDialog(const QString &format);
+    Q_INVOKABLE void exportUpdateSummary(const QString &format);
     Q_INVOKABLE void navigateSemanticEntry(int row, const QString &side);
     Q_INVOKABLE void navigateComparisonToTree(const QString &side);
     Q_INVOKABLE void navigateComparisonToHex(const QString &side);
@@ -1723,6 +1729,9 @@ private:
     RecordListModel *semanticModel_ = nullptr;
     SearchFilterProxy *semanticProxy_ = nullptr;
     SemanticComparisonResult semanticResult_;
+    UpdateSummary updateSummary_;
+    QVariantMap updateSummaryInfo_;
+    RecordListModel *updateModel_ = nullptr;
     QVariantMap semanticSummary_;
     QString semanticFilter_;
     QString ghidraCompareNameA_, ghidraCompareNameB_;
@@ -1904,6 +1913,7 @@ private:
     void refreshRelationshipList();
     void updateRelationshipSelection();
     void refreshSemanticModels();
+    void refreshUpdateSummary();
     void refreshAmlModels();
     void updateAcpiAslText();
     void refreshSecurityInventoryModels();
@@ -1974,6 +1984,7 @@ private:
     uint64_t hexSelStart_ = 0;
     uint64_t hexSelLength_ = 0;
     uint64_t compareGeneration_ = 0;
+    uint64_t rawCompareGeneration_ = 0;
     int selectedDisasmRow_ = -1;
     QVariantMap selectedDisasmInstruction_;
     FirmwareNode *disasmNode_ = nullptr;
@@ -1984,7 +1995,6 @@ private:
     void activateDocument(int index, bool force);
     void rebuildDocFindings(ImageDocument *doc);
     void setStatusText(const QString &text);
-    uint64_t rawCompareGeneration_ = 0;
     int selectedGhidraCompareRow_ = -1;
 
     // 1.0 workspace tools, global search, templates, onboarding and navigation history.

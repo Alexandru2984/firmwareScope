@@ -4,6 +4,7 @@
 
 #include "core/Guid.h"
 #include "comparison/SemanticCompare.h"
+#include "comparison/UpdateSummary.h"
 #include "core/Version.h"
 
 #include <QCoreApplication>
@@ -625,6 +626,15 @@ QJsonObject buildJson(const ReportInput &input, const ReportOptions &options)
     }
     root.insert(QStringLiteral("limitations"), limits);
     return root;
+}
+
+// Names come from the image, so control characters must not reach a terminal.
+QString printableLine(const QString &text)
+{
+    QString out;
+    for (const QChar c : text)
+        out.append(c.isPrint() ? c : QChar(QLatin1Char('?')));
+    return out;
 }
 
 QString esc(const QString &s)
@@ -1976,6 +1986,83 @@ QByteArray renderComparisonExport(const StructuralCompareResult &comparison, Rep
     if (error)
         *error = tr("Structural comparison export supports JSON, CSV and HTML.");
     return {};
+}
+
+QByteArray renderUpdateSummary(const UpdateSummary &summary, ReportFormat format, const QString &oldName, const QString &newName,
+                               const QString &oldSha, const QString &newSha, QString *error)
+{
+    if (!summary.ok) {
+        if (error)
+            *error = summary.error;
+        return {};
+    }
+    if (format == ReportFormat::Json) {
+        QJsonObject root = updateSummaryToJson(summary);
+        root.insert(QStringLiteral("old"), QJsonObject{{QStringLiteral("name"), oldName}, {QStringLiteral("sha256"), oldSha}});
+        root.insert(QStringLiteral("new"), QJsonObject{{QStringLiteral("name"), newName}, {QStringLiteral("sha256"), newSha}});
+        return QJsonDocument(root).toJson(QJsonDocument::Indented);
+    }
+    if (format != ReportFormat::Text && format != ReportFormat::Html) {
+        if (error)
+            *error = tr("The update summary supports text, JSON and HTML.");
+        return {};
+    }
+    if (format == ReportFormat::Html) {
+        QString b = QStringLiteral("<header><div class=\"eyebrow\">FirmwareScope</div><h1>") + esc(tr("Firmware update summary")) + QStringLiteral("</h1></header>");
+        b += kvHtml({{tr("Old image"), oldName + QStringLiteral(" | ") + oldSha}, {tr("New image"), newName + QStringLiteral(" | ") + newSha}});
+        b += QStringLiteral("<p class=\"callout\">") + esc(summary.headline()) + QStringLiteral("</p>");
+        const auto section = [&b](const QString &title, const QStringList &headers, const QList<QStringList> &rows, const QString &empty) {
+            b += QStringLiteral("<h2>") + esc(title) + QStringLiteral("</h2>");
+            b += rows.isEmpty() ? QStringLiteral("<p>") + esc(empty) + QStringLiteral("</p>") : htmlTable(headers, rows, false);
+        };
+        QList<QStringList> rows;
+        for (const UpdateProtectionChange &p : summary.protections)
+            rows.push_back({updateProtectionLabel(p), p.subject, p.detail});
+        section(tr("Protections"), {tr("Change"), tr("Subject"), tr("Details")}, rows, tr("No change in the checked protections."));
+        rows.clear();
+        for (const UpdateMicrocodeChange &m : summary.microcode)
+            rows.push_back({updateMicrocodeText(m)});
+        section(tr("Processor microcode"), {tr("Change")}, rows, tr("No change in the Intel microcode updates."));
+        rows.clear();
+        for (const UpdateModuleChange &m : summary.modules)
+            rows.push_back({updateModuleChangeLabel(m.change), updateModuleName(m), m.guid, m.fileType, updateVersionText(m), updateSizeText(m)});
+        section(tr("Modules"), {tr("Change"), tr("Name"), tr("GUID"), tr("Type"), tr("Version"), tr("Size")}, rows, tr("No module changed."));
+        b += QStringLiteral("<h2>") + esc(tr("Limits of this summary")) + QStringLiteral("</h2><ul>");
+        for (const QString &l : summary.limitations)
+            b += QStringLiteral("<li>") + esc(l) + QStringLiteral("</li>");
+        b += QStringLiteral("</ul>");
+        return htmlDocument(tr("Firmware update summary"), b).toUtf8();
+    }
+    QStringList lines{tr("Firmware update summary"), tr("Old: %1").arg(oldName), QStringLiteral("  sha256 ") + oldSha, tr("New: %1").arg(newName), QStringLiteral("  sha256 ") + newSha, QString(), summary.headline()};
+    const auto heading = [&lines](const QString &title) {
+        lines << QString() << title;
+    };
+    heading(tr("Protections"));
+    for (const UpdateProtectionChange &p : summary.protections)
+        lines << QStringLiteral("  %1  %2: %3").arg(updateProtectionLabel(p), printableLine(p.subject), p.detail);
+    if (summary.protections.isEmpty())
+        lines << QStringLiteral("  ") + tr("No change in the checked protections.");
+    heading(tr("Processor microcode"));
+    for (const UpdateMicrocodeChange &m : summary.microcode)
+        lines << QStringLiteral("  ") + updateMicrocodeText(m);
+    if (summary.microcode.isEmpty())
+        lines << QStringLiteral("  ") + tr("No change in the Intel microcode updates.");
+    for (const QString &change : {QStringLiteral("removed"), QStringLiteral("added"), QStringLiteral("changed")}) {
+        const int count = summary.moduleCount(change);
+        if (count == 0)
+            continue;
+        heading(QStringLiteral("%1 (%2)").arg(updateModuleChangeLabel(change)).arg(count));
+        for (const UpdateModuleChange &m : summary.modules) {
+            if (m.change != change)
+                continue;
+            const QString version = printableLine(updateVersionText(m));
+            lines << QStringLiteral("  %1  %2%3").arg(printableLine(updateModuleName(m)), updateSizeText(m), version.isEmpty() ? QString() : QStringLiteral("  ") + tr("version %1").arg(version));
+        }
+    }
+    heading(tr("Limits of this summary"));
+    for (const QString &l : summary.limitations)
+        lines << QStringLiteral("  ") + l;
+    return lines.join(QLatin1Char('\n')).toUtf8() + '\n';
 }
 
 QByteArray renderRevisionComparisonExport(const RevisionComparisonResult &comparison, ReportFormat format, const QString &nameA,

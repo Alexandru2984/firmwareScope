@@ -1063,6 +1063,54 @@ Asistentul nu poate executa comenzi, accesa fișiere, utiliza rețeaua dincolo d
             <source>%1 semantic entries · %2 potential functional changes require further investigation; matching metadata/hashes never prove behavioral equivalence.</source>
             <translation>%1 intrări semantice · %2 modificări funcționale potențiale necesită investigații suplimentare; metadatele/hash-urile identice nu dovedesc niciodată echivalență comportamentală.</translation>
         </message>
+        <message>
+            <source>PROTECTIONS</source>
+            <translation>PROTECȚII</translation>
+        </message>
+        <message>
+            <source>PROCESSOR MICROCODE</source>
+            <translation>MICROCOD DE PROCESOR</translation>
+        </message>
+        <message>
+            <source>MODULES</source>
+            <translation>MODULE</translation>
+        </message>
+        <message>
+            <source>Comparing the two versions…</source>
+            <translation>Se compară cele două versiuni…</translation>
+        </message>
+        <message>
+            <source>The two versions have the same modules, microcode and protections.</source>
+            <translation>Cele două versiuni au aceleași module, același microcod și aceleași protecții.</translation>
+        </message>
+        <message>
+            <source>Select the old version as A and the new one as B, then compare them. The summary lists modules added, removed or changed, module versions, microcode revisions and protections lost or gained.</source>
+            <translation>Alegeți versiunea veche ca A și pe cea nouă ca B, apoi comparați-le. Rezumatul arată modulele adăugate, eliminate sau modificate, versiunile modulelor, reviziile de microcod și protecțiile pierdute sau câștigate.</translation>
+        </message>
+        <message>
+            <source>Compare versions</source>
+            <translation>Compară versiunile</translation>
+        </message>
+        <message>
+            <source>What changed</source>
+            <translation>Ce s-a schimbat</translation>
+        </message>
+        <message>
+            <source>Raw bytes</source>
+            <translation>Octeți bruți</translation>
+        </message>
+        <message>
+            <source>Export summary HTML</source>
+            <translation>Exportă rezumatul HTML</translation>
+        </message>
+        <message>
+            <source>Export summary JSON</source>
+            <translation>Exportă rezumatul JSON</translation>
+        </message>
+        <message>
+            <source>Structural details</source>
+            <translation>Detalii structurale</translation>
+        </message>
     </context>
     <context>
         <name>Decompress</name>
@@ -16205,6 +16253,30 @@ Text (date neîncrezute din imagine): %4</translation>
         <message>
             <source>Preview failed: %1</source>
             <translation>Previzualizarea a eșuat: %1</translation>
+        </message>
+        <message>
+            <source>Summarizing module versions, microcode and protections...</source>
+            <translation>Se rezumă versiunile modulelor, microcodul și protecțiile...</translation>
+        </message>
+        <message>
+            <source>version %1</source>
+            <translation>versiunea %1</translation>
+        </message>
+        <message>
+            <source>Compare two versions first.</source>
+            <translation>Comparați mai întâi două versiuni.</translation>
+        </message>
+        <message>
+            <source>Export update summary</source>
+            <translation>Exportă rezumatul actualizării</translation>
+        </message>
+        <message>
+            <source>Exported update summary</source>
+            <translation>Rezumatul actualizării a fost exportat</translation>
+        </message>
+        <message>
+            <source>Exported the update summary to %1</source>
+            <translation>Rezumatul actualizării a fost exportat în %1</translation>
         </message>
     </context>
     <context>
@@ -32957,6 +33029,70 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>Publishing report without overwrite failed: %1</source>
             <translation>Publicarea fără suprascriere a eșuat: %1</translation>
         </message>
+        <message>
+            <source>The update summary supports text, JSON and HTML.</source>
+            <translation>Rezumatul actualizării poate fi exportat ca text, JSON și HTML.</translation>
+        </message>
+        <message>
+            <source>Firmware update summary</source>
+            <translation>Rezumatul actualizării de firmware</translation>
+        </message>
+        <message>
+            <source>Old image</source>
+            <translation>Imaginea veche</translation>
+        </message>
+        <message>
+            <source>New image</source>
+            <translation>Imaginea nouă</translation>
+        </message>
+        <message>
+            <source>Old: %1</source>
+            <translation>Veche: %1</translation>
+        </message>
+        <message>
+            <source>New: %1</source>
+            <translation>Nouă: %1</translation>
+        </message>
+        <message>
+            <source>Protections</source>
+            <translation>Protecții</translation>
+        </message>
+        <message>
+            <source>Subject</source>
+            <translation>Subiect</translation>
+        </message>
+        <message>
+            <source>Processor microcode</source>
+            <translation>Microcod de procesor</translation>
+        </message>
+        <message>
+            <source>Modules</source>
+            <translation>Module</translation>
+        </message>
+        <message>
+            <source>No change in the checked protections.</source>
+            <translation>Nicio schimbare la protecțiile verificate.</translation>
+        </message>
+        <message>
+            <source>No change in the Intel microcode updates.</source>
+            <translation>Nicio schimbare la actualizările de microcod Intel.</translation>
+        </message>
+        <message>
+            <source>No module changed.</source>
+            <translation>Niciun modul modificat.</translation>
+        </message>
+        <message>
+            <source>Limits of this summary</source>
+            <translation>Limitele acestui rezumat</translation>
+        </message>
+        <message>
+            <source>version %1</source>
+            <translation>versiunea %1</translation>
+        </message>
+        <message>
+            <source>Type</source>
+            <translation>Tip</translation>
+        </message>
     </context>
     <context>
         <name>Executable</name>
@@ -45289,6 +45425,149 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
         <message>
             <source>The byte pattern is invalid.</source>
             <translation>Modelul de octeți este invalid.</translation>
+        </message>
+    </context>
+    <context>
+        <name>UpdateSummary</name>
+        <message>
+            <source>The module no longer declares NX compatibility.</source>
+            <translation>Modulul nu mai declară compatibilitate NX.</translation>
+        </message>
+        <message>
+            <source>The module now declares NX compatibility.</source>
+            <translation>Modulul declară acum compatibilitate NX.</translation>
+        </message>
+        <message>
+            <source>The module now has a section that is writable and executable.</source>
+            <translation>Modulul are acum o secțiune care poate fi și scrisă, și executată.</translation>
+        </message>
+        <message>
+            <source>The module no longer has a section that is writable and executable.</source>
+            <translation>Modulul nu mai are o secțiune care poate fi și scrisă, și executată.</translation>
+        </message>
+        <message>
+            <source>The module no longer carries an Authenticode certificate table.</source>
+            <translation>Modulul nu mai conține o tabelă de certificate Authenticode.</translation>
+        </message>
+        <message>
+            <source>The module now carries an Authenticode certificate table.</source>
+            <translation>Modulul conține acum o tabelă de certificate Authenticode.</translation>
+        </message>
+        <message>
+            <source>Processor microcode</source>
+            <translation>Microcod de procesor</translation>
+        </message>
+        <message>
+            <source>Intel flash descriptor</source>
+            <translation>Descriptor flash Intel</translation>
+        </message>
+        <message>
+            <source>The host may now write the flash descriptor region.</source>
+            <translation>Gazda poate scrie acum regiunea descriptorului flash.</translation>
+        </message>
+        <message>
+            <source>The host may no longer write the flash descriptor region.</source>
+            <translation>Gazda nu mai poate scrie regiunea descriptorului flash.</translation>
+        </message>
+        <message>
+            <source>The host may now write the Intel ME region.</source>
+            <translation>Gazda poate scrie acum regiunea Intel ME.</translation>
+        </message>
+        <message>
+            <source>The host may no longer write the Intel ME region.</source>
+            <translation>Gazda nu mai poate scrie regiunea Intel ME.</translation>
+        </message>
+        <message>
+            <source>Modules: %1 added, %2 removed, %3 changed, %4 unchanged. Microcode changes: %5. Protections lost: %6, gained: %7.</source>
+            <translation>Module: %1 adăugate, %2 eliminate, %3 modificate, %4 neschimbate. Modificări de microcod: %5. Protecții pierdute: %6, câștigate: %7.</translation>
+        </message>
+        <message>
+            <source>Both images must be parsed before they are compared.</source>
+            <translation>Ambele imagini trebuie analizate înainte de comparare.</translation>
+        </message>
+        <message>
+            <source>At least one image has no parsed UEFI modules, so the versions cannot be summarized. Use the raw comparison instead.</source>
+            <translation>Cel puțin o imagine nu are module UEFI analizate, deci versiunile nu pot fi rezumate. Folosiți comparația brută.</translation>
+        </message>
+        <message>
+            <source>A changed module differs in at least one decoded byte. Rebuilt or relocated code counts as changed even when it behaves the same.</source>
+            <translation>Un modul modificat diferă prin cel puțin un octet decodat. Codul recompilat sau relocat apare ca modificat chiar dacă se comportă la fel.</translation>
+        </message>
+        <message>
+            <source>Protections are read from static metadata. The summary does not verify signatures, revocation lists or run-time settings such as Secure Boot and flash locks.</source>
+            <translation>Protecțiile sunt citite din metadate statice. Rezumatul nu verifică semnături, liste de revocare sau setări active la rulare, precum Secure Boot și blocarea memoriei flash.</translation>
+        </message>
+        <message>
+            <source>Regions that could not be parsed, such as Intel ME and AMD PSP firmware or encrypted parts, are not compared here.</source>
+            <translation>Regiunile care nu au putut fi analizate, precum firmware-ul Intel ME și AMD PSP sau părțile criptate, nu sunt comparate aici.</translation>
+        </message>
+        <message>
+            <source>A size limit was reached, so this summary is incomplete.</source>
+            <translation>A fost atinsă o limită de dimensiune, deci acest rezumat este incomplet.</translation>
+        </message>
+        <message>
+            <source>Added</source>
+            <translation>Adăugat</translation>
+        </message>
+        <message>
+            <source>Removed</source>
+            <translation>Eliminat</translation>
+        </message>
+        <message>
+            <source>Changed</source>
+            <translation>Modificat</translation>
+        </message>
+        <message>
+            <source>Lost</source>
+            <translation>Pierdut</translation>
+        </message>
+        <message>
+            <source>Gained</source>
+            <translation>Câștigat</translation>
+        </message>
+        <message>
+            <source>Updated</source>
+            <translation>Actualizat</translation>
+        </message>
+        <message>
+            <source>Downgraded</source>
+            <translation>Retrogradat</translation>
+        </message>
+        <message>
+            <source>%1 bytes</source>
+            <translation>%1 octeți</translation>
+        </message>
+        <message>
+            <source>%1 -&gt; %2 bytes</source>
+            <translation>%1 -&gt; %2 octeți</translation>
+        </message>
+        <message>
+            <source>none</source>
+            <translation>fără</translation>
+        </message>
+        <message>
+            <source>CPU %1, platform mask %2</source>
+            <translation>CPU %1, masca de platformă %2</translation>
+        </message>
+        <message>
+            <source>%1: added at revision %2</source>
+            <translation>%1: adăugat la revizia %2</translation>
+        </message>
+        <message>
+            <source>%1: removed, was revision %2</source>
+            <translation>%1: eliminat, avea revizia %2</translation>
+        </message>
+        <message>
+            <source>%1: downgraded from revision %2 to %3</source>
+            <translation>%1: retrogradat de la revizia %2 la %3</translation>
+        </message>
+        <message>
+            <source>%1: updated from revision %2 to %3</source>
+            <translation>%1: actualizat de la revizia %2 la %3</translation>
+        </message>
+        <message>
+            <source>The images carry microcode for different processors, so they may belong to different boards.</source>
+            <translation>Imaginile conțin microcod pentru procesoare diferite, deci pot aparține unor plăci diferite.</translation>
         </message>
     </context>
 </TS>

@@ -1715,6 +1715,18 @@ QString fileTypeKey(uint8_t type)
     return fileKeyInternal(type);
 }
 
+QString ucs2Text(Bytes data, qsizetype maxChars)
+{
+    QString text;
+    for (size_t i = 0; i + 1 < data.size() && text.size() < maxChars; i += 2) {
+        const char16_t unit = loadU16(data.data() + i, Endian::Little);
+        if (unit == 0)
+            break;
+        text.append(QChar(unit));
+    }
+    return text.trimmed();
+}
+
 QString firmwareNodeStableKey(const FirmwareNode *node, const QString &parentKey)
 {
     if (!node)

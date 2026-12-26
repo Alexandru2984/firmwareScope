@@ -738,6 +738,9 @@ private slots:
         checkQml("structural diff selected");
         QVERIFY(app_->semanticSummary().value(QStringLiteral("ok")).toBool());
         QVERIFY(app_->semanticModel()->rowCount() > 0);
+        QVERIFY2(app_->updateSummary().value(QStringLiteral("ok")).toBool(), qPrintable(app_->updateSummary().value(QStringLiteral("error")).toString()));
+        QVERIFY(app_->updateModel()->rowCount() > 0);
+        checkQml("update summary");
         app_->setSemanticFilter(QStringLiteral("potential_functional_change"));
         QVERIFY(app_->semanticProxy()->rowCount() > 0);
         app_->setSemanticFilter(QStringLiteral("no-such-semantic-entry"));

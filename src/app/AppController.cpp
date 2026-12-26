@@ -763,6 +763,15 @@ const QStringList kDependencyRoles = {
     QStringLiteral("warnings"),
     QStringLiteral("search"),
 };
+const QStringList kUpdateRoles = {
+    QStringLiteral("group"), // protections | microcode | modules
+    QStringLiteral("change"),
+    QStringLiteral("changeLabel"),
+    QStringLiteral("name"),
+    QStringLiteral("detail"),
+    QStringLiteral("guid"),
+};
+
 const QStringList kSemanticRoles = {
     QStringLiteral("index"),
     QStringLiteral("componentId"),
@@ -1083,6 +1092,7 @@ AppController::AppController(QObject *parent)
     structDiffModel_ = new RecordListModel(kStructDiffRoles, this);
     structDiffProxy_ = new SearchFilterProxy(this);
     structDiffProxy_->setSource(structDiffModel_);
+    updateModel_ = new RecordListModel(kUpdateRoles, this);
     semanticModel_ = new RecordListModel(kSemanticRoles, this);
     semanticProxy_ = new SearchFilterProxy(this);
     semanticProxy_->setSource(semanticModel_);
@@ -2040,6 +2050,8 @@ void AppController::runStructuralCompare()
     auto srcB = docB->fileSource_;
     structReady_ = false;
     revisionResult_ = RevisionComparisonResult{};
+    updateSummary_ = UpdateSummary{};
+    refreshUpdateSummary();
     structCompareState_ = QStringLiteral("running");
     structCompareError_.clear();
     structSummary_.clear();
@@ -2053,10 +2065,11 @@ void AppController::runStructuralCompare()
     auto structuresA = docA->structuresState_ == QStringLiteral("done") ? std::make_shared<StructureScanResult>(docA->structures_) : nullptr;
     auto structuresB = docB->structuresState_ == QStringLiteral("done") ? std::make_shared<StructureScanResult>(docB->structures_) : nullptr;
     auto semantic = std::make_shared<SemanticComparisonResult>();
+    auto update = std::make_shared<UpdateSummary>();
     const QString labelA = docA->name();
     const QString labelB = docB->name();
     emit structCompareChanged();
-    startJob(trApp("Structural firmware comparison"), QStringLiteral("compare"), [result, semantic, srcA, srcB, stringsA, stringsB, ghidraA, ghidraB, amlA, amlB, structuresA, structuresB, labelA, labelB](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
+    startJob(trApp("Structural firmware comparison"), QStringLiteral("compare"), [result, semantic, update, srcA, srcB, stringsA, stringsB, ghidraA, ghidraB, amlA, amlB, structuresA, structuresB, labelA, labelB](const CancellationToken &token, const std::function<void(int, const QString &)> &report) {
                  report(5, trApp("Parsing image A..."));
                  auto a = parseFirmware(srcA, ParseOptions{}, token);
                  report(25, trApp("Parsing image B..."));
@@ -2131,12 +2144,16 @@ void AppController::runStructuralCompare()
                  *semantic = compareSemantic(semIn, token);
                  if (!semantic->ok)
                      throw std::runtime_error(semantic->error.toStdString());
-                 report(100, trApp("Revision and semantic comparison complete")); }, [this, gen, result, semantic]() {
+                 report(95, trApp("Summarizing module versions, microcode and protections..."));
+                 *update = summarizeUpdate(*a, *b, token);
+                 report(100, trApp("Revision and semantic comparison complete")); }, [this, gen, result, semantic, update]() {
                  if (gen != compareGeneration_)
                      return;
                  revisionResult_ = *result;
                  semanticResult_ = *semantic;
                  refreshSemanticModels();
+                 updateSummary_ = std::move(*update);
+                 refreshUpdateSummary();
                  structResult_ = revisionResult_.structural;
                  structResult_.comparable = structResult_.firmwareVolumesCompared > 0;
                  structReady_ = true;
@@ -2232,6 +2249,8 @@ void AppController::runStructuralCompare()
                  structCompareError_ = error == QStringLiteral("__fs_cancelled__") ? trApp("Comparison cancelled.") : error;
                  semanticResult_ = SemanticComparisonResult{};
                  refreshSemanticModels();
+                 updateSummary_ = UpdateSummary{};
+                 refreshUpdateSummary();
                  structSummary_.clear();
                  structSummary_.insert(QStringLiteral("error"), structCompareError_);
                  emit structCompareChanged(); });
@@ -2305,6 +2324,57 @@ void AppController::setSemanticFilter(const QString &text)
     if (semanticProxy_)
         semanticProxy_->setFilterText(semanticFilter_);
     emit semanticFilterChanged();
+}
+
+void AppController::refreshUpdateSummary()
+{
+    QList<QVariantMap> rows;
+    const auto add = [&rows](const char *group, const QString &change, const QString &label, const QString &name, const QString &detail, const QString &guid) {
+        rows.append({{QStringLiteral("group"), QString::fromLatin1(group)}, {QStringLiteral("change"), change}, {QStringLiteral("changeLabel"), label}, {QStringLiteral("name"), name}, {QStringLiteral("detail"), detail}, {QStringLiteral("guid"), guid}});
+    };
+    for (const UpdateProtectionChange &p : updateSummary_.protections)
+        add("protections", p.change, updateProtectionLabel(p), p.subject, p.detail, p.guid);
+    for (const UpdateMicrocodeChange &m : updateSummary_.microcode)
+        add("microcode", m.change, updateMicrocodeLabel(m.change), QString(), updateMicrocodeText(m), QString());
+    for (const UpdateModuleChange &m : updateSummary_.modules) {
+        const QString version = updateVersionText(m);
+        QStringList detail{m.fileType, updateSizeText(m)};
+        if (!version.isEmpty())
+            detail << trApp("version %1").arg(version);
+        add("modules", m.change, updateModuleChangeLabel(m.change), updateModuleName(m), detail.join(QStringLiteral(" · ")), m.guid);
+    }
+    updateModel_->setRecords(rows);
+    updateSummaryInfo_ = {{QStringLiteral("ok"), updateSummary_.ok},
+                          {QStringLiteral("error"), updateSummary_.error},
+                          {QStringLiteral("headline"), updateSummary_.ok ? updateSummary_.headline() : QString()},
+                          {QStringLiteral("protectionsLost"), updateSummary_.protectionCount(QStringLiteral("lost"))},
+                          {QStringLiteral("limitations"), updateSummary_.limitations}};
+}
+
+void AppController::exportUpdateSummary(const QString &format)
+{
+    ReportFormat fmt = ReportFormat::Html;
+    if (!updateSummary_.ok || !parseReportFormat(format, fmt)) {
+        showMessage(QStringLiteral("info"), trApp("Compare two versions first."));
+        return;
+    }
+    const QString suggested = QFileInfo(structNameB_).completeBaseName() + QStringLiteral("_update.") + reportFormatKey(fmt);
+    const QString path = chooseSaveFile(trApp("Export update summary"), QDir::home().filePath(suggested), trApp("Comparison reports (*.json *.html)"));
+    if (path.isEmpty())
+        return;
+    QString err;
+    const QByteArray bytes = renderUpdateSummary(updateSummary_, fmt, structNameA_, structNameB_, structShaA_, structShaB_, &err);
+    if (!err.isEmpty() || !writeReportFile(path, bytes, true, &err)) {
+        showMessage(QStringLiteral("error"), trApp("Could not export comparison: %1").arg(err));
+        return;
+    }
+    if (projectStore().isOpen()) {
+        QString dbErr;
+        projectStore().addExportRecord(structShaA_, QStringLiteral("update-summary-") + reportFormatKey(fmt), path, &dbErr);
+        refreshProjectModels();
+    }
+    recordTimeline(QStringLiteral("compare"), trApp("Exported update summary"), path);
+    showMessage(QStringLiteral("info"), trApp("Exported the update summary to %1").arg(path));
 }
 
 void AppController::exportSemanticComparisonDialog(const QString &format)

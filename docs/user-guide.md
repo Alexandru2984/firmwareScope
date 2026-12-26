@@ -40,7 +40,7 @@ On first launch (or after **Settings → Show first-run welcome**), a local onbo
 | Firmware Explorer | Parsed UEFI/FV/capsule trees, structure metadata, bookmarks/notes and evidence navigation |
 | Embedded & Filesystems | Bounded embedded image/filesystem tree, Linux executable/package/config analysis and safe metadata-only extraction |
 | Hex Viewer | Read-only byte ranges; distinguishes original physical offsets from derived/decompressed streams |
-| Binary Compare | Raw and structural/semantic comparison of open images or project history |
+| Binary Compare | Update summary (*Compare versions*), raw and structural/semantic comparison of open images or project history |
 | Executables / Disassembly | PE32/PE32+/TE/ELF metadata and bounded Capstone disassembly |
 | ACPI Explorer | Static ACPI table discovery/checksum validation, optional ACPICA `iasl` analysis and AML namespace interpretation with limitations |
 | Dependency Graph / Relationships | Typed dependency and cross-evidence graph views with provenance/truncation reporting |

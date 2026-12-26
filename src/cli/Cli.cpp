@@ -12,6 +12,7 @@
 
 #include "acpi/Acpi.h"
 #include "acpi/Aml.h"
+#include "comparison/UpdateSummary.h"
 #include "comparison/ExecutableCompare.h"
 #include "comparison/SemanticCompare.h"
 #include "formats/EmbeddedFirmware.h"
@@ -187,6 +188,9 @@ Commands:
   validate <image> [--json]
       Run structural parsing, ACPI discovery, executable discovery, entropy analysis
       and evidence-based integrity review. Not a security certification.
+  compare <old> <new> --summary [--json] [--format text|json|html] [--output FILE] [--force]
+      Summarize a firmware update: modules added, removed or changed, module versions,
+      Intel microcode revisions and static protections lost or gained.
   compare <a> <b> [--json] [--structural] [--format json|csv|html] [--output FILE] [--force]
       Compare two images. Raw binary comparison is the default; --structural compares
       parsed UEFI volumes, files and sections.
@@ -795,7 +799,45 @@ int cmdValidate(OptionReader r, const QString &path)
     return kExitOk;
 }
 
-int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool structural, const QString &formatStr,
+int writeUpdateSummary(const std::shared_ptr<const ByteSource> &sourceA, const std::shared_ptr<const ByteSource> &sourceB, const QString &pathA,
+                       const QString &pathB, const QString &formatStr, const QString &outputPath, bool force, bool json)
+{
+    ReportFormat fmt = json ? ReportFormat::Json : ReportFormat::Text;
+    if (!formatStr.isEmpty() && (!parseReportFormat(formatStr, fmt) || (fmt != ReportFormat::Text && fmt != ReportFormat::Json && fmt != ReportFormat::Html))) {
+        errorOut(QStringLiteral("Unsupported summary format '%1'. Use text, json or html.").arg(formatStr), json);
+        return kExitUsage;
+    }
+    CliError err;
+    const auto imgA = parseOrThrow(sourceA, ParseOptions{}, err);
+    const auto imgB = imgA ? parseOrThrow(sourceB, ParseOptions{}, err) : nullptr;
+    if (!imgA || !imgB) {
+        errorOut(err.message, json);
+        return kExitCompare;
+    }
+    QString error;
+    const UpdateSummary summary = summarizeUpdate(*imgA, *imgB, gCliToken);
+    const QByteArray bytes = renderUpdateSummary(summary, fmt, QFileInfo(pathA).fileName(), QFileInfo(pathB).fileName(),
+                                                 sha256Hex(*sourceA, gCliToken), sha256Hex(*sourceB, gCliToken), &error);
+    if (!error.isEmpty()) {
+        errorOut(error, json);
+        return kExitCompare;
+    }
+    if (outputPath.isEmpty()) {
+        outLine(QString::fromUtf8(bytes).trimmed());
+        return kExitOk;
+    }
+    if (!writeReportFile(outputPath, bytes, force, &error)) {
+        errorOut(error, json);
+        return kExitExport;
+    }
+    if (json)
+        outLine(prettyJson(QJsonObject{{QStringLiteral("ok"), true}, {QStringLiteral("output"), outputPath}, {QStringLiteral("format"), reportFormatKey(fmt)}, {QStringLiteral("headline"), summary.headline()}}));
+    else
+        outLine(QStringLiteral("Wrote the update summary to %1").arg(outputPath));
+    return kExitOk;
+}
+
+int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool structural, bool summary, const QString &formatStr,
                const QString &outputPath, bool force, const QString &iaslPath = QString(), bool noIasl = false)
 {
     CliError err;
@@ -809,6 +851,8 @@ int cmdCompare(OptionReader r, const QString &pathA, const QString &pathB, bool 
         errorOut(err.message, r.json);
         return err.code;
     }
+    if (summary)
+        return writeUpdateSummary(sourceA, sourceB, pathA, pathB, formatStr, outputPath, force, r.json);
     const QString shaA = sha256Hex(*sourceA, gCliToken);
     const QString shaB = sha256Hex(*sourceB, gCliToken);
     if (structural) {
@@ -2872,7 +2916,7 @@ int runCli(int argc, char **argv)
 
     OptionReader r;
     QStringList positionals;
-    bool json = false, force = false, structural = false;
+    bool json = false, force = false, structural = false, updateSummary = false;
     int maxDepth = 0, maxNodes = 5000;
     bool maxNodesProvided = false;
     uint32_t windowSize = 4096;
@@ -2923,6 +2967,8 @@ int runCli(int argc, char **argv)
             embeddedMode = true;
         } else if (a == "--structural") {
             structural = true;
+        } else if (a == "--summary") {
+            updateSummary = true;
         } else if (a == "--max-depth" || a == "--max-nodes" || a == "--window-size" || a == "--min" || a == "--max-results" || a == "--format" || a == "--output") {
             if (i + 1 >= args.size()) {
                 errorOut(QStringLiteral("Option %1 requires a value.").arg(a), json);
@@ -3019,7 +3065,11 @@ int runCli(int argc, char **argv)
                 errorOut(QStringLiteral("compare requires exactly two image paths."), json);
                 return kExitUsage;
             }
-            return cmdCompare(r, positionals[0], positionals[1], structural, formatStr, outputPath, force, iaslPath, noIasl);
+            if (structural && updateSummary) {
+                errorOut(QStringLiteral("Use either --structural or --summary."), json);
+                return kExitUsage;
+            }
+            return cmdCompare(r, positionals[0], positionals[1], structural, updateSummary, formatStr, outputPath, force, iaslPath, noIasl);
         }
         if (command == "report") {
             if (positionals.size() != 1) {

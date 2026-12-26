@@ -2,6 +2,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "comparison/Compare.h"
+#include "comparison/UpdateSummary.h"
 #include "firmware/FirmwareParser.h"
 #include "ghidra/Ghidra.h"
 #include "reporting/Reporting.h"
@@ -11,6 +12,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+
+#include <algorithm>
+#include <memory>
 
 using namespace fs;
 using namespace fs::test;
@@ -163,4 +167,217 @@ TEST_CASE("revision comparison integrates structure, strings and imported functi
 
     // Compile-time consistency: structural export remains available for legacy callers.
     REQUIRE(renderComparisonExport(r.structural, ReportFormat::Json, "v1", "v2", QString(64, '1'), QString(64, '2'), &err).contains("structural-comparison.v1"));
+}
+
+namespace {
+
+void putLe32(QByteArray &out, qsizetype offset, quint32 value)
+{
+    for (int i = 0; i < 4; ++i)
+        out[offset + i] = static_cast<char>((value >> (8 * i)) & 0xFF);
+}
+
+quint32 getLe32(const QByteArray &in, qsizetype offset)
+{
+    return loadU32(reinterpret_cast<const uint8_t *>(in.constData()) + offset, Endian::Little);
+}
+
+QByteArray intelMicrocode(quint32 revision, quint32 date)
+{
+    QByteArray update(1024, '\0');
+    putLe32(update, 0, 1);
+    putLe32(update, 4, revision);
+    putLe32(update, 8, date);
+    putLe32(update, 12, 0x000906EA);
+    putLe32(update, 20, 1);
+    putLe32(update, 24, 0x22);
+    putLe32(update, 28, 1024 - 48);
+    putLe32(update, 32, 1024);
+    quint32 sum = 0;
+    for (qsizetype i = 0; i < update.size(); i += 4)
+        sum += getLe32(update, i);
+    putLe32(update, 16, 0u - sum);
+    return update;
+}
+
+// Descriptor with sixteen region slots; `hostAccess` is the FLMSTR1 register.
+QByteArray flashDescriptor(quint32 hostAccess)
+{
+    QByteArray d(4096, '\xff');
+    putLe32(d, 0x10, 0x0FF0A55A);
+    putLe32(d, 0x14, 0x00040003);
+    putLe32(d, 0x18, 0x02100208);
+    putLe32(d, 0x1C, 0x00000000);
+    putLe32(d, 0x40, 0x00000000);
+    putLe32(d, 0x80, hostAccess);
+    return d;
+}
+
+QByteArray peWithNx(bool nx)
+{
+    QByteArray pe = makePe64();
+    const qsizetype offset = getLe32(pe, 0x3C) + 24 + 70; // DllCharacteristics
+    pe[offset] = '\0';
+    pe[offset + 1] = static_cast<char>(nx ? 0x01 : 0x00);
+    return pe;
+}
+
+QByteArray versionSection(const QString &version)
+{
+    QByteArray payload("\x01\x00", 2);
+    for (const QChar c : version)
+        payload.append(static_cast<char>(c.unicode())).append('\0');
+    return makeSection(0x14, payload.append(2, '\0'));
+}
+
+// FMP capsule with a single payload item; the payload starts at offset 92.
+QByteArray fmpCapsule(const QByteArray &payload)
+{
+    const auto guid = [](const char *text) {
+        const Guid g = *Guid::parse(text);
+        return QByteArray(reinterpret_cast<const char *>(g.bytes().data()), 16);
+    };
+    QByteArray c = guid("6DCBD5ED-E82D-4C44-BDA1-7194199AD92A") + QByteArray(28, '\0');
+    putLe32(c, 16, 28);
+    putLe32(c, 20, 0x00010000);
+    putLe32(c, 24, static_cast<quint32>(92 + payload.size()));
+    putLe32(c, 28, 1); // FMP header version
+    c[34] = 1; // payload item count
+    putLe32(c, 36, 16); // offset of the item from the FMP header
+    QByteArray item(48, '\0');
+    putLe32(item, 0, 3);
+    item.replace(4, 16, guid("11111111-2222-3333-4444-555555555555"));
+    item[20] = 1;
+    putLe32(item, 24, static_cast<quint32>(payload.size()));
+    return c + item + payload;
+}
+
+std::unique_ptr<FirmwareImage> parsed(const QByteArray &bytes)
+{
+    return parseFirmware(std::make_shared<VectorByteSource>(bytes));
+}
+
+const UpdateModuleChange *moduleChange(const UpdateSummary &s, const QString &name)
+{
+    const auto it = std::find_if(s.modules.cbegin(), s.modules.cend(), [&](const UpdateModuleChange &m) { return m.name == name; });
+    return it == s.modules.cend() ? nullptr : &*it;
+}
+
+} // namespace
+
+TEST_CASE("update summary reports modules, versions, microcode and lost protections", "[compare][update]")
+{
+    const auto driver = [](const QString &version, bool nx) {
+        return makeSection(0x10, peWithNx(nx)) + makeUiSection("Setup") + versionSection(version);
+    };
+    const QByteArray same = makeUiSection("Untouched") + makeSection(0x19, QByteArray("SAME"));
+    const auto kept = makeFfsFile("A2000000-1111-2222-3333-444444444444", 0x07, 0x00, same);
+    // The new image stores the same sections compressed and in another place.
+    const auto recompressed = makeFfsFile("A2000000-1111-2222-3333-444444444444", 0x07, 0x00, makeLzmaGuidSection(same));
+    const auto removed = makeFfsFile("A3000000-1111-2222-3333-444444444444", 0x07, 0x00, makeUiSection("Old Driver"));
+    const auto added = makeFfsFile("A4000000-1111-2222-3333-444444444444", 0x07, 0x00, makeUiSection("New <b>Driver\u001b"));
+    const auto ucode = [](quint32 revision, quint32 date) {
+        return makeFfsFile("A5000000-1111-2222-3333-444444444444", 0x01, 0x00, intelMicrocode(revision, date));
+    };
+    const char *setup = "A1000000-1111-2222-3333-444444444444";
+    const QByteArray oldBytes = flashDescriptor(0x00A00F00) +
+                                makeFirmwareVolume({makeFfsFile(setup, 0x07, 0x00, driver("1.0", true)), kept, removed});
+    const QByteArray newBytes = flashDescriptor(0x00B00F00) +
+                                makeFirmwareVolume({recompressed, makeFfsFile(setup, 0x07, 0x00, driver("1.1", false)), added});
+
+    // Compressed volumes are scanned for microcode as well, and copies of a module are reported once.
+    const auto withMicrocode = [&](const QByteArray &image, quint32 revision, quint32 date) {
+        const QByteArray inner = makeFirmwareVolume({ucode(revision, date)});
+        return image + makeFirmwareVolume({makeFfsFile("A6000000-1111-2222-3333-444444444444", 0x0B, 0x00, makeLzmaGuidSection(makeSection(0x17, inner)))});
+    };
+    const auto oldImage = parsed(withMicrocode(oldBytes, 0xF0, 0x11122021));
+    const auto newImage = parsed(withMicrocode(newBytes, 0xDE, 0x05252020));
+    const UpdateSummary s = summarizeUpdate(*oldImage, *newImage);
+    REQUIRE(s.ok);
+    REQUIRE_FALSE(s.truncated);
+    REQUIRE(s.unchangedModules == 1);
+    REQUIRE(s.moduleCount("added") == 1);
+    REQUIRE(s.moduleCount("removed") == 1);
+    REQUIRE(s.moduleCount("changed") == 2);
+
+    const UpdateModuleChange *changed = moduleChange(s, "Setup");
+    REQUIRE(changed != nullptr);
+    REQUIRE(changed->oldVersion == "1.0");
+    REQUIRE(changed->newVersion == "1.1");
+    REQUIRE(changed->copies == 1);
+    const UpdateSummary doubled = summarizeUpdate(*parsed(oldBytes + oldBytes.mid(4096)), *parsed(newBytes + newBytes.mid(4096)));
+    REQUIRE(moduleChange(doubled, "Setup")->copies == 2);
+    REQUIRE(doubled.moduleCount("changed") == 1);
+    REQUIRE(doubled.unchangedModules == 1);
+    REQUIRE(doubled.protectionCount("lost") == 2);
+    REQUIRE(moduleChange(s, "Old Driver")->change == "removed");
+
+    REQUIRE(s.microcode.size() == 1);
+    REQUIRE(s.microcode.front().change == "older");
+    REQUIRE(s.microcode.front().processorSignature == 0x000906EA);
+    REQUIRE(s.microcode.front().oldRevision == 0xF0);
+    REQUIRE(s.microcode.front().newRevision == 0xDE);
+    REQUIRE(s.microcode.front().oldDate == "2021-11-12");
+
+    REQUIRE(s.protectionCount("lost") == 3);
+    REQUIRE(s.protectionCount("gained") == 0);
+    QStringList kinds;
+    for (const UpdateProtectionChange &p : s.protections)
+        kinds << p.kind;
+    kinds.sort();
+    REQUIRE(kinds == QStringList{"descriptor-write", "microcode", "nx-compatible"});
+
+    // The other direction gains what this one loses.
+    const UpdateSummary back = summarizeUpdate(*newImage, *oldImage);
+    REQUIRE(back.protectionCount("lost") == 0);
+    REQUIRE(back.protectionCount("gained") == 2);
+    REQUIRE(back.microcode.front().change == "newer");
+
+    // A flash image stored at an odd capsule offset keeps its microcode at that alignment.
+    const auto shifted = [&](const QByteArray &image, quint32 revision) {
+        return parsed(fmpCapsule(QByteArray(3, '\xff') + image.mid(4096) + intelMicrocode(revision, 0x11122021)));
+    };
+    const UpdateSummary odd = summarizeUpdate(*shifted(oldBytes, 1), *shifted(newBytes, 2));
+    REQUIRE(odd.ok);
+    REQUIRE(odd.microcode.size() == 1);
+    REQUIRE(odd.microcode.front().change == "newer");
+
+    // Dropped microcode alone is not a lost protection.
+    const UpdateSummary dropped = summarizeUpdate(*shifted(oldBytes, 1), *parsed(oldBytes));
+    REQUIRE(dropped.microcode.front().change == "removed");
+    REQUIRE(dropped.protections.isEmpty());
+
+    const UpdateSummary none = summarizeUpdate(*oldImage, *oldImage);
+    REQUIRE(none.ok);
+    REQUIRE(none.modules.isEmpty());
+    REQUIRE(none.protections.isEmpty());
+    REQUIRE(none.microcode.isEmpty());
+
+    QString error;
+    const QString text = QString::fromUtf8(renderUpdateSummary(s, ReportFormat::Text, "old.rom", "new.rom", "aa", "bb", &error));
+    REQUIRE(error.isEmpty());
+    REQUIRE(text.contains("Setup"));
+    REQUIRE(text.contains("1.0 -> 1.1"));
+    REQUIRE_FALSE(text.contains(QChar(0x1b)));
+    const QString html = QString::fromUtf8(renderUpdateSummary(s, ReportFormat::Html, "old.rom", "new.rom", "aa", "bb", &error));
+    REQUIRE(html.contains("New &lt;b&gt;Driver"));
+    REQUIRE_FALSE(html.contains("New <b>Driver"));
+    const QJsonObject json = QJsonDocument::fromJson(renderUpdateSummary(s, ReportFormat::Json, "old.rom", "new.rom", "aa", "bb", &error)).object();
+    REQUIRE(json.value("modules").toArray().size() == 4);
+    REQUIRE(json.value("new").toObject().value("sha256").toString() == "bb");
+    REQUIRE(renderUpdateSummary(s, ReportFormat::Csv, "old.rom", "new.rom", "aa", "bb", &error).isEmpty());
+    REQUIRE_FALSE(error.isEmpty());
+}
+
+TEST_CASE("update summary needs modules on both sides and sees bytes after the last section", "[compare][update]")
+{
+    const auto image = [](const QByteArray &payload) {
+        return parsed(makeFirmwareVolume({makeFfsFile("A7000000-1111-2222-3333-444444444444", 0x07, 0x00, payload)}));
+    };
+    const QByteArray sections = makeUiSection("Tail") + makeSection(0x19, QByteArray("BODY"));
+    REQUIRE(summarizeUpdate(*image(sections + QByteArray(16, '\x01')), *image(sections + QByteArray(16, '\x02'))).moduleCount("changed") == 1);
+
+    const UpdateSummary s = summarizeUpdate(*image(sections), *parsed(QByteArray(4096, 'x')));
+    REQUIRE_FALSE(s.ok);
+    REQUIRE_FALSE(s.error.isEmpty());
 }

@@ -1,5 +1,25 @@
 # Comparison Methodology
 
+## Firmware update summary
+
+`summarizeUpdate` (`src/comparison/UpdateSummary`, CLI `compare OLD NEW --summary`, GUI *Compare
+versions*) answers one question about two versions of the same firmware: what does the update change?
+
+- **Modules** are FFS files other than padding and volume containers. They are paired by GUID and file
+  type over the whole image. The content digest covers the decoded leaf sections and any bytes after
+  the last section, so moving or recompressing a module is not a change. Copies in several volumes
+  (recovery and update slots) are listed once with a multiplier.
+- **Versions** are the text of the FFS version section. Many vendors leave it at `1.0`.
+- **Microcode** updates are validated by the structure scanner and compared by processor signature and
+  platform mask, using the highest revision of each. Every decoded stream is scanned at the alignment
+  of its volumes, because a flash image inside a capsule can start at any offset.
+- **Protections** come from static metadata: `NX_COMPAT`, sections that are both writable and
+  executable, Authenticode certificate tables, microcode downgrades, and the host write bits of
+  FLMSTR1 for the descriptor and ME regions (only when the image starts with a flash descriptor).
+
+A changed module is not necessarily a changed behaviour: rebuilt or relocated code differs too. The
+summary does not verify signatures, revocation lists or run-time settings.
+
 ## 0.6.0 executable, dependency and cross-version additions
 
 - **Advanced executable comparison** (`compareExecutablePayloads`, CLI `compare-exec`): normalizes ELF/PE/TE payloads into format/arch/bits/endianness, section content hashes/layout flags, imports (library!symbol), exports, build ID/compiler metadata/stripped state. Classification is heuristic and explicit: `identical`, `metadata_only`, `relocated_unchanged` (section content hashes match while addresses/offsets move), `symbol_table_only`, `imports_exports_changed`, `sections_modified`, `different_implementation` (all matched executable sections differ + build metadata changed + no shared exports), `different_format_or_architecture`, or `unsupported`. HTML/JSON outputs escape names and carry an explicit limitation that matching sections/hashes never prove behavioral equivalence.

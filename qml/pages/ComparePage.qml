@@ -5,9 +5,29 @@ import "../components"
 
 Item {
     id: page
+    objectName: "comparePage"
     property var rawSummary: app.rawSummary
     property var structSummary: app.structSummary
     property var detail: app.compareDetail
+    property string view: "update" // update | structure | raw
+
+    function updateColor(change) {
+        if (change === "lost" || change === "older" || change === "removed") return app.theme.danger
+        if (change === "gained" || change === "newer") return app.theme.success
+        if (change === "added") return app.theme.secondary
+        return app.theme.accent
+    }
+    function updateGroupTitle(group) {
+        if (group === "protections") return qsTr("PROTECTIONS")
+        if (group === "microcode") return qsTr("PROCESSOR MICROCODE")
+        return qsTr("MODULES")
+    }
+    function updateHint() {
+        if (app.structCompareState === "running") return qsTr("Comparing the two versions…")
+        if (app.structCompareState === "failed") return app.structCompareError
+        if (app.structCompareState === "done") return app.updateSummary.ok === true ? qsTr("The two versions have the same modules, microcode and protections.") : (app.updateSummary.error || "")
+        return qsTr("Select the old version as A and the new one as B, then compare them. The summary lists modules added, removed or changed, module versions, microcode revisions and protections lost or gained.")
+    }
 
     function kindColor(kind) {
         if (kind === "changed") return app.theme.accent
@@ -109,8 +129,16 @@ Item {
                         font.pixelSize: 11
                         onActivated: app.compareBIndex = index
                     }
-                    TechButton { text: qsTr("Run raw compare"); primary: true; enabled: app.compareAIndex >= 0 && app.compareBIndex >= 0 && app.rawCompareState !== "running"; onClicked: app.runRawCompare() }
-                    TechButton { text: qsTr("Run structural compare"); enabled: app.compareAIndex >= 0 && app.compareBIndex >= 0 && app.structCompareState !== "running"; onClicked: app.runStructuralCompare() }
+                    TechButton {
+                        text: qsTr("Compare versions"); primary: true
+                        enabled: app.compareAIndex >= 0 && app.compareBIndex >= 0 && app.structCompareState !== "running"
+                        onClicked: { page.view = "update"; app.runStructuralCompare() }
+                    }
+                    TechButton {
+                        text: qsTr("Run raw compare")
+                        enabled: app.compareAIndex >= 0 && app.compareBIndex >= 0 && app.rawCompareState !== "running"
+                        onClicked: { page.view = "raw"; app.runRawCompare() }
+                    }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -139,8 +167,80 @@ Item {
             }
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            TechButton { small: true; text: qsTr("What changed"); active: page.view === "update"; onClicked: page.view = "update" }
+            TechButton { small: true; text: qsTr("Structural details"); active: page.view === "structure"; onClicked: page.view = "structure" }
+            TechButton { small: true; text: qsTr("Raw bytes"); active: page.view === "raw"; onClicked: page.view = "raw" }
+            Item { Layout.fillWidth: true }
+            TechButton { small: true; visible: page.view === "update"; text: qsTr("Export summary HTML"); enabled: app.updateSummary.ok === true; onClicked: app.exportUpdateSummary("html") }
+            TechButton { small: true; visible: page.view === "update"; text: qsTr("Export summary JSON"); enabled: app.updateSummary.ok === true; onClicked: app.exportUpdateSummary("json") }
+        }
+
+        // Update summary
+        Rectangle {
+            visible: page.view === "update"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 200
+            Layout.preferredHeight: 340
+            color: app.theme.surface
+            border.width: 1
+            border.color: (app.updateSummary.protectionsLost || 0) > 0 ? app.theme.danger : app.theme.border
+            radius: 6; clip: true
+            ColumnLayout {
+                anchors.fill: parent; anchors.margins: 10; spacing: 6
+                PlainText {
+                    visible: text.length > 0
+                    Layout.fillWidth: true
+                    text: app.updateSummary.headline || ""
+                    color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; wrapMode: Text.Wrap
+                }
+                PlainText {
+                    visible: updateList.count === 0
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                    text: page.updateHint()
+                    color: app.structCompareState === "failed" ? app.theme.danger : app.theme.muted
+                    font.family: app.theme.uiFont; font.pixelSize: 12; wrapMode: Text.Wrap
+                }
+                ListView {
+                    id: updateList
+                    visible: count > 0
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    clip: true; model: app.updateModel
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    section.property: "group"
+                    section.delegate: PlainText {
+                        required property string section
+                        width: updateList.width; height: 26
+                        verticalAlignment: Text.AlignVCenter
+                        text: page.updateGroupTitle(section)
+                        color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 9; font.letterSpacing: 0.9; font.weight: Font.DemiBold
+                    }
+                    delegate: RowLayout {
+                        width: updateList.width - 12; height: 24
+                        spacing: 8
+                        Rectangle { width: 3; height: 14; radius: 1; color: page.updateColor(model.change) }
+                        PlainText { Layout.preferredWidth: 92; text: model.changeLabel; color: page.updateColor(model.change); font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                        PlainText { visible: text.length > 0; Layout.preferredWidth: 270; text: model.name; color: app.theme.text; font.family: app.theme.uiFont; font.pixelSize: 11; elide: Text.ElideRight }
+                        PlainText { Layout.fillWidth: true; text: model.detail; color: app.theme.muted; font.family: app.theme.monoFont; font.pixelSize: 10; elide: Text.ElideRight }
+                        PlainText { visible: text.length > 0 && updateList.width > 1000; Layout.preferredWidth: 250; text: model.guid; color: app.theme.faint; font.family: app.theme.monoFont; font.pixelSize: 9; elide: Text.ElideRight }
+                    }
+                }
+                PlainText {
+                    visible: app.updateSummary.ok === true
+                    Layout.fillWidth: true
+                    text: (app.updateSummary.limitations || []).join(" ")
+                    color: app.theme.faint; font.family: app.theme.uiFont; font.pixelSize: 10; wrapMode: Text.Wrap
+                }
+            }
+        }
+
         // Raw summary strip
         Rectangle {
+            visible: page.view === "raw"
             Layout.fillWidth: true
             Layout.preferredHeight: 44
             radius: 5
@@ -170,6 +270,7 @@ Item {
 
         // Raw workspace
         RowLayout {
+            visible: page.view === "raw"
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.minimumHeight: 200
@@ -291,11 +392,13 @@ Item {
 
         // Structural summary and differences
         Panel {
+            visible: page.view === "structure"
             Layout.fillWidth: true
+            Layout.fillHeight: true
             implicitHeight: structCol.implicitHeight + 26
             ColumnLayout {
                 id: structCol
-                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                anchors.fill: parent
                 spacing: 8
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
@@ -354,7 +457,9 @@ Item {
                 Rectangle {
                     visible: app.structCompareState === "done"
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(180, Math.max(64, app.structDiffProxy.count * 27 + 28))
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 100
+                    Layout.preferredHeight: 200
                     color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 4; clip: true
                     ColumnLayout {
                         anchors.fill: parent; spacing: 0
@@ -436,6 +541,8 @@ Item {
                 Rectangle {
                     visible: app.structCompareState === "done" && app.semanticSummary.ok === true
                     Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 150
                     Layout.preferredHeight: 226
                     color: app.theme.bg; border.width: 1; border.color: app.theme.border; radius: 4; clip: true
                     ColumnLayout {
@@ -493,6 +600,7 @@ Item {
                     text: qsTr("Structural comparison pairs firmware volumes/files by GUID/type with deterministic duplicate handling, matches nested/decoded sections, and distinguishes padding-only, compression-only, relocation-metadata and content changes. Content-identical moves are labelled probable, not certain. Unsupported compressed payloads are compared as raw bytes.")
                     color: app.theme.muted; font.family: app.theme.uiFont; font.pixelSize: 11; wrapMode: Text.Wrap
                 }
+                Item { visible: app.structCompareState !== "done"; Layout.fillHeight: true }
             }
         }
     }
