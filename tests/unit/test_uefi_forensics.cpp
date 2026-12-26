@@ -17,6 +17,7 @@
 #include "intelligence/UefiIntelligence.h"
 #include "Fixtures.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -27,6 +28,7 @@
 #include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTranslator>
 #include <QUuid>
 
 #include <sys/stat.h>
@@ -766,6 +768,91 @@ TEST_CASE("Ghidra intelligence service handles fake headless, unavailable, incom
     }
     REQUIRE(sawCompletedRun);
     REQUIRE_FALSE(scratchHasOwnedDirs(opts.workspaceDir));
+}
+
+namespace {
+
+// Replaces the letters of every message, as a translation would, and keeps the %N markers.
+class OpaqueTranslator : public QTranslator {
+public:
+    QString translate(const char *, const char *source, const char *, int) const override
+    {
+        QString text = QString::fromUtf8(source);
+        for (QChar &c : text) {
+            if (c.isLetter())
+                c = QLatin1Char('x');
+        }
+        return text;
+    }
+    [[nodiscard]] bool isEmpty() const override { return false; }
+};
+
+struct TranslatedMessages {
+    OpaqueTranslator translator;
+    TranslatedMessages() { REQUIRE(QCoreApplication::installTranslator(&translator)); }
+    ~TranslatedMessages() { QCoreApplication::removeTranslator(&translator); }
+};
+
+} // namespace
+
+TEST_CASE("Ghidra states and stored records do not depend on the interface language", "[intelligence][ghidra][localization]")
+{
+    if (QStandardPaths::findExecutable("java").isEmpty())
+        SKIP("Java runtime not available; Ghidra intelligence tests require java for installation validation");
+
+    QTemporaryDir temp;
+    REQUIRE(temp.isValid());
+    const QString imagePath = temp.filePath(QStringLiteral("uefi.fd"));
+    writeAllFile(imagePath, makeUefiFixture(false));
+    const TranslatedMessages translated;
+
+    // A workspace without a store is empty, not broken.
+    const QString workspace = temp.filePath(QStringLiteral("ws"));
+    QString err = QStringLiteral("stale");
+    REQUIRE(listIntelligenceInvestigations(workspace, &err).isEmpty());
+    REQUIRE(err.isEmpty());
+    REQUIRE(listIntelligenceGhidraRuns(workspace, QString(), QString(), &err).isEmpty());
+    REQUIRE(err.isEmpty());
+
+    FirmwareIntelligenceServiceOptions opts;
+    opts.workspaceDir = workspace;
+    const FirmwareAnalysisResult analysis = analyzeFirmwareIntelligence(imagePath, opts, CancellationToken{});
+    REQUIRE(analysis.ok);
+    QString moduleId;
+    for (const UefiModuleRecord &m : UefiIntelligence::fromJson(analysis.snapshot.uefi).modules) {
+        if (m.guid.compare(QStringLiteral("D1000000-1111-2222-3333-444444444444"), Qt::CaseInsensitive) == 0)
+            moduleId = m.id;
+    }
+    REQUIRE_FALSE(moduleId.isEmpty());
+
+    GhidraIntelligenceOptions gopts;
+    gopts.workspaceDir = workspace;
+    gopts.installDir = temp.filePath(QStringLiteral("does-not-exist"));
+    REQUIRE(runGhidraIntelligenceModule(analysis.snapshot, imagePath, moduleId, gopts, CancellationToken{}).run.state == QStringLiteral("unavailable"));
+
+    gopts.installDir = temp.filePath(QStringLiteral("slow-ghidra"));
+    gopts.timeoutMs = 1000;
+    REQUIRE(makeFakeGhidra(gopts.installDir, "#!/bin/sh\nsleep 30\nexit 0\n"));
+    const GhidraIntelligenceResult slow = runGhidraIntelligenceModule(analysis.snapshot, imagePath, moduleId, gopts, CancellationToken{});
+    REQUIRE(slow.timedOut);
+    REQUIRE(slow.run.state == QStringLiteral("timed_out"));
+
+    // A damaged record is reported, and the readable ones are still listed.
+    const qsizetype stored = listIntelligenceGhidraRuns(workspace, QString(), QString(), &err).size();
+    REQUIRE(err.isEmpty());
+    REQUIRE(stored >= 2);
+    const QString connection = QStringLiteral("damage-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+        db.setDatabaseName(intelligenceStorePath(workspace));
+        REQUIRE(db.open());
+        QSqlQuery q(db);
+        REQUIRE(q.exec(QStringLiteral("UPDATE ghidra_runs SET result_json='{' WHERE rowid=(SELECT MIN(rowid) FROM ghidra_runs)")));
+        db.close();
+    }
+    QSqlDatabase::removeDatabase(connection);
+    REQUIRE(listIntelligenceGhidraRuns(workspace, QString(), QString(), &err).size() == stored - 1);
+    REQUIRE_FALSE(err.isEmpty());
 }
 
 TEST_CASE("security rules include conservative UEFI signature-metadata observation", "[intelligence][uefi][security]")

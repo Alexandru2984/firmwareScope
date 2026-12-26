@@ -40,6 +40,11 @@ bool setError(QString *error, const QString &message)
     return false;
 }
 
+QString unreadableRecords(qsizetype count)
+{
+    return trIntelStore("Stored records that could not be read and are not listed: %1.").arg(count);
+}
+
 QJsonArray stringListJsonHelper(const QStringList &list)
 {
     QJsonArray arr;
@@ -584,7 +589,7 @@ QVector<ForensicInvestigation> IntelligenceStore::listInvestigations(int maxRows
             out.append(std::move(inv));
     }
     if (error)
-        error->clear();
+        *error = out.size() == ids.size() ? QString() : unreadableRecords(ids.size() - out.size());
     return out;
 }
 
@@ -803,7 +808,7 @@ QVector<ForensicAnnotation> IntelligenceStore::listAnnotations(const QString &in
             out.append(std::move(a));
     }
     if (error)
-        error->clear();
+        *error = out.size() == ids.size() ? QString() : unreadableRecords(ids.size() - out.size());
     return out;
 }
 
@@ -878,14 +883,17 @@ QVector<ForensicGhidraRun> IntelligenceStore::listGhidraRuns(const QString &imag
         setError(error, trIntelStore("Cannot list Ghidra runs: %1").arg(q.lastError().text().left(200)));
         return out;
     }
+    qsizetype unreadable = 0;
     while (q.next()) {
         QJsonParseError pe;
         const QJsonDocument doc = QJsonDocument::fromJson(q.value(0).toString().toUtf8(), &pe);
         if (pe.error == QJsonParseError::NoError && doc.isObject())
             out.append(ForensicGhidraRun::fromJson(doc.object()));
+        else
+            ++unreadable;
     }
     if (error)
-        error->clear();
+        *error = unreadable == 0 ? QString() : unreadableRecords(unreadable);
     return out;
 }
 

@@ -842,12 +842,13 @@ bool loadIntelligenceInvestigation(const QString &workspaceDir, const QString &i
 QVector<ForensicInvestigation> listIntelligenceInvestigations(const QString &workspaceDir, QString *error)
 {
     const QString ws = workspaceAbs(workspaceDir);
+    if (error)
+        error->clear();
+    if (!QFileInfo::exists(intelligenceStorePath(ws)))
+        return {}; // nothing has been stored yet
     IntelligenceStore store;
-    if (!openStoreForWorkspace(ws, store, false, error)) {
-        if (error && error->contains(QStringLiteral("does not exist yet")))
-            error->clear();
+    if (!openStoreForWorkspace(ws, store, false, error))
         return {};
-    }
     return store.listInvestigations(200, error);
 }
 
@@ -900,12 +901,13 @@ bool saveIntelligenceAnnotation(const QString &workspaceDir, ForensicAnnotation 
 QVector<ForensicAnnotation> listIntelligenceAnnotations(const QString &workspaceDir, const QString &investigationId, QString *error)
 {
     const QString ws = workspaceAbs(workspaceDir);
+    if (error)
+        error->clear();
+    if (!QFileInfo::exists(intelligenceStorePath(ws)))
+        return {}; // nothing has been stored yet
     IntelligenceStore store;
-    if (!openStoreForWorkspace(ws, store, false, error)) {
-        if (error && error->contains(QStringLiteral("does not exist yet")))
-            error->clear();
+    if (!openStoreForWorkspace(ws, store, false, error))
         return {};
-    }
     return store.listAnnotations(investigationId, 4000, error);
 }
 
@@ -922,12 +924,13 @@ QVector<ForensicGhidraRun> listIntelligenceGhidraRuns(const QString &workspaceDi
                                                       const QString &snapshotDigest, QString *error)
 {
     const QString ws = workspaceAbs(workspaceDir);
+    if (error)
+        error->clear();
+    if (!QFileInfo::exists(intelligenceStorePath(ws)))
+        return {}; // nothing has been stored yet
     IntelligenceStore store;
-    if (!openStoreForWorkspace(ws, store, false, error)) {
-        if (error && error->contains(QStringLiteral("does not exist yet")))
-            error->clear();
+    if (!openStoreForWorkspace(ws, store, false, error))
         return {};
-    }
     return store.listGhidraRuns(imageSha256, snapshotDigest, 500, error);
 }
 
@@ -948,6 +951,8 @@ ForensicTimelineRunResult buildIntelligenceTimeline(const QString &workspaceDir,
         QVector<FirmwareAnalysisResult> analyses;
         loadLinkedAnalyses(ws, inv.evidence, analyses, out.timeline.warnings, &err);
         QVector<ForensicAnnotation> annotations = listIntelligenceAnnotations(ws, inv.id, &err);
+        if (!err.isEmpty())
+            out.timeline.warnings.append(err);
         const int cap = std::clamp(options.maxEvents <= 0 ? 512 : options.maxEvents, 1, 4096);
         QSet<QString> metaSeen, analystSeen;
         auto merge = [&](const ForensicTimelineResult &part) {
@@ -1111,10 +1116,9 @@ ForensicGraphRunResult buildIntelligenceGraphForAnalysis(const QString &workspac
             return out;
         }
         QVector<ForensicAnnotation> annotations;
-        if (includeAnnotations) {
-            QString err;
-            annotations = listIntelligenceAnnotations(ws, QString(), &err);
-        }
+        QString annotationError;
+        if (includeAnnotations)
+            annotations = listIntelligenceAnnotations(ws, QString(), &annotationError);
         IntelligenceGraphOptions gopts;
         if (maxNodes > 0)
             gopts.maxNodes = std::clamp(maxNodes, 8, 2000);
@@ -1122,6 +1126,8 @@ ForensicGraphRunResult buildIntelligenceGraphForAnalysis(const QString &workspac
         out.graph = filterIntelligenceGraph(full, search, kind, showInferred, maxNodes > 0 ? maxNodes : gopts.maxNodes);
         out.graph.limitations = full.limitations;
         out.graph.warnings = full.warnings;
+        if (!annotationError.isEmpty())
+            out.graph.warnings.append(annotationError);
         if (full.truncated)
             out.graph.truncated = true;
         out.ok = true;
@@ -1184,10 +1190,9 @@ ForensicGraphRunResult buildIntelligenceGraphForInvestigation(const QString &wor
             return out;
         }
         QVector<ForensicAnnotation> annotations;
-        if (includeAnnotations) {
-            QString aerr;
-            annotations = listIntelligenceAnnotations(ws, inv.id, &aerr);
-        }
+        QString annotationError;
+        if (includeAnnotations)
+            annotations = listIntelligenceAnnotations(ws, inv.id, &annotationError);
         IntelligenceGraphOptions gopts;
         if (maxNodes > 0)
             gopts.maxNodes = std::clamp(maxNodes, 8, 2000);
@@ -1195,6 +1200,8 @@ ForensicGraphRunResult buildIntelligenceGraphForInvestigation(const QString &wor
         out.graph = filterIntelligenceGraph(full, search, kind, showInferred, maxNodes > 0 ? maxNodes : gopts.maxNodes);
         out.graph.limitations = full.limitations;
         out.graph.warnings = full.warnings;
+        if (!annotationError.isEmpty())
+            out.graph.warnings.append(annotationError);
         if (full.truncated)
             out.graph.truncated = true;
         out.ok = true;
@@ -1238,8 +1245,8 @@ ForensicReportRunResult renderIntelligenceForensicReport(const QString &workspac
             return out;
         }
         QVector<ForensicAnnotation> annotations = listIntelligenceAnnotations(ws, inv.id, &err);
-        if (!err.isEmpty() && err.contains(QStringLiteral("not open"), Qt::CaseInsensitive))
-            return out;
+        if (!err.isEmpty())
+            loadWarnings.append(err);
         // Deterministic order before deriving graphs/report.
         std::sort(analyses.begin(), analyses.end(), [](const FirmwareAnalysisResult &a, const FirmwareAnalysisResult &b) {
             if (a.snapshot.sha256 != b.snapshot.sha256)
@@ -1256,6 +1263,8 @@ ForensicReportRunResult renderIntelligenceForensicReport(const QString &workspac
             token.throwIfCancelled();
             QString gerr;
             const QVector<ForensicGhidraRun> runs = listIntelligenceGhidraRuns(ws, r.snapshot.sha256, r.snapshot.analyticalDigest(), &gerr);
+            if (!gerr.isEmpty() && !loadWarnings.contains(gerr))
+                loadWarnings.append(gerr);
             for (const ForensicGhidraRun &run : runs) {
                 if (ghidraRuns.size() >= 256)
                     break;

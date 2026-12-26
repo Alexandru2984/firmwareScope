@@ -40842,6 +40842,10 @@ Rânduri: consistente %5 · diferite %6 · lipsesc A %7 · lipsesc B %8 · incom
             <source>none</source>
             <translation>niciunul</translation>
         </message>
+        <message>
+            <source>Stored records that could not be read and are not listed: %1.</source>
+            <translation>Înregistrări salvate care nu au putut fi citite și nu apar în listă: %1.</translation>
+        </message>
     </context>
     <context>
         <name>IntelligencePage</name>

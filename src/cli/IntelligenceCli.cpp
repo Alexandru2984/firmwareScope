@@ -1232,10 +1232,12 @@ int cmdGhidraRuns(const IntelArgs &args)
     QString err;
     const QVector<ForensicGhidraRun> runs = listIntelligenceGhidraRuns(args.last(QStringLiteral("workspace")), args.last(QStringLiteral("sha")),
                                                                        args.last(QStringLiteral("snapshot-digest")), &err);
-    if (!err.isEmpty()) {
+    if (!err.isEmpty() && runs.isEmpty()) {
         printError(err, args.json);
         return kExitAnalysis;
     }
+    if (!err.isEmpty())
+        std::cerr << err.toUtf8().constData() << "\n";
     QJsonArray arr;
     for (const ForensicGhidraRun &r : runs) {
         QJsonObject o = r.toJson();
@@ -1353,10 +1355,12 @@ int cmdInvestigations(const IntelArgs &args)
 {
     QString err;
     const QVector<ForensicInvestigation> invs = listIntelligenceInvestigations(args.last(QStringLiteral("workspace")), &err);
-    if (!err.isEmpty()) {
+    if (!err.isEmpty() && invs.isEmpty()) {
         printError(err, args.json);
         return kExitAnalysis;
     }
+    if (!err.isEmpty())
+        std::cerr << err.toUtf8().constData() << "\n";
     QJsonArray arr;
     for (const ForensicInvestigation &i : invs)
         arr.append(i.toJson());
@@ -1532,10 +1536,12 @@ int cmdAnnotationList(const IntelArgs &args)
     }
     QString err;
     const QVector<ForensicAnnotation> anns = listIntelligenceAnnotations(args.last(QStringLiteral("workspace")), args.positionals.front(), &err);
-    if (!err.isEmpty()) {
+    if (!err.isEmpty() && anns.isEmpty()) {
         printError(err, args.json);
         return kExitAnalysis;
     }
+    if (!err.isEmpty())
+        std::cerr << err.toUtf8().constData() << "\n";
     QJsonArray arr;
     for (const ForensicAnnotation &a : anns)
         arr.append(a.toJson());

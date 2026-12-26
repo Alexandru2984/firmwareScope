@@ -25,7 +25,9 @@ struct GhidraInstallationInfo {
     QString javaVersion;
     int requiredJavaMajor = 17;
     QString compatibilityNote;
-    QString error;
+    QString error; // translated; use the flags below to tell the causes apart
+    bool notFound = false; // no candidate directory exists
+    bool javaNotFound = false; // an installation exists, but there is no Java runtime
 };
 
 /// Discover a Ghidra installation. Explicit directory wins, then GHIDRA_INSTALL_DIR, then common paths.
@@ -118,6 +120,7 @@ struct GhidraSection {
 struct GhidraAnalysisResult {
     bool ok = false;
     bool cancelled = false;
+    bool timedOut = false;
     QString error;
     QString generator;
     QString executableName;

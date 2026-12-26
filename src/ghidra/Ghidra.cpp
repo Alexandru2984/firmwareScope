@@ -534,12 +534,17 @@ GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
         return QString();
     }();
     QString lastError;
+    QString missingDirError;
+    info.notFound = true;
     for (const QString &raw : candidates) {
         const QDir dir(raw);
         if (!dir.exists()) {
-            lastError = tr("Directory does not exist: %1").arg(raw);
+            // Keep the reason why an existing installation was rejected.
+            if (lastError.isEmpty())
+                missingDirError = tr("Directory does not exist: %1").arg(raw);
             continue;
         }
+        info.notFound = false;
         const QString headless = dir.absoluteFilePath(QStringLiteral("support/analyzeHeadless"));
         const QString gui = dir.absoluteFilePath(QStringLiteral("ghidraRun"));
         const QFileInfo hi(headless);
@@ -548,6 +553,7 @@ GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
             continue;
         }
         if (javaPath.isEmpty()) {
+            info.javaNotFound = true;
             lastError = tr("Java was not found in PATH. Install a compatible JDK separately; FirmwareScope never installs Java automatically.");
             break;
         }
@@ -618,6 +624,8 @@ GhidraInstallationInfo discoverGhidra(const QString &explicitDir)
         return info;
     }
     info.valid = false;
+    if (lastError.isEmpty() && !explicitDir.trimmed().isEmpty())
+        lastError = missingDirError;
     info.error = explicitDir.trimmed().isEmpty()
                      ? (lastError.isEmpty() ? tr("No Ghidra installation was found. Set GHIDRA_INSTALL_DIR or choose an installation directory in Settings.") : lastError)
                      : tr("The configured Ghidra installation is not usable: %1").arg(lastError);
@@ -1592,6 +1600,7 @@ GhidraAnalysisResult runGhidraHeadless(const GhidraAnalyzeRequest &request, cons
         return op;
     }
     if (processTimedOut) {
+        op.timedOut = true;
         return finishError(tr("Ghidra headless analysis exceeded the %1 ms timeout and was terminated.").arg(timeoutMs));
     }
     if (!child.started) {

@@ -369,11 +369,7 @@ GhidraIntelligenceEnvironment checkGhidraIntelligenceEnvironment(const QString &
         out.state = QStringLiteral("available");
         return out;
     }
-    const bool looksMissing = info.error.contains(QStringLiteral("No Ghidra installation was found"), Qt::CaseInsensitive) ||
-                              info.error.contains(QStringLiteral("No Ghidra installation"), Qt::CaseInsensitive) ||
-                              info.error.contains(QStringLiteral("Directory does not exist"), Qt::CaseInsensitive);
-    const bool javaMissing = info.error.contains(QStringLiteral("Java was not found"), Qt::CaseInsensitive);
-    if (looksMissing || (javaMissing && explicitDir.trimmed().isEmpty()))
+    if (info.notFound || (info.javaNotFound && explicitDir.trimmed().isEmpty()))
         out.state = QStringLiteral("unavailable");
     else
         out.state = QStringLiteral("incompatible");
@@ -650,15 +646,13 @@ GhidraIntelligenceResult runGhidraIntelligenceModule(const FirmwareAnalysisSnaps
             out.cancelled = true;
             return finalizeState(QStringLiteral("cancelled"), analysis.error.isEmpty() ? QStringLiteral("__fs_cancelled__") : analysis.error, false);
         }
-        const bool timedOut = analysis.error.contains(QStringLiteral("timeout"), Qt::CaseInsensitive) ||
-                              analysis.error.contains(QStringLiteral("timed out"), Qt::CaseInsensitive);
         if (!analysis.ok) {
-            out.timedOut = timedOut;
+            out.timedOut = analysis.timedOut;
             // Preserve non-empty structured metadata (version/generator) even on failure.
             out.run.ghidraVersion = analysis.ghidraVersion.left(80);
             out.run.languageId = analysis.languageId.left(256);
             out.run.compilerSpec = analysis.compilerSpec.left(128);
-            return finalizeState(timedOut ? QStringLiteral("timed_out") : QStringLiteral("failed"),
+            return finalizeState(analysis.timedOut ? QStringLiteral("timed_out") : QStringLiteral("failed"),
                                  analysis.error.isEmpty() ? trGhidraIntel("Ghidra headless analysis failed.") : analysis.error, false);
         }
         out.run.ghidraVersion = analysis.ghidraVersion.left(80);

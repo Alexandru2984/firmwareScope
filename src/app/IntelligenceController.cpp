@@ -552,11 +552,15 @@ void AppController::intelRefreshForensics()
     QString err;
     QVariantList invs;
     const QVector<ForensicInvestigation> list = listIntelligenceInvestigations(ws, &err);
+    if (!err.isEmpty())
+        showMessage(QStringLiteral("warning"), err);
     for (const ForensicInvestigation &i : list)
         invs.append(i.toJson().toVariantMap());
     intelInvestigations_ = invs;
     QVariantList runs;
     const QVector<ForensicGhidraRun> storedRuns = listIntelligenceGhidraRuns(ws, QString(), QString(), &err);
+    if (!err.isEmpty())
+        showMessage(QStringLiteral("warning"), err);
     for (const ForensicGhidraRun &r : storedRuns) {
         QVariantMap m = r.toJson().toVariantMap();
         m.remove(QStringLiteral("projectDir"));
@@ -609,6 +613,8 @@ void AppController::intelSelectInvestigation(const QString &id)
     intelInvestigation_ = inv.toJson().toVariantMap();
     QVariantList anns;
     const QVector<ForensicAnnotation> listAnns = listIntelligenceAnnotations(intelWorkspace_, invId, &err);
+    if (!err.isEmpty())
+        showMessage(QStringLiteral("warning"), err);
     for (const ForensicAnnotation &a : listAnns)
         anns.append(a.toJson().toVariantMap());
     intelAnnotations_ = anns;
