@@ -121,6 +121,22 @@ FirmwareScope separates GUI-independent parsing/analysis from the native Qt Quic
 5. On-demand analyses run through `JobManager` (`QtConcurrent::run`) with progress/cancel tags; results are rejected after cancellation/closure using `QPointer`, document state and comparison generation counters. Jobs/cleanup cancel and wait on shutdown.
 6. Platform structure scanning and UEFI parsing run in workers; structure scanning uses chunked mapped spans to avoid per-position virtual calls.
 
+## Application controller files
+
+`AppController` is one QML object. Its members are declared in `src/app/AppController.h` and implemented
+in one file for each area:
+
+| File | Area |
+| --- | --- |
+| `AppController.cpp` | Startup, settings, tabs, documents, `JobManager`, timeline |
+| `AppControllerSupport.{h,cpp}` | Helpers used by several files: `trApp`, file dialogs, inspector fields |
+| `InspectorController.cpp`, `HexSearchController.cpp` | Inspector and clipboard; hex, strings and entropy |
+| `CompareController.cpp`, `DisassemblyController.cpp`, `GhidraController.cpp` | Comparison, disassembly, Ghidra runs and imports |
+| `AcpiController.cpp`, `InventoryController.cpp`, `EmbeddedController.cpp` | ACPI/AML; security, SBOM and crypto inventories; embedded content |
+| `RelationshipController.cpp`, `AssistantController.cpp` | Relationship graph; AI assistant |
+| `ProjectController.cpp`, `ReportController.cpp` | Projects, annotations, knowledge, backups; reports |
+| `ResearchController.cpp`, `LabController.cpp`, `ForensicsController.cpp`, `DevelopmentController.cpp`, `DevelopmentMatrixController.cpp`, `IntelligenceController.cpp`, `WorkspaceController.cpp` | The workspace pages with the same names |
+
 ## Persistence (schema v4)
 
 - SQLite project files use WAL, foreign keys, busy timeout, `PRAGMA user_version`, transactional migrations and bounded inputs. v1: images/bookmarks/notes/GUID labels/saved searches/AI messages. v2: export history. v3: indexed `knowledge` entities (`UNIQUE(image_sha, kind, stable_key)`, indexes on image/kind/name) and `analysis_history`. v4: `artifact_versions`, `analysis_cache` (bounded keys/JSON/1 MiB results with last-used tracking and pruning), `comparison_history` (raw/structural summaries), and reusable `profiles`.

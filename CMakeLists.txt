@@ -236,6 +236,19 @@ if(FIRMWARESCOPE_BUILD_GUI AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/main.
     # application, the GUI tests and the screenshot tool.
     add_library(firmware_app STATIC
         src/app/AppController.cpp
+        src/app/AppControllerSupport.cpp
+        src/app/AcpiController.cpp
+        src/app/AssistantController.cpp
+        src/app/CompareController.cpp
+        src/app/DisassemblyController.cpp
+        src/app/EmbeddedController.cpp
+        src/app/GhidraController.cpp
+        src/app/HexSearchController.cpp
+        src/app/InspectorController.cpp
+        src/app/InventoryController.cpp
+        src/app/ProjectController.cpp
+        src/app/RelationshipController.cpp
+        src/app/ReportController.cpp
         src/app/ResearchController.cpp
         src/app/LabController.cpp
         src/app/ForensicsController.cpp
