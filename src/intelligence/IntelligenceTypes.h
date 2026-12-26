@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/Cancellation.h"
+#include "core/Version.h"
 
 #include <QJsonArray>
 #include <QJsonObject>
@@ -17,7 +18,7 @@ inline constexpr const char *kIntelligenceEngineVersionV1 = "firmwarescope.intel
 inline constexpr const char *kIntelligenceSnapshotSchema = "firmwarescope.intelligence.snapshot.v1";
 inline constexpr const char *kIntelligenceReportSchema = "firmwarescope.intelligence.report.v1";
 inline constexpr const char *kIntelligenceComparisonSchema = "firmwarescope.intelligence.comparison.v1";
-inline constexpr const char *kIntelligenceReportVersion = "1.6.0-dev";
+inline constexpr const char *kIntelligenceReportVersion = kAppVersion;
 
 inline constexpr int kMaxIntelligenceNodes = 30000;
 inline constexpr int kMaxIntelligenceInventory = 24000;

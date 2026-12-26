@@ -1,13 +1,7 @@
 # Known Limitations and Non-Goals
 
-## 1.6.0-dev limitations (current development increment)
+## 1.6.0 limitations
 
-- **Scope/status:** `1.6.0-dev` is an unreleased development increment on the dedicated
-  `development/1.6.0` branch created from the validated `development/1.5.0` baseline
-  (`30a0890`/`9f6d35e`); `development/1.5.0` preserves the baseline and the previously pushed
-  `development/1.4.0` reference was left unchanged without history rewrite;
-  immutable `main`/`1.0.0-rc.3`, `development/1.2.0` and `development/1.3.0` remain preserved. No
-  final release, license, production signing, publication, tag or main promotion occurred.
 - **UEFI static truth:** UEFI volume/module/section metadata, Depex dependency expressions, declared
   boot-stage buckets, PE/TE linkage, component associations, certificate-table metadata and
   vendor-structure observations are parsed static declarations only. They do not verify runtime
@@ -484,7 +478,7 @@
 - **Distribution/CI**: no license selection, AppStream publication, signing or system packages; 0.4.0 remote CI status must be checked after push and recorded honestly.
 
 
-## 1.6.0-dev continuation limitations
+## 1.6.0 continuation limitations
 
 - **Android boot/sparse:** header/cmdline/OS version/patch/load addresses/component sizes are
   declared metadata; no signature/AVB/verity validation, runtime property evaluation, bootloader

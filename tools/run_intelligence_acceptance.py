@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end CLI acceptance for FirmwareScope 1.6.0-dev Firmware Intelligence.
+"""End-to-end CLI acceptance for FirmwareScope Firmware Intelligence.
 
 Builds deterministic synthetic original CPIO firmware fixtures (no proprietary/vendor bytes), exercises
 `firmwareScope intel analyze|findings|report|sbom|compare|preview|list|show|rules` through the real CLI,

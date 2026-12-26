@@ -13,6 +13,8 @@ import re
 import subprocess
 import sys
 
+from fs_version import project_version
+
 REPO = pathlib.Path(__file__).resolve().parent.parent
 MANIFEST = REPO / "resources" / "dependency-inventory" / "direct-v1.json"
 
@@ -54,7 +56,7 @@ def ldd_runtime_libraries(binary):
 
 def build_bom(binary=None, skip_manifest=False):
     data = load_manifest()
-    version = "1.6.0-dev"
+    version = project_version()
     components = []
     deps = []
     for idx, c in enumerate(data["components"], start=1):

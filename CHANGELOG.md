@@ -1,14 +1,6 @@
 # Changelog
 
-## [1.6.0-dev] — 2026-12-21
-
-Development increment organized on the dedicated `development/1.6.0` branch from the validated
-`development/1.5.0` baseline after the finalized 1.5.0-dev code/evidence checkpoints
-(`30a0890`/`9f6d35e`), preserving immutable `main`/`1.0.0-rc.3` (`11e605b`),
-`development/1.2.0` (`cf546be`), `development/1.3.0` (`f4dfb36`) and all 1.5.0 functionality.
-`development/1.5.0` preserves the 1.5.0 baseline; the originally pushed `development/1.4.0`
-reference was left unchanged (no reset/rebase/force-push). No
-1.6.0 tag, license, production signing, publication or `main` promotion occurred.
+## [1.6.0] — 2026-12-26
 
 - **UEFI/BIOS intelligence:** `UefiIntelligence` adds structured bounded firmware volumes, FFS
   modules, sections, PE/TE linkage, Depex dependency metadata, declared boot-stage projection,
@@ -105,6 +97,10 @@ reference was left unchanged (no reset/rebase/force-push). No
   structural comparisons no longer cancel each other, and hex excerpts are readable on the dark theme.
 - **Translations:** 888 Romanian strings were stored under the wrong context and appeared in English;
   the catalogue check now rejects such entries.
+  About 800 broken Romanian messages were rewritten.
+- **Ghidra and stored records:** timeouts, missing installations and new workspaces are recognized in
+  every interface language. Stored records that cannot be read are reported instead of being left out.
+- **Version:** the application, reports and packages take their version from `CMakeLists.txt`.
 
 ## [1.5.0-dev] — 2026-12-21
 

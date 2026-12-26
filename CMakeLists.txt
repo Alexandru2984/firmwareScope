@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
-project(FirmwareScope VERSION 1.3.0 LANGUAGES CXX)
-set(FIRMWARESCOPE_DISPLAY_VERSION "1.6.0-dev" CACHE STRING "Development milestone / display/package version")
+project(FirmwareScope VERSION 1.6.0 LANGUAGES CXX)
+# The only place that sets the application, report and package version. A development build may
+# append a suffix such as "-dev" here.
+set(FIRMWARESCOPE_DISPLAY_VERSION "${PROJECT_VERSION}")
 include(GNUInstallDirs)
 
 set(CMAKE_CXX_STANDARD 23)

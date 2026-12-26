@@ -8,6 +8,8 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
+from fs_version import project_version
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
@@ -90,7 +92,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--project-license")
     parser.add_argument("--metadata-license")
-    parser.add_argument("--version", default="1.6.0-dev")
+    parser.add_argument("--version", default=project_version())
     parser.add_argument("--output")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()

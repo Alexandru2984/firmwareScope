@@ -187,10 +187,10 @@ to project-local `.artifacts/firmwarescope-intelligence` and owned temporary sna
 9,470 complete messages, 0 unfinished (machine-assisted; native review pending).
 
 
-### 1.6.0-dev build/package notes
+### 1.6.0 build/package notes
 
-Version/display metadata is `1.6.0-dev` (CMake `FIRMWARESCOPE_DISPLAY_VERSION`, `src/core/Version.h`,
-packaging scripts and packaged smoke assertions). Existing build/test commands are unchanged. No
+The version is set once, by `project(FirmwareScope VERSION …)` in `CMakeLists.txt`. The application,
+reports, package name and packaging scripts read it from there. Existing build/test commands are unchanged. No
 new dependency or system package is required: UEFI/forensics/graph/semantic/Ghidra-intelligence
 code uses existing Qt 6 Core/Gui/Sql/Network/Qml/Quick, OpenSSL, liblzma, zlib, zstd and Capstone.
 Optional Ghidra remains an existing explicitly configured local installation. Intelligence
